@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using ClezarERP.Api.Seguranca;
 using ClezarERP.Application.Abstractions;
 using ClezarERP.Application.Auth;
@@ -8,15 +7,15 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace ClezarERP.Api.Controllers;
 
-public sealed record LoginRequest([Required, StringLength(100)] string Login, [Required, StringLength(200)] string Senha);
+public sealed record LoginRequest(string Login, string Senha);
 
-public sealed record RefreshRequest([Required, StringLength(200)] string RefreshToken);
+public sealed record RefreshRequest(string RefreshToken);
 
 public sealed record TrocarSenhaRequest(
-    [Required, StringLength(200)] string SenhaAtual,
-    [Required, StringLength(200)] string NovaSenha);
+    string SenhaAtual,
+    string NovaSenha);
 
-public sealed record TrocarEmpresaRequest([Required] Guid EmpresaId);
+public sealed record TrocarEmpresaRequest(Guid EmpresaId);
 
 [ApiController]
 [Route("api/auth")]

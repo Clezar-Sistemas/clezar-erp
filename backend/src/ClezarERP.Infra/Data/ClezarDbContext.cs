@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
+using System.Text.Json;
 using ClezarERP.Application.Abstractions;
 using ClezarERP.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace ClezarERP.Infra.Data;
 
@@ -27,6 +29,10 @@ public class ClezarDbContext : DbContext
     public DbSet<UsuarioEmpresa> UsuariosEmpresas => Set<UsuarioEmpresa>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
@@ -107,5 +113,76 @@ public class ClezarDbContext : DbContext
                 throw new InvalidOperationException("Gravação de dado de outra empresa é proibida.");
             }
         }
+
+        GerarAuditoria(agora);
+    }
+
+    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(IdempotencyRecord)];
+
+    // Nunca vão para a auditoria: segredos e metadados que mudam a cada gravação.
+    private static readonly HashSet<string> CamposOmitidos =
+        [nameof(EntidadeBase.Version), nameof(EntidadeBase.AtualizadoEm), nameof(Usuario.SenhaHash), nameof(RefreshToken.TokenHash)];
+
+    private void GerarAuditoria(DateTime agora)
+    {
+        var entradas = ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                        && !TiposNaoAuditados.Contains(e.Metadata.ClrType))
+            .ToList();
+
+        foreach (var entrada in entradas)
+        {
+            var alteracoes = ColetarAlteracoes(entrada);
+            if (alteracoes.Count == 0)
+            {
+                continue;
+            }
+
+            var empresa = entrada.Entity is EntidadeTenant tenant ? tenant.EmpresaId : _tenant.EmpresaId;
+            AuditLogs.Add(new AuditLog
+            {
+                EmpresaId = empresa,
+                UsuarioId = _tenant.UsuarioId,
+                Entidade = entrada.Metadata.ClrType.Name,
+                EntidadeId = string.Join('|', entrada.Metadata.FindPrimaryKey()!.Properties
+                    .Select(p => entrada.Property(p.Name).CurrentValue)),
+                Acao = entrada.State switch
+                {
+                    EntityState.Added => "Criado",
+                    EntityState.Deleted => "Excluido",
+                    _ => "Alterado",
+                },
+                Alteracoes = JsonSerializer.Serialize(alteracoes),
+                CriadoEm = agora,
+            });
+        }
+    }
+
+    private static Dictionary<string, object?> ColetarAlteracoes(EntityEntry entrada)
+    {
+        var campos = entrada.Properties.Where(p => !CamposOmitidos.Contains(p.Metadata.Name));
+        var resultado = new Dictionary<string, object?>();
+
+        foreach (var propriedade in campos)
+        {
+            switch (entrada.State)
+            {
+                case EntityState.Added:
+                    resultado[propriedade.Metadata.Name] = propriedade.CurrentValue;
+                    break;
+                case EntityState.Deleted:
+                    resultado[propriedade.Metadata.Name] = propriedade.OriginalValue;
+                    break;
+                default:
+                    if (propriedade.IsModified && !Equals(propriedade.OriginalValue, propriedade.CurrentValue))
+                    {
+                        resultado[propriedade.Metadata.Name] = new { antes = propriedade.OriginalValue, depois = propriedade.CurrentValue };
+                    }
+
+                    break;
+            }
+        }
+
+        return resultado;
     }
 }

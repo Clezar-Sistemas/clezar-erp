@@ -1,6 +1,9 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using ClezarERP.Api.Erros;
+using ClezarERP.Api.Observabilidade;
 using ClezarERP.Api.Seguranca;
+using ClezarERP.Api.Validacao;
 using ClezarERP.Api.Tenancy;
 using ClezarERP.Application.Abstractions;
 using ClezarERP.Application.Administracao;
@@ -9,13 +12,34 @@ using ClezarERP.Domain.Entities;
 using ClezarERP.Infra.Auth;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Tenancy;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
+using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((contexto, services, log) =>
+{
+    log.ReadFrom.Configuration(contexto.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Destructure.With<MascaraDeSegredos>();
+
+    if (contexto.HostingEnvironment.IsProduction())
+    {
+        log.WriteTo.Console(new CompactJsonFormatter());
+    }
+    else
+    {
+        log.WriteTo.Console();
+    }
+});
 
 builder.Services.AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.Secao)
@@ -65,9 +89,13 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = limiteAuth, Window = TimeSpan.FromMinutes(1) }));
 });
 
-builder.Services.AddControllers();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
+    ctx.ProblemDetails.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? ctx.HttpContext.TraceIdentifier);
+builder.Services.AddExceptionHandler<TratadorDeExcecoes>();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
+builder.Services.AddControllers(options => options.Filters.Add<FiltroDeValidacao>());
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["ready"]);
 
 var app = builder.Build();
 
@@ -76,12 +104,21 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
+app.UseMiddleware<CorrelacaoMiddleware>();
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<IdentidadeNoLogMiddleware>();
 
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+// Liveness: o processo responde. Readiness: depende do banco. /health é alias de liveness.
+var semChecagens = new HealthCheckOptions { Predicate = _ => false };
+app.MapHealthChecks("/health", semChecagens).AllowAnonymous();
+app.MapHealthChecks("/health/live", semChecagens).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = r => r.Tags.Contains("ready") }).AllowAnonymous();
 
 await BootstrapAdministrador.ExecutarAsync(app.Services, app.Configuration, app.Logger);
 

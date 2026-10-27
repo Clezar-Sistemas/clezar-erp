@@ -247,7 +247,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Todo_endpoint_exige_login_exceto_os_publicos_conhecidos()
     {
-        var publicos = new[] { "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/health", "/openapi/{documentName}.json" };
+        var publicos = new[] { "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/health", "/health/live", "/health/ready", "/openapi/{documentName}.json" };
         var endpoints = _api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
         Assert.NotEmpty(endpoints);
 
