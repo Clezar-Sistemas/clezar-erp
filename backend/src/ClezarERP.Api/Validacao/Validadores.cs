@@ -1,5 +1,8 @@
 using ClezarERP.Api.Controllers;
+using ClezarERP.Application.Clientes;
 using ClezarERP.Application.Listagem;
+using ClezarERP.Domain.Documentos;
+using ClezarERP.Domain.Entities;
 using FluentValidation;
 
 namespace ClezarERP.Api.Validacao;
@@ -78,5 +81,43 @@ internal sealed class ListagemQueryValidator : AbstractValidator<ListagemQuery>
             .WithMessage($"No máximo {ParametrosDeListagem.MaximoDeFiltros} filtros por pedido.");
         RuleForEach(x => x.Filtro).Matches("^[A-Za-z][A-Za-z0-9_]*:.{1,100}$")
             .WithMessage("Cada filtro deve ter o formato coluna:valor (valor de até 100 caracteres).");
+    }
+}
+
+internal sealed class ClienteRequestValidator : AbstractValidator<ClienteRequest>
+{
+    private static readonly HashSet<string> Ufs =
+    [
+        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+    ];
+
+    public ClienteRequestValidator()
+    {
+        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 200);
+        RuleFor(x => x.TipoDePreco).IsInEnum();
+        RuleFor(x => x.TipoDePreco).Equal(TipoDePreco.Atacado)
+            .When(x => x.EhRevendedora)
+            .WithMessage("Revendedora usa preço de atacado.");
+        RuleFor(x => x.Documento).Must(Documentos.CpfOuCnpjValido)
+            .When(x => !string.IsNullOrWhiteSpace(x.Documento))
+            .WithMessage("CPF ou CNPJ inválido.");
+        RuleFor(x => x.Telefone).Must(Documentos.TelefoneValido)
+            .When(x => !string.IsNullOrWhiteSpace(x.Telefone))
+            .WithMessage("Telefone inválido. Informe o DDD e o número.");
+        RuleFor(x => x.Email).EmailAddress().WithMessage("E-mail inválido.")
+            .When(x => !string.IsNullOrWhiteSpace(x.Email));
+        RuleFor(x => x.Email).MaximumLength(200);
+        RuleFor(x => x.Cep).Must(Documentos.CepValido)
+            .When(x => !string.IsNullOrWhiteSpace(x.Cep))
+            .WithMessage("CEP inválido.");
+        RuleFor(x => x.Uf).Must(uf => Ufs.Contains(uf!.Trim().ToUpperInvariant()))
+            .When(x => !string.IsNullOrWhiteSpace(x.Uf))
+            .WithMessage("UF inválida.");
+        RuleFor(x => x.Logradouro).MaximumLength(200);
+        RuleFor(x => x.Numero).MaximumLength(20);
+        RuleFor(x => x.Complemento).MaximumLength(100);
+        RuleFor(x => x.Bairro).MaximumLength(100);
+        RuleFor(x => x.Cidade).MaximumLength(100);
+        RuleFor(x => x.Observacao).MaximumLength(1000);
     }
 }

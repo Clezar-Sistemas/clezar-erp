@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/Toasts";
 import { AtalhosProvider } from "@/lib/atalhos";
 import { MODULOS } from "@/lib/modulos";
 import { NavegacaoProvider, useNavegacao } from "@/lib/navegacao";
+import { ClientesRotas } from "@/clientes/ClientesRotas";
 import { ExemploPadroes } from "@/telas/ExemploPadroes";
 import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/telas/Telas";
 import type { EstadoSessao } from "@shared/tipos";
@@ -68,13 +69,14 @@ function Sessao() {
 
 function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTrocarEmpresa: () => void }) {
   const { rota } = useNavegacao();
-  const modulo = MODULOS.find((m) => m.id === rota);
+  const modulo = MODULOS.find((m) => rota === m.id || rota.startsWith(`${m.id}/`));
 
   return (
     <Layout estado={estado} aoTrocarEmpresa={aoTrocarEmpresa} aoSair={() => void window.clezar.sessao.sair()} desenvolvimento={DESENVOLVIMENTO}>
       {rota === "inicio" && <Inicio estado={estado} />}
       {rota === "exemplo" && DESENVOLVIMENTO && <ExemploPadroes />}
-      {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
+      {rota.startsWith("cadastros/clientes") && <ClientesRotas />}
+      {rota !== "inicio" && rota !== "exemplo" && !rota.startsWith("cadastros/clientes") && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </Layout>
   );
 }

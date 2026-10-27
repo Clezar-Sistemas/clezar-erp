@@ -490,6 +490,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfClienteResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfClienteResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfClienteResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClienteRequest"];
+                    "text/json": components["schemas"]["ClienteRequest"];
+                    "application/*+json": components["schemas"]["ClienteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClienteDto"];
+                        "application/json": components["schemas"]["ClienteDto"];
+                        "text/json": components["schemas"]["ClienteDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClienteDto"];
+                        "application/json": components["schemas"]["ClienteDto"];
+                        "text/json": components["schemas"]["ClienteDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClienteRequest"];
+                    "text/json": components["schemas"]["ClienteRequest"];
+                    "application/*+json": components["schemas"]["ClienteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClienteDto"];
+                        "application/json": components["schemas"]["ClienteDto"];
+                        "text/json": components["schemas"]["ClienteDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClienteDto"];
+                        "application/json": components["schemas"]["ClienteDto"];
+                        "text/json": components["schemas"]["ClienteDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clientes/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ClienteDto"];
+                        "application/json": components["schemas"]["ClienteDto"];
+                        "text/json": components["schemas"]["ClienteDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -498,6 +714,57 @@ export interface components {
             nome: string;
             ativo: boolean;
             empresaIds: string[];
+        };
+        ClienteDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipoDePreco: components["schemas"]["TipoDePreco"];
+            ehRevendedora: boolean;
+            documento: null | string;
+            telefone: null | string;
+            email: null | string;
+            cep: null | string;
+            logradouro: null | string;
+            numero: null | string;
+            complemento: null | string;
+            bairro: null | string;
+            cidade: null | string;
+            uf: null | string;
+            observacao: null | string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        ClienteRequest: {
+            nome: string;
+            tipoDePreco: components["schemas"]["TipoDePreco"];
+            ehRevendedora: boolean;
+            documento: null | string;
+            telefone: null | string;
+            email: null | string;
+            cep: null | string;
+            logradouro: null | string;
+            numero: null | string;
+            complemento: null | string;
+            bairro: null | string;
+            cidade: null | string;
+            uf: null | string;
+            observacao: null | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        ClienteResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipoDePreco: components["schemas"]["TipoDePreco"];
+            ehRevendedora: boolean;
+            documento: null | string;
+            telefone: null | string;
+            cidade: null | string;
+            uf: null | string;
+            ativo: boolean;
         };
         CriarUsuarioRequest: {
             nome: string;
@@ -524,6 +791,11 @@ export interface components {
         LoginRequest: {
             login: string;
             senha: string;
+        };
+        PaginaDeResultadoOfClienteResumoDto: {
+            itens: components["schemas"]["ClienteResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
         };
         PaginaDeResultadoOfEmpresaDto: {
             itens: components["schemas"]["EmpresaDto"][];
@@ -553,6 +825,8 @@ export interface components {
             empresaAtivaId: null | string;
             empresas: components["schemas"]["EmpresaResumo"][];
         };
+        /** @enum {unknown} */
+        TipoDePreco: "Varejo" | "Atacado";
         TrocarEmpresaRequest: {
             /** Format: uuid */
             empresaId: string;

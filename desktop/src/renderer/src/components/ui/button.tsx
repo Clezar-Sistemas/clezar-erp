@@ -55,7 +55,7 @@ export function Button({ className, variante, tamanho, motivoDesabilitado, dica 
       <span
         id={idDica}
         role="tooltip"
-        className={cn("pointer-events-none invisible absolute top-full z-20 mt-1 w-max max-w-52 rounded-padrao border border-borda bg-cartao px-2 py-1 text-xs text-texto shadow-md group-focus-within:visible group-hover:visible", dica === "fim" ? "right-0" : "left-0")}
+        className={cn("pointer-events-none invisible absolute top-full z-20 mt-1 w-max max-w-44 rounded-padrao border border-borda bg-cartao px-2 py-1 text-xs text-texto shadow-md group-focus-within:visible group-hover:visible", dica === "fim" ? "right-0" : "left-0")}
       >
         {motivoDesabilitado}
       </span>

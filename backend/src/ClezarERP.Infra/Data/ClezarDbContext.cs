@@ -36,6 +36,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<SequenciaNumeracao> SequenciasNumeracao => Set<SequenciaNumeracao>();
 
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
 

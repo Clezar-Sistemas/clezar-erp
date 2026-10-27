@@ -362,6 +362,30 @@ describe("FormularioPadrao", () => {
     expect(screen.getByTestId("rota")).toHaveTextContent("outra"); // sem alterações, sai direto
   });
 
+  it("navegar com forcar (logo após salvar) não pergunta nada", async () => {
+    function Tela3() {
+      const { navegar, rota } = useNavegacao();
+      return (
+        <>
+          <output data-testid="rota">{rota}</output>
+          <button onClick={() => void navegar("outra", { forcar: true })}>Ir</button>
+          <Tela aoSalvar={async () => ({ ok: true })} />
+        </>
+      );
+    }
+    render(
+      <Provedores>
+        <Tela3 />
+      </Provedores>,
+    );
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ir" }));
+
+    expect(screen.getByTestId("rota")).toHaveTextContent("outra");
+    expect(screen.queryByRole("heading", { name: "Descartar alterações?" })).not.toBeInTheDocument();
+  });
+
   it("com alterações, a confirmação aparece e 'Continuar editando' mantém a rota", async () => {
     function Tela2() {
       const { navegar, rota } = useNavegacao();

@@ -13,6 +13,9 @@ public static class PoliticasDeSeguranca
 
     public const string Administrador = "administrador";
 
+    /// <summary>Autenticado, sem troca de senha pendente e com uma empresa ativa na sessão (dados de negócio).</summary>
+    public const string ComEmpresa = "com-empresa";
+
     public const string LimiteAuth = "auth";
 
     public static AuthorizationOptions Configurar(this AuthorizationOptions options)
@@ -26,6 +29,10 @@ public static class PoliticasDeSeguranca
         options.FallbackPolicy = padrao;
         options.AddPolicy(Padrao, padrao);
         options.AddPolicy(ApenasAutenticado, p => p.RequireAuthenticatedUser());
+        options.AddPolicy(ComEmpresa, p => p
+            .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => !ctx.User.HasClaim(ClaimsDoSistema.TrocarSenha, "true"))
+            .RequireClaim(ClaimsDoSistema.EmpresaId));
         options.AddPolicy(Administrador, p => p
             .RequireAuthenticatedUser()
             .RequireAssertion(ctx => !ctx.User.HasClaim(ClaimsDoSistema.TrocarSenha, "true"))

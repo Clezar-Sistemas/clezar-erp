@@ -49,15 +49,17 @@ interface Props<T> {
   aoAbrir?: (linha: T) => void;
   mensagemVazia?: string;
   atrasoDaBuscaMs?: number;
+  /** Filtros aplicados na primeira vez (por exemplo, só clientes ativos). O usuário pode mudar e salvar em uma visão. */
+  filtrosIniciais?: Record<string, string>;
 }
 
 /**
  * Grid padrão: busca em tempo real, filtros por coluna, ordenação, paginação no servidor, colunas
  * configuráveis e visões salvas. O servidor decide o que devolver; aqui só cuidamos de pedir e exibir.
  */
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300 }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
-  const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais());
+  const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
   const [pagina, setPagina] = useState<PaginaGrid<T> | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -145,12 +147,12 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         {filtraveis.map((coluna) => (
           <FiltroDaColuna key={coluna.id} coluna={coluna} valor={params.filtros[coluna.id] ?? ""} aoMudar={(v) => mudarParams((p) => definirFiltro(p, coluna.id, v))} />
         ))}
-        {temFiltroAtivo(params) && (
+        {temFiltroAtivo(params, filtrosIniciais) && (
           <Button
             variante="fantasma"
             onClick={() => {
               setBuscaDigitada("");
-              mudarParams(limparFiltros);
+              mudarParams((p) => limparFiltros(p, filtrosIniciais));
             }}
           >
             Limpar filtros
@@ -172,7 +174,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         ) : carregando && !pagina ? (
           <Carregando rotulo={`Carregando ${titulo}`} />
         ) : pagina && pagina.itens.length === 0 ? (
-          temFiltroAtivo(params) ? (
+          temFiltroAtivo(params, filtrosIniciais) ? (
             <EstadoVazio
               titulo="Nenhum resultado"
               descricao="Nada corresponde à busca e aos filtros atuais."
@@ -181,7 +183,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   variante="contorno"
                   onClick={() => {
                     setBuscaDigitada("");
-                    mudarParams(limparFiltros);
+                    mudarParams((p) => limparFiltros(p, filtrosIniciais));
                   }}
                 >
                   Limpar filtros

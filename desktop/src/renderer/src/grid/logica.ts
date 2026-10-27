@@ -76,12 +76,19 @@ export function definirFiltro(params: ParamsGrid, coluna: string, valor: string)
   return { ...params, filtros, pagina: 1 };
 }
 
-export function limparFiltros(params: ParamsGrid): ParamsGrid {
-  return { ...params, busca: "", filtros: {}, pagina: 1 };
+/** Volta aos filtros de partida da grid (por padrão, nenhum). */
+export function limparFiltros(params: ParamsGrid, padrao: Record<string, string> = {}): ParamsGrid {
+  return { ...params, busca: "", filtros: { ...padrao }, pagina: 1 };
 }
 
-export function temFiltroAtivo(params: ParamsGrid): boolean {
-  return params.busca.trim() !== "" || Object.keys(params.filtros).length > 0;
+function mesmosFiltros(a: Record<string, string>, b: Record<string, string>): boolean {
+  const chavesA = Object.keys(a);
+  return chavesA.length === Object.keys(b).length && chavesA.every((k) => a[k] === b[k]);
+}
+
+/** Há busca ou filtro além dos de partida? Filtro de partida (ex.: só ativos) não conta como escolha do usuário. */
+export function temFiltroAtivo(params: ParamsGrid, padrao: Record<string, string> = {}): boolean {
+  return params.busca.trim() !== "" || !mesmosFiltros(params.filtros, padrao);
 }
 
 export function totalDePaginas(total: number, tamanho: number): number {

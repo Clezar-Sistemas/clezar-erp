@@ -12,6 +12,8 @@ import { FormularioPadrao } from "@/form/FormularioPadrao";
 import { carregarDoServidor } from "@/grid/servidor";
 import { clienteApi } from "@/lib/api";
 import { classificarResposta } from "@/lib/erros";
+import { SeletorDeCliente } from "@/clientes/SeletorDeCliente";
+import type { ClienteResumo } from "@/clientes/api";
 import { CLIENTES, listarClientes, type ClienteExemplo } from "./exemploDados";
 
 const COLUNAS: ColunaGrid<ClienteExemplo>[] = [
@@ -54,6 +56,7 @@ export function ExemploPadroes() {
   const notificar = useNotificar();
   const [somenteLeitura, setSomenteLeitura] = useState(false);
   const [falhar, setFalhar] = useState(false);
+  const [clienteEscolhido, setClienteEscolhido] = useState<ClienteResumo | null>(null);
 
   return (
     <div className="flex flex-col gap-10">
@@ -94,6 +97,16 @@ export function ExemploPadroes() {
           idDaLinha={(e) => e.id}
           mensagemVazia="Nenhuma empresa cadastrada."
         />
+      </section>
+
+      <section aria-labelledby="sec-seletor" className="flex flex-col gap-3">
+        <h2 id="sec-seletor" className="text-lg font-semibold">
+          Seletor rápido de cliente
+        </h2>
+        <p className="text-sm text-suave">Busca na API real (só clientes ativos). Sem resultado, oferece cadastrar na hora.</p>
+        <div className="max-w-md">
+          <SeletorDeCliente valor={clienteEscolhido} aoEscolher={setClienteEscolhido} permitirCadastro />
+        </div>
       </section>
 
       <section aria-labelledby="sec-form" className="flex flex-col gap-3">
