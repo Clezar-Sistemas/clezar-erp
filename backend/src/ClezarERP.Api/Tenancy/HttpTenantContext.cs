@@ -9,7 +9,7 @@ internal sealed class HttpTenantContext(IHttpContextAccessor accessor) : ITenant
 
     public Guid? EmpresaId => LerGuid(Usuario?.FindFirstValue(ClaimsDoSistema.EmpresaId));
 
-    public Guid? UsuarioId => LerGuid(Usuario?.FindFirstValue(ClaimTypes.NameIdentifier));
+    public Guid? UsuarioId => LerGuid(Usuario?.FindFirstValue(ClaimsDoSistema.UsuarioId));
 
     private static Guid? LerGuid(string? valor) => Guid.TryParse(valor, out var id) ? id : null;
 }
