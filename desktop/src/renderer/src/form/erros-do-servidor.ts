@@ -16,3 +16,22 @@ export function errosPorCampo(corpo: { errors?: Record<string, string[]> } | und
   }
   return resultado;
 }
+
+import type { ResultadoDoSalvar } from "./FormularioPadrao";
+import { classificarResposta } from "@/lib/erros";
+
+/**
+ * Converte a resposta de erro de um salvar no que o formulário mostra: erros de campo (400 e 409 com `errors`)
+ * ficam no campo certo; conflito de versão e demais erros viram a mensagem geral.
+ */
+export function paraResultadoDoSalvar(status: number, corpo: { title?: string; errors?: Record<string, string[]>; traceId?: string } | undefined): ResultadoDoSalvar {
+  const campos = errosPorCampo(corpo);
+  if (Object.keys(campos).length > 0) {
+    return { ok: false, campos, erro: status === 409 ? undefined : "Corrija os campos indicados." };
+  }
+  if (status === 409) {
+    return { ok: false, erro: "Outra pessoa alterou este cadastro enquanto você editava. Volte à lista, abra de novo e refaça a alteração." };
+  }
+  const erro = classificarResposta(status, corpo);
+  return { ok: false, erro: erro.rastreio ? `${erro.detalhe} Código: ${erro.rastreio}` : (erro.detalhe ?? erro.titulo) };
+}

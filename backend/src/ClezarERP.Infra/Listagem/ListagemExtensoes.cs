@@ -29,15 +29,25 @@ public static class ListagemExtensoes
 
         var consulta = origem;
 
-        foreach (var termo in (parametros.Busca ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        var busca = (parametros.Busca ?? "").Trim();
+        if (busca.Length > 0 && mapa.CamposDeBusca.Count == 0 && mapa.CamposDeDigitos.Count == 0)
         {
-            if (mapa.CamposDeBusca.Count == 0)
-            {
-                throw new ListagemInvalidaException("busca", "Este cadastro não tem busca por texto.");
-            }
+            throw new ListagemInvalidaException("busca", "Este cadastro não tem busca por texto.");
+        }
 
-            // Cada palavra precisa aparecer em algum dos campos: "ana curitiba" acha Ana em Curitiba.
-            consulta = consulta.Where(OuEntreCampos(mapa.CamposDeBusca, termo));
+        if (EhBuscaNumerica(busca) && mapa.CamposDeDigitos.Count > 0)
+        {
+            // "(41) 99999" ou "529.982": a pessoa digitou um número com máscara. Procura os dígitos como um todo
+            // nos campos numéricos (ou o texto exato, para nomes que tenham número).
+            consulta = consulta.Where(TesteNumerico(mapa, busca));
+        }
+        else
+        {
+            foreach (var termo in busca.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                // Cada palavra precisa aparecer em algum dos campos: "ana curitiba" acha Ana em Curitiba.
+                consulta = consulta.Where(TesteDaPalavra(mapa, termo));
+            }
         }
 
         foreach (var filtro in parametros.FiltrosSolicitados())
@@ -55,18 +65,47 @@ public static class ListagemExtensoes
         return new PaginaDeResultado<TDto>(itens, total);
     }
 
-    private static Expression<Func<T, bool>> OuEntreCampos<T>(IReadOnlyList<Expression<Func<T, string?>>> campos, string termo)
+    /// <summary>Só dígitos e símbolos de máscara, com pelo menos 3 dígitos.</summary>
+    private static bool EhBuscaNumerica(string busca) =>
+        busca.Length > 0 && busca.All(c => char.IsAsciiDigit(c) || " ()-./+".Contains(c, StringComparison.Ordinal)) && busca.Count(char.IsAsciiDigit) >= 3;
+
+    private static Expression<Func<T, bool>> TesteNumerico<T>(MapaDeListagem<T> mapa, string busca)
     {
         var parametro = Expression.Parameter(typeof(T), "e");
+        var digitos = new string([.. busca.Where(char.IsAsciiDigit)]);
+        var testes = mapa.CamposDeDigitos.Select(c => ConsultaDeTexto.ContemDigitos(c, digitos))
+            .Concat(mapa.CamposDeBusca.Select(c => ConsultaDeTexto.Contem(c, busca)));
+
         Expression? ou = null;
-        foreach (var campo in campos)
+        foreach (var teste in testes)
         {
-            var teste = ConsultaDeTexto.Contem(campo, termo);
             var corpo = new TrocaDeParametro(teste.Parameters[0], parametro).Visit(teste.Body);
             ou = ou is null ? corpo : Expression.OrElse(ou, corpo);
         }
 
         return Expression.Lambda<Func<T, bool>>(ou!, parametro);
+    }
+
+    private static Expression<Func<T, bool>> TesteDaPalavra<T>(MapaDeListagem<T> mapa, string termo)
+    {
+        var parametro = Expression.Parameter(typeof(T), "e");
+        var testes = mapa.CamposDeBusca.Select(c => ConsultaDeTexto.Contem(c, termo)).ToList();
+
+        var digitos = new string([.. termo.Where(char.IsAsciiDigit)]);
+        if (digitos.Length >= 3)
+        {
+            testes.AddRange(mapa.CamposDeDigitos.Select(c => ConsultaDeTexto.ContemDigitos(c, digitos)));
+        }
+
+        Expression? ou = null;
+        foreach (var teste in testes)
+        {
+            var corpo = new TrocaDeParametro(teste.Parameters[0], parametro).Visit(teste.Body);
+            ou = ou is null ? corpo : Expression.OrElse(ou, corpo);
+        }
+
+        // Palavra sem dígitos suficientes e sem campos de texto: não casa com nada.
+        return Expression.Lambda<Func<T, bool>>(ou ?? Expression.Constant(false), parametro);
     }
 
     private sealed class TrocaDeParametro(ParameterExpression de, ParameterExpression para) : ExpressionVisitor

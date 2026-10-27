@@ -57,3 +57,17 @@ private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Client
 - No controller: `[FromQuery] ListagemQuery consulta` e `consulta.ParaParametros()`.
 
 **Desktop:** `carregarDoServidor((query) => clienteApi().GET("/api/...", { params: { query } }))` devolve o `carregar` do `DataGrid`. Os `id` das colunas da grid precisam ser os nomes que o servidor publicou. Erros HTTP viram o estado de erro padrão.
+
+## Como criar um cadastro novo (modelo: Clientes)
+
+Os cadastros seguem o de clientes (`desktop/src/renderer/src/clientes`, `backend/src/ClezarERP.Infra/Clientes`):
+
+1. **Backend:** entidade tenant (`EntidadeTenant`) com migration que chama `RowLevelSecurity.Aplicar`; constraints no banco para formato de documento, telefone, CEP e unicidade (índice único parcial quando o campo é opcional); serviço com `MapaDeListagem` (ver "Listagens"); controller com `[Authorize(Policy = ComEmpresa)]`, `[Idempotente]` na criação e `PUT` com `versao` (concorrência: versão velha dá 409). Não há DELETE: cadastro com histórico é **desativado**.
+2. **Documentos:** use `ClezarERP.Domain.Documentos` e `lib/documentos.ts`. Tudo trafega e é guardado só com dígitos; a máscara é apresentação. Os casos de teste dos dois lados são os mesmos (`docs/testes/documentos.json`).
+3. **Desktop:**
+   - Um `api.ts` com as chamadas tipadas e a conversão formulário → pedido (vazio vira `null`, dígitos puros).
+   - Lista com `DataGrid` e `carregarDoServidor`; use `filtrosIniciais` (ex.: só ativos).
+   - Formulário com `FormularioPadrao`, que serve de cadastro, consulta (somente leitura) e edição. Erros do servidor com `errors` vão para o campo; conflito de versão vira mensagem geral.
+   - Rotas `modulo/tela`, `/novo`, `/{id}` e `/{id}/editar`; registre a tela em `lib/modulos.ts`.
+   - Após salvar, `navegar(rota, { forcar: true })` (não pergunta sobre alterações que acabaram de ser salvas).
+4. **Seletor rápido** (`SeletorDeCliente`): combobox por teclado para escolher o registro em telas de venda, ficha e encomenda, com cadastro na hora. Copie o padrão para fornecedor e produto.

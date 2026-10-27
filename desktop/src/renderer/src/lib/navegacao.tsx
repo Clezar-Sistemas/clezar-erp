@@ -3,7 +3,8 @@ import { useConfirmar } from "@/components/Confirmacao";
 
 interface Navegacao {
   rota: string;
-  navegar(rota: string): Promise<boolean>;
+  /** `forcar` pula a pergunta de "descartar alterações": para quando o que estava pendente acabou de ser salvo. */
+  navegar(rota: string, opcoes?: { forcar?: boolean }): Promise<boolean>;
 }
 
 const Contexto = createContext<Navegacao | null>(null);
@@ -16,8 +17,12 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
   const confirmar = useConfirmar();
 
   const navegar = useCallback(
-    async (destino: string) => {
+    async (destino: string, opcoes?: { forcar?: boolean }) => {
       if (destino === rota) return true;
+      if (opcoes?.forcar) {
+        bloqueio.current = null;
+      }
+
       if (bloqueio.current) {
         const sair = await confirmar({
           titulo: "Descartar alterações?",

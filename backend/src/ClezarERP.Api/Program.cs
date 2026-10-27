@@ -8,8 +8,10 @@ using ClezarERP.Api.Tenancy;
 using ClezarERP.Application.Abstractions;
 using ClezarERP.Application.Administracao;
 using ClezarERP.Application.Auth;
+using ClezarERP.Application.Clientes;
 using ClezarERP.Domain.Entities;
 using ClezarERP.Infra.Auth;
+using ClezarERP.Infra.Clientes;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Numeracao;
 using ClezarERP.Infra.Tenancy;
@@ -62,6 +64,7 @@ builder.Services.AddDbContext<ClezarDbContext>((services, options) =>
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INumeracao, NumeracaoService>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IAdministracaoService, AdministracaoService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -96,7 +99,11 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     ctx.ProblemDetails.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? ctx.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<TratadorDeExcecoes>();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
-builder.Services.AddControllers(options => options.Filters.Add<FiltroDeValidacao>());
+// O gerador de OpenAPI lê estas opções (e o MVC, as de AddJsonOptions abaixo): enums como texto nos dois.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddControllers(options => options.Filters.Add<FiltroDeValidacao>())
+    // Enums trafegam como texto ("Atacado"), legíveis e estáveis no contrato.
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["ready"]);
 

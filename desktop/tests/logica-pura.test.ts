@@ -85,6 +85,15 @@ describe("lógica da grid", () => {
     expect(alterarBusca(p, "").pagina).toBe(4); // sem mudança, não mexe na página
   });
 
+  it("filtro de partida não conta como escolha do usuário e limpar volta a ele", () => {
+    const padrao = { ativo: "true" };
+    const inicial = paramsIniciais({ filtros: padrao });
+    expect(temFiltroAtivo(inicial, padrao)).toBe(false);
+    expect(temFiltroAtivo(definirFiltro(inicial, "ativo", "false"), padrao)).toBe(true);
+    expect(temFiltroAtivo(alterarBusca(inicial, "x"), padrao)).toBe(true);
+    expect(limparFiltros(definirFiltro(alterarBusca(inicial, "x"), "tipo", "a"), padrao)).toMatchObject({ busca: "", filtros: { ativo: "true" }, pagina: 1 });
+  });
+
   it("filtro vazio é removido e limpar zera tudo", () => {
     const p = definirFiltro(definirFiltro(paramsIniciais(), "tipo", "x"), "tipo", "  ");
     expect(p.filtros).toEqual({});

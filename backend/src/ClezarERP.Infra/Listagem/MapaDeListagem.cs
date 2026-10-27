@@ -13,6 +13,7 @@ public sealed class MapaDeListagem<T>
     private readonly Dictionary<string, Func<IQueryable<T>, DirecaoDeOrdem, IOrderedQueryable<T>>> _ordenacoes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Func<string, Expression<Func<T, bool>>>> _filtros = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Expression<Func<T, string?>>> _camposDeBusca = [];
+    private readonly List<Expression<Func<T, string?>>> _camposDeDigitos = [];
     private readonly Func<IQueryable<T>, IOrderedQueryable<T>> _desempate;
     private (string Coluna, DirecaoDeOrdem Direcao)? _ordemPadrao;
 
@@ -28,6 +29,8 @@ public sealed class MapaDeListagem<T>
 
     internal IReadOnlyList<Expression<Func<T, string?>>> CamposDeBusca => _camposDeBusca;
 
+    internal IReadOnlyList<Expression<Func<T, string?>>> CamposDeDigitos => _camposDeDigitos;
+
     public IEnumerable<string> ColunasOrdenaveis => _ordenacoes.Keys;
 
     public IEnumerable<string> ColunasFiltraveis => _filtros.Keys;
@@ -35,6 +38,16 @@ public sealed class MapaDeListagem<T>
     public MapaDeListagem<T> Busca(params Expression<Func<T, string?>>[] campos)
     {
         _camposDeBusca.AddRange(campos);
+        return this;
+    }
+
+    /// <summary>
+    /// Campos guardados só com dígitos (documento, telefone, CEP): quem digita "123.456" ou "(41) 9" acha pelo número,
+    /// sem a máscara. Só vale para termos com pelo menos 3 dígitos.
+    /// </summary>
+    public MapaDeListagem<T> BuscaDigitos(params Expression<Func<T, string?>>[] campos)
+    {
+        _camposDeDigitos.AddRange(campos);
         return this;
     }
 
