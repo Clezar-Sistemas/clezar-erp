@@ -1,14 +1,17 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using ClezarERP.Tests.Infra;
 
 namespace ClezarERP.Tests;
 
-public class HealthTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(PostgresCollection.Nome)]
+public class HealthTests(PostgresFixture postgres)
 {
     [Fact]
-    public async Task Health_responde_200()
+    public async Task Health_responde_200_sem_autenticacao()
     {
-        var response = await factory.CreateClient().GetAsync("/health");
+        await using var api = new ApiFactory(postgres.ConnectionStringApp);
+
+        var response = await api.CreateClient().GetAsync(new Uri("/health", UriKind.Relative));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

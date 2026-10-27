@@ -15,5 +15,9 @@ public class Usuario : EntidadeBase
 
     public bool DeveTrocarSenha { get; set; } = true;
 
+    public int TentativasFalhas { get; set; }
+
+    public DateTime? BloqueadoAte { get; set; }
+
     public ICollection<UsuarioEmpresa> Empresas { get; } = [];
 }

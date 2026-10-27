@@ -59,6 +59,73 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("empresas", (string)null);
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid?>("EmpresaAtivaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_ativa_id");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<Guid>("FamiliaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("familia_id");
+
+                    b.Property<DateTime?>("RevogadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revogado_em");
+
+                    b.Property<Guid?>("SubstituidoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("substituido_por_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_tokens");
+
+                    b.HasIndex("FamiliaId")
+                        .HasDatabaseName("ix_refresh_tokens_familia_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_refresh_tokens_token_hash");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_refresh_tokens_usuario_id");
+
+                    b.ToTable("refresh_tokens", (string)null);
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -77,6 +144,10 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<DateTime>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime?>("BloqueadoAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bloqueado_ate");
 
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
@@ -103,6 +174,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("senha_hash");
+
+                    b.Property<int>("TentativasFalhas")
+                        .HasColumnType("integer")
+                        .HasColumnName("tentativas_falhas");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -144,6 +219,18 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasDatabaseName("ix_usuarios_empresas_empresa_id");
 
                     b.ToTable("usuarios_empresas", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_tokens_usuarios_usuario_id");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.UsuarioEmpresa", b =>

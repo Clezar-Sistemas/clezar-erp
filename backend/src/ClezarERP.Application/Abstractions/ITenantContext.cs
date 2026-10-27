@@ -10,5 +10,12 @@ public interface ITenantContext
 
 public static class ClaimsDoSistema
 {
+    public const string UsuarioId = "sub";
+
     public const string EmpresaId = "empresa_id";
+
+    public const string Administrador = "adm";
+
+    /// <summary>Presente enquanto o usuário ainda precisa trocar a senha temporária.</summary>
+    public const string TrocarSenha = "trocar_senha";
 }
