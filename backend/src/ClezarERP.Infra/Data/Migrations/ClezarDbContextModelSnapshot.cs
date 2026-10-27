@@ -249,6 +249,54 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.SequenciaNumeracao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
+
+                    b.Property<long>("Ultimo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ultimo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sequencias_numeracao");
+
+                    b.HasIndex("EmpresaId", "Tipo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sequencias_numeracao_empresa_id_tipo");
+
+                    b.ToTable("sequencias_numeracao", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sequencias_numeracao_ultimo", "ultimo >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
