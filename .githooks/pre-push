@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bloqueia push direto na main: o fluxo é branch + PR + CI verde.
+# (A proteção de branch do GitHub não está disponível no plano Free para repositório privado.)
+# Ativação: git config core.hooksPath .githooks   (o script scripts/setup-hooks.sh faz isso)
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Push direto na main bloqueado. Crie uma branch e abra um PR." >&2
+    exit 1
+  fi
+done
+exit 0
