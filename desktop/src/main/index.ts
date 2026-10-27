@@ -1,0 +1,169 @@
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { BrowserWindow, app, ipcMain, safeStorage, session, type IpcMainInvokeEvent } from "electron";
+import type { RequisicaoApi, ResultadoAcao } from "@shared/tipos";
+import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
+import { autoUpdater } from "electron-updater";
+import { GerenteDeAtualizacao } from "./atualizacao";
+import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
+import { normalizarServidor } from "./servidor";
+import { GerenteDeSessao } from "./sessao";
+
+const desenvolvimento = !app.isPackaged;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+}
+
+let janela: BrowserWindow | null = null;
+
+function origemApp(): string {
+  return desenvolvimento && process.env["ELECTRON_RENDERER_URL"]
+    ? process.env["ELECTRON_RENDERER_URL"]
+    : pathToFileURL(join(__dirname, "../renderer/index.html")).href;
+}
+
+const config = new ConfigLocal(join(app.getPath("userData"), "config.json"));
+// Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
+let cofreDisponivel = false;
+const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.bin"), {
+  disponivel: () => cofreDisponivel,
+  cifrar: (texto) => safeStorage.encryptString(texto),
+  decifrar: (dados) => safeStorage.decryptString(dados),
+});
+
+let sessao: GerenteDeSessao;
+
+function criarSessao(): GerenteDeSessao {
+  return new GerenteDeSessao({
+    fetch: (entrada, init) => fetch(entrada, { ...init, signal: AbortSignal.timeout(30_000) }),
+    servidor: () => config.servidor(),
+    refreshGuardado,
+    agora: () => Date.now(),
+    emitir: (estado) => janela?.webContents.send("sessao:mudou", estado),
+  });
+}
+
+const atualizacao = new GerenteDeAtualizacao(
+  autoUpdater,
+  process.platform,
+  (estado) => janela?.webContents.send("atualizacao:mudou", estado),
+  (mensagem) => console.warn(mensagem),
+);
+
+/** Registra um canal IPC que só aceita mensagens vindas da própria janela do app. */
+function canal<A extends unknown[], R>(nome: string, tratador: (...args: A) => R | Promise<R>): void {
+  ipcMain.handle(nome, (evento: IpcMainInvokeEvent, ...args: unknown[]) => {
+    if (!remetenteConfiavel(evento.senderFrame?.url, origemApp())) {
+      throw new Error("Remetente não confiável.");
+    }
+    return tratador(...(args as A));
+  });
+}
+
+async function definirServidor(entrada: unknown): Promise<ResultadoAcao> {
+  const resultado = normalizarServidor(String(entrada));
+  if (!resultado.ok) return resultado;
+
+  try {
+    const r = await fetch(`${resultado.url}/health/live`, { signal: AbortSignal.timeout(8_000) });
+    if (!r.ok) return { ok: false, erro: "O servidor respondeu, mas não parece ser o ClezarERP." };
+  } catch {
+    return { ok: false, erro: "Não foi possível conectar a esse endereço." };
+  }
+
+  if (config.servidor() !== resultado.url) {
+    await sessao.sair();
+    config.definirServidor(resultado.url);
+  }
+  janela?.webContents.send("sessao:mudou", sessao.estado());
+  if (app.isPackaged) atualizacao.iniciar(resultado.url);
+  return { ok: true };
+}
+
+function registrarCanais(): void {
+  canal("servidor:definir", (url: unknown) => definirServidor(url));
+  canal("sessao:estado", () => sessao.estado());
+  canal("sessao:login", (login: unknown, senha: unknown) => sessao.login(String(login), String(senha)));
+  canal("sessao:selecionar-empresa", (id: unknown) => sessao.selecionarEmpresa(String(id)));
+  canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
+  canal("sessao:sair", () => sessao.sair());
+  canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
+  canal("atualizacao:estado", () => atualizacao.estado());
+  canal("atualizacao:instalar", () => atualizacao.instalar());
+}
+
+function protegerSessaoDoNavegador(): void {
+  const sessaoPadrao = session.defaultSession;
+  sessaoPadrao.setPermissionRequestHandler((_contents, _permissao, resposta) => resposta(false));
+  sessaoPadrao.setPermissionCheckHandler(() => false);
+
+  if (desenvolvimento) {
+    sessaoPadrao.webRequest.onHeadersReceived((detalhes, resposta) => {
+      resposta({ responseHeaders: { ...detalhes.responseHeaders, "Content-Security-Policy": [csp(true)] } });
+    });
+  }
+}
+
+app.on("web-contents-created", (_evento, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
+  contents.on("will-attach-webview", (evento) => evento.preventDefault());
+  contents.on("will-navigate", (evento, url) => {
+    if (!navegacaoPermitida(url, origemApp())) evento.preventDefault();
+  });
+});
+
+function criarJanela(): void {
+  janela = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 960,
+    minHeight: 600,
+    show: false,
+    backgroundColor: "#ffffff",
+    webPreferences: {
+      preload: join(__dirname, "../preload/index.js"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      spellcheck: false,
+      devTools: desenvolvimento,
+    },
+  });
+  janela.once("ready-to-show", () => janela?.show());
+  janela.on("closed", () => {
+    janela = null;
+  });
+
+  if (desenvolvimento && process.env["ELECTRON_RENDERER_URL"]) {
+    void janela.loadURL(process.env["ELECTRON_RENDERER_URL"]);
+  } else {
+    void janela.loadFile(join(__dirname, "../renderer/index.html"));
+  }
+}
+
+app.on("second-instance", () => {
+  if (janela) {
+    if (janela.isMinimized()) janela.restore();
+    janela.focus();
+  }
+});
+
+app.whenReady().then(async () => {
+  cofreDisponivel = await safeStorage.isAsyncEncryptionAvailable();
+  sessao = criarSessao();
+  protegerSessaoDoNavegador();
+  registrarCanais();
+  await sessao.restaurar();
+  criarJanela();
+  if (app.isPackaged) atualizacao.iniciar(config.servidor());
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) criarJanela();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
