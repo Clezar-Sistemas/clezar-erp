@@ -1,13 +1,20 @@
+using ClezarERP.Api.Tenancy;
+using ClezarERP.Application.Abstractions;
 using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<ClezarDbContext>(options =>
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
+builder.Services.AddScoped<TenantConnectionInterceptor>();
+builder.Services.AddDbContext<ClezarDbContext>((services, options) =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("Default"),
         npgsql => npgsql.MigrationsAssembly(typeof(ClezarDbContext).Assembly.FullName))
-        .UseSnakeCaseNamingConvention());
+        .UseSnakeCaseNamingConvention()
+        .AddInterceptors(services.GetRequiredService<TenantConnectionInterceptor>()));
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
