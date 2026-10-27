@@ -1,0 +1,12 @@
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/bin/Debug/net10.0/ClezarERP.Domain.deps.json
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/bin/Debug/net10.0/ClezarERP.Domain.dll
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/bin/Debug/net10.0/ClezarERP.Domain.pdb
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.GeneratedMSBuildEditorConfig.editorconfig
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.AssemblyInfoInputs.cache
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.AssemblyInfo.cs
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.csproj.CoreCompileInputs.cache
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.dll
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/refint/ClezarERP.Domain.dll
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.pdb
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ref/ClezarERP.Domain.dll
+/Users/clezar/projetos/ClezarERP/backend/src/ClezarERP.Domain/obj/Debug/net10.0/ClezarERP.Domain.sourcelink.json
