@@ -1,0 +1,6 @@
+{
+  "ClezarERP.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/clezar\/projetos\/ClezarERP\/backend\/src\/ClezarERP.Api",
+  "ClezarERP.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/clezar\/projetos\/ClezarERP\/backend\/src\/ClezarERP.Application",
+  "ClezarERP.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/clezar\/projetos\/ClezarERP\/backend\/src\/ClezarERP.Domain",
+  "ClezarERP.Infra, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "\/Users\/clezar\/projetos\/ClezarERP\/backend\/src\/ClezarERP.Infra"
+}
