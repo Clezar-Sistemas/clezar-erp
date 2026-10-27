@@ -15,7 +15,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     private const string SenhaApp = "app-teste";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16-alpine").Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16-alpine").WithCommand("-c", "max_connections=300").Build();
 
     public string ConnectionString => _container.GetConnectionString();
 
@@ -51,6 +51,15 @@ public sealed class PostgresFixture : IAsyncLifetime
                     atualizado_em timestamptz NOT NULL
                 );
                 {RowLevelSecurity.Aplicar("anotacoes")}
+                CREATE TABLE pedidos (
+                    id uuid PRIMARY KEY,
+                    empresa_id uuid NOT NULL,
+                    numero bigint NOT NULL,
+                    criado_em timestamptz NOT NULL,
+                    atualizado_em timestamptz NOT NULL
+                );
+                CREATE UNIQUE INDEX ix_pedidos_empresa_id_numero ON pedidos (empresa_id, numero);
+                {RowLevelSecurity.Aplicar("pedidos")}
                 """);
         }
     }

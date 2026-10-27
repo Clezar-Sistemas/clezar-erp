@@ -34,6 +34,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
+    public DbSet<SequenciaNumeracao> SequenciasNumeracao => Set<SequenciaNumeracao>();
+
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
 
@@ -60,6 +62,12 @@ public class ClezarDbContext : DbContext
             if (typeof(EntidadeTenant).IsAssignableFrom(tipo))
             {
                 modelBuilder.Entity(tipo).HasQueryFilter(FiltroDeEmpresa(tipo));
+
+                // Documento numerado: o banco impede dois documentos com o mesmo número na mesma empresa.
+                if (typeof(IEntidadeNumerada).IsAssignableFrom(tipo))
+                {
+                    modelBuilder.Entity(tipo).HasIndex(nameof(EntidadeTenant.EmpresaId), nameof(IEntidadeNumerada.Numero)).IsUnique();
+                }
             }
         }
     }

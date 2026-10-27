@@ -11,6 +11,7 @@ using ClezarERP.Application.Auth;
 using ClezarERP.Domain.Entities;
 using ClezarERP.Infra.Auth;
 using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Numeracao;
 using ClezarERP.Infra.Tenancy;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -60,6 +61,7 @@ builder.Services.AddDbContext<ClezarDbContext>((services, options) =>
 
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<INumeracao, NumeracaoService>();
 builder.Services.AddScoped<IAdministracaoService, AdministracaoService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
