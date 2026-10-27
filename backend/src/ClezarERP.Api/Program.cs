@@ -100,6 +100,17 @@ builder.Services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["re
 
 var app = builder.Build();
 
+// Modo "migrar": aplica as migrations pendentes e sai. Roda como serviço de uma execução no compose,
+// com a conexão do dono do schema (a aplicação em si usa o papel clezar_app, que não altera o schema).
+if (args.Contains("--migrar"))
+{
+    await using var escopo = app.Services.CreateAsyncScope();
+    var contexto = escopo.ServiceProvider.GetRequiredService<ClezarDbContext>();
+    await contexto.Database.MigrateAsync();
+    Mensagens.MigracoesAplicadas(app.Logger);
+    return;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
