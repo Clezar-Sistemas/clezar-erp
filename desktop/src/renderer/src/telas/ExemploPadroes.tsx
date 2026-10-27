@@ -9,6 +9,8 @@ import type { ColunaGrid } from "@/grid/logica";
 import { formatarCentavos } from "@/entradas/dinheiro";
 import { CampoQuantidades, CampoTexto, CampoValor } from "@/form/campos";
 import { FormularioPadrao } from "@/form/FormularioPadrao";
+import { carregarDoServidor } from "@/grid/servidor";
+import { clienteApi } from "@/lib/api";
 import { classificarResposta } from "@/lib/erros";
 import { CLIENTES, listarClientes, type ClienteExemplo } from "./exemploDados";
 
@@ -23,6 +25,21 @@ const COLUNAS: ColunaGrid<ClienteExemplo>[] = [
   },
   { id: "saldo", titulo: "Saldo", celula: (c) => formatarCentavos(c.saldoEmCentavos), ordenavel: true, alinharDireita: true },
 ];
+
+type EmpresaDaApi = { id: string; nome: string; ativa: boolean };
+
+// Colunas com os mesmos nomes que o servidor publica para ordenar e filtrar (ver AdministracaoService).
+const COLUNAS_EMPRESAS: ColunaGrid<EmpresaDaApi>[] = [
+  { id: "nome", titulo: "Empresa", celula: (e) => e.nome, ordenavel: true, filtro: { tipo: "texto" } },
+  {
+    id: "ativa",
+    titulo: "Situação",
+    celula: (e) => (e.ativa ? "Ativa" : "Inativa"),
+    filtro: { tipo: "selecao", opcoes: [{ valor: "true", rotulo: "Ativas" }, { valor: "false", rotulo: "Inativas" }] },
+  },
+];
+
+const carregarEmpresas = carregarDoServidor<EmpresaDaApi>((query) => clienteApi().GET("/api/admin/empresas", { params: { query } }));
 
 const TAMANHOS = ["P", "M", "G", "GG"];
 
@@ -61,6 +78,21 @@ export function ExemploPadroes() {
           carregar={(params, sinal) => listarClientes(params, sinal, falhar)}
           idDaLinha={(c) => c.id}
           aoAbrir={(c) => notificar({ tipo: "info", texto: `Abrir ${c.nome} (de ${CLIENTES.length} clientes)` })}
+        />
+      </section>
+
+      <section aria-labelledby="sec-api" className="flex flex-col gap-3">
+        <h2 id="sec-api" className="text-lg font-semibold">
+          Grid ligada à API real
+        </h2>
+        <p className="text-sm text-suave">Lista as empresas pelo contrato comum de listagem. Só o administrador global tem acesso; outros usuários veem o estado de "sem permissão".</p>
+        <DataGrid
+          chave="exemplo-empresas-api"
+          titulo="Empresas"
+          colunas={COLUNAS_EMPRESAS}
+          carregar={carregarEmpresas}
+          idDaLinha={(e) => e.id}
+          mensagemVazia="Nenhuma empresa cadastrada."
         />
       </section>
 

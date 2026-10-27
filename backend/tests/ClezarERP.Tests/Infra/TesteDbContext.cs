@@ -9,6 +9,10 @@ namespace ClezarERP.Tests.Infra;
 public class Anotacao : EntidadeTenant
 {
     public string Texto { get; set; } = "";
+
+    public string? Categoria { get; set; }
+
+    public int Prioridade { get; set; }
 }
 
 public sealed class TesteDbContext(DbContextOptions<TesteDbContext> options, ITenantContext tenant)

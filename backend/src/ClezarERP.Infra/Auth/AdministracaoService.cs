@@ -1,7 +1,9 @@
 using ClezarERP.Application.Administracao;
 using ClezarERP.Application.Auth;
+using ClezarERP.Application.Listagem;
 using ClezarERP.Domain.Entities;
 using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Listagem;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,8 +12,27 @@ namespace ClezarERP.Infra.Auth;
 public sealed class AdministracaoService(ClezarDbContext db, IPasswordHasher<Usuario> hasher, TimeProvider relogio)
     : IAdministracaoService
 {
-    public async Task<IReadOnlyList<EmpresaDto>> ListarEmpresasAsync(CancellationToken ct) =>
-        await db.Empresas.OrderBy(e => e.Nome).Select(e => new EmpresaDto(e.Id, e.Nome, e.Ativa)).ToListAsync(ct);
+    private static readonly MapaDeListagem<Empresa> MapaDeEmpresas = new MapaDeListagem<Empresa>(e => e.Id)
+        .Busca(e => e.Nome)
+        .Ordenavel("nome", e => e.Nome, padrao: true)
+        .Ordenavel("criadoEm", e => e.CriadoEm)
+        .FiltroTexto("nome", e => e.Nome)
+        .FiltroIgual("ativa", e => e.Ativa, Booleano);
+
+    private static readonly MapaDeListagem<Usuario> MapaDeUsuarios = new MapaDeListagem<Usuario>(u => u.Id)
+        .Busca(u => u.Nome, u => u.Login)
+        .Ordenavel("nome", u => u.Nome, padrao: true)
+        .Ordenavel("login", u => u.Login)
+        .Ordenavel("criadoEm", u => u.CriadoEm)
+        .FiltroTexto("nome", u => u.Nome)
+        .FiltroTexto("login", u => u.Login)
+        .FiltroIgual("ativo", u => u.Ativo, Booleano)
+        .FiltroIgual("administrador", u => u.AdministradorGlobal, Booleano);
+
+    private static (bool Ok, bool Valor) Booleano(string texto) => bool.TryParse(texto, out var valor) ? (true, valor) : (false, false);
+
+    public Task<PaginaDeResultado<EmpresaDto>> ListarEmpresasAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
+        db.Empresas.AsNoTracking().ListarAsync(MapaDeEmpresas, parametros, e => new EmpresaDto(e.Id, e.Nome, e.Ativa), ct);
 
     public async Task<EmpresaDto> CriarEmpresaAsync(string nome, CancellationToken ct)
     {
@@ -35,11 +56,12 @@ public sealed class AdministracaoService(ClezarDbContext db, IPasswordHasher<Usu
         return ResultadoAdmin.Ok(new EmpresaDto(empresa.Id, empresa.Nome, empresa.Ativa));
     }
 
-    public async Task<IReadOnlyList<UsuarioDto>> ListarUsuariosAsync(CancellationToken ct)
-    {
-        var usuarios = await db.Usuarios.Include(u => u.Empresas).OrderBy(u => u.Nome).ToListAsync(ct);
-        return usuarios.Select(Mapear).ToList();
-    }
+    public Task<PaginaDeResultado<UsuarioDto>> ListarUsuariosAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
+        db.Usuarios.AsNoTracking().ListarAsync(
+            MapaDeUsuarios,
+            parametros,
+            u => new UsuarioDto(u.Id, u.Nome, u.Login, u.Ativo, u.AdministradorGlobal, u.Empresas.Select(v => v.EmpresaId).ToList()),
+            ct);
 
     public async Task<ResultadoAdmin<UsuarioDto>> CriarUsuarioAsync(
         string nome, string login, string senhaTemporaria, IReadOnlyCollection<Guid> empresaIds, CancellationToken ct)

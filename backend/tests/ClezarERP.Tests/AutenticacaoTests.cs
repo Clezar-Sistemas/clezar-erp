@@ -217,8 +217,8 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var empresa = await CriarEmpresaAsync(admin, $"E {Guid.NewGuid():N}");
         var login = await CriarUsuarioAsync(admin, empresa.Id);
         var sessao = await LoginOkAsync(login, "Temporaria-789");
-        var usuarios = (await admin.GetFromJsonAsync<List<UsuarioDto>>(U("/api/admin/usuarios")))!;
-        var alvo = usuarios.Single(u => u.Login == login);
+        var usuarios = (await admin.GetFromJsonAsync<ClezarERP.Application.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/admin/usuarios?filtro=login:{login}")))!;
+        var alvo = usuarios.Itens.Single(u => u.Login == login);
 
         var resposta = await admin.PutAsJsonAsync(
             U($"/api/admin/usuarios/{alvo.Id}"), new { nome = alvo.Nome, ativo = false, empresaIds = alvo.EmpresaIds });

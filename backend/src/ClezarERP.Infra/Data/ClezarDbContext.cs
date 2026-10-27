@@ -41,6 +41,9 @@ public class ClezarDbContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
+        // Busca sem acento nas listagens (ver MapaDeListagem).
+        modelBuilder.HasPostgresExtension("unaccent");
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ClezarDbContext).Assembly);
 
         foreach (var entity in modelBuilder.Model.GetEntityTypes().ToList())

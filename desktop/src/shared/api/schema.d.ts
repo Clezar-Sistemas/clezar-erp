@@ -13,7 +13,13 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -26,9 +32,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["EmpresaDto"][];
-                        "application/json": components["schemas"]["EmpresaDto"][];
-                        "text/json": components["schemas"]["EmpresaDto"][];
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfEmpresaDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfEmpresaDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfEmpresaDto"];
                     };
                 };
             };
@@ -122,7 +128,13 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -135,9 +147,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["UsuarioDto"][];
-                        "application/json": components["schemas"]["UsuarioDto"][];
-                        "text/json": components["schemas"]["UsuarioDto"][];
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfUsuarioDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfUsuarioDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfUsuarioDto"];
                     };
                 };
             };
@@ -512,6 +524,16 @@ export interface components {
         LoginRequest: {
             login: string;
             senha: string;
+        };
+        PaginaDeResultadoOfEmpresaDto: {
+            itens: components["schemas"]["EmpresaDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfUsuarioDto: {
+            itens: components["schemas"]["UsuarioDto"][];
+            /** Format: int32 */
+            total: number | string;
         };
         RedefinirSenhaRequest: {
             senhaTemporaria: string;

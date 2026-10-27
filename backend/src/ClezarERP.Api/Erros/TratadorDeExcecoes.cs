@@ -1,3 +1,4 @@
+using ClezarERP.Application.Listagem;
 using ClezarERP.Domain.Excecoes;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +18,20 @@ public sealed partial class TratadorDeExcecoes(IProblemDetailsService problemas,
         {
             httpContext.Response.StatusCode = 499;
             return true;
+        }
+
+        if (exception is ListagemInvalidaException listagem)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return await problemas.TryWriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = httpContext,
+                ProblemDetails = new ValidationProblemDetails(new Dictionary<string, string[]> { [listagem.Campo] = [listagem.Message] })
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Pedido de listagem inválido.",
+                },
+            });
         }
 
         var (status, titulo) = exception switch
