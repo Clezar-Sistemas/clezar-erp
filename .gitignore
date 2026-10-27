@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Node / Electron
+node_modules/
+dist/
+out/
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+# SO / editor
+.DS_Store
+.idea/
