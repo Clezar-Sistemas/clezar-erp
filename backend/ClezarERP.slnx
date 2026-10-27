@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClezarERP.Api/ClezarERP.Api.csproj" />
+    <Project Path="src/ClezarERP.Application/ClezarERP.Application.csproj" />
+    <Project Path="src/ClezarERP.Domain/ClezarERP.Domain.csproj" />
+    <Project Path="src/ClezarERP.Infra/ClezarERP.Infra.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClezarERP.Tests/ClezarERP.Tests.csproj" />
+  </Folder>
+</Solution>
