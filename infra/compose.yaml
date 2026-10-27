@@ -37,6 +37,10 @@ services:
       Bootstrap__Login: ${BOOTSTRAP_LOGIN:-}
       Bootstrap__Senha: ${BOOTSTRAP_SENHA:-}
       Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
+      # Feed de auto-update do desktop: copie os instaladores gerados no release para infra/updates/.
+      Updates__Directory: /updates
+    volumes:
+      - ./updates:/updates:ro
     # Só no loopback do host: o acesso externo é feito pelo Tailscale Serve (ver ADR 0001).
     ports:
       - "127.0.0.1:8080:8080"

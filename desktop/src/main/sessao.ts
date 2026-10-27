@@ -1,0 +1,193 @@
+import type { EstadoSessao, RequisicaoApi, RespostaApi, ResultadoAcao, SessaoAutenticada } from "@shared/tipos";
+
+export interface DependenciasSessao {
+  fetch: typeof fetch;
+  servidor(): string | null;
+  refreshGuardado: { ler(): string | null; gravar(token: string | null): void };
+  agora(): number;
+  emitir(estado: EstadoSessao): void;
+}
+
+interface ProblemaApi {
+  title?: string;
+}
+
+const MARGEM_EXPIRACAO_MS = 30_000;
+
+/**
+ * Sessão do usuário, mantida só no processo principal. O renderer nunca vê access nem refresh token:
+ * ele pede ações (login, trocar senha...) e requisições, e o processo principal anexa a credencial.
+ */
+export class GerenteDeSessao {
+  private accessToken: string | null = null;
+  private expiraEm = 0;
+  private refreshToken: string | null;
+  private dados: Omit<EstadoSessao, "servidor"> = { autenticado: false, deveTrocarSenha: false, empresaAtivaId: null, empresas: [] };
+  private renovacao: Promise<boolean> | null = null;
+
+  constructor(private readonly dep: DependenciasSessao) {
+    this.refreshToken = dep.refreshGuardado.ler();
+  }
+
+  estado(): EstadoSessao {
+    return { servidor: this.dep.servidor(), ...this.dados };
+  }
+
+  /** Ao abrir o app: tenta continuar a sessão anterior pelo refresh token guardado. */
+  async restaurar(): Promise<void> {
+    if (this.refreshToken && this.dep.servidor()) {
+      await this.renovar();
+    }
+  }
+
+  async login(login: string, senha: string): Promise<ResultadoAcao> {
+    return this.acaoDeSessao("/api/auth/login", { login, senha }, false, {
+      401: "Usuário ou senha inválidos.",
+      429: "Muitas tentativas. Aguarde um minuto e tente novamente.",
+    });
+  }
+
+  async trocarSenha(senhaAtual: string, novaSenha: string): Promise<ResultadoAcao> {
+    return this.acaoDeSessao("/api/auth/trocar-senha", { senhaAtual, novaSenha }, true, { 401: "A senha atual está incorreta." });
+  }
+
+  async selecionarEmpresa(empresaId: string): Promise<ResultadoAcao> {
+    return this.acaoDeSessao("/api/auth/empresa", { empresaId }, true, { 403: "Você não tem acesso a esta empresa." });
+  }
+
+  async sair(): Promise<void> {
+    const refresh = this.refreshToken;
+    this.limpar();
+    const base = this.dep.servidor();
+    if (refresh && base) {
+      try {
+        await this.dep.fetch(`${base}/api/auth/logout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: refresh }),
+        });
+      } catch {
+        // Sem rede: a sessão local já foi apagada; o token expira sozinho no servidor.
+      }
+    }
+  }
+
+  /** Executa uma chamada de negócio em nome do usuário, renovando o token se preciso. */
+  async requisitar(req: RequisicaoApi): Promise<RespostaApi> {
+    const base = this.dep.servidor();
+    if (!base) return erro(503, "Servidor não configurado.");
+    if (!req.caminho.startsWith("/api/") || req.caminho.startsWith("/api/auth/") || req.caminho.includes("..")) {
+      return erro(403, "Caminho não permitido.");
+    }
+
+    if (this.accessToken && this.dep.agora() >= this.expiraEm - MARGEM_EXPIRACAO_MS) {
+      await this.renovar();
+    }
+
+    let resposta = await this.enviar(base, req);
+    if (resposta.status === 401 && this.refreshToken && (await this.renovar())) {
+      resposta = await this.enviar(base, req);
+    }
+    return resposta;
+  }
+
+  private async enviar(base: string, req: RequisicaoApi): Promise<RespostaApi> {
+    const cabecalhos: Record<string, string> = {};
+    for (const [nome, valor] of Object.entries(req.cabecalhos)) {
+      if (!["authorization", "host", "cookie"].includes(nome.toLowerCase())) cabecalhos[nome] = valor;
+    }
+    if (this.accessToken) cabecalhos["Authorization"] = `Bearer ${this.accessToken}`;
+
+    try {
+      const r = await this.dep.fetch(`${base}${req.caminho}`, {
+        method: req.metodo,
+        headers: cabecalhos,
+        body: req.corpo === undefined || req.metodo === "GET" || req.metodo === "HEAD" ? undefined : req.corpo,
+      });
+      return { status: r.status, cabecalhos: Object.fromEntries(r.headers.entries()), corpo: await r.text() };
+    } catch {
+      return erro(503, "Não foi possível conectar ao servidor.");
+    }
+  }
+
+  /** Uma renovação por vez: chamadas simultâneas esperam a mesma (o refresh token gira a cada uso). */
+  private renovar(): Promise<boolean> {
+    this.renovacao ??= this.executarRenovacao().finally(() => {
+      this.renovacao = null;
+    });
+    return this.renovacao;
+  }
+
+  private async executarRenovacao(): Promise<boolean> {
+    const base = this.dep.servidor();
+    if (!this.refreshToken || !base) return false;
+    try {
+      const r = await this.dep.fetch(`${base}/api/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: this.refreshToken }),
+      });
+      if (r.ok) {
+        this.aplicar((await r.json()) as SessaoAutenticada);
+        return true;
+      }
+      if (r.status === 401) this.limpar();
+      return false;
+    } catch {
+      return false; // sem rede não derruba a sessão: tenta de novo na próxima chamada
+    }
+  }
+
+  private async acaoDeSessao(
+    caminho: string,
+    corpo: unknown,
+    autenticada: boolean,
+    mensagens: Record<number, string>,
+  ): Promise<ResultadoAcao> {
+    const base = this.dep.servidor();
+    if (!base) return { ok: false, erro: "Configure o endereço do servidor." };
+
+    try {
+      const cabecalhos: Record<string, string> = { "Content-Type": "application/json" };
+      if (autenticada && this.accessToken) cabecalhos["Authorization"] = `Bearer ${this.accessToken}`;
+
+      const r = await this.dep.fetch(`${base}${caminho}`, { method: "POST", headers: cabecalhos, body: JSON.stringify(corpo) });
+      if (r.ok) {
+        this.aplicar((await r.json()) as SessaoAutenticada);
+        return { ok: true };
+      }
+      if (mensagens[r.status]) return { ok: false, erro: mensagens[r.status] as string };
+      const problema = (await r.json().catch(() => ({}))) as ProblemaApi;
+      return { ok: false, erro: problema.title ?? `Erro ${r.status} no servidor.` };
+    } catch {
+      return { ok: false, erro: "Não foi possível conectar ao servidor." };
+    }
+  }
+
+  private aplicar(sessao: SessaoAutenticada): void {
+    this.accessToken = sessao.accessToken;
+    this.expiraEm = this.dep.agora() + Number(sessao.expiraEmSegundos) * 1000;
+    this.refreshToken = sessao.refreshToken;
+    this.dep.refreshGuardado.gravar(sessao.refreshToken);
+    this.dados = {
+      autenticado: true,
+      deveTrocarSenha: sessao.deveTrocarSenha,
+      empresaAtivaId: sessao.empresaAtivaId ?? null,
+      empresas: sessao.empresas,
+    };
+    this.dep.emitir(this.estado());
+  }
+
+  private limpar(): void {
+    this.accessToken = null;
+    this.expiraEm = 0;
+    this.refreshToken = null;
+    this.dep.refreshGuardado.gravar(null);
+    this.dados = { autenticado: false, deveTrocarSenha: false, empresaAtivaId: null, empresas: [] };
+    this.dep.emitir(this.estado());
+  }
+}
+
+function erro(status: number, mensagem: string): RespostaApi {
+  return { status, cabecalhos: { "content-type": "application/json" }, corpo: JSON.stringify({ status, title: mensagem }) };
+}

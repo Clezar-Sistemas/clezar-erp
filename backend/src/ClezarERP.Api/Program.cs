@@ -16,6 +16,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -108,6 +109,19 @@ app.UseMiddleware<CorrelacaoMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// Instaladores do desktop para o auto-update (electron-updater, feed genérico em /updates). Só leitura e anônimo:
+// são binários do app, sem dados de ninguém. Habilitado quando Updates:Directory existe.
+var pastaDeUpdates = app.Configuration["Updates:Directory"];
+if (!string.IsNullOrWhiteSpace(pastaDeUpdates) && Directory.Exists(pastaDeUpdates))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(pastaDeUpdates),
+        RequestPath = "/updates",
+        ServeUnknownFileTypes = true,
+    });
+}
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

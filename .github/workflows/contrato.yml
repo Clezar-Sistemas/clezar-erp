@@ -22,5 +22,5 @@ jobs:
       - name: Cliente gerado precisa bater com o contrato versionado
         run: |
           npm run gerar:api
-          git diff --exit-code -- src/api/schema.d.ts
+          git diff --exit-code -- src/shared/api/schema.d.ts
       - run: npm run typecheck

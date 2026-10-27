@@ -1,17 +1,41 @@
 {
   "name": "clezar-erp-desktop",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "0.1.0",
   "scripts": {
-    "gerar:api": "openapi-typescript ../docs/openapi/openapi.json -o src/api/schema.d.ts",
-    "typecheck": "tsc --noEmit"
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "gerar:api": "openapi-typescript ../docs/openapi/openapi.json -o src/shared/api/schema.d.ts",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "vitest run",
+    "dist": "electron-vite build && electron-builder"
   },
   "dependencies": {
-    "openapi-fetch": "^0.13.0"
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "electron-updater": "^6.8.11",
+    "openapi-fetch": "^0.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^45.1.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
     "openapi-typescript": "^7.4.0",
-    "typescript": "^5.6.0"
-  }
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.6.0",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  },
+  "main": "./out/main/index.js",
+  "description": "ClezarERP desktop",
+  "author": "Clezar Sistemas"
 }
