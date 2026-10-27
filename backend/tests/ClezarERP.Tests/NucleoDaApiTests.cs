@@ -241,7 +241,7 @@ public sealed class NucleoDaApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<int> ContarEmpresasAsync(HttpClient admin, string nome)
     {
-        var empresas = (await admin.GetFromJsonAsync<JsonElement>(U("/api/admin/empresas"))).EnumerateArray();
+        var empresas = (await admin.GetFromJsonAsync<JsonElement>(U($"/api/admin/empresas?filtro=nome:{Uri.EscapeDataString(nome)}"))).GetProperty("itens").EnumerateArray();
         return empresas.Count(e => e.GetProperty("nome").GetString() == nome);
     }
 

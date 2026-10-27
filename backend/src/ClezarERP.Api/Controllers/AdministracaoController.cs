@@ -1,6 +1,7 @@
 using ClezarERP.Api.Idempotencia;
 using ClezarERP.Api.Seguranca;
 using ClezarERP.Application.Administracao;
+using ClezarERP.Application.Listagem;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,7 +28,8 @@ public sealed record RedefinirSenhaRequest(string SenhaTemporaria);
 public sealed class AdministracaoController(IAdministracaoService admin) : ControllerBase
 {
     [HttpGet("empresas")]
-    public async Task<IReadOnlyList<EmpresaDto>> ListarEmpresas(CancellationToken ct) => await admin.ListarEmpresasAsync(ct);
+    public async Task<PaginaDeResultado<EmpresaDto>> ListarEmpresas([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
+        await admin.ListarEmpresasAsync(consulta.ParaParametros(), ct);
 
     [HttpPost("empresas")]
     [Idempotente]
@@ -39,7 +41,8 @@ public sealed class AdministracaoController(IAdministracaoService admin) : Contr
         Responder(await admin.AtualizarEmpresaAsync(id, request.Nome, request.Ativa, ct));
 
     [HttpGet("usuarios")]
-    public async Task<IReadOnlyList<UsuarioDto>> ListarUsuarios(CancellationToken ct) => await admin.ListarUsuariosAsync(ct);
+    public async Task<PaginaDeResultado<UsuarioDto>> ListarUsuarios([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
+        await admin.ListarUsuariosAsync(consulta.ParaParametros(), ct);
 
     [HttpPost("usuarios")]
     [Idempotente]

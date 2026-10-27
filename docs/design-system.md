@@ -35,3 +35,25 @@ Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão pa
 ## Estados e avisos
 
 `EstadoVazio`, `EstadoErro` (rede, sessão expirada, sem permissão, não encontrado, conflito, validação, servidor com código de rastreio, via `classificarResposta`), `Carregando` e avisos (`useNotificar`: erro interrompe leitores de tela, os demais esperam). Confirmações: `useConfirmar()`.
+
+## Listagens (contrato comum)
+
+Toda listagem do backend usa os mesmos parâmetros de query:
+`?busca=ana&filtro=tipo:atacado&filtro=ativo:true&ordenar=nome:desc&pagina=2&tamanho=25`.
+
+**Backend** (`ClezarERP.Infra.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
+
+```csharp
+private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Cliente>(c => c.Id)
+    .Busca(c => c.Nome, c => c.Telefone)
+    .Ordenavel("nome", c => c.Nome, padrao: true)
+    .FiltroTexto("nome", c => c.Nome)
+    .FiltroIgual("ativo", c => c.Ativo, t => bool.TryParse(t, out var v) ? (true, v) : (false, false));
+```
+
+- Coluna de ordenação ou de filtro fora do mapa vira **400**, nunca SQL. Tamanho de página: 1 a 100.
+- A busca ignora maiúsculas e acentos (extensão `unaccent` do Postgres) e trata `%` e `_` como texto. Várias palavras: cada uma precisa aparecer em algum campo.
+- A ordem tem desempate fixo, então paginar não repete nem perde linhas.
+- No controller: `[FromQuery] ListagemQuery consulta` e `consulta.ParaParametros()`.
+
+**Desktop:** `carregarDoServidor((query) => clienteApi().GET("/api/...", { params: { query } }))` devolve o `carregar` do `DataGrid`. Os `id` das colunas da grid precisam ser os nomes que o servidor publicou. Erros HTTP viram o estado de erro padrão.

@@ -1,3 +1,5 @@
+using ClezarERP.Application.Listagem;
+
 namespace ClezarERP.Application.Administracao;
 
 public sealed record EmpresaDto(Guid Id, string Nome, bool Ativa);
@@ -26,13 +28,13 @@ public static class ResultadoAdmin
 
 public interface IAdministracaoService
 {
-    Task<IReadOnlyList<EmpresaDto>> ListarEmpresasAsync(CancellationToken ct);
+    Task<PaginaDeResultado<EmpresaDto>> ListarEmpresasAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
     Task<EmpresaDto> CriarEmpresaAsync(string nome, CancellationToken ct);
 
     Task<ResultadoAdmin<EmpresaDto>> AtualizarEmpresaAsync(Guid id, string nome, bool ativa, CancellationToken ct);
 
-    Task<IReadOnlyList<UsuarioDto>> ListarUsuariosAsync(CancellationToken ct);
+    Task<PaginaDeResultado<UsuarioDto>> ListarUsuariosAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
     Task<ResultadoAdmin<UsuarioDto>> CriarUsuarioAsync(
         string nome, string login, string senhaTemporaria, IReadOnlyCollection<Guid> empresaIds, CancellationToken ct);

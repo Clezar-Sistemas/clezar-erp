@@ -1,4 +1,5 @@
 using ClezarERP.Api.Controllers;
+using ClezarERP.Application.Listagem;
 using FluentValidation;
 
 namespace ClezarERP.Api.Validacao;
@@ -60,4 +61,22 @@ internal sealed class AtualizarUsuarioRequestValidator : AbstractValidator<Atual
 internal sealed class RedefinirSenhaRequestValidator : AbstractValidator<RedefinirSenhaRequest>
 {
     public RedefinirSenhaRequestValidator() => RuleFor(x => x.SenhaTemporaria).NotEmpty().MaximumLength(200);
+}
+
+internal sealed class ListagemQueryValidator : AbstractValidator<ListagemQuery>
+{
+    public ListagemQueryValidator()
+    {
+        RuleFor(x => x.Busca).MaximumLength(100);
+        RuleFor(x => x.Pagina).InclusiveBetween(1, 100_000);
+        RuleFor(x => x.Tamanho).InclusiveBetween(1, ParametrosDeListagem.TamanhoMaximo)
+            .WithMessage($"O tamanho da página deve ficar entre 1 e {ParametrosDeListagem.TamanhoMaximo}.");
+        RuleFor(x => x.Ordenar).Matches("^[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?$")
+            .When(x => !string.IsNullOrEmpty(x.Ordenar))
+            .WithMessage("Use o formato coluna ou coluna:asc|desc.");
+        RuleFor(x => x.Filtro).Must(f => f is null || f.Length <= ParametrosDeListagem.MaximoDeFiltros)
+            .WithMessage($"No máximo {ParametrosDeListagem.MaximoDeFiltros} filtros por pedido.");
+        RuleForEach(x => x.Filtro).Matches("^[A-Za-z][A-Za-z0-9_]*:.{1,100}$")
+            .WithMessage("Cada filtro deve ter o formato coluna:valor (valor de até 100 caracteres).");
+    }
 }

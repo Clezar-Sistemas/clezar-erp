@@ -9,6 +9,10 @@ namespace ClezarERP.Tests.Infra;
 public class Anotacao : EntidadeTenant
 {
     public string Texto { get; set; } = "";
+
+    public string? Categoria { get; set; }
+
+    public int Prioridade { get; set; }
 }
 
 /// <summary>Documento numerado fictício, para provar a unicidade (empresa, número) sem depender dos módulos reais.</summary>

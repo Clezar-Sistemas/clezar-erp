@@ -45,6 +45,8 @@ public sealed class PostgresFixture : IAsyncLifetime
                     id uuid PRIMARY KEY,
                     empresa_id uuid NOT NULL,
                     texto text NOT NULL,
+                    categoria text NULL,
+                    prioridade int NOT NULL DEFAULT 0,
                     criado_em timestamptz NOT NULL,
                     atualizado_em timestamptz NOT NULL
                 );
