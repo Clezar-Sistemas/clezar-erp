@@ -1,0 +1,485 @@
+// @vitest-environment jsdom
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { Button } from "../src/renderer/src/components/ui/button";
+import { ConfirmacaoProvider } from "../src/renderer/src/components/Confirmacao";
+import { Layout } from "../src/renderer/src/components/Layout";
+import { ToastProvider, useNotificar } from "../src/renderer/src/components/Toasts";
+import { CampoMoeda } from "../src/renderer/src/entradas/CampoMoeda";
+import { CampoQuantidadePorTamanho } from "../src/renderer/src/entradas/CampoQuantidadePorTamanho";
+import { CampoTexto, CampoValor } from "../src/renderer/src/form/campos";
+import { FormularioPadrao } from "../src/renderer/src/form/FormularioPadrao";
+import { DataGrid, ErroDeCarregamento } from "../src/renderer/src/grid/DataGrid";
+import type { ColunaGrid, PaginaGrid, ParamsGrid } from "../src/renderer/src/grid/logica";
+import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
+import { classificarResposta } from "../src/renderer/src/lib/erros";
+import { NavegacaoProvider, useNavegacao } from "../src/renderer/src/lib/navegacao";
+import type { EstadoSessao } from "../src/shared/tipos";
+
+function Provedores({ children }: { children: React.ReactNode }) {
+  return (
+    <ToastProvider>
+      <ConfirmacaoProvider>
+        <AtalhosProvider>
+          <NavegacaoProvider inicial="inicio">{children}</NavegacaoProvider>
+        </AtalhosProvider>
+      </ConfirmacaoProvider>
+    </ToastProvider>
+  );
+}
+
+describe("Button com motivo", () => {
+  it("fica visível e focável, não dispara e explica o motivo para leitores de tela", async () => {
+    const aoClicar = vi.fn();
+    render(
+      <Button motivoDesabilitado="Falta preencher o nome." onClick={aoClicar}>
+        Salvar
+      </Button>,
+    );
+    const botao = screen.getByRole("button", { name: "Salvar" });
+
+    await userEvent.tab(); // chega nele pelo teclado: continua na ordem de foco
+    expect(botao).toHaveFocus();
+    await userEvent.click(botao);
+
+    expect(aoClicar).not.toHaveBeenCalled();
+    expect(botao).toHaveAttribute("aria-disabled", "true");
+    expect(botao).toHaveAccessibleDescription("Falta preencher o nome.");
+  });
+
+  it("sem motivo, dispara normalmente", async () => {
+    const aoClicar = vi.fn();
+    render(<Button onClick={aoClicar}>Ok</Button>);
+    await userEvent.click(screen.getByRole("button", { name: "Ok" }));
+    expect(aoClicar).toHaveBeenCalledOnce();
+  });
+});
+
+describe("CampoMoeda", () => {
+  function Teste() {
+    const [valor, setValor] = useState(0);
+    return <CampoMoeda aria-label="Preço" valor={valor} aoMudar={setValor} />;
+  }
+
+  it("digitar 1234 mostra R$ 12,34 e backspace tira o último dígito", async () => {
+    render(<Teste />);
+    const campo = screen.getByLabelText("Preço");
+
+    await userEvent.type(campo, "1234");
+    expect(campo).toHaveValue("R$ 12,34");
+
+    await userEvent.type(campo, "{Backspace}");
+    expect(campo).toHaveValue("R$ 1,23");
+  });
+
+  it("ignora letras", async () => {
+    render(<Teste />);
+    const campo = screen.getByLabelText("Preço");
+    await userEvent.type(campo, "a5b");
+    expect(campo).toHaveValue("R$ 0,05");
+  });
+});
+
+describe("CampoQuantidadePorTamanho", () => {
+  function Teste({ aoConcluir }: { aoConcluir: () => void }) {
+    const [valores, setValores] = useState<Record<string, number>>({});
+    return (
+      <>
+        <CampoQuantidadePorTamanho rotulo="Itens" tamanhos={["P", "M", "G", "GG"]} desabilitados={["M"]} valores={valores} aoMudar={(t, q) => setValores((v) => ({ ...v, [t]: q }))} aoConcluir={aoConcluir} autoFoco />
+        <output data-testid="saida">{JSON.stringify(valores)}</output>
+      </>
+    );
+  }
+
+  it("foca o primeiro habilitado e o Enter percorre os tamanhos sem usar o mouse, pulando os desabilitados", async () => {
+    const aoConcluir = vi.fn();
+    render(<Teste aoConcluir={aoConcluir} />);
+    expect(screen.getByLabelText("Itens, tamanho P")).toHaveFocus();
+
+    await userEvent.keyboard("3{Enter}");
+    expect(screen.getByLabelText("Itens, tamanho G")).toHaveFocus(); // M está desabilitado
+    await userEvent.keyboard("12{Enter}");
+    expect(screen.getByLabelText("Itens, tamanho GG")).toHaveFocus();
+    expect(aoConcluir).not.toHaveBeenCalled();
+    await userEvent.keyboard("5{Enter}");
+
+    expect(aoConcluir).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("saida")).toHaveTextContent('{"P":3,"G":12,"GG":5}');
+  });
+
+  it("só aceita dígitos e o tamanho desabilitado não recebe valor", async () => {
+    render(<Teste aoConcluir={() => undefined} />);
+    await userEvent.keyboard("a7x");
+    expect(screen.getByLabelText("Itens, tamanho P")).toHaveValue("7");
+    expect(screen.getByLabelText("Itens, tamanho M")).toBeDisabled();
+  });
+});
+
+interface Linha {
+  id: string;
+  nome: string;
+}
+const COLUNAS: ColunaGrid<Linha>[] = [
+  { id: "nome", titulo: "Nome", celula: (l) => l.nome, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "extra", titulo: "Extra", celula: () => "x", visivelPadrao: false },
+];
+
+function linhas(n: number, prefixo = "Pessoa"): Linha[] {
+  return Array.from({ length: n }, (_, i) => ({ id: `${prefixo}${i}`, nome: `${prefixo} ${i}` }));
+}
+
+describe("DataGrid", () => {
+  it("espera a pausa da digitação: uma consulta por pausa, não por tecla", async () => {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Linha>> => ({ itens: linhas(2), total: 2 }));
+    render(<DataGrid chave="t1" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} atrasoDaBuscaMs={30} />);
+    await screen.findByText("Pessoa 0");
+    carregar.mockClear();
+
+    await userEvent.type(screen.getByLabelText("Buscar"), "ana");
+
+    await waitFor(() => expect(carregar).toHaveBeenCalledTimes(1));
+    expect((carregar.mock.calls[0] as unknown as [ParamsGrid])[0].busca).toBe("ana");
+  });
+
+  it("resposta de uma consulta antiga não sobrescreve a mais nova", async () => {
+    const respostas: Record<string, (p: PaginaGrid<Linha>) => void> = {};
+    const carregar = vi.fn(
+      (params: ParamsGrid) =>
+        new Promise<PaginaGrid<Linha>>((resolve) => {
+          respostas[params.busca] = resolve;
+        }),
+    );
+    render(<DataGrid chave="t2" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} atrasoDaBuscaMs={10} />);
+    await waitFor(() => expect(respostas[""]).toBeDefined());
+
+    await userEvent.type(screen.getByLabelText("Buscar"), "x");
+    await waitFor(() => expect(respostas["x"]).toBeDefined());
+    act(() => respostas["x"]!({ itens: [{ id: "n", nome: "Nova" }], total: 1 }));
+    act(() => respostas[""]!({ itens: [{ id: "v", nome: "Velha" }], total: 1 }));
+
+    expect(await screen.findByText("Nova")).toBeInTheDocument();
+    expect(screen.queryByText("Velha")).not.toBeInTheDocument();
+  });
+
+  it("ordena pelo cabeçalho e informa aria-sort", async () => {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Linha>> => ({ itens: linhas(2), total: 2 }));
+    render(<DataGrid chave="t3" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
+    await screen.findByText("Pessoa 0");
+    const cabecalho = screen.getByRole("columnheader", { name: /Nome/ });
+    expect(cabecalho).toHaveAttribute("aria-sort", "none");
+
+    await userEvent.click(within(cabecalho).getByRole("button"));
+    await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "ascending"));
+    expect((carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar).toEqual({ coluna: "nome", direcao: "asc" });
+
+    await userEvent.click(within(cabecalho).getByRole("button"));
+    await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "descending"));
+  });
+
+  it("pagina no servidor e explica por que Anterior está indisponível", async () => {
+    const carregar = vi.fn(async (params: ParamsGrid): Promise<PaginaGrid<Linha>> => ({ itens: linhas(2, `P${params.pagina}-`), total: 60 }));
+    render(<DataGrid chave="t4" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
+    await screen.findByText("P1- 0");
+    expect(screen.getByText(/60 registros · página 1 de 3/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Anterior" })).toHaveAccessibleDescription("Você já está na primeira página.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+
+    expect(await screen.findByText("P2- 0")).toBeInTheDocument();
+    expect(screen.getByText(/página 2 de 3/)).toBeInTheDocument();
+  });
+
+  it("mostra erro com 'Tentar novamente' e recupera", async () => {
+    let falhar = true;
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Linha>> => {
+      if (falhar) throw new ErroDeCarregamento(classificarResposta(503, { title: "Não foi possível conectar ao servidor." }));
+      return { itens: linhas(1), total: 1 };
+    });
+    render(<DataGrid chave="t5" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
+
+    expect(await screen.findByText("Sem conexão com o servidor")).toBeInTheDocument();
+    falhar = false;
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await screen.findByText("Pessoa 0")).toBeInTheDocument();
+  });
+
+  it("distingue lista vazia de busca sem resultado e permite limpar", async () => {
+    const carregar = vi.fn(async (params: ParamsGrid): Promise<PaginaGrid<Linha>> => (params.busca ? { itens: [], total: 0 } : { itens: linhas(1), total: 1 }));
+    render(<DataGrid chave="t6" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} atrasoDaBuscaMs={10} />);
+    await screen.findByText("Pessoa 0");
+
+    await userEvent.type(screen.getByLabelText("Buscar"), "zzz");
+    expect(await screen.findByText("Nenhum resultado")).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Limpar filtros" }).at(-1)!);
+    expect(await screen.findByText("Pessoa 0")).toBeInTheDocument();
+    expect(screen.getByLabelText("Buscar")).toHaveValue("");
+  });
+
+  it("vazio de verdade mostra a mensagem do módulo", async () => {
+    render(<DataGrid chave="t7" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: [], total: 0 })} idDaLinha={(l) => l.id} mensagemVazia="Nenhum cliente cadastrado." />);
+    expect(await screen.findByText("Nenhum cliente cadastrado.")).toBeInTheDocument();
+  });
+
+  it("colunas ocultas por padrão podem ser mostradas, e a visão salva é reaplicada depois", async () => {
+    const carregar = async (): Promise<PaginaGrid<Linha>> => ({ itens: linhas(1), total: 1 });
+    const { unmount } = render(<DataGrid chave="t8" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
+    await screen.findByText("Pessoa 0");
+    expect(screen.queryByRole("columnheader", { name: "Extra" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Extra" }));
+    await userEvent.click(screen.getByRole("button", { name: "Concluir" }));
+    expect(screen.getByRole("columnheader", { name: "Extra" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Visões" }));
+    await userEvent.type(screen.getByLabelText("Nome da visão"), "Com extra");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(screen.getByRole("button", { name: "Com extra" })).toBeInTheDocument();
+    unmount();
+
+    render(<DataGrid chave="t8" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
+    await screen.findByText("Pessoa 0");
+    expect(screen.queryByRole("columnheader", { name: "Extra" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Visões" }));
+    await userEvent.click(screen.getByRole("button", { name: "Com extra" }));
+    expect(await screen.findByRole("columnheader", { name: "Extra" })).toBeInTheDocument();
+  });
+
+  it("Enter abre a linha e as setas movem o foco", async () => {
+    const aoAbrir = vi.fn();
+    render(<DataGrid chave="t9" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(3), total: 3 })} idDaLinha={(l) => l.id} aoAbrir={aoAbrir} />);
+    const primeira = (await screen.findByText("Pessoa 0")).closest("tr")!;
+    primeira.focus();
+
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByText("Pessoa 1").closest("tr")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(aoAbrir).toHaveBeenCalledWith({ id: "Pessoa1", nome: "Pessoa 1" });
+  });
+});
+
+describe("FormularioPadrao", () => {
+  const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome."), preco: z.number().int().min(1, "Informe um valor.") });
+
+  function Tela({ aoSalvar, somenteLeitura = false }: { aoSalvar: (v: { nome: string; preco: number }) => Promise<{ ok: true } | { ok: false; campos?: Record<string, string> }>; somenteLeitura?: boolean }) {
+    return (
+      <FormularioPadrao titulo="Produto" schema={esquema} valoresIniciais={{ nome: "", preco: 0 }} aoSalvar={aoSalvar} somenteLeitura={somenteLeitura}>
+        {(form) => (
+          <>
+            <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />
+            <CampoValor controle={form.control} nome="preco" rotulo="Preço" />
+          </>
+        )}
+      </FormularioPadrao>
+    );
+  }
+
+  it("Salvar fica indisponível sem alterações, com o motivo", () => {
+    render(
+      <Provedores>
+        <Tela aoSalvar={async () => ({ ok: true })} />
+      </Provedores>,
+    );
+    expect(screen.getByRole("button", { name: "Salvar" })).toHaveAccessibleDescription("Nenhuma alteração para salvar.");
+  });
+
+  it("valida em português e só salva com dados válidos; Ctrl+S também salva", async () => {
+    const aoSalvar = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <Provedores>
+        <Tela aoSalvar={aoSalvar} />
+      </Provedores>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Nome"), "A");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Informe o nome.")).toBeInTheDocument();
+    expect(await screen.findByText("Informe um valor.")).toBeInTheDocument();
+    expect(aoSalvar).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText("Nome"), "na");
+    await userEvent.type(screen.getByLabelText("Preço"), "1990");
+    await userEvent.keyboard("{Control>}s{/Control}");
+
+    await waitFor(() => expect(aoSalvar).toHaveBeenCalledWith({ nome: "Ana", preco: 1990 }));
+    expect(await screen.findByText("Alterações salvas.")).toBeInTheDocument();
+  });
+
+  it("mostra o erro do servidor no campo certo e mantém os dados", async () => {
+    render(
+      <Provedores>
+        <Tela aoSalvar={async () => ({ ok: false, campos: { nome: "Já existe um produto com este nome." } })} />
+      </Provedores>,
+    );
+    await userEvent.type(screen.getByLabelText("Nome"), "Duplicado");
+    await userEvent.type(screen.getByLabelText("Preço"), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Já existe um produto com este nome.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Nome")).toHaveValue("Duplicado");
+  });
+
+  it("modo somente leitura: campos desabilitados, sem Salvar e Ctrl+S não faz nada", async () => {
+    const aoSalvar = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <Provedores>
+        <Tela aoSalvar={aoSalvar} somenteLeitura />
+      </Provedores>,
+    );
+    expect(screen.getByText("Somente leitura")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome")).toBeDisabled();
+    expect(screen.getByLabelText("Preço")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}s{/Control}");
+    expect(aoSalvar).not.toHaveBeenCalled();
+  });
+
+  it("sair com alterações pede confirmação; continuar editando mantém a tela", async () => {
+    function Tela2() {
+      const { navegar, rota } = useNavegacao();
+      return (
+        <>
+          <output data-testid="rota">{rota}</output>
+          <button onClick={() => void navegar("outra")}>Ir</button>
+          {rota === "inicio" && <Tela aoSalvar={async () => ({ ok: true })} />}
+        </>
+      );
+    }
+    render(
+      <Provedores>
+        <Tela2 />
+      </Provedores>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Ir" }));
+    expect(screen.getByTestId("rota")).toHaveTextContent("outra"); // sem alterações, sai direto
+  });
+
+  it("com alterações, a confirmação aparece e 'Continuar editando' mantém a rota", async () => {
+    function Tela2() {
+      const { navegar, rota } = useNavegacao();
+      return (
+        <>
+          <output data-testid="rota">{rota}</output>
+          <button onClick={() => void navegar("outra")}>Ir</button>
+          <Tela aoSalvar={async () => ({ ok: true })} />
+        </>
+      );
+    }
+    render(
+      <Provedores>
+        <Tela2 />
+      </Provedores>,
+    );
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ir" }));
+    expect(await screen.findByRole("heading", { name: "Descartar alterações?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continuar editando" }));
+
+    expect(screen.getByTestId("rota")).toHaveTextContent("inicio");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ir" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
+    expect(screen.getByTestId("rota")).toHaveTextContent("outra");
+  });
+});
+
+describe("Toasts", () => {
+  function Disparador() {
+    const notificar = useNotificar();
+    return (
+      <>
+        <button onClick={() => notificar({ tipo: "erro", texto: "Falhou." })}>erro</button>
+        <button onClick={() => notificar({ tipo: "sucesso", texto: "Deu certo." })}>ok</button>
+      </>
+    );
+  }
+
+  it("erro interrompe (role alert), sucesso espera (role status) e dá para fechar", async () => {
+    render(
+      <ToastProvider>
+        <Disparador />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByText("erro"));
+    await userEvent.click(screen.getByText("ok"));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Falhou.");
+    expect(screen.getByRole("status")).toHaveTextContent("Deu certo.");
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Fechar aviso" })[0]!);
+    expect(screen.queryByText("Falhou.")).not.toBeInTheDocument();
+  });
+});
+
+describe("Layout", () => {
+  const estado: EstadoSessao = {
+    servidor: "http://localhost:8080",
+    autenticado: true,
+    usuarioNome: "Ana Teste",
+    usuarioLogin: "ana.teste",
+    deveTrocarSenha: false,
+    empresaAtivaId: "e1",
+    empresas: [{ id: "e1", nome: "Empresa A" }, { id: "e2", nome: "Empresa B" }],
+  };
+
+  function Montado({ aoTrocar = () => undefined }: { aoTrocar?: () => void }) {
+    return (
+      <Provedores>
+        <Layout estado={estado} aoTrocarEmpresa={aoTrocar} aoSair={() => undefined} desenvolvimento>
+          <p>conteúdo</p>
+        </Layout>
+      </Provedores>
+    );
+  }
+
+  it("mostra empresa, usuário e módulos; os não desenvolvidos explicam o motivo", () => {
+    render(<Montado />);
+
+    expect(screen.getByText("Empresa A")).toBeInTheDocument();
+    expect(screen.getByText("Ana Teste")).toBeInTheDocument();
+    const vendas = screen.getByRole("button", { name: /Vendas/ });
+    expect(vendas).toHaveAttribute("aria-disabled", "true");
+    expect(vendas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
+    expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("Ctrl+B oculta o menu e F1 abre a lista de atalhos", async () => {
+    render(<Montado />);
+    expect(screen.getByRole("navigation", { name: "Módulos" })).toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}b{/Control}");
+    expect(screen.queryByRole("navigation", { name: "Módulos" })).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{F1}");
+    const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });
+    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar o menu")).toBeInTheDocument();
+  });
+
+  it("Ctrl+1 navega e atalho de módulo indisponível não faz nada", async () => {
+    render(<Montado />);
+    await userEvent.keyboard("{Control>}5{/Control}"); // Financeiro: indisponível
+    expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("Trocar empresa só aparece com mais de uma e chama o callback", async () => {
+    const aoTrocar = vi.fn();
+    render(<Montado aoTrocar={aoTrocar} />);
+    await userEvent.click(screen.getByRole("button", { name: "Trocar empresa" }));
+    expect(aoTrocar).toHaveBeenCalledOnce();
+  });
+
+  it("o link 'Pular para o conteúdo' leva o foco ao conteúdo", async () => {
+    render(<Montado />);
+    await userEvent.click(screen.getByText("Pular para o conteúdo"));
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+});

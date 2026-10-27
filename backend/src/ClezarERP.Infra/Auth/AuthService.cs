@@ -182,6 +182,8 @@ public sealed class AuthService(
             refresh,
             Jwt.AccessMinutos * 60,
             usuario.DeveTrocarSenha,
+            usuario.Nome,
+            usuario.Login,
             empresaAtiva,
             empresas);
     }

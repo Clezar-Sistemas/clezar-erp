@@ -6,6 +6,8 @@ export type EmpresaResumo = components["schemas"]["EmpresaResumo"];
 export interface EstadoSessao {
   servidor: string | null;
   autenticado: boolean;
+  usuarioNome: string;
+  usuarioLogin: string;
   deveTrocarSenha: boolean;
   empresaAtivaId: string | null;
   empresas: EmpresaResumo[];

@@ -735,6 +735,8 @@
           "refreshToken",
           "expiraEmSegundos",
           "deveTrocarSenha",
+          "usuarioNome",
+          "usuarioLogin",
           "empresaAtivaId",
           "empresas"
         ],
@@ -756,6 +758,12 @@
           },
           "deveTrocarSenha": {
             "type": "boolean"
+          },
+          "usuarioNome": {
+            "type": "string"
+          },
+          "usuarioLogin": {
+            "type": "string"
           },
           "empresaAtivaId": {
             "type": [

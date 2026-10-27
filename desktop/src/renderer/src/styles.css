@@ -1,25 +1,75 @@
 @import "tailwindcss";
 
+/*
+ * Tokens de design do ClezarERP. Toda cor usada nos componentes vem daqui (classes como bg-cartao, text-suave).
+ * Tema escuro: [data-tema="escuro"] no <html>, definido por useTema. O contraste de cada par é verificado em
+ * tests/tokens.test.ts (texto >= 4.5:1, bordas de campos >= 3:1).
+ */
 :root {
-  --fundo: oklch(0.99 0 0);
-  --texto: oklch(0.2 0.02 260);
-  --texto-suave: oklch(0.5 0.02 260);
-  --borda: oklch(0.9 0.01 260);
-  --primaria: oklch(0.42 0.12 270);
-  --primaria-texto: oklch(0.99 0 0);
-  --perigo: oklch(0.55 0.2 27);
+  --fundo: oklch(0.985 0.002 260);
+  --fundo-suave: oklch(0.955 0.004 260);
   --cartao: oklch(1 0 0);
+  --texto: oklch(0.2 0.02 260);
+  --suave: oklch(0.45 0.02 260);
+  --borda: oklch(0.9 0.006 260);
+  --borda-forte: oklch(0.58 0.02 260);
+  --realce: oklch(0.2 0.02 260 / 0.07);
+  --foco: oklch(0.5 0.17 270);
+
+  --primaria: oklch(0.42 0.13 270);
+  --primaria-texto: oklch(0.99 0 0);
+
+  --perigo: oklch(0.5 0.19 27);
+  --perigo-suave: oklch(0.96 0.025 27);
+  --sucesso: oklch(0.42 0.11 150);
+  --sucesso-suave: oklch(0.96 0.03 150);
+  --alerta: oklch(0.45 0.1 70);
+  --alerta-suave: oklch(0.96 0.04 85);
+
+  --raio: 0.5rem;
+}
+
+:root[data-tema="escuro"] {
+  --fundo: oklch(0.18 0.012 260);
+  --fundo-suave: oklch(0.22 0.014 260);
+  --cartao: oklch(0.225 0.014 260);
+  --texto: oklch(0.96 0.005 260);
+  --suave: oklch(0.74 0.02 260);
+  --borda: oklch(0.32 0.015 260);
+  --borda-forte: oklch(0.6 0.02 260);
+  --realce: oklch(0.96 0.005 260 / 0.09);
+  --foco: oklch(0.75 0.14 270);
+
+  --primaria: oklch(0.76 0.12 270);
+  --primaria-texto: oklch(0.16 0.02 270);
+
+  --perigo: oklch(0.76 0.14 27);
+  --perigo-suave: oklch(0.28 0.06 27);
+  --sucesso: oklch(0.78 0.13 150);
+  --sucesso-suave: oklch(0.27 0.05 150);
+  --alerta: oklch(0.82 0.12 85);
+  --alerta-suave: oklch(0.29 0.05 85);
 }
 
 @theme inline {
   --color-fundo: var(--fundo);
+  --color-fundo-suave: var(--fundo-suave);
+  --color-cartao: var(--cartao);
   --color-texto: var(--texto);
-  --color-suave: var(--texto-suave);
+  --color-suave: var(--suave);
   --color-borda: var(--borda);
+  --color-borda-forte: var(--borda-forte);
+  --color-realce: var(--realce);
+  --color-foco: var(--foco);
   --color-primaria: var(--primaria);
   --color-primaria-texto: var(--primaria-texto);
   --color-perigo: var(--perigo);
-  --color-cartao: var(--cartao);
+  --color-perigo-suave: var(--perigo-suave);
+  --color-sucesso: var(--sucesso);
+  --color-sucesso-suave: var(--sucesso-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  --radius-padrao: var(--raio);
 }
 
 html,
@@ -32,4 +82,30 @@ body {
   background: var(--fundo);
   color: var(--texto);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* Foco sempre visível, para navegar só pelo teclado. Na camada base, para que utilitários (ex.: outline-none
+   no contêiner que recebe foco por código) possam sobrescrever. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+  }
+}
+
+dialog {
+  color: var(--texto);
+}
+
+dialog::backdrop {
+  background: oklch(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

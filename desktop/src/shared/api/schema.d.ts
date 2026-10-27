@@ -525,6 +525,8 @@ export interface components {
             /** Format: int32 */
             expiraEmSegundos: number | string;
             deveTrocarSenha: boolean;
+            usuarioNome: string;
+            usuarioLogin: string;
             /** Format: uuid */
             empresaAtivaId: null | string;
             empresas: components["schemas"]["EmpresaResumo"][];

@@ -1,9 +1,30 @@
 import { useEffect, useState } from "react";
 import { AvisoDeAtualizacao } from "@/components/AvisoDeAtualizacao";
-import { ConfigurarServidor, Inicio, Login, SelecionarEmpresa, TrocarSenha } from "@/telas/Telas";
+import { ConfirmacaoProvider } from "@/components/Confirmacao";
+import { Layout } from "@/components/Layout";
+import { ToastProvider } from "@/components/Toasts";
+import { AtalhosProvider } from "@/lib/atalhos";
+import { MODULOS } from "@/lib/modulos";
+import { NavegacaoProvider, useNavegacao } from "@/lib/navegacao";
+import { ExemploPadroes } from "@/telas/ExemploPadroes";
+import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/telas/Telas";
 import type { EstadoSessao } from "@shared/tipos";
 
+const DESENVOLVIMENTO = import.meta.env.DEV;
+
 export function App() {
+  return (
+    <ToastProvider>
+      <ConfirmacaoProvider>
+        <AtalhosProvider>
+          <Sessao />
+        </AtalhosProvider>
+      </ConfirmacaoProvider>
+    </ToastProvider>
+  );
+}
+
+function Sessao() {
   const [estado, setEstado] = useState<EstadoSessao | null>(null);
   const [editandoServidor, setEditandoServidor] = useState(false);
   const [escolhendoEmpresa, setEscolhendoEmpresa] = useState(false);
@@ -29,7 +50,12 @@ export function App() {
   } else if (!estado.empresaAtivaId || escolhendoEmpresa) {
     tela = <SelecionarEmpresa estado={estado} />;
   } else {
-    tela = <Inicio estado={estado} aoTrocarEmpresa={() => setEscolhendoEmpresa(true)} />;
+    tela = (
+      // A navegação recomeça no Início a cada troca de empresa ou de usuário.
+      <NavegacaoProvider key={`${estado.usuarioLogin}:${estado.empresaAtivaId}`} inicial="inicio">
+        <AreaLogada estado={estado} aoTrocarEmpresa={() => setEscolhendoEmpresa(true)} />
+      </NavegacaoProvider>
+    );
   }
 
   return (
@@ -37,5 +63,18 @@ export function App() {
       <AvisoDeAtualizacao />
       <div className="min-h-0 flex-1">{tela}</div>
     </div>
+  );
+}
+
+function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTrocarEmpresa: () => void }) {
+  const { rota } = useNavegacao();
+  const modulo = MODULOS.find((m) => m.id === rota);
+
+  return (
+    <Layout estado={estado} aoTrocarEmpresa={aoTrocarEmpresa} aoSair={() => void window.clezar.sessao.sair()} desenvolvimento={DESENVOLVIMENTO}>
+      {rota === "inicio" && <Inicio estado={estado} />}
+      {rota === "exemplo" && DESENVOLVIMENTO && <ExemploPadroes />}
+      {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
+    </Layout>
   );
 }

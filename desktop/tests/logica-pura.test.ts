@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "../src/renderer/src/entradas/dinheiro";
+import { nomeDoCampo, errosPorCampo } from "../src/renderer/src/form/erros-do-servidor";
+import {
+  alterarBusca, alternarColuna, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros,
+  moverColuna, mudarTamanho, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
+} from "../src/renderer/src/grid/logica";
+import { classificarResposta } from "../src/renderer/src/lib/erros";
+import { corresponde, rotuloDeTeclas } from "../src/renderer/src/lib/atalhos";
+import { temaEfetivo } from "../src/renderer/src/design/tema";
+
+describe("dinheiro", () => {
+  it("formata centavos em reais", () => {
+    expect(formatarCentavos(0)).toBe("R$ 0,00");
+    expect(formatarCentavos(5)).toBe("R$ 0,05");
+    expect(formatarCentavos(1234)).toBe("R$ 12,34");
+    expect(formatarCentavos(123456789)).toBe("R$ 1.234.567,89");
+  });
+
+  it("digitar 1234 vira 12,34; os dígitos entram pela direita", () => {
+    expect(centavosDoTexto("1")).toBe(1);
+    expect(centavosDoTexto("12")).toBe(12);
+    expect(centavosDoTexto("1234")).toBe(1234);
+    expect(centavosDoTexto("R$ 12,34")).toBe(1234);
+  });
+
+  it("apagar o último dígito de R$ 12,34 dá R$ 1,23", () => {
+    expect(centavosDoTexto("R$ 12,3")).toBe(123);
+    expect(centavosDoTexto("R$ 0,0")).toBe(0);
+  });
+
+  it("ignora letras, zeros à esquerda e respeita o máximo", () => {
+    expect(centavosDoTexto("abc")).toBe(0);
+    expect(centavosDoTexto("000123")).toBe(123);
+    expect(centavosDoTexto("9".repeat(20))).toBe(MAXIMO_EM_CENTAVOS);
+  });
+
+  it("converte para decimal sem ponto flutuante", () => {
+    expect(centavosParaDecimal(1234)).toBe("12.34");
+    expect(centavosParaDecimal(5)).toBe("0.05");
+    expect(centavosParaDecimal(100000)).toBe("1000.00");
+  });
+});
+
+describe("erros", () => {
+  it("classifica respostas HTTP", () => {
+    expect(classificarResposta(401).tipo).toBe("sessao");
+    expect(classificarResposta(403).tipo).toBe("permissao");
+    expect(classificarResposta(404).tipo).toBe("nao-encontrado");
+    expect(classificarResposta(409).tipo).toBe("conflito");
+    expect(classificarResposta(400).tipo).toBe("validacao");
+    expect(classificarResposta(503, { title: "Não foi possível conectar ao servidor." }).tipo).toBe("rede");
+    expect(classificarResposta(500, { traceId: "abc" })).toMatchObject({ tipo: "servidor", rastreio: "abc", repetivel: true });
+  });
+
+  it("422 mostra a mensagem de regra de negócio do servidor", () => {
+    expect(classificarResposta(422, { title: "Estoque insuficiente." }).detalhe).toBe("Estoque insuficiente.");
+  });
+
+  it("não vaza o traceId em erros que não são do servidor e não oferece repetir permissão", () => {
+    expect(classificarResposta(403, { traceId: "abc" }).rastreio).toBeUndefined();
+    expect(classificarResposta(403).repetivel).toBe(false);
+  });
+
+  it("converte os erros de validação do servidor para os nomes dos campos", () => {
+    expect(nomeDoCampo("Nome")).toBe("nome");
+    expect(nomeDoCampo("EmpresaIds")).toBe("empresaIds");
+    expect(nomeDoCampo("Itens[0].Quantidade")).toBe("itens.0.quantidade");
+    expect(errosPorCampo({ errors: { Nome: ["Obrigatório", "outra"], Login: ["Inválido"] } })).toEqual({ nome: "Obrigatório", login: "Inválido" });
+    expect(errosPorCampo(undefined)).toEqual({});
+  });
+});
+
+describe("lógica da grid", () => {
+  const colunas: ColunaGrid<{ id: string }>[] = [
+    { id: "a", titulo: "A", celula: () => null },
+    { id: "b", titulo: "B", celula: () => null, visivelPadrao: false },
+    { id: "c", titulo: "C", celula: () => null },
+  ];
+
+  it("busca e filtros voltam para a primeira página", () => {
+    const p = { ...paramsIniciais(), pagina: 4 };
+    expect(alterarBusca(p, "ana").pagina).toBe(1);
+    expect(definirFiltro(p, "tipo", "atacado")).toMatchObject({ pagina: 1, filtros: { tipo: "atacado" } });
+    expect(alterarBusca(p, "").pagina).toBe(4); // sem mudança, não mexe na página
+  });
+
+  it("filtro vazio é removido e limpar zera tudo", () => {
+    const p = definirFiltro(definirFiltro(paramsIniciais(), "tipo", "x"), "tipo", "  ");
+    expect(p.filtros).toEqual({});
+    expect(temFiltroAtivo(alterarBusca(paramsIniciais(), "x"))).toBe(true);
+    expect(temFiltroAtivo(limparFiltros(alterarBusca(paramsIniciais(), "x")))).toBe(false);
+  });
+
+  it("ordenação gira: nenhuma → crescente → decrescente → nenhuma", () => {
+    let p = paramsIniciais();
+    p = alternarOrdenacao(p, "nome");
+    expect(p.ordenar).toEqual({ coluna: "nome", direcao: "asc" });
+    p = alternarOrdenacao(p, "nome");
+    expect(p.ordenar).toEqual({ coluna: "nome", direcao: "desc" });
+    p = alternarOrdenacao(p, "nome");
+    expect(p.ordenar).toBeNull();
+    expect(alternarOrdenacao(alternarOrdenacao(paramsIniciais(), "a"), "b").ordenar).toEqual({ coluna: "b", direcao: "asc" });
+  });
+
+  it("paginação respeita os limites", () => {
+    expect(totalDePaginas(0, 25)).toBe(1);
+    expect(totalDePaginas(26, 25)).toBe(2);
+    expect(irParaPagina(paramsIniciais(), 99, 60).pagina).toBe(3);
+    expect(irParaPagina(paramsIniciais(), 0, 60).pagina).toBe(1);
+    expect(mudarTamanho({ ...paramsIniciais(), pagina: 3 }, 50)).toMatchObject({ tamanho: 50, pagina: 1 });
+  });
+
+  it("colunas: ordem, ocultas e colunas novas", () => {
+    const config = configInicial(colunas);
+    expect(colunasVisiveis(colunas, config).map((c) => c.id)).toEqual(["a", "c"]);
+    expect(colunasVisiveis(colunas, { ...config, ordemColunas: ["c", "a"], ocultas: [] }).map((c) => c.id)).toEqual(["c", "a", "b"]);
+    expect(moverColuna(["a", "b", "c"], "c", -1)).toEqual(["a", "c", "b"]);
+    expect(moverColuna(["a", "b", "c"], "a", -1)).toEqual(["a", "b", "c"]);
+  });
+
+  it("nunca deixa a grid sem colunas visíveis", () => {
+    expect(alternarColuna(["b"], "a", ["a", "b"])).toEqual(["b"]);
+    expect(alternarColuna([], "a", ["a", "b"])).toEqual(["a"]);
+    expect(alternarColuna(["a"], "a", ["a", "b"])).toEqual([]);
+  });
+
+  it("visões: salvar substitui pelo mesmo nome e remover", () => {
+    const config = configInicial(colunas);
+    let visoes = salvarVisao([], "Atacado", config);
+    visoes = salvarVisao(visoes, "atacado", { ...config, tamanho: 50 });
+    expect(visoes).toHaveLength(1);
+    expect(visoes[0]!.config.tamanho).toBe(50);
+    expect(salvarVisao(visoes, "   ", config)).toHaveLength(1);
+    expect(removerVisao(visoes, "atacado")).toEqual([]);
+  });
+});
+
+describe("atalhos e tema", () => {
+  const ev = (o: Partial<KeyboardEventInit> & { key: string }) => ({ metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...o });
+
+  it("mod é Ctrl fora do macOS e Cmd no macOS", () => {
+    expect(corresponde(ev({ key: "b", ctrlKey: true }), "mod+b", false)).toBe(true);
+    expect(corresponde(ev({ key: "b", metaKey: true }), "mod+b", false)).toBe(false);
+    expect(corresponde(ev({ key: "b", metaKey: true }), "mod+b", true)).toBe(true);
+    expect(corresponde(ev({ key: "b", ctrlKey: true }), "mod+b", true)).toBe(false);
+  });
+
+  it("exige exatamente os modificadores pedidos", () => {
+    expect(corresponde(ev({ key: "b" }), "mod+b", false)).toBe(false);
+    expect(corresponde(ev({ key: "b", ctrlKey: true, shiftKey: true }), "mod+b", false)).toBe(false);
+    expect(corresponde(ev({ key: "F1" }), "f1", false)).toBe(true);
+    expect(corresponde(ev({ key: "B", ctrlKey: true, shiftKey: true }), "mod+shift+b", false)).toBe(true);
+  });
+
+  it("rótulos legíveis", () => {
+    expect(rotuloDeTeclas("mod+b", true)).toBe("⌘B");
+    expect(rotuloDeTeclas("mod+b", false)).toBe("Ctrl+B");
+  });
+
+  it("tema segue o sistema quando não escolhido", () => {
+    expect(temaEfetivo("sistema", true)).toBe("escuro");
+    expect(temaEfetivo("sistema", false)).toBe("claro");
+    expect(temaEfetivo("claro", true)).toBe("claro");
+  });
+});
