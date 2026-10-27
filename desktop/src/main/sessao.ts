@@ -14,6 +14,15 @@ interface ProblemaApi {
 
 const MARGEM_EXPIRACAO_MS = 30_000;
 
+const SEM_SESSAO: Omit<EstadoSessao, "servidor"> = {
+  autenticado: false,
+  usuarioNome: "",
+  usuarioLogin: "",
+  deveTrocarSenha: false,
+  empresaAtivaId: null,
+  empresas: [],
+};
+
 /**
  * Sessão do usuário, mantida só no processo principal. O renderer nunca vê access nem refresh token:
  * ele pede ações (login, trocar senha...) e requisições, e o processo principal anexa a credencial.
@@ -22,7 +31,7 @@ export class GerenteDeSessao {
   private accessToken: string | null = null;
   private expiraEm = 0;
   private refreshToken: string | null;
-  private dados: Omit<EstadoSessao, "servidor"> = { autenticado: false, deveTrocarSenha: false, empresaAtivaId: null, empresas: [] };
+  private dados: Omit<EstadoSessao, "servidor"> = SEM_SESSAO;
   private renovacao: Promise<boolean> | null = null;
 
   constructor(private readonly dep: DependenciasSessao) {
@@ -171,6 +180,8 @@ export class GerenteDeSessao {
     this.dep.refreshGuardado.gravar(sessao.refreshToken);
     this.dados = {
       autenticado: true,
+      usuarioNome: sessao.usuarioNome,
+      usuarioLogin: sessao.usuarioLogin,
       deveTrocarSenha: sessao.deveTrocarSenha,
       empresaAtivaId: sessao.empresaAtivaId ?? null,
       empresas: sessao.empresas,
@@ -183,7 +194,7 @@ export class GerenteDeSessao {
     this.expiraEm = 0;
     this.refreshToken = null;
     this.dep.refreshGuardado.gravar(null);
-    this.dados = { autenticado: false, deveTrocarSenha: false, empresaAtivaId: null, empresas: [] };
+    this.dados = SEM_SESSAO;
     this.dep.emitir(this.estado());
   }
 }

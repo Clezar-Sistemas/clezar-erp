@@ -1,0 +1,37 @@
+# Design system e padrões de UX (desktop)
+
+Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`, só em desenvolvimento, menu "Padrões (exemplo)") mostra tudo funcionando junto. **Todo módulo novo usa estes componentes; não crie variações.**
+
+## Tokens e tema
+
+- Cores só por token (`bg-cartao`, `text-suave`, `border-borda-forte`, `text-perigo`...), definidos em `styles.css` para tema claro e escuro. Nenhum componente usa hex, `rgb()` ou cor da paleta do Tailwind (`bg-red-500`): um teste falha se isso acontecer.
+- O contraste de cada par de tokens é testado nos dois temas (texto ≥ 4,5:1; borda de campo e foco ≥ 3:1). Ao mudar uma cor, rode `npm test`.
+- Tema: Sistema (padrão), Claro ou Escuro, no cabeçalho. Fica guardado neste computador.
+- Foco sempre visível (anel `--foco`); respeita "reduzir movimento" do sistema.
+
+## Layout e teclado
+
+- `Layout`: empresa ativa sempre visível, usuário, troca de empresa, menu de módulos, "Pular para o conteúdo".
+- Atalhos (`useAtalho`): `mod` é ⌘ no macOS e Ctrl no Windows. Globais: `mod+B` menu, `mod+1..9` módulos, `F1` ou `mod+/` ajuda de atalhos (lista gerada dos atalhos registrados). Em formulários: `mod+S` salva.
+- Módulo ainda não desenvolvido aparece desabilitado com o motivo.
+
+## Grid (`DataGrid`)
+
+Busca em tempo real (uma consulta por pausa), filtros por coluna, ordenação (clique no cabeçalho), paginação **no servidor**, colunas configuráveis (mostrar, ocultar, ordem) e visões salvas por grid (`chave`). Você fornece `colunas`, `carregar(params, sinal)` e `idDaLinha`; o servidor recebe `{busca, filtros, ordenar, pagina, tamanho}`. Resposta antiga nunca sobrescreve a nova. Lista vazia, busca sem resultado, carregando e erro (com "Tentar novamente") já vêm prontos. Setas movem entre linhas e Enter abre.
+
+## Formulário (`FormularioPadrao`)
+
+Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; `mod+S` salva; sair com alterações pede confirmação; `somenteLeitura` desabilita tudo e mostra o aviso. Campos: `CampoTexto`, `CampoValor` (moeda), `CampoQuantidades` (por tamanho).
+
+## Ações indisponíveis
+
+`<Button motivoDesabilitado="...">`: continua visível e focável (`aria-disabled`), não dispara e explica o motivo em tooltip, lido por leitores de tela. Nunca esconda uma ação do fluxo; desabilite e explique.
+
+## Entradas especializadas
+
+- `CampoMoeda`: digitar `1234` vira `R$ 12,34`; guarda e devolve **centavos inteiros** (`centavosParaDecimal` para enviar ao servidor).
+- `CampoQuantidadePorTamanho`: só dígitos, sem setas; Enter avança ao próximo tamanho habilitado e, no último, conclui. Base do lançamento de venda, ficha e encomenda.
+
+## Estados e avisos
+
+`EstadoVazio`, `EstadoErro` (rede, sessão expirada, sem permissão, não encontrado, conflito, validação, servidor com código de rastreio, via `classificarResposta`), `Carregando` e avisos (`useNotificar`: erro interrompe leitores de tela, os demais esperam). Confirmações: `useConfirmar()`.

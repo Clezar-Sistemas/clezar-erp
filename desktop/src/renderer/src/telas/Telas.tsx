@@ -88,24 +88,21 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
   );
 }
 
-export function Inicio({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTrocarEmpresa: () => void }) {
+export function Inicio({ estado }: { estado: EstadoSessao }) {
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   return (
-    <main className="flex h-full flex-col">
-      <header className="flex items-center justify-between border-b border-borda px-6 py-3">
-        <strong>{empresa?.nome ?? "ClezarERP"}</strong>
-        <div className="flex gap-2">
-          {estado.empresas.length > 1 && (
-            <Button variante="contorno" tamanho="pequeno" onClick={aoTrocarEmpresa}>
-              Trocar empresa
-            </Button>
-          )}
-          <Button variante="fantasma" tamanho="pequeno" onClick={() => void ponte().sessao.sair()}>
-            Sair
-          </Button>
-        </div>
-      </header>
-      <section className="flex flex-1 items-center justify-center text-suave">Os módulos entram nas próximas etapas.</section>
-    </main>
+    <div className="flex flex-col gap-2">
+      <h1 className="text-xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
+      <p className="text-suave">Você está em {empresa?.nome}. Os módulos entram nas próximas etapas.</p>
+    </div>
+  );
+}
+
+export function ModuloEmBreve({ nome }: { nome: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h1 className="text-xl font-semibold">{nome}</h1>
+      <p className="text-suave">Este módulo ainda não foi desenvolvido.</p>
+    </div>
   );
 }
