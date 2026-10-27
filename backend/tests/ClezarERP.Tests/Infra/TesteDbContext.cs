@@ -1,0 +1,18 @@
+using ClezarERP.Application.Abstractions;
+using ClezarERP.Domain.Entities;
+using ClezarERP.Infra.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClezarERP.Tests.Infra;
+
+/// <summary>Entidade de negócio fictícia, só para provar o isolamento enquanto os módulos reais não existem.</summary>
+public class Anotacao : EntidadeTenant
+{
+    public string Texto { get; set; } = "";
+}
+
+public sealed class TesteDbContext(DbContextOptions<TesteDbContext> options, ITenantContext tenant)
+    : ClezarDbContext(options, tenant)
+{
+    public DbSet<Anotacao> Anotacoes => Set<Anotacao>();
+}

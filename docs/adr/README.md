@@ -1,0 +1,9 @@
+# Decisões de arquitetura
+
+- [0001 Stack](0001-stack.md)
+- [0002 Multiempresa com RLS](0002-multiempresa-rls.md)
+- [0003 Autenticação JWT](0003-autenticacao-jwt.md)
+- [0004 Electron](0004-electron.md)
+- [0005 Fiscal atrás de interface](0005-fiscal.md)
+
+Contexto funcional: [../domain-brief.md](../domain-brief.md).

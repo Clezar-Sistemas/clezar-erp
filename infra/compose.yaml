@@ -1,0 +1,49 @@
+# Produção no mini PC. Uso:
+#   cp infra/.env.example infra/.env   (e preencha as senhas)
+#   docker compose --env-file infra/.env -f infra/compose.yaml up -d --build
+name: clezar-erp
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clezar_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?defina DB_OWNER_PASSWORD}
+      POSTGRES_DB: clezar
+      APP_DB_PASSWORD: ${DB_APP_PASSWORD:?defina DB_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clezar_owner -d clezar"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [interna]
+
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_app;Password=${DB_APP_PASSWORD}
+    # Só no loopback do host: o acesso externo é feito pelo Tailscale Serve (ver ADR 0001).
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  pgdata:
