@@ -22,13 +22,27 @@ services:
       retries: 5
     networks: [interna]
 
+  # Aplica as migrations com o dono do schema e termina. A API só sobe depois que ela conclui com sucesso.
+  migrar:
+    build:
+      context: ../backend
+    command: ["--migrar"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_owner;Password=${DB_OWNER_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
+    networks: [interna]
+
   api:
     build:
       context: ../backend
     restart: unless-stopped
     depends_on:
-      db:
-        condition: service_healthy
+      migrar:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_app;Password=${DB_APP_PASSWORD}
