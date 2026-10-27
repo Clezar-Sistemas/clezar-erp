@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using ClezarERP.Api.Idempotencia;
 using ClezarERP.Api.Seguranca;
 using ClezarERP.Application.Administracao;
 using Microsoft.AspNetCore.Authorization;
@@ -6,20 +6,20 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ClezarERP.Api.Controllers;
 
-public sealed record EmpresaRequest([Required, StringLength(200, MinimumLength = 2)] string Nome, bool Ativa = true);
+public sealed record EmpresaRequest(string Nome, bool Ativa = true);
 
 public sealed record CriarUsuarioRequest(
-    [Required, StringLength(200, MinimumLength = 2)] string Nome,
-    [Required, StringLength(100, MinimumLength = 3)] string Login,
-    [Required, StringLength(200)] string SenhaTemporaria,
-    [Required] IReadOnlyList<Guid> EmpresaIds);
+    string Nome,
+    string Login,
+    string SenhaTemporaria,
+    IReadOnlyList<Guid> EmpresaIds);
 
 public sealed record AtualizarUsuarioRequest(
-    [Required, StringLength(200, MinimumLength = 2)] string Nome,
+    string Nome,
     bool Ativo,
-    [Required] IReadOnlyList<Guid> EmpresaIds);
+    IReadOnlyList<Guid> EmpresaIds);
 
-public sealed record RedefinirSenhaRequest([Required, StringLength(200)] string SenhaTemporaria);
+public sealed record RedefinirSenhaRequest(string SenhaTemporaria);
 
 [ApiController]
 [Route("api/admin")]
@@ -30,6 +30,7 @@ public sealed class AdministracaoController(IAdministracaoService admin) : Contr
     public async Task<IReadOnlyList<EmpresaDto>> ListarEmpresas(CancellationToken ct) => await admin.ListarEmpresasAsync(ct);
 
     [HttpPost("empresas")]
+    [Idempotente]
     public async Task<ActionResult<EmpresaDto>> CriarEmpresa(EmpresaRequest request, CancellationToken ct) =>
         Ok(await admin.CriarEmpresaAsync(request.Nome, ct));
 
@@ -41,6 +42,7 @@ public sealed class AdministracaoController(IAdministracaoService admin) : Contr
     public async Task<IReadOnlyList<UsuarioDto>> ListarUsuarios(CancellationToken ct) => await admin.ListarUsuariosAsync(ct);
 
     [HttpPost("usuarios")]
+    [Idempotente]
     public async Task<ActionResult<UsuarioDto>> CriarUsuario(CriarUsuarioRequest request, CancellationToken ct) =>
         Responder(await admin.CriarUsuarioAsync(request.Nome, request.Login, request.SenhaTemporaria, request.EmpresaIds, ct));
 
