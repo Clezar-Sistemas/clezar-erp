@@ -19,5 +19,3 @@ out/
 infra/updates/*
 !infra/updates/.gitkeep
 
-# Estado local de desenvolvimento (segredos e conexões geradas por scripts/dev)
-.dev/

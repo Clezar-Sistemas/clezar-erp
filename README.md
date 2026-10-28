@@ -23,25 +23,35 @@ dotnet run --project src/ClezarERP.Api
 
 Health check: `GET /health`.
 
-## Desenvolvimento local (com recarga automática, sem Docker Compose)
+## Desenvolvimento local (F5 no VS Code)
 
-Backend e app rodam direto na sua máquina; só o banco precisa de um Postgres. Pré-requisitos: .NET 10 SDK, Node 22+ e Docker (apenas para o container do banco; veja a alternativa abaixo).
+Pré-requisitos: .NET 10 SDK, Node 22+, Docker (só para o Postgres) e as extensões recomendadas do projeto (C# Dev Kit). O VS Code oferece instalá-las ao abrir a pasta.
 
-```bash
-scripts/dev/db.sh                 # 1x: Postgres numa porta própria (5433), roles e migrations
-scripts/dev/api.sh                # terminal 1: API em http://localhost:8080 com dotnet watch (hot reload)
-node scripts/dev/seed.mjs         # 1x, com a API no ar: empresas, usuários e clientes de exemplo
-cd desktop && npm install && npm run dev   # terminal 2: app Electron com hot reload
-```
+1. Abra a pasta na raiz do repositório e deixe o Docker rodando.
+2. Em **Executar e Depurar** (⇧⌘D), escolha **Tudo: API (hot reload) + Desktop** e aperte **F5**.
 
-No app, informe o servidor `http://localhost:8080` e entre com `ana.dev` / `Dev-Senha-5678` (duas empresas). O `seed.mjs` imprime todos os usuários. Ele pode rodar de novo: só cria o que falta.
+Só isso. A primeira execução:
+- sobe um container Postgres só para o banco (porta 5433, para não colidir com outro na 5432) e o reaproveita nas próximas;
+- faz a API se preparar sozinha em desenvolvimento: cria o banco, o papel `clezar_app` (sem superusuário, como em produção, então o isolamento entre empresas funciona), aplica as migrations e, se o banco estiver vazio, cria dados de exemplo;
+- instala as dependências do app (`npm install`), se ainda não foram instaladas, e abre o Electron.
 
-- **Backend:** salvou um `.cs`, a API se atualiza sozinha. Mudou o modelo do banco? Gere a migration e rode `scripts/dev/db.sh` de novo.
-- **App:** mudanças em `desktop/src` aparecem na janela sem reabrir. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento.
-- **Isolamento:** a API conecta com o papel `clezar_app` (sem superusuário), como em produção, então o RLS funciona também aqui. Para conferir, use a Empresa Dev B, que começa vazia.
-- **Já tem Postgres instalado?** `DEV_DB_MODE=local PGUSER=... scripts/dev/db.sh` usa o seu, sem Docker.
-- **Recomeçar do zero:** `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata && rm -rf .dev`.
-- Segredos e conexões locais ficam em `.dev/` (ignorada pelo Git).
+No app, informe o servidor `http://localhost:8080` (só na primeira vez) e entre com `ana.dev` / `Dev-Senha-5678`. Ela tem duas empresas: a **Empresa Dev A** tem 25 clientes de exemplo e a **Empresa Dev B** começa vazia, útil para conferir o isolamento. Também existem `bia.dev` (só Empresa Dev B, mesma senha) e `admin` / `Dev-Root-5678` (administrador global, nas duas empresas).
+
+**Configurações de execução** (`.vscode/launch.json`):
+
+| Configuração | Para quê |
+|---|---|
+| **API (hot reload)** | `dotnet watch`: salvou um `.cs`, a API se atualiza sozinha. |
+| **API (debugger)** | Debugger do .NET com breakpoints (sem hot reload). |
+| **Desktop (Electron, hot reload)** | O app com recarga automática; breakpoints no processo principal. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento. |
+| **Tudo: API (hot reload) + Desktop** | As duas juntas, com hot reload. |
+| **Tudo: API (debugger) + Desktop** | As duas juntas, com debugger na API. |
+
+**Bom saber**
+- Mudou o modelo do banco? Gere a migration; ela é aplicada na próxima vez que a API subir.
+- Para recomeçar do zero: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
+- Os valores locais (conexões, chave JWT de desenvolvimento) ficam em `backend/src/ClezarERP.Api/Properties/launchSettings.json`. São só para a sua máquina e nunca valem em produção (o preparo local só roda com `ASPNETCORE_ENVIRONMENT=Development`).
+- Já tem Postgres na máquina? Troque as conexões em `launchSettings.json` e o container não é necessário (a tarefa `banco-local` pode ser removida das configurações).
 
 ## Fluxo de trabalho
 

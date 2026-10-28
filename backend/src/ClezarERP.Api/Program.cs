@@ -1,5 +1,6 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using ClezarERP.Api.Desenvolvimento;
 using ClezarERP.Api.Erros;
 using ClezarERP.Api.Observabilidade;
 using ClezarERP.Api.Seguranca;
@@ -108,6 +109,14 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["ready"]);
 
 var app = builder.Build();
+
+// F5 no editor: em Development, e só quando a seção "Desenvolvimento" pedir, prepara o banco local
+// (banco, papel da API, migrations e dados de exemplo) antes de a API aceitar requisições.
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Desenvolvimento:Preparar"))
+{
+    var opcoesLocais = app.Configuration.GetSection("Desenvolvimento").Get<OpcoesDeDesenvolvimento>()!;
+    await AmbienteLocal.PrepararAsync(opcoesLocais, app.Logger);
+}
 
 // Modo "migrar": aplica as migrations pendentes e sai. Roda como serviço de uma execução no compose,
 // com a conexão do dono do schema (a aplicação em si usa o papel clezar_app, que não altera o schema).

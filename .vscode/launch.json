@@ -1,0 +1,48 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API (hot reload)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "dotnet watch run --project backend/src/ClezarERP.Api --launch-profile http",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "banco-local"
+    },
+    {
+      "name": "API (debugger)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-api",
+      "program": "${workspaceFolder}/backend/src/ClezarERP.Api/bin/Debug/net10.0/ClezarERP.Api.dll",
+      "cwd": "${workspaceFolder}/backend/src/ClezarERP.Api",
+      "launchSettingsFilePath": "${workspaceFolder}/backend/src/ClezarERP.Api/Properties/launchSettings.json",
+      "launchSettingsProfile": "http",
+      "stopAtEntry": false,
+      "console": "internalConsole"
+    },
+    {
+      "name": "Desktop (Electron, hot reload)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/desktop",
+      "runtimeExecutable": "${workspaceFolder}/desktop/node_modules/.bin/electron-vite",
+      "runtimeArgs": ["dev", "--sourcemap"],
+      "preLaunchTask": "desktop-instalar",
+      "console": "integratedTerminal"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Tudo: API (hot reload) + Desktop",
+      "configurations": ["API (hot reload)", "Desktop (Electron, hot reload)"],
+      "stopAll": true
+    },
+    {
+      "name": "Tudo: API (debugger) + Desktop",
+      "configurations": ["API (debugger)", "Desktop (Electron, hot reload)"],
+      "preLaunchTask": "banco-local",
+      "stopAll": true
+    }
+  ]
+}
