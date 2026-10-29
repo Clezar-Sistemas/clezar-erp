@@ -140,7 +140,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
-    <section aria-label={titulo} className="flex h-full min-h-0 flex-col">
+    <section aria-label={titulo} className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
         <button
           type="button"
@@ -315,6 +315,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             variante="contorno"
             tamanho="pequeno"
             dica="fim"
+            lado="acima"
             className="gap-1"
             motivoDesabilitado={params.pagina <= 1 ? "Você já está na primeira página." : undefined}
             onClick={() => mudarParams((p) => irParaPagina(p, p.pagina - 1, total))}
@@ -326,6 +327,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             variante="contorno"
             tamanho="pequeno"
             dica="fim"
+            lado="acima"
             className="gap-1"
             motivoDesabilitado={params.pagina >= paginas ? "Você já está na última página." : undefined}
             onClick={() => mudarParams((p) => irParaPagina(p, p.pagina + 1, total))}
