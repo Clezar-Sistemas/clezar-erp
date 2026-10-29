@@ -266,6 +266,26 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Todas_as_colunas_da_lista_ordenam_sozinhas_ou_combinadas()
+    {
+        var marca = $"Ord{Guid.NewGuid():N}"[..8];
+        await CriarAsync(_ana, Dados($"{marca} B", documento: "52998224725", tipo: "Atacado"));
+        await CriarAsync(_ana, Dados($"{marca} A", revendedora: true));
+        await CriarAsync(_ana, Dados($"{marca} C"));
+
+        string[] colunas = ["nome", "documento", "telefone", "cidade", "tipoDePreco", "ehRevendedora", "ativo", "criadoEm"];
+        foreach (var coluna in colunas)
+        {
+            Assert.Equal(3, (await NomesAsync(_ana, $"busca={marca}&ordenar={coluna}")).Count);
+            Assert.Equal(3, (await NomesAsync(_ana, $"busca={marca}&ordenar={coluna}:desc")).Count);
+        }
+
+        // Revendedoras e preço: duas colunas, cada uma no seu sentido, e o nome desempata.
+        Assert.Equal([$"{marca} B", $"{marca} A", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=tipoDePreco:asc,nome:desc"));
+        Assert.Equal([$"{marca} A", $"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=ehRevendedora:desc,tipoDePreco:asc,nome:asc"));
+    }
+
+    [Fact]
     public async Task Uma_empresa_nao_ve_nem_altera_cliente_da_outra()
     {
         var marca = $"Sigilo{Guid.NewGuid():N}"[..10];
