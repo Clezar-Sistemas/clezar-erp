@@ -286,7 +286,7 @@ dialog::backdrop {
 }
 
 /* Ao abrir a tela de um módulo, as colunas entram deslizando da esquerda com fade (o fundo da tela não anima).
-   Mesma animação da tela de módulo do sono-leve: 40px, mais rápida (320 ms), com atraso por coluna definido em cada uma. */
+   Mesma animação da tela de módulo do sono-leve: 40px, mais rápida (220 ms), com atraso por coluna definido em cada uma. */
 @keyframes revelar {
   from {
     opacity: 0;
@@ -301,5 +301,5 @@ dialog::backdrop {
 
 .revelar {
   /* backwards: antes do atraso, a coluna já nasce escondida (sem piscar no estado final). */
-  animation: revelar 320ms ease-out backwards;
+  animation: revelar 220ms ease-out backwards;
 }
