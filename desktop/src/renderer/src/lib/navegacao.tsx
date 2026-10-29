@@ -10,6 +10,8 @@ export interface Aba {
   rota: string;
   /** Título definido pela própria tela (ex.: nome do cliente); sem ele, vale o da rota. */
   titulo?: string;
+  /** Aba de onde esta foi aberta: ao fechar a ativa, o foco volta para ela (como no sono-leve). */
+  origemId?: string;
 }
 
 interface Navegacao {
@@ -88,8 +90,13 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
       if (!(await confirmarDescarte(id))) return false;
       const restantes = atual.current.abas.filter((a) => a.id !== id);
       setAbas(restantes);
-      if (atual.current.ativaId === id) {
-        setAtivaId(restantes[Math.min(indice, restantes.length - 1)]!.id);
+      if (id !== ativa) {
+        setAtivaId(ativa); // fechou uma aba de fundo: a ativa continua a mesma
+      } else {
+        // Volta para a aba de onde esta foi aberta; sem origem (ou se ela já fechou), como no navegador:
+        // assume a da direita; sem ela, a da esquerda.
+        const origem = lista.find((a) => a.id === lista[indice]!.origemId && a.id !== id);
+        setAtivaId((origem ?? lista[indice + 1] ?? lista[indice - 1]!).id);
       }
       return true;
     },
@@ -107,7 +114,7 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
         notificar({ tipo: "aviso", texto: `Já há ${MAXIMO_DE_ABAS} abas abertas. Feche alguma para abrir outra.` });
         return false;
       }
-      const aba = { id: novoId(), rota };
+      const aba = { id: novoId(), rota, origemId: atual.current.ativaId };
       setAbas((lista) => [...lista, aba]);
       setAtivaId(aba.id);
       return true;

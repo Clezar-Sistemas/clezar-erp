@@ -533,6 +533,8 @@ describe("Abas de navegação", () => {
         <button onClick={() => void irParaModulo("vendas")}>módulo vendas</button>
         <button onClick={() => void irParaModulo("fichas")}>módulo fichas</button>
         <button onClick={() => void fechar(abas[0]!.id)}>fechar primeira</button>
+        <button onClick={() => void fechar(ativaId)}>fechar ativa</button>
+        <button onClick={() => void fechar(abas.find((a) => a.rota === "b")!.id)}>fechar b</button>
         <button onClick={() => ativar(abas[0]!.id)}>ir ao início</button>
         <button onClick={() => void fechar(abas.find((a) => a.rota === "a")!.id)}>fechar a</button>
         {abas.map((aba) => (
@@ -603,5 +605,26 @@ describe("Abas de navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
     await userEvent.click(screen.getByRole("button", { name: "fechar primeira" }));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a");
+  });
+
+  it("fechar a aba ativa volta para a aba de onde ela foi aberta", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" })); // origem: início
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" })); // origem: a
+    await userEvent.click(screen.getByRole("button", { name: "ir ao início" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" })); // volta a b (já aberta)
+    await userEvent.click(screen.getByRole("button", { name: "fechar ativa" }));
+    expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a");
+  });
+
+  it("fechar uma aba de fundo não muda a aba ativa", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "ir ao início" }));
+    await userEvent.click(screen.getByRole("button", { name: "fechar b" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a");
+    expect(screen.getByTestId("ativa")).toHaveTextContent("inicio");
   });
 });

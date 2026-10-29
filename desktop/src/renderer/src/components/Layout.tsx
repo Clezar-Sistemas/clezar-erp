@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/Dialogo";
-import { IconeFechar, IconeSeta, IconeMenu } from "@/components/icones";
+import { BarraDeAbas } from "@/components/BarraDeAbas";
+import { IconeSeta, IconeMenu } from "@/components/icones";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
 import { ehMac, rotuloDeTeclas, useAtalho, useListaDeAtalhos } from "@/lib/atalhos";
 import { moduloAtivo, moduloDaRota, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
-import { tituloDaAba, useAbas } from "@/lib/navegacao";
+import { useAbas } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
 import type { EstadoSessao } from "@shared/tipos";
 
@@ -206,56 +207,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
-          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden bg-cartao px-4 pt-2 shadow-[inset_0_-1px_0_var(--borda)]">
-            {abas.map((aba) => {
-              const ativa = aba.id === ativaId;
-              const titulo = tituloDaAba(aba);
-              const fixa = aba.id === abas[0]?.id;
-              return (
-                <div
-                  key={aba.id}
-                  data-modulo={moduloDaRota(aba.rota)?.id}
-                  data-ativa={ativa}
-                  data-hub={moduloDaRota(aba.rota)?.id === aba.rota && !!moduloDaRota(aba.rota)?.frentes}
-                  className={cn(
-                    "aba group flex max-w-56 shrink-0 items-center rounded-t-xl border border-b-0",
-                    ativa ? "border-borda text-primaria" : "border-transparent text-suave hover:bg-realce hover:text-texto",
-                  )}
-                  // Botão do meio fecha a aba, como em navegadores.
-                  onAuxClick={(e) => e.button === 1 && !fixa && void fechar(aba.id)}
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={ativa}
-                    className={cn("flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
-                    title={titulo}
-                    onClick={() => ativar(aba.id)}
-                  >
-                    {fixa && <IconeDoModulo id={moduloDaRota(aba.rota)?.id ?? "inicio"} />}
-                    <span className="truncate">{titulo}</span>
-                  </button>
-                  {ativa && (
-                    // Cantos côncavos: a aba ativa "escorre" para dentro da tela, sem linha entre as duas.
-                    <>
-                      <span aria-hidden="true" className="aba-curva aba-curva-e" />
-                      <span aria-hidden="true" className="aba-curva aba-curva-d" />
-                    </>
-                  )}
-                  {!fixa && (
-                    <button
-                      type="button"
-                      className="mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
-                      aria-label={`Fechar ${titulo}`}
-                      onClick={() => void fechar(aba.id)}
-                    >
-                      <IconeFechar />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <BarraDeAbas abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} />
           <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
             {children}
           </main>
