@@ -102,7 +102,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               "aba group flex max-w-56 shrink-0 items-center",
               fixa
                 ? // O módulo não é uma aba comum: é um bloco colado no canto superior esquerdo da área de conteúdo.
-                  "mr-2 self-stretch rounded-br-2xl bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_12%,transparent)] hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_18%,transparent)]"
+                  "aba-modulo mr-3 self-stretch"
                 : "self-end rounded-t-lg",
               ativa ? "text-primaria" : fixa ? "text-primaria/80" : "text-suave hover:bg-realce hover:text-texto",
               entrando && "aba-abrindo",
@@ -123,6 +123,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               {fixa && <IconeDoModulo id={modulo?.id ?? "inicio"} />}
               <span className="truncate">{titulo}</span>
             </button>
+            {fixa && <span aria-hidden="true" className="aba-modulo-curva" />}
             {!fixa && (
               <button
                 type="button"
