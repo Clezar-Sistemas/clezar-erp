@@ -285,18 +285,21 @@ dialog::backdrop {
   mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.55));
 }
 
-/* Ao abrir a tela de um módulo, os blocos dela entram da esquerda para a direita (o fundo da tela não anima). */
+/* Ao abrir a tela de um módulo, as colunas entram deslizando da esquerda com fade (o fundo da tela não anima).
+   Mesma animação da tela de módulo do sono-leve: 40px, 500 ms, com atraso por coluna definido em cada uma. */
 @keyframes revelar {
   from {
-    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    transform: translateX(-2.5rem);
   }
 
   to {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
 .revelar {
-  /* backwards: antes do atraso, o bloco já nasce escondido (sem piscar no estado final). */
-  animation: revelar 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  /* backwards: antes do atraso, a coluna já nasce escondida (sem piscar no estado final). */
+  animation: revelar 500ms ease-out backwards;
 }
