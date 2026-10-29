@@ -25,8 +25,8 @@ function origemApp(): string {
 
 const config = new ConfigLocal(
   join(app.getPath("userData"), "config.json"),
-  // F5 no VS Code: a API local já está em localhost:8080, então o app não pergunta o endereço.
-  desenvolvimento ? (process.env["CLEZAR_SERVIDOR"] ?? "http://localhost:8080") : null,
+  // Em desenvolvimento, CLEZAR_SERVIDOR (definida no launch.json) evita perguntar o endereço da API a cada execução.
+  desenvolvimento ? (process.env["CLEZAR_SERVIDOR"] ?? null) : null,
 );
 // Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
 let cofreDisponivel = false;

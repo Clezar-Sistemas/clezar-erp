@@ -110,22 +110,27 @@ builder.Services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["re
 
 var app = builder.Build();
 
-// F5 no editor: em Development, e só quando a seção "Desenvolvimento" pedir, prepara o banco local
-// (banco, papel da API, migrations e dados de exemplo) antes de a API aceitar requisições.
-if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Desenvolvimento:Preparar"))
-{
-    var opcoesLocais = app.Configuration.GetSection("Desenvolvimento").Get<OpcoesDeDesenvolvimento>()!;
-    await AmbienteLocal.PrepararAsync(opcoesLocais, app.Logger);
-}
-
 // Modo "migrar": aplica as migrations pendentes e sai. Roda como serviço de uma execução no compose,
 // com a conexão do dono do schema (a aplicação em si usa o papel clezar_app, que não altera o schema).
-if (args.Contains("--migrar"))
+// Com "--semear" (só em Development) também cria os dados de exemplo da seção "Semente".
+if (args.Contains("--migrar") || args.Contains("--semear"))
 {
     await using var escopo = app.Services.CreateAsyncScope();
     var contexto = escopo.ServiceProvider.GetRequiredService<ClezarDbContext>();
     await contexto.Database.MigrateAsync();
     Mensagens.MigracoesAplicadas(app.Logger);
+
+    if (args.Contains("--semear"))
+    {
+        if (!app.Environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("--semear só é permitido em Development.");
+        }
+
+        var opcoes = app.Configuration.GetSection("Semente").Get<OpcoesDeSemente>() ?? new OpcoesDeSemente();
+        await SemeadorDeDesenvolvimento.SemearAsync(app.Configuration.GetConnectionString("Default")!, opcoes, app.Logger);
+    }
+
     return;
 }
 
