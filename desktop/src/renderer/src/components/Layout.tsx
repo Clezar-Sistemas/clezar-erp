@@ -172,7 +172,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Módulos" className={cn("shrink-0 px-2 py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
+        <nav aria-label="Módulos" className={cn("flex shrink-0 flex-col justify-center px-2 py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
           <ul className="flex flex-col gap-1">
             {modulos.map((modulo, indice) => {
               const ativo = moduloAtivo(modulo, rota);
