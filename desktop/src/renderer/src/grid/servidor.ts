@@ -33,7 +33,8 @@ export function paraConsulta(params: ParamsGrid): ConsultaDeListagem {
     ...(busca ? { busca } : {}),
     pagina: params.pagina,
     tamanho: params.tamanho,
-    ...(params.ordenar ? { ordenar: `${params.ordenar.coluna}:${params.ordenar.direcao}` } : {}),
+    // Várias colunas vão separadas por vírgula, da mais para a menos importante: "cidade:asc,nome:desc".
+    ...(params.ordenar.length > 0 ? { ordenar: params.ordenar.map((o) => `${o.coluna}:${o.direcao}`).join(",") } : {}),
     ...(filtros.length > 0 ? { filtro: filtros } : {}),
   };
 }

@@ -15,6 +15,7 @@ public sealed record FiltroSolicitado(string Coluna, string Valor);
 /// <summary>
 /// Contrato único das listagens, usado por todo cadastro:
 /// <c>?busca=ana&amp;filtro=tipo:atacado&amp;filtro=ativo:true&amp;ordenar=nome:desc&amp;pagina=2&amp;tamanho=25</c>.
+/// Várias colunas de ordenação vão separadas por vírgula, na ordem de prioridade: <c>ordenar=cidade:asc,nome:desc</c>.
 /// Colunas de ordenação e de filtro só valem se o endpoint as declarar (nunca viram SQL direto).
 /// </summary>
 public sealed record ParametrosDeListagem
@@ -25,28 +26,48 @@ public sealed record ParametrosDeListagem
 
     public const int MaximoDeFiltros = 10;
 
+    public const int MaximoDeOrdenacoes = 4;
+
     public string? Busca { get; init; }
 
     public int Pagina { get; init; } = 1;
 
     public int Tamanho { get; init; } = TamanhoPadrao;
 
-    /// <summary>"coluna" ou "coluna:asc|desc".</summary>
+    /// <summary>"coluna" ou "coluna:asc|desc"; várias colunas separadas por vírgula, da mais para a menos importante.</summary>
     public string? Ordenar { get; init; }
 
     /// <summary>Cada item é "coluna:valor".</summary>
     public string[]? Filtro { get; init; }
 
-    public OrdemSolicitada? OrdemSolicitada()
+    public IReadOnlyList<OrdemSolicitada> OrdensSolicitadas()
     {
         if (string.IsNullOrWhiteSpace(Ordenar))
         {
-            return null;
+            return [];
         }
 
-        var partes = Ordenar.Split(':', 2);
-        var direcao = partes.Length > 1 && partes[1].Equals("desc", StringComparison.OrdinalIgnoreCase) ? DirecaoDeOrdem.Desc : DirecaoDeOrdem.Asc;
-        return new OrdemSolicitada(partes[0].Trim(), direcao);
+        var itens = Ordenar.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (itens.Length > MaximoDeOrdenacoes)
+        {
+            throw new ListagemInvalidaException("ordenar", $"No máximo {MaximoDeOrdenacoes} colunas de ordenação por pedido.");
+        }
+
+        var ordens = new List<OrdemSolicitada>(itens.Length);
+        foreach (var item in itens)
+        {
+            var partes = item.Split(':', 2);
+            var direcao = partes.Length > 1 && partes[1].Equals("desc", StringComparison.OrdinalIgnoreCase) ? DirecaoDeOrdem.Desc : DirecaoDeOrdem.Asc;
+            var coluna = partes[0].Trim();
+            if (ordens.Any(o => o.Coluna.Equals(coluna, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new ListagemInvalidaException("ordenar", $"A coluna '{coluna}' aparece mais de uma vez na ordenação.");
+            }
+
+            ordens.Add(new OrdemSolicitada(coluna, direcao));
+        }
+
+        return ordens;
     }
 
     public IReadOnlyList<FiltroSolicitado> FiltrosSolicitados() =>

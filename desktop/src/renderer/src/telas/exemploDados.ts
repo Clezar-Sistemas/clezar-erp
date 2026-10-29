@@ -1,6 +1,6 @@
 import { ErroDeCarregamento } from "@/grid/DataGrid";
 import { classificarResposta } from "@/lib/erros";
-import type { PaginaGrid, ParamsGrid } from "@/grid/logica";
+import type { OrdemDaColuna, PaginaGrid, ParamsGrid } from "@/grid/logica";
 
 export interface ClienteExemplo {
   id: string;
@@ -24,6 +24,20 @@ export const CLIENTES: ClienteExemplo[] = Array.from({ length: 87 }, (_, i) => (
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
+/** Ordena por várias colunas, da mais para a menos importante, como o servidor faz (cada uma no seu sentido). */
+function ordenarPor<T>(itens: T[], ordem: OrdemDaColuna[], valorDe: (item: T, coluna: string) => string | number): T[] {
+  if (ordem.length === 0) return itens;
+  return [...itens].sort((a, b) => {
+    for (const { coluna, direcao } of ordem) {
+      const va = valorDe(a, coluna);
+      const vb = valorDe(b, coluna);
+      const comparacao = typeof va === "number" ? va - (vb as number) : String(va).localeCompare(String(vb), "pt-BR");
+      if (comparacao !== 0) return comparacao * (direcao === "asc" ? 1 : -1);
+    }
+    return 0;
+  });
+}
+
 /** Simula o servidor: busca, filtros, ordenação e paginação no "lado de lá", com latência e cancelamento. */
 export function listarClientes(params: ParamsGrid, sinal: AbortSignal, falhar = false): Promise<PaginaGrid<ClienteExemplo>> {
   return new Promise((resolve, reject) => {
@@ -39,15 +53,7 @@ export function listarClientes(params: ParamsGrid, sinal: AbortSignal, falhar = 
         if (coluna === "nome") itens = itens.filter((c) => semAcento(c.nome).includes(semAcento(valor)));
         if (coluna === "tipo") itens = itens.filter((c) => c.tipo === valor);
       }
-      if (params.ordenar) {
-        const { coluna, direcao } = params.ordenar;
-        const fator = direcao === "asc" ? 1 : -1;
-        itens = [...itens].sort((a, b) => {
-          const va = coluna === "saldo" ? a.saldoEmCentavos : coluna === "cidade" ? a.cidade : a.nome;
-          const vb = coluna === "saldo" ? b.saldoEmCentavos : coluna === "cidade" ? b.cidade : b.nome;
-          return (typeof va === "number" ? va - (vb as number) : String(va).localeCompare(String(vb), "pt-BR")) * fator;
-        });
-      }
+      itens = ordenarPor(itens, params.ordenar, (c, coluna) => (coluna === "saldo" ? c.saldoEmCentavos : coluna === "cidade" ? c.cidade : c.nome));
       const inicio = (params.pagina - 1) * params.tamanho;
       resolve({ itens: itens.slice(inicio, inicio + params.tamanho), total: itens.length });
     }, 250);
@@ -114,16 +120,7 @@ export function listarPedidos(params: ParamsGrid, sinal: AbortSignal): Promise<P
           itens = itens.filter((p) => (!de || p.entrega >= de) && (!ate || p.entrega <= ate));
         }
       }
-      if (params.ordenar) {
-        const { coluna, direcao } = params.ordenar;
-        const fator = direcao === "asc" ? 1 : -1;
-        const chave = (p: PedidoExemplo) => (coluna === "total" ? p.totalEmCentavos : coluna === "entrega" ? p.entrega : coluna === "cliente" ? p.cliente : p.numero);
-        itens = [...itens].sort((a, b) => {
-          const va = chave(a);
-          const vb = chave(b);
-          return (typeof va === "number" ? va - (vb as number) : String(va).localeCompare(String(vb), "pt-BR")) * fator;
-        });
-      }
+      itens = ordenarPor(itens, params.ordenar, (p, coluna) => (coluna === "total" ? p.totalEmCentavos : coluna === "entrega" ? p.entrega : coluna === "cliente" ? p.cliente : p.numero));
       const inicio = (params.pagina - 1) * params.tamanho;
       resolve({ itens: itens.slice(inicio, inicio + params.tamanho), total: itens.length });
     }, 250);

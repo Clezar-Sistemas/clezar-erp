@@ -9,7 +9,7 @@ describe("paraConsulta", () => {
     const consulta = paraConsulta({
       busca: "  ana ",
       filtros: { tipo: "atacado", nome: "sil va" },
-      ordenar: { coluna: "nome", direcao: "desc" },
+      ordenar: [{ coluna: "nome", direcao: "desc" }],
       pagina: 3,
       tamanho: 50,
     });
@@ -48,6 +48,14 @@ describe("carregarDoServidor", () => {
     expect(falha).toBeInstanceOf(ErroDeCarregamento);
     expect((falha as ErroDeCarregamento).erro.tipo).toBe(tipo);
     if (tipo === "servidor") expect((falha as ErroDeCarregamento).erro.rastreio).toBe("abc");
+  });
+});
+
+describe("ordenação por várias colunas na consulta", () => {
+  it("manda as colunas separadas por vírgula, da mais para a menos importante, e nada quando não há", () => {
+    const base = { busca: "", filtros: {}, pagina: 1, tamanho: 25 };
+    expect(paraConsulta({ ...base, ordenar: [{ coluna: "cidade", direcao: "asc" }, { coluna: "nome", direcao: "desc" }] }).ordenar).toBe("cidade:asc,nome:desc");
+    expect(paraConsulta({ ...base, ordenar: [] }).ordenar).toBeUndefined();
   });
 });
 

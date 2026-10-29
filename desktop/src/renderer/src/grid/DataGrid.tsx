@@ -251,18 +251,35 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
                 {visiveis.map((coluna) => {
-                  const ordem = params.ordenar?.coluna === coluna.id ? params.ordenar.direcao : null;
+                  const posicao = params.ordenar.findIndex((o) => o.coluna === coluna.id);
+                  const ordem = posicao >= 0 ? params.ordenar[posicao]!.direcao : null;
+                  const comVarias = params.ordenar.length > 1;
                   return (
                     <th
                       key={coluna.id}
                       scope="col"
                       aria-sort={ordem === "asc" ? "ascending" : ordem === "desc" ? "descending" : coluna.ordenavel ? "none" : undefined}
-                      className={cn("h-11 px-3 font-semibold", coluna.alinharDireita && "text-right")}
+                      className={cn("h-11 select-none px-3 font-semibold", coluna.alinharDireita && "text-right")}
                     >
                       {coluna.ordenavel ? (
-                        <button type="button" className="inline-flex items-center gap-1 rounded-padrao hover:text-texto" onClick={() => mudarParams((p) => alternarOrdenacao(p, coluna.id))}>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 rounded-padrao hover:text-texto"
+                          title="Clique para ordenar e clique de novo para inverter. Shift+clique soma outra coluna à ordenação."
+                          // Shift+clique não pode selecionar texto da tabela.
+                          onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                          onClick={(e) => mudarParams((p) => alternarOrdenacao(p, coluna.id, e.shiftKey))}
+                        >
                           {coluna.titulo}
                           <span aria-hidden="true">{ordem === "asc" ? "▲" : ordem === "desc" ? "▼" : "↕"}</span>
+                          {comVarias && ordem && (
+                            <>
+                              <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full bg-primaria text-[0.65rem] leading-none text-primaria-texto">
+                                {posicao + 1}
+                              </span>
+                              <span className="sr-only">{`, ${posicao + 1}ª coluna da ordenação`}</span>
+                            </>
+                          )}
                         </button>
                       ) : (
                         coluna.titulo

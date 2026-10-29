@@ -176,7 +176,7 @@ describe("DataGrid", () => {
 
     await userEvent.click(within(cabecalho).getByRole("button"));
     await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "ascending"));
-    expect((carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar).toEqual({ coluna: "nome", direcao: "asc" });
+    expect((carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar).toEqual([{ coluna: "nome", direcao: "asc" }]);
 
     await userEvent.click(within(cabecalho).getByRole("button"));
     await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "descending"));
@@ -732,5 +732,61 @@ describe("Tela de listagem padrão", () => {
     expect(aoClicar).not.toHaveBeenCalled();
     expect(indisponivel).toHaveAttribute("aria-disabled", "true");
     expect(indisponivel).toHaveAttribute("title", "Já entregue.");
+  });
+});
+
+describe("Cabeçalho da grid: ordenar por uma ou várias colunas", () => {
+  interface Pessoa {
+    id: string;
+    nome: string;
+    cidade: string;
+  }
+  const colunas: ColunaGrid<Pessoa>[] = [
+    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true },
+    { id: "cidade", titulo: "Cidade", celula: (p) => p.cidade, ordenavel: true },
+    { id: "obs", titulo: "Observação", celula: () => "—" },
+  ];
+
+  async function montar() {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Pessoa>> => ({ itens: [{ id: "1", nome: "Ana", cidade: "Curitiba" }], total: 1 }));
+    render(<DataGrid chave="ordem-varias" titulo="Pessoas" colunas={colunas} carregar={carregar} idDaLinha={(p) => p.id} />);
+    await screen.findByText("Ana");
+    const usuario = userEvent.setup();
+    const ordemAtual = () => (carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar;
+    const botao = (nome: string) => within(screen.getByRole("columnheader", { name: new RegExp(nome) })).getByRole("button");
+    return { ordemAtual, botao, carregar, usuario };
+  }
+
+  it("clique ordena, segundo clique inverte e Shift+clique soma a segunda coluna com o número da posição", async () => {
+    const { ordemAtual, botao, usuario } = await montar();
+
+    await usuario.click(botao("Nome"));
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "nome", direcao: "asc" }]));
+    await usuario.click(botao("Nome"));
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "nome", direcao: "desc" }]));
+
+    await usuario.keyboard("{Shift>}");
+    await usuario.click(botao("Cidade"));
+    await usuario.keyboard("{/Shift}");
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "nome", direcao: "desc" }, { coluna: "cidade", direcao: "asc" }]));
+
+    // Com mais de uma coluna, cada cabeçalho ordenado mostra a posição e o sentido.
+    expect(screen.getByRole("columnheader", { name: /Nome/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Cidade/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(within(screen.getByRole("columnheader", { name: /Nome/ })).getByText("1")).toBeInTheDocument();
+    expect(within(screen.getByRole("columnheader", { name: /Cidade/ })).getByText("2")).toBeInTheDocument();
+  });
+
+  it("clique simples depois de várias colunas recomeça só com a clicada; coluna sem ordenação não tem botão", async () => {
+    const { ordemAtual, botao, usuario } = await montar();
+    await usuario.click(botao("Nome"));
+    await usuario.keyboard("{Shift>}");
+    await usuario.click(botao("Cidade"));
+    await usuario.keyboard("{/Shift}");
+    await waitFor(() => expect(ordemAtual()).toHaveLength(2));
+
+    await usuario.click(botao("Cidade"));
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "cidade", direcao: "asc" }]));
+    expect(within(screen.getByRole("columnheader", { name: /Observação/ })).queryByRole("button")).not.toBeInTheDocument();
   });
 });

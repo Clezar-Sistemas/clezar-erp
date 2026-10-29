@@ -55,6 +55,8 @@ Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão pa
 Toda listagem do backend usa os mesmos parâmetros de query:
 `?busca=ana&filtro=tipo:atacado&filtro=ativo:true&ordenar=nome:desc&pagina=2&tamanho=25`.
 
+**Ordenação por várias colunas:** `ordenar=cidade:asc,nome:desc`, da mais para a menos importante (a segunda só desempata a primeira). Até 4 colunas; coluna repetida, fora do mapa ou mais de 4 viram **400**. Uma coluna só continua valendo.
+
 **Backend** (`ClezarERP.Infra.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
 
 ```csharp
@@ -93,6 +95,8 @@ Toda listagem do sistema é **um componente só**, `components/TelaDeListagem.ts
 - **Células prontas:** `Selo` (situação: neutro, sucesso, alerta, perigo ou destaque na cor do módulo; sempre com texto) e `AcoesDaLinha` + `AcaoDaLinha` (ícones no fim da linha; o clique não abre a linha, e ação indisponível explica o motivo). Moeda: `formatarCentavos`; data: `formatarData`.
 - A tela fica por conta do componente: barra de filtros recolhível, busca, visões salvas, colunas, ordenação e paginação no servidor, estados de carregando, erro e vazio.
 - Veja uma consulta completa em "Padrões (exemplo)" (menu, só em desenvolvimento).
+- **Ordenação (cabeçalho da grid):** clique ordena pela coluna (crescente); **o segundo clique inverte** (decrescente); o terceiro tira a ordenação. **Shift+clique soma a coluna** às que já estão ordenando (a nova é a menos importante); Shift+clique de novo nela inverte e depois remove só ela. Com mais de uma coluna, cada cabeçalho mostra o número da posição. Clique simples em outra coluna recomeça só com ela. Máximo de 4 colunas, como no servidor. Visões salvas guardam a ordenação; as antigas (uma coluna só) são convertidas.
+- **Ordenação (cabeçalho da grid):** clique ordena pela coluna (crescente); **o segundo clique inverte** (decrescente); o terceiro tira a ordenação. **Shift+clique soma a coluna** às que já estão ordenando (a nova é a menos importante); Shift+clique de novo nela inverte e depois remove só ela. Com mais de uma coluna, cada cabeçalho mostra o número da posição. Clique simples em outra coluna recomeça só com ela. Máximo de 4 colunas, como no servidor. Visões salvas guardam a ordenação; as antigas (uma coluna só) são convertidas.
 - **Backend:** o contrato é o de "Listagens". Filtro de período e de alternância chegam como `filtro=coluna:valor` (`entrega:2026-10-01..2026-10-31`, `prazo:atrasada`); quando surgir a primeira consulta, o `MapaDeListagem` ganha um `FiltroPeriodo` e um filtro por valor nomeado.
 
 ### Rotas do cadastro (`RotasDeCadastro`)

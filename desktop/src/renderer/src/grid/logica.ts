@@ -19,11 +19,20 @@ export interface ColunaGrid<T> {
 
 export type Direcao = "asc" | "desc";
 
+/** Uma coluna da ordenação. A lista vai da mais para a menos importante (a segunda só desempata a primeira...). */
+export interface OrdemDaColuna {
+  coluna: string;
+  direcao: Direcao;
+}
+
+/** Quantas colunas o servidor aceita na ordenação (ParametrosDeListagem.MaximoDeOrdenacoes). */
+export const MAXIMO_DE_ORDENACOES = 4;
+
 /** O que o servidor recebe. A página é de 1 em diante. */
 export interface ParamsGrid {
   busca: string;
   filtros: Record<string, string>;
-  ordenar: { coluna: string; direcao: Direcao } | null;
+  ordenar: OrdemDaColuna[];
   pagina: number;
   tamanho: number;
 }
@@ -37,7 +46,7 @@ export interface PaginaGrid<T> {
 export interface ConfigGrid {
   ordemColunas: string[];
   ocultas: string[];
-  ordenar: ParamsGrid["ordenar"];
+  ordenar: OrdemDaColuna[];
   filtros: Record<string, string>;
   tamanho: number;
 }
@@ -50,14 +59,14 @@ export interface Visao {
 export const TAMANHOS_DE_PAGINA = [10, 25, 50];
 
 export function paramsIniciais(config?: Partial<ConfigGrid>): ParamsGrid {
-  return { busca: "", filtros: config?.filtros ?? {}, ordenar: config?.ordenar ?? null, pagina: 1, tamanho: config?.tamanho ?? 25 };
+  return { busca: "", filtros: config?.filtros ?? {}, ordenar: normalizarOrdem(config?.ordenar), pagina: 1, tamanho: config?.tamanho ?? 25 };
 }
 
 export function configInicial<T>(colunas: ColunaGrid<T>[]): ConfigGrid {
   return {
     ordemColunas: colunas.map((c) => c.id),
     ocultas: colunas.filter((c) => c.visivelPadrao === false).map((c) => c.id),
-    ordenar: null,
+    ordenar: [],
     filtros: {},
     tamanho: 25,
   };
@@ -67,11 +76,40 @@ export function alterarBusca(params: ParamsGrid, busca: string): ParamsGrid {
   return busca === params.busca ? params : { ...params, busca, pagina: 1 };
 }
 
-/** Clique no cabeçalho: sem ordem → crescente → decrescente → sem ordem. */
-export function alternarOrdenacao(params: ParamsGrid, coluna: string): ParamsGrid {
+/**
+ * Visões salvas por versões antigas guardavam uma ordem só (um objeto, ou nulo); hoje é uma lista.
+ * Aceita os dois formatos e descarta o que não for uma coluna com direção válida.
+ */
+export function normalizarOrdem(valor: unknown): OrdemDaColuna[] {
+  const lista = Array.isArray(valor) ? valor : valor ? [valor] : [];
+  return lista
+    .filter((o): o is OrdemDaColuna => typeof o?.coluna === "string" && (o.direcao === "asc" || o.direcao === "desc"))
+    .slice(0, MAXIMO_DE_ORDENACOES)
+    .map((o) => ({ coluna: o.coluna, direcao: o.direcao }));
+}
+
+/**
+ * Clique no cabeçalho de uma coluna.
+ * - Sem Shift, ordena só por ela: 1º clique crescente, 2º clique inverte (decrescente), 3º tira a ordenação.
+ *   Se havia outras colunas na ordenação, o primeiro clique troca tudo por esta.
+ * - Com Shift (`acrescentar`), soma a coluna às que já estão (a nova é a menos importante) e, nas seguintes,
+ *   inverte e depois remove só ela, mantendo as outras. O limite é `MAXIMO_DE_ORDENACOES`.
+ */
+export function alternarOrdenacao(params: ParamsGrid, coluna: string, acrescentar = false): ParamsGrid {
   const atual = params.ordenar;
-  const ordenar: ParamsGrid["ordenar"] =
-    atual?.coluna !== coluna ? { coluna, direcao: "asc" } : atual.direcao === "asc" ? { coluna, direcao: "desc" } : null;
+  const indice = atual.findIndex((o) => o.coluna === coluna);
+  let ordenar: OrdemDaColuna[];
+
+  if (!acrescentar) {
+    if (atual.length === 1 && indice === 0) ordenar = atual[0]!.direcao === "asc" ? [{ coluna, direcao: "desc" }] : [];
+    else ordenar = [{ coluna, direcao: "asc" }];
+  } else if (indice < 0) {
+    ordenar = atual.length >= MAXIMO_DE_ORDENACOES ? atual : [...atual, { coluna, direcao: "asc" }];
+  } else if (atual[indice]!.direcao === "asc") {
+    ordenar = atual.map((o, i) => (i === indice ? { coluna, direcao: "desc" as const } : o));
+  } else {
+    ordenar = atual.filter((_, i) => i !== indice);
+  }
   return { ...params, ordenar, pagina: 1 };
 }
 
@@ -152,7 +190,11 @@ const prefixo = (chave: string) => `clezar.grid.${chave}.visoes`;
 export function lerVisoes(chave: string): Visao[] {
   try {
     const dados: unknown = JSON.parse(localStorage.getItem(prefixo(chave)) ?? "[]");
-    return Array.isArray(dados) ? (dados as Visao[]).filter((v) => typeof v?.nome === "string" && typeof v?.config === "object") : [];
+    return Array.isArray(dados)
+      ? (dados as Visao[])
+          .filter((v) => typeof v?.nome === "string" && typeof v?.config === "object")
+          .map((v) => ({ ...v, config: { ...v.config, ordenar: normalizarOrdem(v.config.ordenar) } }))
+      : [];
   } catch {
     return [];
   }

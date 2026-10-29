@@ -74,9 +74,9 @@ internal sealed class ListagemQueryValidator : AbstractValidator<ListagemQuery>
         RuleFor(x => x.Pagina).InclusiveBetween(1, 100_000);
         RuleFor(x => x.Tamanho).InclusiveBetween(1, ParametrosDeListagem.TamanhoMaximo)
             .WithMessage($"O tamanho da página deve ficar entre 1 e {ParametrosDeListagem.TamanhoMaximo}.");
-        RuleFor(x => x.Ordenar).Matches("^[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?$")
+        RuleFor(x => x.Ordenar).Matches("^[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?(,[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?){0,3}$")
             .When(x => !string.IsNullOrEmpty(x.Ordenar))
-            .WithMessage("Use o formato coluna ou coluna:asc|desc.");
+            .WithMessage("Use o formato coluna ou coluna:asc|desc, com até 4 colunas separadas por vírgula.");
         RuleFor(x => x.Filtro).Must(f => f is null || f.Length <= ParametrosDeListagem.MaximoDeFiltros)
             .WithMessage($"No máximo {ParametrosDeListagem.MaximoDeFiltros} filtros por pedido.");
         RuleForEach(x => x.Filtro).Matches("^[A-Za-z][A-Za-z0-9_]*:.{1,100}$")

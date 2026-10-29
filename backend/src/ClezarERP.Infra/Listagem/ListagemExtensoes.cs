@@ -56,7 +56,7 @@ public static class ListagemExtensoes
         }
 
         var total = await consulta.CountAsync(ct);
-        var itens = await mapa.AplicarOrdem(consulta, parametros.OrdemSolicitada())
+        var itens = await mapa.AplicarOrdem(consulta, parametros.OrdensSolicitadas())
             .Skip(parametros.Deslocamento())
             .Take(parametros.Tamanho)
             .Select(projecao)
