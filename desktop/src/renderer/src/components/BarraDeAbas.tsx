@@ -21,6 +21,31 @@ interface Props {
 const DURACAO_ABRIR_MS = 260;
 const DURACAO_FECHAR_MS = 200;
 
+/** Contorno e preenchimento da aba ativa (estilos em `.aba-forma`, em styles.css). O canto direito é o esquerdo espelhado. */
+function FormaDaAba() {
+  const canto = (lado: "esquerdo" | "direito") => (
+    <svg className={`canto-${lado}`} viewBox="0 0 24 36" aria-hidden="true" focusable="false">
+      <defs>
+        {/* O esmaecimento vale só para o contorno (o preenchimento fica opaco, igual ao fundo da tela). */}
+        <linearGradient id="degrade-da-aba" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="36">
+          <stop offset="0.25" stopColor="currentColor" stopOpacity="1" />
+          <stop offset="0.65" stopColor="currentColor" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+      <path className="preenchimento" d="M0 36A12 12 0 0 0 12 24V13A12 12 0 0 1 24 1V36Z" />
+      <path className="contorno" stroke="url(#degrade-da-aba)" d="M0 36A12 12 0 0 0 12 24V13A12 12 0 0 1 24 1" />
+    </svg>
+  );
+  // O trecho do meio vem por último: sua borda de cima cobre a emenda com os cantos.
+  return (
+    <span aria-hidden="true" className="aba-forma">
+      {canto("esquerdo")}
+      {canto("direito")}
+      <i />
+    </span>
+  );
+}
+
 /**
  * Faixa de abas. A primeira é a do módulo atual (fixa). Aba nova se expande da largura zero até o tamanho dela
  * e aba fechada encolhe até sumir, deixando um "fantasma" no lugar durante a saída, como no sono-leve.
@@ -100,8 +125,8 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
             }}
             style={fantasma ? ({ "--aba-largura": `${fantasma.largura}px` } as React.CSSProperties) : undefined}
             className={cn(
-              "aba group flex max-w-56 shrink-0 items-center rounded-t-xl border border-b-0",
-              ativa ? "border-borda text-primaria" : "border-transparent text-suave hover:bg-realce hover:text-texto",
+              "aba group flex max-w-56 shrink-0 items-center",
+              ativa ? "text-primaria" : "rounded-t-xl text-suave hover:bg-realce hover:text-texto",
               entrando && "aba-abrindo",
               fantasma && "aba-fechando",
             )}
@@ -113,25 +138,19 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               role="tab"
               aria-selected={ativa}
               tabIndex={fantasma ? -1 : undefined}
-              className={cn("flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
+              className={cn("relative z-10 flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
               title={titulo}
               onClick={() => ativar(aba.id)}
             >
               {fixa && <IconeDoModulo id={modulo?.id ?? "inicio"} />}
               <span className="truncate">{titulo}</span>
             </button>
-            {ativa && (
-              // Cantos côncavos: a aba ativa "escorre" para dentro da tela, sem linha entre as duas.
-              <>
-                <span aria-hidden="true" className="aba-curva aba-curva-e" />
-                <span aria-hidden="true" className="aba-curva aba-curva-d" />
-              </>
-            )}
+            {ativa && <FormaDaAba />}
             {!fixa && (
               <button
                 type="button"
                 tabIndex={fantasma ? -1 : undefined}
-                className="mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+                className="relative z-10 mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
                 aria-label={`Fechar ${titulo}`}
                 onClick={() => void fechar(aba.id)}
               >

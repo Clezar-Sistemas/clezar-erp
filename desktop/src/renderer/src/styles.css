@@ -216,73 +216,71 @@ dialog::backdrop {
   --modulo: oklch(0.76 0.13 295);
 }
 
-/* Aba de tela aberta: borda na cor do módulo, que esmaece para baixo, e fundo levemente tingido. */
+/*
+ * Aba aberta. A ativa tem o contorno desenhado como uma peça só, em três partes que se encontram sem sobreposição:
+ * um canto à esquerda (curva côncava + quina arredondada), um trecho reto no meio e o canto espelhado à direita.
+ * Contorno na cor do módulo, esmaecendo para baixo; o preenchimento é o mesmo fundo da tela, então aba e tela
+ * parecem uma coisa só. Medidas fixas: aba de 36 px de altura, raio de 12 px, traço de 2 px.
+ */
 .aba {
+  --aba-sup: var(--fundo);
   position: relative;
 }
 
-.aba::before {
-  content: "";
-  position: absolute;
-  inset: -2px -2px -1px;
-  border: 2px solid var(--modulo, var(--primaria));
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
-  opacity: 0;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, black 25%, rgb(0 0 0 / 0.55) 65%);
-}
-
-.aba[data-ativa="true"]::before {
-  opacity: 1;
-}
-
-.aba {
-  --aba-sup: var(--fundo);
-}
-
-/* A tela do módulo é tingida; a aba ativa tem o mesmo fundo dela para as duas formarem uma peça só. */
+/* A tela do módulo é tingida; a aba ativa tem o mesmo fundo dela. */
 .aba[data-hub="true"] {
   --aba-sup: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--fundo));
 }
 
-.aba[data-ativa="true"] {
-  background: var(--aba-sup);
-}
-
-.aba-curva {
-  position: absolute;
-  bottom: 0;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-}
-
-.aba-curva-e {
-  left: -12px;
-  background: radial-gradient(circle at 0 0, transparent 11px, var(--borda) 11.5px, var(--borda) 12px, var(--aba-sup) 12.5px);
-}
-
-.aba-curva-d {
-  right: -12px;
-  background: radial-gradient(circle at 100% 0, transparent 11px, var(--borda) 11.5px, var(--borda) 12px, var(--aba-sup) 12.5px);
-}
-
-/* O mesmo canto, na cor do módulo, esmaecendo para fora. */
-.aba-curva::after {
-  content: "";
+.aba-forma {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  color: var(--modulo, var(--primaria));
 }
 
-.aba-curva-e::after {
-  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--modulo, var(--primaria)) 10px, var(--modulo, var(--primaria)) 12px, transparent 12.5px);
-  mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.55));
+.aba-forma > svg {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 100%;
+  overflow: visible;
 }
 
-.aba-curva-d::after {
-  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--modulo, var(--primaria)) 10px, var(--modulo, var(--primaria)) 12px, transparent 12.5px);
-  mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.55));
+.aba-forma > .canto-esquerdo {
+  left: -12px;
+}
+
+.aba-forma > .canto-direito {
+  right: -12px;
+  transform: scaleX(-1);
+}
+
+.aba-forma > svg .preenchimento {
+  fill: var(--aba-sup);
+}
+
+.aba-forma > svg .contorno {
+  fill: none;
+  stroke-width: 2;
+}
+
+.aba-forma > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 1 px de sobreposição com os cantos, para não aparecer emenda entre as peças. */
+  left: 11px;
+  right: 11px;
+  background: var(--aba-sup);
+  border-top: 2px solid currentColor;
+}
+
+/* O conteúdo da aba fica acima da forma. */
+.aba > button {
+  position: relative;
+  z-index: 1;
 }
 
 /* Ao abrir a tela de um módulo, as colunas entram deslizando da esquerda com fade (o fundo da tela não anima).
