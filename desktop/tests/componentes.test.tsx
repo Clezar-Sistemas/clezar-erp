@@ -480,10 +480,10 @@ describe("Layout", () => {
   it("Ctrl+B mostra os nomes do menu e F1 abre a lista de atalhos", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
-    expect(within(menu).queryByText("Vendas")).not.toBeInTheDocument(); // só ícones
+    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true"); // só ícones: os nomes ficam invisíveis, no lugar
 
     await userEvent.keyboard("{Control>}b{/Control}");
-    expect(within(menu).getByText("Vendas")).toBeInTheDocument();
+    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "false");
 
     await userEvent.keyboard("{F1}");
     const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });

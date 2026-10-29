@@ -170,7 +170,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Módulos" className={cn("flex shrink-0 flex-col justify-center py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
+        <nav aria-label="Módulos" // Recolhido ou expandido, só a largura muda (e os nomes aparecem ao lado): os ícones ficam exatamente onde estão.
+        className={cn("flex shrink-0 flex-col justify-center py-1 transition-[width] duration-200 ease-out", menuExpandido ? "w-56" : "w-16")}>
           <ul className="flex flex-col gap-1">
             {modulos.map((modulo, indice) => {
               const ativo = moduloAtivo(modulo, rota);
@@ -181,23 +182,28 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     // Hover e ativo têm a mesma cara: uma faixa que parte da borda esquerda, na cor do módulo, com o ícone
                     // na mesma cor. Como são iguais, o fade de entrada nunca briga com o estado ativo.
                     className={cn(
-                      "w-full gap-3 rounded-l-none rounded-r-full px-0 transition-[background-color,color] duration-200 ease-out",
-                      menuExpandido ? "justify-start pl-5 pr-3" : "h-11",
+                      // Mesma altura e mesmo recuo à esquerda nos dois modos (18 px centra o ícone de 20 px em 56 px).
+                      "h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap rounded-l-none rounded-r-full pl-[18px] pr-3 transition-[background-color,color] duration-200 ease-out",
                       "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-primaria",
                       ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria" : "text-suave",
                     )}
-                    aria-label={menuExpandido ? undefined : modulo.rotulo}
+                    aria-label={modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}
                     aria-current={ativo ? "page" : undefined}
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                     onClick={() => irParaModulo(modulo)}
                   >
-                    <IconeDoModulo id={modulo.id} />
-                    {menuExpandido && (
-                      <>
-                        <span className="flex-1 truncate text-left">{modulo.rotulo}</span>
-                        {indice < 9 && <kbd className="text-xs opacity-70">{rotuloDeTeclas(`mod+${indice + 1}`, mac)}</kbd>}
-                      </>
+                    <span className="inline-flex shrink-0">
+                      <IconeDoModulo id={modulo.id} />
+                    </span>
+                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam invisíveis (a largura do menu os recorta). */}
+                    <span aria-hidden={!menuExpandido} className={cn("flex-1 truncate text-left transition-opacity duration-200", menuExpandido ? "opacity-100" : "opacity-0")}>
+                      {modulo.rotulo}
+                    </span>
+                    {indice < 9 && (
+                      <kbd aria-hidden="true" className={cn("shrink-0 text-xs transition-opacity duration-200", menuExpandido ? "opacity-70" : "opacity-0")}>
+                        {rotuloDeTeclas(`mod+${indice + 1}`, mac)}
+                      </kbd>
                     )}
                   </Button>
                 </li>
