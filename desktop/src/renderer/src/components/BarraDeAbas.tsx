@@ -74,7 +74,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
       ref={faixa}
       role="tablist"
       aria-label="Abas abertas"
-      className="flex h-11 shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden bg-cartao px-4 shadow-[inset_0_-1px_0_var(--borda)]"
+      className="flex h-11 shrink-0 items-end gap-0 overflow-x-auto overflow-y-hidden bg-cartao px-4 shadow-[inset_0_-1px_0_var(--borda)]"
     >
       {itens.map(({ aba, fantasma }) => {
         const modulo = moduloDaRota(aba.rota);
@@ -101,7 +101,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
             className={cn(
               "aba group flex max-w-56 shrink-0 items-center self-end rounded-t-lg",
               // O módulo é o "caminho" (Vendas ›): título neutro, com a cor só no ícone e no risco da aba ativa.
-              fixa ? "mr-1 text-texto hover:bg-realce" : ativa ? "text-primaria" : "text-suave hover:bg-realce hover:text-texto",
+              fixa ? "mr-0.5 text-texto hover:bg-realce" : ativa ? "text-primaria" : "text-suave hover:bg-realce hover:text-texto",
               entrando && "aba-abrindo",
               fantasma && "aba-fechando",
             )}
@@ -113,7 +113,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               role="tab"
               aria-selected={ativa}
               tabIndex={fantasma ? -1 : undefined}
-              className={cn("relative z-10 flex h-9 min-w-0 items-center gap-2 rounded-t-padrao text-sm font-medium", fixa ? "pl-2 pr-2" : "pl-3 pr-1")}
+              className={cn("relative z-10 flex h-9 min-w-0 items-center rounded-t-padrao text-sm font-medium", fixa ? "gap-2 pl-2 pr-2" : "gap-1.5 pl-2.5 pr-0.5")}
               title={titulo}
               onClick={() => ativar(aba.id)}
             >
@@ -129,7 +129,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               <button
                 type="button"
                 tabIndex={fantasma ? -1 : undefined}
-                className="relative z-10 mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+                className="relative z-10 mr-1 inline-flex size-5 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
                 aria-label={`Fechar ${titulo}`}
                 onClick={() => void fechar(aba.id)}
               >

@@ -224,8 +224,8 @@ dialog::backdrop {
 .aba[data-ativa="true"]::after {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 6px;
+  right: 6px;
   bottom: 0;
   height: 2px;
   border-radius: 2px 2px 0 0;
