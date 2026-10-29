@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { BrowserWindow, app, ipcMain, safeStorage, session, type IpcMainInvokeEvent } from "electron";
+import { BrowserWindow, app, ipcMain, nativeImage, safeStorage, session, type IpcMainInvokeEvent } from "electron";
 import type { RequisicaoApi, ResultadoAcao } from "@shared/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
@@ -10,6 +11,15 @@ import { normalizarServidor } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
 
 const desenvolvimento = !app.isPackaged;
+
+app.setName("ClezarERP");
+
+/**
+ * Ícone do app. No instalador (macOS e Windows) o electron-builder gera os ícones a partir de build/icon.png;
+ * em desenvolvimento ele não está no pacote, então vem direto da pasta do projeto (Dock e janela).
+ */
+const arquivoDoIcone = join(app.getAppPath(), "build", "icon.png");
+const iconeDeDesenvolvimento = desenvolvimento && existsSync(arquivoDoIcone) ? nativeImage.createFromPath(arquivoDoIcone) : undefined;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -124,6 +134,8 @@ function criarJanela(): void {
     minWidth: 960,
     minHeight: 600,
     show: false,
+    title: "ClezarERP",
+    ...(iconeDeDesenvolvimento ? { icon: iconeDeDesenvolvimento } : {}),
     backgroundColor: "#ffffff",
     // No macOS o topo do app ocupa a linha da barra de título (os botões de janela ficam sobre ele).
     ...(process.platform === "darwin" ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 16, y: 20 } } : {}),
@@ -167,6 +179,7 @@ app.whenReady().then(async () => {
   protegerSessaoDoNavegador();
   registrarCanais();
   await sessao.restaurar();
+  if (iconeDeDesenvolvimento) app.dock?.setIcon(iconeDeDesenvolvimento);
   criarJanela();
   if (app.isPackaged) atualizacao.iniciar(config.servidor());
   app.on("activate", () => {
