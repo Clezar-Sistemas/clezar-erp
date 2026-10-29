@@ -271,7 +271,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                           onClick={(e) => mudarParams((p) => alternarOrdenacao(p, coluna.id, e.shiftKey))}
                         >
                           {coluna.titulo}
-                          <span aria-hidden="true">{ordem === "asc" ? "▲" : ordem === "desc" ? "▼" : "↕"}</span>
+                          {/* Sem ordenação não há seta (o título já é clicável); o espaço dela fica reservado para o cabeçalho não pular quando a seta aparecer. */}
+                          <span aria-hidden="true" className={cn(!ordem && "invisible")}>
+                            {ordem === "desc" ? "▼" : "▲"}
+                          </span>
                           {comVarias && ordem && (
                             <>
                               <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full bg-primaria text-[0.65rem] leading-none text-primaria-texto">
