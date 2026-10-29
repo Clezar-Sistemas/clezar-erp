@@ -125,6 +125,8 @@ function criarJanela(): void {
     minHeight: 600,
     show: false,
     backgroundColor: "#ffffff",
+    // No macOS o topo do app ocupa a linha da barra de título (os botões de janela ficam sobre ele).
+    ...(process.platform === "darwin" ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 16, y: 20 } } : {}),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,

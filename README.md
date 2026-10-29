@@ -35,7 +35,7 @@ Só isso. A primeira execução:
 - faz a API se preparar sozinha em desenvolvimento: cria o banco, o papel `clezar_app` (sem superusuário, como em produção, então o isolamento entre empresas funciona), aplica as migrations e, se o banco estiver vazio, cria dados de exemplo;
 - instala as dependências do app (`npm install`), se ainda não foram instaladas, e abre o Electron.
 
-No app, informe o servidor `http://localhost:8080` (só na primeira vez) e entre com `ana.dev` / `Dev-Senha-5678`. Ela tem duas empresas: a **Empresa Dev A** tem 25 clientes de exemplo e a **Empresa Dev B** começa vazia, útil para conferir o isolamento. Também existem `bia.dev` (só Empresa Dev B, mesma senha) e `admin` / `Dev-Root-5678` (administrador global, nas duas empresas).
+No app, informe o servidor `http://localhost:8080` (só na primeira vez) e entre com `ana.dev` / `Dev-Senha-5678`. Ela tem duas empresas: a **Empresa Dev A** tem 25 clientes de exemplo e a **Empresa Dev B** começa vazia, útil para conferir o isolamento. Também existem `bia.dev` (só Empresa Dev B, mesma senha) e `admin` / `admin` (administrador global, nas duas empresas).
 
 **Configurações de execução** (`.vscode/launch.json`):
 

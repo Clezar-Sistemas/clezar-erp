@@ -38,6 +38,10 @@ const PARES: [string, string, number][] = [
   ["perigo", "perigo-suave", 4.5],
   ["sucesso", "sucesso-suave", 4.5],
   ["alerta", "alerta-suave", 4.5],
+  ["marca", "moldura", 3],
+  ["marca", "cartao", 3],
+  ["texto", "moldura", 4.5],
+  ["suave", "moldura", 4.5],
   ["borda-forte", "fundo", 3],
   ["borda-forte", "cartao", 3],
   ["foco", "fundo", 3],
@@ -74,5 +78,28 @@ describe("sem cores soltas nos componentes", () => {
   it.each(arquivos(RAIZ).filter((f) => !f.endsWith("styles.css")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
     const conteudo = readFileSync(arquivo as string, "utf8");
     for (const regra of proibidos) expect(conteudo).not.toMatch(regra);
+  });
+});
+
+describe("cores dos módulos", () => {
+  const modulos = [...css.matchAll(/^\[data-modulo="([\w-]+)"\]/gm)].map((m) => m[1]!);
+
+  it("há uma cor para cada módulo com tela", () => {
+    expect(modulos.sort()).toEqual(["cadastros", "compras", "encomendas", "estoque", "fichas", "financeiro", "fiscal", "vendas"]);
+  });
+
+  describe.each(Object.keys(temas) as (keyof typeof temas)[])("no tema %s", (nome) => {
+    it.each(modulos)("%s: texto sobre o botão, cor sobre o cartão e sobre a aba ativa >= 4.5", (modulo) => {
+      const base = { ...temas.claro, ...temas[nome] };
+      const seletor = nome === "claro" ? `[data-modulo="${modulo}"] {` : `:root[data-tema="escuro"] [data-modulo="${modulo}"] {`;
+      const cor = tokensDe(seletor)["modulo"]!;
+      const cartao = opaca(base["cartao"]!, base["cartao"]!);
+      expect(wcagContrast(opaca(base["modulo-texto"]!, cor), opaca(cor, cor)), "texto sobre o botão").toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(opaca(cor, base["cartao"]!), cartao), "cor sobre o cartão").toBeGreaterThanOrEqual(4.5);
+      // Aba ativa: 9% da cor sobre o cartão.
+      const c = converter("rgb")(parse(cor)!)!;
+      const aba = { mode: "rgb" as const, r: c.r * 0.09 + cartao.r * 0.91, g: c.g * 0.09 + cartao.g * 0.91, b: c.b * 0.09 + cartao.b * 0.91 };
+      expect(wcagContrast(opaca(cor, base["cartao"]!), aba), "cor sobre a aba ativa").toBeGreaterThanOrEqual(4.5);
+    });
   });
 });

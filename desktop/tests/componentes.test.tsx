@@ -16,7 +16,7 @@ import { DataGrid, ErroDeCarregamento } from "../src/renderer/src/grid/DataGrid"
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "../src/renderer/src/grid/logica";
 import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
 import { classificarResposta } from "../src/renderer/src/lib/erros";
-import { NavegacaoProvider, useNavegacao } from "../src/renderer/src/lib/navegacao";
+import { NavegacaoProvider, PainelDaAba, useAbas, useNavegacao } from "../src/renderer/src/lib/navegacao";
 import type { EstadoSessao } from "../src/shared/tipos";
 
 function Provedores({ children }: { children: React.ReactNode }) {
@@ -179,17 +179,18 @@ describe("DataGrid", () => {
     await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "descending"));
   });
 
-  it("pagina no servidor e explica por que Anterior está indisponível", async () => {
+  it("pagina no servidor e explica por que Voltar está indisponível", async () => {
     const carregar = vi.fn(async (params: ParamsGrid): Promise<PaginaGrid<Linha>> => ({ itens: linhas(2, `P${params.pagina}-`), total: 60 }));
     render(<DataGrid chave="t4" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
     await screen.findByText("P1- 0");
-    expect(screen.getByText(/60 registros · página 1 de 3/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Anterior" })).toHaveAccessibleDescription("Você já está na primeira página.");
+    expect(screen.getByText("1-25 de 60 itens")).toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voltar" })).toHaveAccessibleDescription("Você já está na primeira página.");
 
-    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    await userEvent.click(screen.getByRole("button", { name: "Avançar" }));
 
     expect(await screen.findByText("P2- 0")).toBeInTheDocument();
-    expect(screen.getByText(/página 2 de 3/)).toBeInTheDocument();
+    expect(screen.getByText("Página 2 de 3")).toBeInTheDocument();
   });
 
   it("mostra erro com 'Tentar novamente' e recupera", async () => {
@@ -469,35 +470,36 @@ describe("Layout", () => {
     render(<Montado />);
 
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
-    expect(screen.getByText("Ana Teste")).toBeInTheDocument();
-    const vendas = screen.getByRole("button", { name: /Vendas/ });
-    expect(vendas).toHaveAttribute("aria-disabled", "true");
-    expect(vendas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
+    expect(screen.getByRole("button", { name: "Conta de Ana Teste" })).toBeInTheDocument();
+    const fichas = screen.getByRole("button", { name: /Fichas/ });
+    expect(fichas).toHaveAttribute("aria-disabled", "true");
+    expect(fichas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
-  it("Ctrl+B oculta o menu e F1 abre a lista de atalhos", async () => {
+  it("Ctrl+B mostra os nomes do menu e F1 abre a lista de atalhos", async () => {
     render(<Montado />);
-    expect(screen.getByRole("navigation", { name: "Módulos" })).toBeInTheDocument();
+    const menu = screen.getByRole("navigation", { name: "Módulos" });
+    expect(within(menu).queryByText("Vendas")).not.toBeInTheDocument(); // só ícones
 
     await userEvent.keyboard("{Control>}b{/Control}");
-    expect(screen.queryByRole("navigation", { name: "Módulos" })).not.toBeInTheDocument();
+    expect(within(menu).getByText("Vendas")).toBeInTheDocument();
 
     await userEvent.keyboard("{F1}");
     const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });
-    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar o menu")).toBeInTheDocument();
+    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar os nomes do menu")).toBeInTheDocument();
   });
 
   it("Ctrl+1 navega e atalho de módulo indisponível não faz nada", async () => {
     render(<Montado />);
-    await userEvent.keyboard("{Control>}5{/Control}"); // Financeiro: indisponível
+    await userEvent.keyboard("{Control>}5{/Control}"); // Compras: indisponível
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("Trocar empresa só aparece com mais de uma e chama o callback", async () => {
     const aoTrocar = vi.fn();
     render(<Montado aoTrocar={aoTrocar} />);
-    await userEvent.click(screen.getByRole("button", { name: "Trocar empresa" }));
+    await userEvent.click(screen.getByRole("button", { name: /Trocar empresa/ }));
     expect(aoTrocar).toHaveBeenCalledOnce();
   });
 
@@ -505,5 +507,80 @@ describe("Layout", () => {
     render(<Montado />);
     await userEvent.click(screen.getByText("Pular para o conteúdo"));
     expect(screen.getByRole("main")).toHaveFocus();
+  });
+});
+
+describe("Abas de navegação", () => {
+  const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome.") });
+  function Tela({ aoSalvar }: { aoSalvar: () => Promise<{ ok: true }> }) {
+    return (
+      <FormularioPadrao titulo="Produto" schema={esquema} valoresIniciais={{ nome: "" }} aoSalvar={aoSalvar}>
+        {(form) => <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />}
+      </FormularioPadrao>
+    );
+  }
+
+  function Painel() {
+    const { abas, ativaId, ativar, fechar } = useAbas();
+    const { abrir, navegar } = useNavegacao();
+    return (
+      <>
+        <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>
+        <output data-testid="ativa">{abas.find((a) => a.id === ativaId)?.rota}</output>
+        <button onClick={() => void abrir("a")}>abrir a</button>
+        <button onClick={() => void abrir("b")}>abrir b</button>
+        <button onClick={() => void navegar("a")}>navegar a</button>
+        <button onClick={() => ativar(abas[0]!.id)}>ir ao início</button>
+        <button onClick={() => void fechar(abas.find((a) => a.rota === "a")!.id)}>fechar a</button>
+        {abas.map((aba) => (
+          <PainelDaAba key={aba.id} abaId={aba.id}>
+            <div hidden={aba.id !== ativaId}>{aba.rota === "a" && <Tela aoSalvar={async () => ({ ok: true })} />}</div>
+          </PainelDaAba>
+        ))}
+      </>
+    );
+  }
+  const montar = () =>
+    render(
+      <Provedores>
+        <Painel />
+      </Provedores>,
+    );
+
+  it("abrir cria uma aba, e abrir a mesma rota de novo só volta a ela", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a,b");
+    expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+  });
+
+  it("navegar para uma rota já aberta em outra aba fecha esta e mostra a outra", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "navegar a" })); // a aba ativa (b) quer ir para "a"
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,a$/);
+    expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+  });
+
+  it("fechar uma aba com alterações pergunta; a aba escondida mantém o que foi digitado", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+    await userEvent.click(screen.getByRole("button", { name: "ir ao início" }));
+    expect(screen.getByTestId("ativa")).toHaveTextContent("inicio");
+
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "ir ao início" }));
+    await userEvent.click(screen.getByRole("button", { name: "fechar a" }));
+    expect(await screen.findByRole("heading", { name: "Descartar alterações?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a,b");
+
+    await userEvent.click(screen.getByRole("button", { name: "fechar a" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,b");
   });
 });

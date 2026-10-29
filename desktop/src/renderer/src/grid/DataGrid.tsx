@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/campos";
 import { Dialogo } from "@/components/Dialogo";
+import { IconeBusca, IconeColunas, IconeDireita, IconeEsquerda, IconeFiltro, IconeMais, IconeOlho, IconeSeta, IconeSetaCima } from "@/components/icones";
 import { Carregando, EstadoErro, EstadoVazio } from "@/components/Estados";
 import { classificarFalha, type ErroDeTela } from "@/lib/erros";
 import { cn } from "@/lib/utils";
@@ -51,13 +52,15 @@ interface Props<T> {
   atrasoDaBuscaMs?: number;
   /** Filtros aplicados na primeira vez (por exemplo, só clientes ativos). O usuário pode mudar e salvar em uma visão. */
   filtrosIniciais?: Record<string, string>;
+  /** Botão redondo de criar registro, na barra da grid (abre o cadastro; `dica` mostra o atalho). */
+  novo?: { rotulo: string; aoClicar: () => void; dica?: string };
 }
 
 /**
  * Grid padrão: busca em tempo real, filtros por coluna, ordenação, paginação no servidor, colunas
  * configuráveis e visões salvas. O servidor decide o que devolver; aqui só cuidamos de pedir e exibir.
  */
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -68,6 +71,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [menu, setMenu] = useState<"colunas" | "visoes" | null>(null);
   const [nomeDaVisao, setNomeDaVisao] = useState("");
   const [tentativa, setTentativa] = useState(0);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(true);
   const idBusca = useId();
   const corpo = useRef<HTMLTableSectionElement>(null);
 
@@ -136,39 +140,85 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
-    <section aria-label={titulo} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-60 flex-1 flex-col gap-1">
-          <label htmlFor={idBusca} className="text-sm font-medium">
-            Buscar
-          </label>
-          <Input id={idBusca} type="search" value={buscaDigitada} placeholder="Digite para buscar" onChange={(e) => setBuscaDigitada(e.target.value)} />
-        </div>
-        {filtraveis.map((coluna) => (
-          <FiltroDaColuna key={coluna.id} coluna={coluna} valor={params.filtros[coluna.id] ?? ""} aoMudar={(v) => mudarParams((p) => definirFiltro(p, coluna.id, v))} />
-        ))}
-        {temFiltroAtivo(params, filtrosIniciais) && (
-          <Button
-            variante="fantasma"
-            onClick={() => {
-              setBuscaDigitada("");
-              mudarParams((p) => limparFiltros(p, filtrosIniciais));
-            }}
+    <section aria-label={titulo} className="flex h-full min-h-0 flex-col bg-cartao">
+      <div className="flex shrink-0 items-center gap-2 px-3 py-2">
+        <button
+          type="button"
+          className="inline-flex h-9 items-center gap-0.5 rounded-padrao px-1.5 text-texto hover:text-primaria active:scale-90"
+          aria-expanded={filtrosAbertos}
+          aria-label={filtrosAbertos ? "Recolher filtros" : "Abrir filtros"}
+          title={filtrosAbertos ? "Recolher filtros" : "Filtros"}
+          onClick={() => setFiltrosAbertos((a) => !a)}
+        >
+          <IconeFiltro width={16} height={16} />
+          {filtrosAbertos ? <IconeSetaCima /> : <IconeSeta />}
+        </button>
+        {novo && (
+          <button
+            type="button"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primaria text-primaria-texto hover:brightness-110 active:scale-90"
+            aria-label={novo.rotulo}
+            title={novo.dica ? `${novo.rotulo} (${novo.dica})` : novo.rotulo}
+            onClick={novo.aoClicar}
           >
-            Limpar filtros
-          </Button>
+            <IconeMais width={16} height={16} />
+          </button>
         )}
-        <div className="ml-auto flex gap-2">
-          <Button variante="contorno" onClick={() => setMenu("visoes")}>
-            Visões
-          </Button>
-          <Button variante="contorno" onClick={() => setMenu("colunas")}>
-            Colunas
-          </Button>
+        <div className="relative w-72 min-w-0">
+          <Input
+            id={idBusca}
+            type="search"
+            aria-label="Buscar"
+            value={buscaDigitada}
+            placeholder="Buscar"
+            className="rounded-full border-transparent bg-fundo-suave pl-10 shadow-none focus-visible:bg-fundo"
+            onChange={(e) => setBuscaDigitada(e.target.value)}
+          />
+          <IconeBusca className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
+        </div>
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            className="inline-flex size-9 items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90"
+            aria-label="Visões"
+            title="Visões salvas"
+            onClick={() => setMenu("visoes")}
+          >
+            <IconeOlho width={18} height={18} />
+          </button>
+          <button
+            type="button"
+            className="inline-flex size-9 items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90"
+            aria-label="Colunas"
+            title="Colunas"
+            onClick={() => setMenu("colunas")}
+          >
+            <IconeColunas width={18} height={18} />
+          </button>
         </div>
       </div>
 
-      <div className={cn("overflow-x-auto rounded-padrao border border-borda bg-cartao", carregando && pagina && "opacity-60")} aria-busy={carregando}>
+      {filtrosAbertos && (filtraveis.length > 0 || temFiltroAtivo(params, filtrosIniciais)) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pb-3 pt-1">
+          {filtraveis.map((coluna) => (
+            <FiltroDaColuna key={coluna.id} coluna={coluna} valor={params.filtros[coluna.id] ?? ""} aoMudar={(v) => mudarParams((p) => definirFiltro(p, coluna.id, v))} />
+          ))}
+          {temFiltroAtivo(params, filtrosIniciais) && (
+            <button
+              type="button"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs text-suave hover:bg-realce hover:text-texto"
+              onClick={() => {
+                setBuscaDigitada("");
+                mudarParams((p) => limparFiltros(p, filtrosIniciais));
+              }}
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className={cn("min-h-0 flex-1 overflow-auto border-t border-borda", carregando && pagina && "opacity-60")} aria-busy={carregando}>
         {erro ? (
           <EstadoErro erro={erro} aoTentarNovamente={() => setTentativa((t) => t + 1)} />
         ) : carregando && !pagina ? (
@@ -196,7 +246,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         ) : (
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">{titulo}</caption>
-            <thead className="bg-fundo-suave text-left">
+            <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
                 {visiveis.map((coluna) => {
                   const ordem = params.ordenar?.coluna === coluna.id ? params.ordenar.direcao : null;
@@ -205,10 +255,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                       key={coluna.id}
                       scope="col"
                       aria-sort={ordem === "asc" ? "ascending" : ordem === "desc" ? "descending" : coluna.ordenavel ? "none" : undefined}
-                      className={cn("px-3 py-2 font-medium", coluna.alinharDireita && "text-right")}
+                      className={cn("h-11 px-3 font-semibold", coluna.alinharDireita && "text-right")}
                     >
                       {coluna.ordenavel ? (
-                        <button type="button" className="inline-flex items-center gap-1 rounded-padrao hover:bg-realce" onClick={() => mudarParams((p) => alternarOrdenacao(p, coluna.id))}>
+                        <button type="button" className="inline-flex items-center gap-1 rounded-padrao hover:text-texto" onClick={() => mudarParams((p) => alternarOrdenacao(p, coluna.id))}>
                           {coluna.titulo}
                           <span aria-hidden="true">{ordem === "asc" ? "▲" : ordem === "desc" ? "▼" : "↕"}</span>
                         </button>
@@ -227,10 +277,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   tabIndex={aoAbrir ? 0 : undefined}
                   onDoubleClick={() => aoAbrir?.(linha)}
                   onKeyDown={(e) => aoTeclarNaLinha(e, linha)}
-                  className="border-t border-borda hover:bg-realce focus-visible:bg-realce"
+                  className="h-12 border-t border-borda hover:bg-realce focus-visible:bg-realce"
                 >
                   {visiveis.map((coluna) => (
-                    <td key={coluna.id} className={cn("px-3 py-2", coluna.alinharDireita && "text-right tabular-nums")}>
+                    <td key={coluna.id} className={cn("px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {coluna.celula(linha)}
                     </td>
                   ))}
@@ -241,15 +291,12 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-suave">
-        <span aria-live="polite">
-          {pagina ? `${total} ${total === 1 ? "registro" : "registros"} · página ${Math.min(params.pagina, paginas)} de ${paginas}` : ""}
-        </span>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1">
-            Por página
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-borda px-3 py-1.5 text-xs text-suave">
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2">
+            Itens por página
             <select
-              className="rounded-padrao border border-borda-forte bg-cartao px-1 py-0.5 text-texto"
+              className="h-8 rounded-padrao border border-borda-forte bg-fundo px-2 text-texto"
               value={params.tamanho}
               onChange={(e) => mudarParams((p) => mudarTamanho(p, Number(e.target.value)))}
             >
@@ -260,23 +307,31 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
               ))}
             </select>
           </label>
+          <span aria-live="polite">{pagina ? (total === 0 ? "0 itens" : `${(params.pagina - 1) * params.tamanho + 1}-${Math.min(params.pagina * params.tamanho, total)} de ${total} ${total === 1 ? "item" : "itens"}`) : ""}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-texto">{pagina ? `Página ${Math.min(params.pagina, paginas)} de ${paginas}` : ""}</span>
           <Button
             variante="contorno"
             tamanho="pequeno"
             dica="fim"
+            className="gap-1"
             motivoDesabilitado={params.pagina <= 1 ? "Você já está na primeira página." : undefined}
             onClick={() => mudarParams((p) => irParaPagina(p, p.pagina - 1, total))}
           >
-            Anterior
+            <IconeEsquerda />
+            Voltar
           </Button>
           <Button
             variante="contorno"
             tamanho="pequeno"
             dica="fim"
+            className="gap-1"
             motivoDesabilitado={params.pagina >= paginas ? "Você já está na última página." : undefined}
             onClick={() => mudarParams((p) => irParaPagina(p, p.pagina + 1, total))}
           >
-            Próxima
+            Avançar
+            <IconeDireita />
           </Button>
         </div>
       </div>
@@ -367,13 +422,12 @@ function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGrid<T>; 
   }, [digitado, valor, aoMudar]);
 
   if (!coluna.filtro) return null;
+  const pilula = "h-8 rounded-full border-transparent bg-fundo-suave px-3 text-xs shadow-none";
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        {coluna.titulo}
-      </label>
+    <label className="flex items-center gap-1.5 text-xs" htmlFor={id}>
+      <span className="shrink-0 text-suave">{coluna.titulo}</span>
       {coluna.filtro.tipo === "selecao" ? (
-        <select id={id} className="h-10 rounded-padrao border border-borda-forte bg-cartao px-2 text-sm text-texto" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+        <select id={id} className={cn("rounded-full border px-3 text-xs text-texto", pilula, "h-8 w-auto")} value={valor} onChange={(e) => aoMudar(e.target.value)}>
           <option value="">Todos</option>
           {coluna.filtro.opcoes.map((o) => (
             <option key={o.valor} value={o.valor}>
@@ -382,8 +436,8 @@ function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGrid<T>; 
           ))}
         </select>
       ) : (
-        <Input id={id} value={digitado} onChange={(e) => setDigitado(e.target.value)} className="w-40" />
+        <Input id={id} value={digitado} onChange={(e) => setDigitado(e.target.value)} className={cn(pilula, "w-36")} />
       )}
-    </div>
+    </label>
   );
 }
