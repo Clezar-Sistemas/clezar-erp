@@ -143,6 +143,15 @@ dialog::backdrop {
   --foco: var(--modulo);
 }
 
+/* O Início não é um módulo, mas se comporta como um: a cor dele é neutra (a mesma da primária padrão). */
+[data-modulo="inicio"] {
+  --modulo: oklch(0.26 0.01 70);
+}
+
+:root[data-tema="escuro"] [data-modulo="inicio"] {
+  --modulo: oklch(0.93 0.01 85);
+}
+
 [data-modulo="cadastros"] {
   --modulo: oklch(0.5 0.1 195);
 }

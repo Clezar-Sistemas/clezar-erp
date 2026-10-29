@@ -84,8 +84,8 @@ describe("sem cores soltas nos componentes", () => {
 describe("cores dos módulos", () => {
   const modulos = [...css.matchAll(/^\[data-modulo="([\w-]+)"\]/gm)].map((m) => m[1]!);
 
-  it("há uma cor para cada módulo com tela", () => {
-    expect(modulos.sort()).toEqual(["cadastros", "compras", "encomendas", "estoque", "fichas", "financeiro", "fiscal", "vendas"]);
+  it("há uma cor para cada módulo com tela, mais a neutra do Início", () => {
+    expect(modulos.sort()).toEqual(["cadastros", "compras", "encomendas", "estoque", "fichas", "financeiro", "fiscal", "inicio", "vendas"]);
   });
 
   describe.each(Object.keys(temas) as (keyof typeof temas)[])("no tema %s", (nome) => {
