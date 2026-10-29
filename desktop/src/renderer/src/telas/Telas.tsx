@@ -4,7 +4,7 @@ import { Formulario } from "@/components/Formulario";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { MODULOS, rotaDoModulo } from "@/lib/modulos";
-import { useNavegacao } from "@/lib/navegacao";
+import { useAbas } from "@/lib/navegacao";
 import { ToggleTema } from "@/components/ToggleTema";
 import type { EstadoSessao } from "@shared/tipos";
 
@@ -100,7 +100,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
 }
 
 export function Inicio({ estado }: { estado: EstadoSessao }) {
-  const { abrir } = useNavegacao();
+  const { irParaModulo } = useAbas();
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento);
   return (
@@ -118,7 +118,7 @@ export function Inicio({ estado }: { estado: EstadoSessao }) {
             <button
               type="button"
               className="flex w-full items-center gap-3 rounded-2xl border border-borda bg-cartao p-4 text-left shadow-cartao hover:border-borda-forte"
-              onClick={() => void abrir(rotaDoModulo(modulo))}
+              onClick={() => void irParaModulo(rotaDoModulo(modulo))}
             >
               <span className="inline-flex size-10 items-center justify-center rounded-padrao bg-fundo-suave">
                 <IconeDoModulo id={modulo.id} />

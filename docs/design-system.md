@@ -16,7 +16,7 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`
 - Módulo ainda não desenvolvido aparece desabilitado com o motivo.
 
 ## Abas
-Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`); o Início é fixo. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
+Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`). **A primeira aba é sempre a do módulo atual** (começa no Início): fixa, sem botão de fechar. Trocar de módulo pelo menu lateral (`irParaModulo`) troca a tela dessa aba e mantém as outras abas abertas. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
 - `abrir(rota)` abre em outra aba (ou volta à que já a mostra). Use para consultar ou criar algo sem sair da tela atual.
 - `navegar(rota)` troca a tela da própria aba (ex.: salvar e ir para a consulta). Se a rota já estiver aberta em outra aba, esta se fecha e a outra aparece: uma rota por aba.
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).

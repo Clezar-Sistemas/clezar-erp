@@ -521,7 +521,7 @@ describe("Abas de navegação", () => {
   }
 
   function Painel() {
-    const { abas, ativaId, ativar, fechar } = useAbas();
+    const { abas, ativaId, ativar, fechar, irParaModulo } = useAbas();
     const { abrir, navegar } = useNavegacao();
     return (
       <>
@@ -530,6 +530,9 @@ describe("Abas de navegação", () => {
         <button onClick={() => void abrir("a")}>abrir a</button>
         <button onClick={() => void abrir("b")}>abrir b</button>
         <button onClick={() => void navegar("a")}>navegar a</button>
+        <button onClick={() => void irParaModulo("vendas")}>módulo vendas</button>
+        <button onClick={() => void irParaModulo("fichas")}>módulo fichas</button>
+        <button onClick={() => void fechar(abas[0]!.id)}>fechar primeira</button>
         <button onClick={() => ativar(abas[0]!.id)}>ir ao início</button>
         <button onClick={() => void fechar(abas.find((a) => a.rota === "a")!.id)}>fechar a</button>
         {abas.map((aba) => (
@@ -582,5 +585,23 @@ describe("Abas de navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "fechar a" }));
     await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,b");
+  });
+
+  it("a primeira aba é sempre a do módulo: trocar de módulo a substitui e mantém as outras abas", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "módulo vendas" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("vendas,a");
+    expect(screen.getByTestId("ativa")).toHaveTextContent("vendas");
+
+    await userEvent.click(screen.getByRole("button", { name: "módulo fichas" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("fichas,a");
+  });
+
+  it("a primeira aba não fecha", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "fechar primeira" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a");
   });
 });

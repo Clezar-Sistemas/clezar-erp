@@ -29,6 +29,8 @@ interface Abas {
   fechar(id: string): Promise<boolean>;
   /** Vai para a aba seguinte (ou anterior) à ativa. */
   circular(passo: 1 | -1): void;
+  /** Troca o módulo: a primeira aba (sempre a do módulo atual) passa a mostrar a tela dele; as demais continuam abertas. */
+  irParaModulo(rota: string): Promise<boolean>;
 }
 
 type NavegarNaAba = (abaId: string, destino: string, opcoes?: { forcar?: boolean }) => Promise<boolean>;
@@ -81,7 +83,7 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
       const { abas: lista, ativaId: ativa } = atual.current;
       if (lista.length <= 1) return false;
       const indice = lista.findIndex((a) => a.id === id);
-      if (indice < 0) return false;
+      if (indice <= 0) return false; // a primeira aba é a do módulo: não fecha
       if (id !== ativa) setAtivaId(id); // mostra a aba que está perguntando
       if (!(await confirmarDescarte(id))) return false;
       const restantes = atual.current.abas.filter((a) => a.id !== id);
@@ -133,13 +135,31 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
     [confirmarDescarte],
   );
 
+  const irParaModulo = useCallback(
+    async (rota: string): Promise<boolean> => {
+      const primeira = atual.current.abas[0]!;
+      if (primeira.rota !== rota) {
+        const outra = atual.current.abas.find((a) => a.rota === rota);
+        if (outra) {
+          setAtivaId(outra.id);
+          return true;
+        }
+        if (!(await confirmarDescarte(primeira.id))) return false;
+        setAbas((lista) => lista.map((a, i) => (i === 0 ? { id: a.id, rota } : a)));
+      }
+      setAtivaId(primeira.id);
+      return true;
+    },
+    [confirmarDescarte],
+  );
+
   const circular = useCallback((passo: 1 | -1) => {
     const { abas: lista, ativaId: ativa } = atual.current;
     const indice = lista.findIndex((a) => a.id === ativa);
     setAtivaId(lista[(indice + passo + lista.length) % lista.length]!.id);
   }, []);
 
-  const valor = useMemo<Abas>(() => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, circular }), [abas, ativaId, abrir, fechar, circular]);
+  const valor = useMemo<Abas>(() => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, circular, irParaModulo }), [abas, ativaId, abrir, fechar, circular, irParaModulo]);
   const bloqueio = useMemo(
     () => ({ definir: (abaId: string, m: string | null) => void (m ? bloqueios.current.set(abaId, m) : bloqueios.current.delete(abaId)) }),
     [],

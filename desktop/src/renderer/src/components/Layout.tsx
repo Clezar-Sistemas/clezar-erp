@@ -34,7 +34,7 @@ function Avatar({ nome, className }: { nome: string; className?: string }) {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { abas, ativaId, ativar, abrir, fechar, circular } = useAbas();
+  const { abas, ativaId, ativar, fechar, circular, irParaModulo: trocarModulo } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [ajudaAberta, setAjudaAberta] = useState(false);
@@ -63,12 +63,9 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
     });
   }
 
-  // Abre o módulo: volta para uma aba dele que já esteja aberta, ou abre a primeira tela dele.
+  // A primeira aba é sempre a do módulo atual: trocar de módulo muda ela, e as outras abas ficam como estão.
   function irParaModulo(modulo: Modulo) {
-    const destino = rotaDoModulo(modulo);
-    const existente = abas.find((a) => a.rota === destino);
-    if (existente) ativar(existente.id);
-    else void abrir(destino);
+    void trocarModulo(rotaDoModulo(modulo));
   }
 
   // Ao trocar de aba ou de tela, o foco vai para o conteúdo (teclado e leitores de tela).
@@ -213,7 +210,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
             {abas.map((aba) => {
               const ativa = aba.id === ativaId;
               const titulo = tituloDaAba(aba);
-              const fixa = aba.rota === "inicio";
+              const fixa = aba.id === abas[0]?.id;
               return (
                 <div
                   key={aba.id}
@@ -234,7 +231,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     title={titulo}
                     onClick={() => ativar(aba.id)}
                   >
-                    {fixa && <IconeDoModulo id="inicio" />}
+                    {fixa && <IconeDoModulo id={moduloDaRota(aba.rota)?.id ?? "inicio"} />}
                     <span className="truncate">{titulo}</span>
                   </button>
                   {!fixa && (
