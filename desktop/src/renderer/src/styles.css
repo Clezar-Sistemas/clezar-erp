@@ -221,26 +221,6 @@ dialog::backdrop {
   position: relative;
 }
 
-/* Bloco do módulo: opaco, para a curva pequena e invertida na base (côncava) ter exatamente a mesma cor. */
-.aba-modulo {
-  --bloco: color-mix(in oklab, var(--modulo, var(--primaria)) 12%, var(--cartao));
-  background: var(--bloco);
-}
-
-.aba-modulo:hover {
-  --bloco: color-mix(in oklab, var(--modulo, var(--primaria)) 18%, var(--cartao));
-}
-
-.aba-modulo-curva {
-  position: absolute;
-  left: calc(100% - 1px);
-  bottom: 0;
-  width: 9px;
-  height: 8px;
-  pointer-events: none;
-  background: radial-gradient(circle at 100% 0, transparent 8px, var(--bloco) 8.5px);
-}
-
 .aba[data-ativa="true"]::after {
   content: "";
   position: absolute;

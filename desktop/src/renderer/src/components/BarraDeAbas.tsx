@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
-import { IconeFechar } from "@/components/icones";
+import { IconeDireita, IconeFechar } from "@/components/icones";
 import { moduloDaRota } from "@/lib/modulos";
 import { tituloDaAba, type Aba } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
@@ -74,7 +74,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
       ref={faixa}
       role="tablist"
       aria-label="Abas abertas"
-      className="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto overflow-y-hidden bg-cartao pr-4 shadow-[inset_0_-1px_0_var(--borda)]"
+      className="flex h-11 shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden bg-cartao px-4 shadow-[inset_0_-1px_0_var(--borda)]"
     >
       {itens.map(({ aba, fantasma }) => {
         const modulo = moduloDaRota(aba.rota);
@@ -99,12 +99,9 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
             }}
             style={fantasma ? ({ "--aba-largura": `${fantasma.largura}px` } as React.CSSProperties) : undefined}
             className={cn(
-              "aba group flex max-w-56 shrink-0 items-center",
-              fixa
-                ? // O módulo não é uma aba comum: é um bloco colado no canto superior esquerdo da área de conteúdo.
-                  "aba-modulo mr-3 self-stretch"
-                : "self-end rounded-t-lg",
-              ativa ? "text-primaria" : fixa ? "text-primaria/80" : "text-suave hover:bg-realce hover:text-texto",
+              "aba group flex max-w-56 shrink-0 items-center self-end rounded-t-lg",
+              // O módulo é o "caminho" (Vendas ›): título neutro, com a cor só no ícone e no risco da aba ativa.
+              fixa ? "mr-1 text-texto hover:bg-realce" : ativa ? "text-primaria" : "text-suave hover:bg-realce hover:text-texto",
               entrando && "aba-abrindo",
               fantasma && "aba-fechando",
             )}
@@ -116,14 +113,18 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               role="tab"
               aria-selected={ativa}
               tabIndex={fantasma ? -1 : undefined}
-              className={cn("relative z-10 flex min-w-0 items-center gap-2 text-sm font-medium", fixa ? "h-full pl-5 pr-5" : "h-9 rounded-t-padrao pl-3 pr-1")}
-              title={fixa ? undefined : titulo}
+              className={cn("relative z-10 flex h-9 min-w-0 items-center gap-2 rounded-t-padrao text-sm font-medium", fixa ? "pl-2 pr-2" : "pl-3 pr-1")}
+              title={titulo}
               onClick={() => ativar(aba.id)}
             >
-              {fixa && <IconeDoModulo id={modulo?.id ?? "inicio"} />}
-              <span className="truncate">{titulo}</span>
+              {fixa && (
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-primaria text-primaria-texto [&_svg]:size-4">
+                  <IconeDoModulo id={modulo?.id ?? "inicio"} />
+                </span>
+              )}
+              <span className={cn("truncate", fixa && "font-semibold")}>{titulo}</span>
+              {fixa && <IconeDireita className="shrink-0 text-suave" />}
             </button>
-            {fixa && <span aria-hidden="true" className="aba-modulo-curva" />}
             {!fixa && (
               <button
                 type="button"
