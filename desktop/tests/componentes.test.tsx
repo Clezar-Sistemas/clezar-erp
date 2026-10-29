@@ -790,3 +790,22 @@ describe("Cabeçalho da grid: ordenar por uma ou várias colunas", () => {
     expect(within(screen.getByRole("columnheader", { name: /Observação/ })).queryByRole("button")).not.toBeInTheDocument();
   });
 });
+
+describe("Grid: lista recusada pelo servidor", () => {
+  it("mostra o motivo e oferece limpar a ordenação, que recarrega a lista", async () => {
+    const colunas: ColunaGrid<{ id: string; nome: string }>[] = [{ id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true }];
+    const carregar = vi.fn(async (params: ParamsGrid): Promise<PaginaGrid<{ id: string; nome: string }>> => {
+      if (params.ordenar.length > 0) throw new ErroDeCarregamento({ tipo: "validacao", titulo: "Não foi possível montar a lista", detalhe: "Não é possível ordenar por 'nome'.", repetivel: false });
+      return { itens: [{ id: "1", nome: "Ana" }], total: 1 };
+    });
+    render(<DataGrid chave="recusada" titulo="Pessoas" colunas={colunas} carregar={carregar} idDaLinha={(p) => p.id} />);
+    await screen.findByText("Ana");
+
+    await userEvent.click(within(screen.getByRole("columnheader", { name: /Nome/ })).getByRole("button"));
+    expect(await screen.findByText("Não é possível ordenar por 'nome'.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar ordenação e filtros" }));
+    expect(await screen.findByText("Ana")).toBeInTheDocument();
+  });
+});

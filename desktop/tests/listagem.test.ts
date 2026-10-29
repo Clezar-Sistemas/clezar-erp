@@ -49,6 +49,17 @@ describe("carregarDoServidor", () => {
     expect((falha as ErroDeCarregamento).erro.tipo).toBe(tipo);
     if (tipo === "servidor") expect((falha as ErroDeCarregamento).erro.rastreio).toBe("abc");
   });
+
+  it("pedido recusado (400) mostra o motivo que o servidor deu, não a mensagem genérica de formulário", async () => {
+    const motivo = "Não é possível ordenar por 'documento'. Colunas disponíveis: cidade, criadoEm, nome.";
+    const chamar = async () => ({ error: { title: "Há campos inválidos.", errors: { ordenar: [motivo] } }, response: { status: 400 } });
+
+    const falha = (await carregarDoServidor(chamar)(params).catch((e: unknown) => e)) as ErroDeCarregamento;
+
+    expect(falha.erro.titulo).toBe("Não foi possível montar a lista");
+    expect(falha.erro.detalhe).toBe(motivo);
+    expect(falha.erro.repetivel).toBe(false);
+  });
 });
 
 describe("ordenação por várias colunas na consulta", () => {

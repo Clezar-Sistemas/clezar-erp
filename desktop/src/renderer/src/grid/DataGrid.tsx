@@ -222,7 +222,24 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
 
       <div className={cn("min-h-0 flex-1 overflow-auto border-t border-borda", carregando && pagina && "opacity-60")} aria-busy={carregando}>
         {erro ? (
-          <EstadoErro erro={erro} aoTentarNovamente={() => setTentativa((t) => t + 1)} />
+          <EstadoErro
+            erro={erro}
+            aoTentarNovamente={() => setTentativa((t) => t + 1)}
+            acao={
+              // Pedido recusado (ordenação ou filtro que o servidor não aceita): tentar de novo repetiria o erro, então oferece a saída.
+              erro.tipo === "validacao" ? (
+                <Button
+                  variante="contorno"
+                  onClick={() => {
+                    setBuscaDigitada("");
+                    mudarParams((p) => ({ ...limparFiltros(p, filtrosIniciais), ordenar: [] }));
+                  }}
+                >
+                  Limpar ordenação e filtros
+                </Button>
+              ) : undefined
+            }
+          />
         ) : carregando && !pagina ? (
           <Carregando rotulo={`Carregando ${titulo}`} />
         ) : pagina && pagina.itens.length === 0 ? (
