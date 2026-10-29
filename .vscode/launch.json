@@ -7,7 +7,7 @@
       "request": "launch",
       "command": "dotnet watch run --project backend/src/ClezarERP.Api --launch-profile http",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "banco-local"
+      "preLaunchTask": "banco-pronto"
     },
     {
       "name": "API (debugger)",
@@ -29,6 +29,7 @@
       "runtimeExecutable": "${workspaceFolder}/desktop/node_modules/.bin/electron-vite",
       "runtimeArgs": ["dev", "--sourcemap"],
       "preLaunchTask": "desktop-instalar",
+      "env": { "CLEZAR_SERVIDOR": "http://localhost:8080" },
       "console": "integratedTerminal"
     }
   ],
@@ -41,7 +42,7 @@
     {
       "name": "Tudo: API (debugger) + Desktop",
       "configurations": ["API (debugger)", "Desktop (Electron, hot reload)"],
-      "preLaunchTask": "banco-local",
+      "preLaunchTask": "banco-pronto",
       "stopAll": true
     }
   ]

@@ -30,12 +30,14 @@ Pré-requisitos: .NET 10 SDK, Node 22+, Docker (só para o Postgres) e as extens
 1. Abra a pasta na raiz do repositório e deixe o Docker rodando.
 2. Em **Executar e Depurar** (⇧⌘D), escolha **Tudo: API (hot reload) + Desktop** e aperte **F5**.
 
-Só isso. A primeira execução:
-- sobe um container Postgres só para o banco (porta 5433, para não colidir com outro na 5432) e o reaproveita nas próximas;
-- faz a API se preparar sozinha em desenvolvimento: cria o banco, o papel `clezar_app` (sem superusuário, como em produção, então o isolamento entre empresas funciona), aplica as migrations e, se o banco estiver vazio, cria dados de exemplo;
-- instala as dependências do app (`npm install`), se ainda não foram instaladas, e abre o Electron.
+Só isso. O F5 executa, nesta ordem:
+1. `banco-local`: `docker compose -f infra/compose.dev.yaml up -d --wait`, só o Postgres (porta 5434), com o mesmo init de papéis da produção: dono do schema `clezar_owner` e API conectando como `clezar_app` (sem superusuário, então o isolamento entre empresas funciona).
+2. `preparar-banco`: `dotnet run --project backend/src/ClezarERP.Api -- --migrar --semear`, com a conexão do dono. Aplica as migrations e semeia os dados de exemplo. É idempotente: o que já existe não é duplicado, e empresa que já tem clientes não recebe mais.
+3. A API (com hot reload) e o app Electron (com `npm install` antes, se faltar).
 
-No app, informe o servidor `http://localhost:8080` (só na primeira vez) e entre com `ana.dev` / `Dev-Senha-5678`. Ela tem duas empresas: a **Empresa Dev A** tem 25 clientes de exemplo e a **Empresa Dev B** começa vazia, útil para conferir o isolamento. Também existem `bia.dev` (só Empresa Dev B, mesma senha) e `admin` / `Dev-Root-5678` (administrador global, nas duas empresas).
+Os dados de exemplo **não estão no código**: ficam na seção `Semente` de `backend/src/ClezarERP.Api/appsettings.Development.json` (empresas, usuários com login, senha e empresas, e quantos clientes gerar por empresa). Os clientes são gerados com Bogus (nomes, telefones e cidades brasileiros, CPFs válidos, sempre os mesmos). O `--semear` só roda em `Development`.
+
+O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVIDOR=http://localhost:8080` para o Electron. Entre com `ana.dev` / `Dev-Senha-5678` (duas empresas: a **Empresa Dev A** tem 25 clientes e a **Empresa Dev B** começa vazia, útil para conferir o isolamento), `bia.dev` (só Empresa Dev B, mesma senha) ou `admin` / `admin` (administrador global, nas duas empresas).
 
 **Configurações de execução** (`.vscode/launch.json`):
 
@@ -48,10 +50,10 @@ No app, informe o servidor `http://localhost:8080` (só na primeira vez) e entre
 | **Tudo: API (debugger) + Desktop** | As duas juntas, com debugger na API. |
 
 **Bom saber**
-- Mudou o modelo do banco? Gere a migration; ela é aplicada na próxima vez que a API subir.
-- Para recomeçar do zero: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
-- Os valores locais (conexões, chave JWT de desenvolvimento) ficam em `backend/src/ClezarERP.Api/Properties/launchSettings.json`. São só para a sua máquina e nunca valem em produção (o preparo local só roda com `ASPNETCORE_ENVIRONMENT=Development`).
-- Já tem Postgres na máquina? Troque as conexões em `launchSettings.json` e o container não é necessário (a tarefa `banco-local` pode ser removida das configurações).
+- Mudou o modelo do banco? Gere a migration; ela é aplicada no próximo F5 (passo `preparar-banco`).
+- Quer outros usuários ou mais clientes de exemplo? Edite `Semente` em `appsettings.Development.json`. Usuário que já existe não é alterado: para recomeçar do zero, `docker compose -f infra/compose.dev.yaml down -v`.
+- As configurações só de desenvolvimento (conexão do banco, chave JWT de dev, limite de login) ficam em `appsettings.Development.json`, que só vale com `ASPNETCORE_ENVIRONMENT=Development`. As senhas do compose de desenvolvimento valem só para a sua máquina.
+- Tinha o container antigo `clezar-dev-db` (porta 5433, de versões anteriores deste passo a passo)? Pode remover: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
 
 ## Fluxo de trabalho
 

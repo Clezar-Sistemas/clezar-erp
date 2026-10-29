@@ -3,19 +3,72 @@
   "tasks": [
     {
       "label": "banco-local",
-      "detail": "Sobe (ou reaproveita) um Postgres só para o banco, na porta 5433. A API cria o banco, o papel e as migrations sozinha.",
+      "detail": "Sobe o Postgres do desenvolvimento (infra/compose.dev.yaml) e espera ficar saudável.",
       "type": "shell",
-      "command": "docker start clezar-dev-db 2>/dev/null || docker run -d --name clezar-dev-db -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD=dev -v clezar-dev-pgdata:/var/lib/postgresql/data postgres:16-alpine",
-      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "command": "docker compose -f infra/compose.dev.yaml up -d --wait",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "preparar-banco",
+      "detail": "Aplica as migrations e semeia os dados de exemplo (seção Semente do appsettings.Development.json). Idempotente.",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/backend/src/ClezarERP.Api",
+        "--no-launch-profile",
+        "--",
+        "--migrar",
+        "--semear"
+      ],
+      "options": {
+        "env": {
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "ConnectionStrings__Default": "Host=localhost;Port=5434;Database=clezar;Username=clezar_owner;Password=dev"
+        }
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "banco-pronto",
+      "dependsOn": [
+        "banco-local",
+        "preparar-banco"
+      ],
+      "dependsOrder": "sequence",
       "problemMatcher": []
     },
     {
       "label": "build-api",
       "type": "process",
       "command": "dotnet",
-      "args": ["build", "${workspaceFolder}/backend/src/ClezarERP.Api/ClezarERP.Api.csproj", "--nologo", "-v", "q"],
+      "args": [
+        "build",
+        "${workspaceFolder}/backend/src/ClezarERP.Api/ClezarERP.Api.csproj",
+        "--nologo",
+        "-v",
+        "q"
+      ],
       "group": "build",
-      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
       "problemMatcher": "$msCompile"
     },
     {
@@ -23,8 +76,14 @@
       "detail": "npm install do app, só se ainda não foi feito.",
       "type": "shell",
       "command": "[ -d node_modules ] || npm install",
-      "options": { "cwd": "${workspaceFolder}/desktop" },
-      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "options": {
+        "cwd": "${workspaceFolder}/desktop"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
       "problemMatcher": []
     }
   ]

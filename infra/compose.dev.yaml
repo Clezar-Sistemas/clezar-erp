@@ -1,0 +1,26 @@
+# Só o banco, para o desenvolvimento local (F5 no VS Code). Mesmo init de papéis da produção:
+# dono do schema = clezar_owner, e a API conecta como clezar_app (sem superusuário, sem BYPASSRLS).
+# A API roda fora do Docker, com hot reload. Senhas abaixo valem só para a máquina de desenvolvimento.
+name: clezar-erp-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clezar_owner
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: clezar
+      APP_DB_PASSWORD: dev-app
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clezar_owner -d clezar"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
