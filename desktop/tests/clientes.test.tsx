@@ -81,9 +81,9 @@ describe("esquema do cliente e conversões", () => {
 });
 
 describe("SeletorDeCliente", () => {
-  function Teste({ buscar, criar, permitirCadastro = false }: { buscar: (t: string, s: AbortSignal) => Promise<ClienteResumo[]>; criar?: never; permitirCadastro?: boolean }) {
+  function Teste({ buscar, criar, permitirCadastro = false, atrasoMs = 10 }: { buscar: (t: string, s: AbortSignal) => Promise<ClienteResumo[]>; criar?: never; permitirCadastro?: boolean; atrasoMs?: number }) {
     const [valor, setValor] = useState<ClienteResumo | null>(null);
-    return <SeletorDeCliente valor={valor} aoEscolher={setValor} buscar={buscar} atrasoMs={10} permitirCadastro={permitirCadastro} criar={criar} />;
+    return <SeletorDeCliente valor={valor} aoEscolher={setValor} buscar={buscar} atrasoMs={atrasoMs} permitirCadastro={permitirCadastro} criar={criar} />;
   }
 
   it("abre com os primeiros clientes, escolhe pelas setas e Enter, e mostra o escolhido", async () => {
@@ -104,14 +104,15 @@ describe("SeletorDeCliente", () => {
 
   it("uma consulta por pausa na digitação, com o termo completo", async () => {
     const buscar = vi.fn(async (_termo: string) => [resumo("Ana")]);
-    render(<Teste buscar={buscar} />);
+    // Pausa longa: em máquina lenta (CI), digitar os 7 caracteres pode levar mais que os 10 ms dos outros testes.
+    render(<Teste buscar={buscar} atrasoMs={600} />);
     await userEvent.click(screen.getByRole("combobox"));
     await screen.findByRole("option", { name: /Ana/ });
     buscar.mockClear();
 
     await userEvent.type(screen.getByRole("combobox"), "529.982");
 
-    await waitFor(() => expect(buscar).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(buscar).toHaveBeenCalledTimes(1), { timeout: 3000 });
     expect(buscar.mock.calls[0]?.[0]).toBe("529.982");
   });
 
