@@ -172,15 +172,20 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Módulos" className={cn("flex shrink-0 flex-col justify-center px-2 py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
+        <nav aria-label="Módulos" className={cn("flex shrink-0 flex-col justify-center py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
           <ul className="flex flex-col gap-1">
             {modulos.map((modulo, indice) => {
               const ativo = moduloAtivo(modulo, rota);
               return (
-                <li key={modulo.id} data-modulo={modulo.id}>
+                <li key={modulo.id} data-modulo={modulo.id} className="pr-2">
                   <Button
-                    variante={ativo ? "primaria" : "fantasma"}
-                    className={cn("w-full gap-3 px-0", menuExpandido ? "justify-start px-3" : "h-11", !ativo && "text-suave hover:text-texto")}
+                    variante="fantasma"
+                    // O item ativo é uma faixa que parte da borda esquerda da janela, na cor do módulo.
+                    className={cn(
+                      "w-full gap-3 rounded-l-none rounded-r-2xl px-0",
+                      menuExpandido ? "justify-start pl-5 pr-3" : "h-11",
+                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria" : "text-suave hover:text-texto",
+                    )}
                     aria-label={menuExpandido ? undefined : modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}
                     aria-current={ativo ? "page" : undefined}
@@ -202,7 +207,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
-          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto border-b border-borda bg-moldura/40 px-2 pt-2">
+          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-borda bg-moldura/40 px-2 pt-2">
             {abas.map((aba) => {
               const ativa = aba.id === ativaId;
               const titulo = tituloDaAba(aba);
