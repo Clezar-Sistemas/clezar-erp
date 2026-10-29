@@ -180,15 +180,13 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                 <li key={modulo.id} data-modulo={modulo.id} className="pr-2">
                   <Button
                     variante="fantasma"
-                    // O item ativo é uma faixa que parte da borda esquerda da janela, na cor do módulo.
+                    // Hover e ativo têm a mesma cara: uma faixa que parte da borda esquerda, na cor do módulo, com o ícone
+                    // na mesma cor. Como são iguais, o fade de entrada nunca briga com o estado ativo.
                     className={cn(
-                      "group/menu w-full gap-3 rounded-l-none rounded-r-2xl px-0",
+                      "w-full gap-3 rounded-l-none rounded-r-full px-0 transition-[background-color,color] duration-200 ease-out",
                       menuExpandido ? "justify-start pl-5 pr-3" : "h-11",
-                      // Sem fundo no hover e sem transição no botão: o ativo mantém a mesma faixa, com ou sem o mouse.
-                      "transition-none",
-                      ativo
-                        ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)]"
-                        : "text-suave hover:bg-transparent hover:text-texto",
+                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-primaria",
+                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria" : "text-suave",
                     )}
                     aria-label={menuExpandido ? undefined : modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}
@@ -196,10 +194,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                     onClick={() => irParaModulo(modulo)}
                   >
-                    {/* A resposta ao mouse fica só no ícone (cresce e escurece); o fundo não anima, para não brigar com a faixa do ativo. */}
-                    <span className="inline-flex transition-[scale,color] duration-150 ease-out group-hover/menu:scale-110 group-active/menu:scale-95">
-                      <IconeDoModulo id={modulo.id} />
-                    </span>
+                    <IconeDoModulo id={modulo.id} />
                     {menuExpandido && (
                       <>
                         <span className="flex-1 truncate text-left">{modulo.rotulo}</span>
