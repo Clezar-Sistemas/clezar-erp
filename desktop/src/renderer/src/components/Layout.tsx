@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/Dialogo";
-import { IconeFechar, IconeSeta, IconeMenu } from "@/components/icones";
+import { BarraDeAbas } from "@/components/BarraDeAbas";
+import { IconeSeta, IconeMenu } from "@/components/icones";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
 import { ehMac, rotuloDeTeclas, useAtalho, useListaDeAtalhos } from "@/lib/atalhos";
 import { moduloAtivo, moduloDaRota, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
-import { tituloDaAba, useAbas } from "@/lib/navegacao";
+import { useAbas } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
 import type { EstadoSessao } from "@shared/tipos";
 
@@ -34,7 +35,7 @@ function Avatar({ nome, className }: { nome: string; className?: string }) {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { abas, ativaId, ativar, abrir, fechar, circular } = useAbas();
+  const { abas, ativaId, ativar, fechar, circular, irParaModulo: trocarModulo } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [ajudaAberta, setAjudaAberta] = useState(false);
@@ -63,12 +64,9 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
     });
   }
 
-  // Abre o módulo: volta para uma aba dele que já esteja aberta, ou abre a primeira tela dele.
+  // A primeira aba é sempre a do módulo atual: trocar de módulo muda ela, e as outras abas ficam como estão.
   function irParaModulo(modulo: Modulo) {
-    const destino = rotaDoModulo(modulo);
-    const existente = abas.find((a) => a.rota === destino);
-    if (existente) ativar(existente.id);
-    else void abrir(destino);
+    void trocarModulo(rotaDoModulo(modulo));
   }
 
   // Ao trocar de aba ou de tela, o foco vai para o conteúdo (teclado e leitores de tela).
@@ -172,27 +170,40 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Módulos" className={cn("shrink-0 px-2 py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
+        <nav aria-label="Módulos" // Recolhido ou expandido, só a largura muda (e os nomes aparecem ao lado): os ícones ficam exatamente onde estão.
+        className={cn("flex shrink-0 flex-col justify-center py-1 transition-[width] duration-200 ease-out", menuExpandido ? "w-56" : "w-16")}>
           <ul className="flex flex-col gap-1">
             {modulos.map((modulo, indice) => {
               const ativo = moduloAtivo(modulo, rota);
               return (
-                <li key={modulo.id} data-modulo={modulo.id}>
+                <li key={modulo.id} data-modulo={modulo.id} className="pr-2">
                   <Button
-                    variante={ativo ? "primaria" : "fantasma"}
-                    className={cn("w-full gap-3 px-0", menuExpandido ? "justify-start px-3" : "h-11", !ativo && "text-suave hover:text-texto")}
-                    aria-label={menuExpandido ? undefined : modulo.rotulo}
+                    variante="fantasma"
+                    // Hover e ativo têm a mesma cara: uma faixa que parte da borda esquerda, na cor do módulo, com o ícone
+                    // na mesma cor. Como são iguais, o fade de entrada nunca briga com o estado ativo.
+                    className={cn(
+                      // Mesma altura e mesmo recuo à esquerda nos dois modos (18 px centra o ícone de 20 px em 56 px).
+                      "h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap rounded-l-none rounded-r-full pl-[18px] pr-3 transition-[background-color,color] duration-200 ease-out",
+                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-primaria",
+                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria" : "text-suave",
+                    )}
+                    aria-label={modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}
                     aria-current={ativo ? "page" : undefined}
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                     onClick={() => irParaModulo(modulo)}
                   >
-                    <IconeDoModulo id={modulo.id} />
-                    {menuExpandido && (
-                      <>
-                        <span className="flex-1 truncate text-left">{modulo.rotulo}</span>
-                        {indice < 9 && <kbd className="text-xs opacity-70">{rotuloDeTeclas(`mod+${indice + 1}`, mac)}</kbd>}
-                      </>
+                    <span className="inline-flex shrink-0">
+                      <IconeDoModulo id={modulo.id} />
+                    </span>
+                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam invisíveis (a largura do menu os recorta). */}
+                    <span aria-hidden={!menuExpandido} className={cn("flex-1 truncate text-left transition-opacity duration-200", menuExpandido ? "opacity-100" : "opacity-0")}>
+                      {modulo.rotulo}
+                    </span>
+                    {indice < 9 && (
+                      <kbd aria-hidden="true" className={cn("shrink-0 text-xs transition-opacity duration-200", menuExpandido ? "opacity-70" : "opacity-0")}>
+                        {rotuloDeTeclas(`mod+${indice + 1}`, mac)}
+                      </kbd>
                     )}
                   </Button>
                 </li>
@@ -202,48 +213,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
-          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto border-b border-borda bg-moldura/40 px-2 pt-2">
-            {abas.map((aba) => {
-              const ativa = aba.id === ativaId;
-              const titulo = tituloDaAba(aba);
-              const fixa = aba.rota === "inicio";
-              return (
-                <div
-                  key={aba.id}
-                  data-modulo={moduloDaRota(aba.rota)?.id}
-                  data-ativa={ativa}
-                  className={cn(
-                    "aba group flex max-w-56 shrink-0 items-center rounded-t-xl border border-b-0",
-                    ativa ? "border-borda text-primaria" : "border-transparent text-suave hover:bg-realce hover:text-texto",
-                  )}
-                  // Botão do meio fecha a aba, como em navegadores.
-                  onAuxClick={(e) => e.button === 1 && !fixa && void fechar(aba.id)}
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={ativa}
-                    className={cn("flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
-                    title={titulo}
-                    onClick={() => ativar(aba.id)}
-                  >
-                    {fixa && <IconeDoModulo id="inicio" />}
-                    <span className="truncate">{titulo}</span>
-                  </button>
-                  {!fixa && (
-                    <button
-                      type="button"
-                      className="mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
-                      aria-label={`Fechar ${titulo}`}
-                      onClick={() => void fechar(aba.id)}
-                    >
-                      <IconeFechar />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <BarraDeAbas abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} />
           <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
             {children}
           </main>

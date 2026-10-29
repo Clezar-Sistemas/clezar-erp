@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { AvisoDeAtualizacao } from "@/components/AvisoDeAtualizacao";
 import { ConfirmacaoProvider } from "@/components/Confirmacao";
 import { Layout } from "@/components/Layout";
@@ -76,7 +76,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
       {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
       {abas.map((aba) => (
         <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="h-full overflow-auto">
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="h-full overflow-auto bg-fundo">
             <Conteudo rota={aba.rota} estado={estado} />
           </div>
         </PainelDaAba>
@@ -85,10 +85,10 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
   );
 }
 
-function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
+const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
   if (rota.startsWith("cadastros/clientes")) return <ClientesRotas />;
-  if (modulo?.id === rota && modulo.frentes) return <HubDoModulo modulo={modulo} />;
+  if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
       {rota === "inicio" && <Inicio estado={estado} />}
@@ -96,4 +96,4 @@ function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
       {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </div>
   );
-}
+});

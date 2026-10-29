@@ -143,6 +143,15 @@ dialog::backdrop {
   --foco: var(--modulo);
 }
 
+/* O Início não é um módulo, mas se comporta como um: a cor dele é neutra (a mesma da primária padrão). */
+[data-modulo="inicio"] {
+  --modulo: oklch(0.26 0.01 70);
+}
+
+:root[data-tema="escuro"] [data-modulo="inicio"] {
+  --modulo: oklch(0.93 0.01 85);
+}
+
 [data-modulo="cadastros"] {
   --modulo: oklch(0.5 0.1 195);
 }
@@ -207,27 +216,145 @@ dialog::backdrop {
   --modulo: oklch(0.76 0.13 295);
 }
 
-/* Aba de tela aberta: borda na cor do módulo, que esmaece para baixo, e fundo levemente tingido. */
+/*
+ * Aba aberta. A ativa tem o contorno desenhado como uma peça só, em três partes que se encontram sem sobreposição:
+ * um canto à esquerda (curva côncava + quina arredondada), um trecho reto no meio e o canto espelhado à direita.
+ * Contorno na cor do módulo, esmaecendo para baixo; o preenchimento é o mesmo fundo da tela, então aba e tela
+ * parecem uma coisa só. Medidas fixas: aba de 36 px de altura, raio de 12 px, traço de 2 px.
+ */
 .aba {
+  --aba-sup: var(--fundo);
   position: relative;
 }
 
-.aba::before {
-  content: "";
+/* A tela do módulo é tingida; a aba ativa tem o mesmo fundo dela. */
+.aba[data-hub="true"] {
+  --aba-sup: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--fundo));
+}
+
+.aba-forma {
   position: absolute;
-  inset: -2px -2px -1px;
-  border: 2px solid var(--modulo, var(--primaria));
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
-  opacity: 0;
+  inset: 0;
+  z-index: 0;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, black 25%, rgb(0 0 0 / 0.55) 65%);
+  color: var(--modulo, var(--primaria));
 }
 
-.aba[data-ativa="true"]::before {
-  opacity: 1;
+.aba-forma > svg {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 100%;
+  overflow: visible;
 }
 
-.aba[data-ativa="true"] {
-  background: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--cartao));
+.aba-forma > .canto-esquerdo {
+  left: -12px;
+}
+
+.aba-forma > .canto-direito {
+  right: -12px;
+  transform: scaleX(-1);
+}
+
+.aba-forma > svg .preenchimento {
+  fill: var(--aba-sup);
+}
+
+.aba-forma > svg .contorno {
+  fill: none;
+  stroke-width: 2;
+}
+
+.aba-forma > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 1 px de sobreposição com os cantos, para não aparecer emenda entre as peças. */
+  left: 11px;
+  right: 11px;
+  background: var(--aba-sup);
+  border-top: 2px solid currentColor;
+}
+
+/* O conteúdo da aba fica acima da forma. */
+.aba > button {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ao abrir a tela de um módulo, as colunas entram deslizando da esquerda com fade (o fundo da tela não anima).
+   Mesma animação da tela de módulo do sono-leve: 40px, mais rápida (220 ms), com atraso por coluna definido em cada uma. */
+@keyframes revelar {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.revelar {
+  /* backwards: antes do atraso, a coluna já nasce escondida (sem piscar no estado final). */
+  animation: revelar 220ms ease-out backwards;
+}
+
+/* Abas: abrir expande da largura zero até o tamanho da aba (o título aparece por último); fechar encolhe até sumir.
+   Mesmas curvas e tempos do sono-leve (260 ms / 200 ms). A margem negativa compensa o espaço entre as abas. */
+@keyframes aba-abrir {
+  0% {
+    width: 0;
+    opacity: 0;
+    margin-right: -0.25rem;
+  }
+
+  35% {
+    opacity: 0;
+  }
+
+  100% {
+    width: var(--aba-largura);
+    opacity: 1;
+    margin-right: 0;
+  }
+}
+
+@keyframes aba-fechar {
+  from {
+    width: var(--aba-largura);
+    opacity: 1;
+  }
+
+  to {
+    width: 0;
+    opacity: 0;
+    margin-right: -0.25rem;
+  }
+}
+
+.aba-abrindo {
+  animation: aba-abrir 260ms cubic-bezier(0.2, 0, 0, 1);
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
+
+.aba-fechando {
+  animation: aba-fechar 200ms ease-out forwards;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Durante a animação o conteúdo da aba mantém o tamanho natural e é só recortado pela borda dela, em vez de ser
+   espremido a cada quadro (o título ficava em 0 px e "pulava" para o lugar quando a aba já estava grande). */
+.aba-abrindo > *,
+.aba-fechando > * {
+  flex-shrink: 0;
+}
+
+.aba-abrindo,
+.aba-fechando {
+  white-space: nowrap;
 }

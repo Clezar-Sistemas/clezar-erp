@@ -2,6 +2,8 @@ appId: br.com.clezar.erp
 productName: ClezarERP
 directories:
   output: dist
+  # build/icon.png (512 px) vira o .icns do macOS e o .ico do Windows automaticamente.
+  buildResources: build
 files:
   - out/**/*
   - package.json
