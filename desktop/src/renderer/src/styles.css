@@ -119,3 +119,13 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Topo do app = barra de título no macOS: arrastável, exceto os controles. */
+.arrastavel {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.arrastavel :is(button, a, input, select, [role="menu"]) {
+  -webkit-app-region: no-drag;
+}

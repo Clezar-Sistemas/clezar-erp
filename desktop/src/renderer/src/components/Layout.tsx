@@ -91,7 +91,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <header className="flex h-14 shrink-0 items-center gap-2 px-3">
+      <header className={cn("arrastavel flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
         <button
           type="button"
           className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"

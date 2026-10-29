@@ -45,6 +45,7 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
 
   return (
     <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+      <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
       <Cartao>
         <div className="flex flex-col items-center text-center">
