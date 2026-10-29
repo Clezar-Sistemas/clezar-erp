@@ -182,9 +182,9 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     variante="fantasma"
                     // O item ativo é uma faixa que parte da borda esquerda da janela, na cor do módulo.
                     className={cn(
-                      "w-full gap-3 rounded-l-none rounded-r-2xl px-0",
+                      "group/menu w-full gap-3 rounded-l-none rounded-r-2xl px-0",
                       menuExpandido ? "justify-start pl-5 pr-3" : "h-11",
-                      // Sem fundo no hover e sem transição: só o ícone escurece. O ativo mantém a mesma faixa, com ou sem o mouse.
+                      // Sem fundo no hover e sem transição no botão: o ativo mantém a mesma faixa, com ou sem o mouse.
                       "transition-none",
                       ativo
                         ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)]"
@@ -196,7 +196,10 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                     onClick={() => irParaModulo(modulo)}
                   >
-                    <IconeDoModulo id={modulo.id} />
+                    {/* A resposta ao mouse fica só no ícone (cresce e escurece); o fundo não anima, para não brigar com a faixa do ativo. */}
+                    <span className="inline-flex transition-[scale,color] duration-150 ease-out group-hover/menu:scale-110 group-active/menu:scale-95">
+                      <IconeDoModulo id={modulo.id} />
+                    </span>
                     {menuExpandido && (
                       <>
                         <span className="flex-1 truncate text-left">{modulo.rotulo}</span>
