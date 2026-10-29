@@ -136,7 +136,11 @@ function criarJanela(): void {
       devTools: desenvolvimento,
     },
   });
-  janela.once("ready-to-show", () => janela?.show());
+  janela.once("ready-to-show", () => {
+    // Abre o mais ampla possível (maximizada, não em tela cheia); width/height valem ao restaurar.
+    janela?.maximize();
+    janela?.show();
+  });
   janela.on("closed", () => {
     janela = null;
   });
