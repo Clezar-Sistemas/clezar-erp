@@ -74,7 +74,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
       ref={faixa}
       role="tablist"
       aria-label="Abas abertas"
-      className="flex shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden bg-cartao px-4 pt-2 shadow-[inset_0_-1px_0_var(--borda)]"
+      className="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto overflow-y-hidden bg-cartao pr-4 shadow-[inset_0_-1px_0_var(--borda)]"
     >
       {itens.map(({ aba, fantasma }) => {
         const modulo = moduloDaRota(aba.rota);
@@ -99,8 +99,12 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
             }}
             style={fantasma ? ({ "--aba-largura": `${fantasma.largura}px` } as React.CSSProperties) : undefined}
             className={cn(
-              "aba group flex max-w-56 shrink-0 items-center rounded-t-lg",
-              ativa ? "text-primaria" : "text-suave hover:bg-realce hover:text-texto",
+              "aba group flex max-w-56 shrink-0 items-center",
+              fixa
+                ? // O módulo não é uma aba comum: é um bloco colado no canto superior esquerdo da área de conteúdo.
+                  "mr-2 self-stretch rounded-br-2xl bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_12%,transparent)] hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_18%,transparent)]"
+                : "self-end rounded-t-lg",
+              ativa ? "text-primaria" : fixa ? "text-primaria/80" : "text-suave hover:bg-realce hover:text-texto",
               entrando && "aba-abrindo",
               fantasma && "aba-fechando",
             )}
@@ -112,8 +116,8 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
               role="tab"
               aria-selected={ativa}
               tabIndex={fantasma ? -1 : undefined}
-              className={cn("relative z-10 flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
-              title={titulo}
+              className={cn("relative z-10 flex min-w-0 items-center gap-2 text-sm font-medium", fixa ? "h-full pl-5 pr-5" : "h-9 rounded-t-padrao pl-3 pr-1")}
+              title={fixa ? undefined : titulo}
               onClick={() => ativar(aba.id)}
             >
               {fixa && <IconeDoModulo id={modulo?.id ?? "inicio"} />}
