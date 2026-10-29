@@ -18,7 +18,7 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
 
   return (
     <div className="flex min-h-full flex-col gap-6 bg-[color-mix(in_oklab,var(--modulo)_9%,var(--fundo))] p-6">
-      <header className="flex items-center gap-4">
+      <header className="revelar flex items-center gap-4">
         <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-primaria text-primaria-texto [&_svg]:size-6">
           <IconeDoModulo id={modulo.id} />
         </span>
@@ -29,11 +29,17 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
       </header>
 
       <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
-        {FRENTES.map((frente) => {
+        {FRENTES.map((frente, posicao) => {
           const itens = modulo.frentes?.[frente.id] ?? [];
           const destaque = frente.id === "operacoes";
           return (
-            <section key={frente.id} aria-labelledby={`frente-${frente.id}`} className={cn("rounded-3xl p-4", destaque && "bg-cartao shadow-cartao")}>
+            <section
+              key={frente.id}
+              aria-labelledby={`frente-${frente.id}`}
+              // O fundo da tela é fixo; só os blocos entram, da esquerda para a direita, um depois do outro.
+              style={{ animationDelay: `${(posicao + 1) * 40}ms` }}
+              className={cn("revelar rounded-3xl p-4", destaque && "bg-cartao shadow-cartao")}
+            >
               <h2 id={`frente-${frente.id}`} className="mb-3 px-1 text-xs font-bold uppercase tracking-wider text-primaria">
                 {frente.rotulo}
               </h2>

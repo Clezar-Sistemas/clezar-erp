@@ -285,7 +285,7 @@ dialog::backdrop {
   mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.55));
 }
 
-/* Ao abrir uma tela, ela se revela da esquerda para a direita (curto, para dar sensação de movimento). */
+/* Ao abrir a tela de um módulo, os blocos dela entram da esquerda para a direita (o fundo da tela não anima). */
 @keyframes revelar {
   from {
     clip-path: inset(0 100% 0 0);
@@ -297,5 +297,6 @@ dialog::backdrop {
 }
 
 .revelar {
-  animation: revelar 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* backwards: antes do atraso, o bloco já nasce escondido (sem piscar no estado final). */
+  animation: revelar 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }

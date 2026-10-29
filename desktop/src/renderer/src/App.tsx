@@ -76,7 +76,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
       {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
       {abas.map((aba) => (
         <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div key={aba.rota} hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="revelar h-full overflow-auto bg-fundo">
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="h-full overflow-auto bg-fundo">
             <Conteudo rota={aba.rota} estado={estado} />
           </div>
         </PainelDaAba>
@@ -88,7 +88,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
 function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
   if (rota.startsWith("cadastros/clientes")) return <ClientesRotas />;
-  if (modulo?.id === rota && modulo.frentes) return <HubDoModulo modulo={modulo} />;
+  if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
       {rota === "inicio" && <Inicio estado={estado} />}
