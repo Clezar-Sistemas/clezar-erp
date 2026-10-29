@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/Dialogo";
-import { IconeSeta, IconeMenu } from "@/components/icones";
+import { IconeFechar, IconeSeta, IconeMenu } from "@/components/icones";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
 import { ehMac, rotuloDeTeclas, useAtalho, useListaDeAtalhos } from "@/lib/atalhos";
-import { moduloAtivo, modulosVisiveis, rotaDoModulo } from "@/lib/modulos";
-import { useNavegacao } from "@/lib/navegacao";
+import { moduloAtivo, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
+import { tituloDaAba, useAbas } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
 import type { EstadoSessao } from "@shared/tipos";
 
@@ -34,7 +34,8 @@ function Avatar({ nome, className }: { nome: string; className?: string }) {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { rota, navegar } = useNavegacao();
+  const { abas, ativaId, ativar, abrir, fechar, circular } = useAbas();
+  const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [ajudaAberta, setAjudaAberta] = useState(false);
   const [usuarioAberto, setUsuarioAberto] = useState(false);
@@ -47,6 +48,9 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   const mac = ehMac();
 
   useAtalho({ teclas: "mod+b", descricao: "Mostrar ou ocultar os nomes do menu", acao: () => setMenuExpandido((a) => !a), emCampos: true });
+  useAtalho({ teclas: "mod+shift+x", descricao: "Fechar a aba atual", acao: () => void fechar(ativaId), emCampos: true });
+  useAtalho({ teclas: "mod+shift+arrowright", descricao: "Ir para a próxima aba", acao: () => circular(1), emCampos: false });
+  useAtalho({ teclas: "mod+shift+arrowleft", descricao: "Ir para a aba anterior", acao: () => circular(-1), emCampos: false });
   useAtalho({ teclas: "f1", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
   useAtalho({ teclas: "mod+/", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
   for (const [indice, modulo] of modulos.slice(0, 9).entries()) {
@@ -55,13 +59,21 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
     useAtalho({
       teclas: `mod+${indice + 1}`,
       descricao: `Ir para ${modulo.rotulo}`,
-      acao: () => modulo.disponivel && void navegar(rotaDoModulo(modulo)),
+      acao: () => modulo.disponivel && void irParaModulo(modulo),
       emCampos: true,
     });
   }
 
-  // Ao trocar de tela, o foco vai para o conteúdo (teclado e leitores de tela).
-  useEffect(() => principal.current?.focus(), [rota]);
+  // Abre o módulo: volta para uma aba dele que já esteja aberta, ou abre a primeira tela dele.
+  function irParaModulo(modulo: Modulo) {
+    const destino = rotaDoModulo(modulo);
+    const existente = abas.find((a) => a.rota === destino) ?? abas.find((a) => moduloAtivo(modulo, a.rota));
+    if (existente) ativar(existente.id);
+    else void abrir(destino);
+  }
+
+  // Ao trocar de aba ou de tela, o foco vai para o conteúdo (teclado e leitores de tela).
+  useEffect(() => principal.current?.focus(), [rota, ativaId]);
 
   // O menu do usuário fecha com Esc ou clicando fora.
   useEffect(() => {
@@ -174,7 +186,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     title={menuExpandido ? undefined : modulo.rotulo}
                     aria-current={ativo ? "page" : undefined}
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
-                    onClick={() => void navegar(rotaDoModulo(modulo))}
+                    onClick={() => irParaModulo(modulo)}
                   >
                     <IconeDoModulo id={modulo.id} />
                     {menuExpandido && (
@@ -191,20 +203,59 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
+          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto border-b border-borda bg-moldura/40 px-2 pt-2">
+            {abas.map((aba) => {
+              const ativa = aba.id === ativaId;
+              const titulo = tituloDaAba(aba);
+              const fixa = aba.rota === "inicio";
+              return (
+                <div
+                  key={aba.id}
+                  className={cn(
+                    "group flex max-w-56 shrink-0 items-center rounded-t-padrao border border-b-0",
+                    ativa ? "border-borda bg-cartao text-texto" : "border-transparent text-suave hover:bg-realce hover:text-texto",
+                  )}
+                  // Botão do meio fecha a aba, como em navegadores.
+                  onAuxClick={(e) => e.button === 1 && !fixa && void fechar(aba.id)}
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={ativa}
+                    className={cn("flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
+                    title={titulo}
+                    onClick={() => ativar(aba.id)}
+                  >
+                    {fixa && <IconeDoModulo id="inicio" />}
+                    <span className="truncate">{titulo}</span>
+                  </button>
+                  {!fixa && (
+                    <button
+                      type="button"
+                      className="mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+                      aria-label={`Fechar ${titulo}`}
+                      onClick={() => void fechar(aba.id)}
+                    >
+                      <IconeFechar />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           {moduloAtual?.itens && (
-            <div role="tablist" aria-label={moduloAtual.rotulo} className="flex shrink-0 items-center gap-1 border-b border-borda bg-cartao px-3 py-2">
+            <div role="navigation" aria-label={moduloAtual.rotulo} className="flex shrink-0 items-center gap-1 border-b border-borda bg-cartao px-3 py-2">
               {moduloAtual.itens.map((item) => {
                 const ativo = rota === item.id || rota.startsWith(`${item.id}/`);
                 return (
                   <Button
                     key={item.id}
-                    role="tab"
-                    aria-selected={ativo}
+                    aria-current={ativo ? "page" : undefined}
                     variante={ativo ? "fundo" : "fantasma"}
                     tamanho="pequeno"
                     className={ativo ? "" : "text-suave"}
                     motivoDesabilitado={item.disponivel ? undefined : "Esta tela ainda não foi desenvolvida."}
-                    onClick={() => void navegar(item.id)}
+                    onClick={() => void abrir(item.id)}
                   >
                     {item.rotulo}
                   </Button>
@@ -212,7 +263,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
               })}
             </div>
           )}
-          <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-auto p-6 outline-none">
+          <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
             {children}
           </main>
         </div>

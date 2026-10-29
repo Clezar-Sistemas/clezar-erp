@@ -52,3 +52,25 @@ export function rotaDoModulo(modulo: Modulo): string {
 export function moduloAtivo(modulo: Modulo, rota: string): boolean {
   return rota === modulo.id || rota.startsWith(`${modulo.id}/`);
 }
+
+const RECURSOS: Record<string, { plural: string; singular: string }> = {
+  "cadastros/clientes": { plural: "Clientes", singular: "cliente" },
+};
+
+/** Título de aba para uma rota: "Clientes", "Novo cliente", "Cliente", "Editar cliente". */
+export function tituloDaRota(rota: string): string {
+  const raiz = Object.keys(RECURSOS).find((r) => rota === r || rota.startsWith(`${r}/`));
+  if (raiz) {
+    const { plural, singular } = RECURSOS[raiz]!;
+    const resto = rota.slice(raiz.length).split("/").filter(Boolean);
+    if (resto.length === 0) return plural;
+    if (resto[0] === "novo") return `Novo ${singular}`;
+    return resto[1] === "editar" ? `Editar ${singular}` : singular[0]!.toUpperCase() + singular.slice(1);
+  }
+  for (const modulo of MODULOS) {
+    if (modulo.id === rota) return modulo.rotulo;
+    const item = modulo.itens?.find((i) => i.id === rota);
+    if (item) return item.rotulo;
+  }
+  return rota;
+}

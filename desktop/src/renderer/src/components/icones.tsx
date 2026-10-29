@@ -127,3 +127,8 @@ export const IconeOlhoRiscado = (p: Props) => (
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
   </Icone>
 );
+export const IconeFechar = (p: Props) => (
+  <Icone {...p} width="14" height="14">
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icone>
+);

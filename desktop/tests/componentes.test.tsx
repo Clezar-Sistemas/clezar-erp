@@ -16,7 +16,7 @@ import { DataGrid, ErroDeCarregamento } from "../src/renderer/src/grid/DataGrid"
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "../src/renderer/src/grid/logica";
 import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
 import { classificarResposta } from "../src/renderer/src/lib/erros";
-import { NavegacaoProvider, useNavegacao } from "../src/renderer/src/lib/navegacao";
+import { NavegacaoProvider, PainelDaAba, useAbas, useNavegacao } from "../src/renderer/src/lib/navegacao";
 import type { EstadoSessao } from "../src/shared/tipos";
 
 function Provedores({ children }: { children: React.ReactNode }) {
@@ -506,5 +506,80 @@ describe("Layout", () => {
     render(<Montado />);
     await userEvent.click(screen.getByText("Pular para o conteúdo"));
     expect(screen.getByRole("main")).toHaveFocus();
+  });
+});
+
+describe("Abas de navegação", () => {
+  const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome.") });
+  function Tela({ aoSalvar }: { aoSalvar: () => Promise<{ ok: true }> }) {
+    return (
+      <FormularioPadrao titulo="Produto" schema={esquema} valoresIniciais={{ nome: "" }} aoSalvar={aoSalvar}>
+        {(form) => <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />}
+      </FormularioPadrao>
+    );
+  }
+
+  function Painel() {
+    const { abas, ativaId, ativar, fechar } = useAbas();
+    const { abrir, navegar } = useNavegacao();
+    return (
+      <>
+        <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>
+        <output data-testid="ativa">{abas.find((a) => a.id === ativaId)?.rota}</output>
+        <button onClick={() => void abrir("a")}>abrir a</button>
+        <button onClick={() => void abrir("b")}>abrir b</button>
+        <button onClick={() => void navegar("a")}>navegar a</button>
+        <button onClick={() => ativar(abas[0]!.id)}>ir ao início</button>
+        <button onClick={() => void fechar(abas.find((a) => a.rota === "a")!.id)}>fechar a</button>
+        {abas.map((aba) => (
+          <PainelDaAba key={aba.id} abaId={aba.id}>
+            <div hidden={aba.id !== ativaId}>{aba.rota === "a" && <Tela aoSalvar={async () => ({ ok: true })} />}</div>
+          </PainelDaAba>
+        ))}
+      </>
+    );
+  }
+  const montar = () =>
+    render(
+      <Provedores>
+        <Painel />
+      </Provedores>,
+    );
+
+  it("abrir cria uma aba, e abrir a mesma rota de novo só volta a ela", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a,b");
+    expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+  });
+
+  it("navegar para uma rota já aberta em outra aba fecha esta e mostra a outra", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "navegar a" })); // a aba ativa (b) quer ir para "a"
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,a$/);
+    expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+  });
+
+  it("fechar uma aba com alterações pergunta; a aba escondida mantém o que foi digitado", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+    await userEvent.click(screen.getByRole("button", { name: "ir ao início" }));
+    expect(screen.getByTestId("ativa")).toHaveTextContent("inicio");
+
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
+    await userEvent.click(screen.getByRole("button", { name: "ir ao início" }));
+    await userEvent.click(screen.getByRole("button", { name: "fechar a" }));
+    expect(await screen.findByRole("heading", { name: "Descartar alterações?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a,b");
+
+    await userEvent.click(screen.getByRole("button", { name: "fechar a" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,b");
   });
 });

@@ -15,6 +15,14 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`
 - Atalhos (`useAtalho`): `mod` é ⌘ no macOS e Ctrl no Windows. Globais: `mod+B` menu, `mod+1..9` módulos, `F1` ou `mod+/` ajuda de atalhos (lista gerada dos atalhos registrados). Em formulários: `mod+S` salva.
 - Módulo ainda não desenvolvido aparece desabilitado com o motivo.
 
+## Abas
+Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`); o Início é fixo. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
+- `abrir(rota)` abre em outra aba (ou volta à que já a mostra). Use para consultar ou criar algo sem sair da tela atual.
+- `navegar(rota)` troca a tela da própria aba (ex.: salvar e ir para a consulta). Se a rota já estiver aberta em outra aba, esta se fecha e a outra aparece: uma rota por aba.
+- Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
+- `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `lib/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
+- Limite de 8 abas. Atalhos de teclado só valem na aba ativa (`useAtalho` já cuida disso). Fechar a aba: Cmd/Ctrl+Shift+X; trocar: Cmd/Ctrl+Shift+setas.
+
 ## Grid (`DataGrid`)
 
 Busca em tempo real (uma consulta por pausa), filtros por coluna, ordenação (clique no cabeçalho), paginação **no servidor**, colunas configuráveis (mostrar, ocultar, ordem) e visões salvas por grid (`chave`). Você fornece `colunas`, `carregar(params, sinal)` e `idDaLinha`; o servidor recebe `{busca, filtros, ordenar, pagina, tamanho}`. Resposta antiga nunca sobrescreve a nova. Lista vazia, busca sem resultado, carregando e erro (com "Tentar novamente") já vêm prontos. Setas movem entre linhas e Enter abre.

@@ -1,66 +1,217 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConfirmar } from "@/components/Confirmacao";
+import { useNotificar } from "@/components/Toasts";
+import { tituloDaRota } from "@/lib/modulos";
 
-interface Navegacao {
+export const MAXIMO_DE_ABAS = 8;
+
+export interface Aba {
+  id: string;
   rota: string;
-  /** `forcar` pula a pergunta de "descartar alterações": para quando o que estava pendente acabou de ser salvo. */
-  navegar(rota: string, opcoes?: { forcar?: boolean }): Promise<boolean>;
+  /** Título definido pela própria tela (ex.: nome do cliente); sem ele, vale o da rota. */
+  titulo?: string;
 }
 
-const Contexto = createContext<Navegacao | null>(null);
-const BloqueioContexto = createContext<{ definir(mensagem: string | null): void } | null>(null);
+interface Navegacao {
+  /** Rota da aba em que a tela está. */
+  rota: string;
+  /** Muda a tela da própria aba. `forcar` pula a pergunta de "descartar alterações" (o que estava pendente acabou de ser salvo). */
+  navegar(rota: string, opcoes?: { forcar?: boolean }): Promise<boolean>;
+  /** Abre a rota em outra aba (ou volta para a aba que já a mostra). */
+  abrir(rota: string): Promise<boolean>;
+}
 
-/** Navegação interna simples (sem URL). Se uma tela marcou alterações não salvas, pergunta antes de sair. */
+interface Abas {
+  abas: Aba[];
+  ativaId: string;
+  ativar(id: string): void;
+  abrir(rota: string): Promise<boolean>;
+  fechar(id: string): Promise<boolean>;
+  /** Vai para a aba seguinte (ou anterior) à ativa. */
+  circular(passo: 1 | -1): void;
+}
+
+type NavegarNaAba = (abaId: string, destino: string, opcoes?: { forcar?: boolean }) => Promise<boolean>;
+const NavegarContexto = createContext<NavegarNaAba | null>(null);
+const AbasContexto = createContext<Abas | null>(null);
+const AbaDaTelaContexto = createContext<{ id: string; ativa: boolean } | null>(null);
+const TituloContexto = createContext<{ definirTitulo(abaId: string, titulo: string | undefined): void } | null>(null);
+const BloqueioContexto = createContext<{ definir(abaId: string, mensagem: string | null): void } | null>(null);
+
+export function tituloDaAba(aba: Aba): string {
+  return aba.titulo ?? tituloDaRota(aba.rota);
+}
+
+/**
+ * Abas de navegação interna (sem URL). Cada aba é uma tela viva: ao trocar de aba nada é perdido.
+ * Uma rota aparece em uma aba só. Se uma tela marcou alterações não salvas, sair dela pergunta antes.
+ */
 export function NavegacaoProvider({ inicial, children }: { inicial: string; children: ReactNode }) {
-  const [rota, setRota] = useState(inicial);
-  const bloqueio = useRef<string | null>(null);
+  const proximoId = useRef(1);
+  const novoId = () => `aba-${proximoId.current++}`;
+  const [abas, setAbas] = useState<Aba[]>(() => [{ id: novoId(), rota: inicial }]);
+  const [ativaId, setAtivaId] = useState(() => abas[0]!.id);
+  const bloqueios = useRef(new Map<string, string>());
   const confirmar = useConfirmar();
+  const notificar = useNotificar();
 
-  const navegar = useCallback(
-    async (destino: string, opcoes?: { forcar?: boolean }) => {
-      if (destino === rota) return true;
-      if (opcoes?.forcar) {
-        bloqueio.current = null;
-      }
+  // Espelho síncrono do estado, para as funções abaixo lerem o valor mais recente entre uma pergunta e outra.
+  const atual = useRef({ abas, ativaId });
+  atual.current = { abas, ativaId };
 
-      if (bloqueio.current) {
-        const sair = await confirmar({
-          titulo: "Descartar alterações?",
-          mensagem: bloqueio.current,
-          confirmar: "Descartar e sair",
-          cancelar: "Continuar editando",
-          perigo: true,
-        });
-        if (!sair) return false;
-        bloqueio.current = null;
+  const confirmarDescarte = useCallback(
+    async (abaId: string): Promise<boolean> => {
+      const mensagem = bloqueios.current.get(abaId);
+      if (!mensagem) return true;
+      const sair = await confirmar({
+        titulo: "Descartar alterações?",
+        mensagem,
+        confirmar: "Descartar e sair",
+        cancelar: "Continuar editando",
+        perigo: true,
+      });
+      if (sair) bloqueios.current.delete(abaId);
+      return sair;
+    },
+    [confirmar],
+  );
+
+  const fechar = useCallback(
+    async (id: string): Promise<boolean> => {
+      const { abas: lista, ativaId: ativa } = atual.current;
+      if (lista.length <= 1) return false;
+      const indice = lista.findIndex((a) => a.id === id);
+      if (indice < 0) return false;
+      if (id !== ativa) setAtivaId(id); // mostra a aba que está perguntando
+      if (!(await confirmarDescarte(id))) return false;
+      const restantes = atual.current.abas.filter((a) => a.id !== id);
+      setAbas(restantes);
+      if (atual.current.ativaId === id) {
+        setAtivaId(restantes[Math.min(indice, restantes.length - 1)]!.id);
       }
-      setRota(destino);
       return true;
     },
-    [rota, confirmar],
+    [confirmarDescarte],
   );
 
-  const valor = useMemo(() => ({ rota, navegar }), [rota, navegar]);
-  const definir = useMemo(() => ({ definir: (m: string | null) => void (bloqueio.current = m) }), []);
+  const abrir = useCallback(
+    async (rota: string): Promise<boolean> => {
+      const existente = atual.current.abas.find((a) => a.rota === rota);
+      if (existente) {
+        setAtivaId(existente.id);
+        return true;
+      }
+      if (atual.current.abas.length >= MAXIMO_DE_ABAS) {
+        notificar({ tipo: "aviso", texto: `Já há ${MAXIMO_DE_ABAS} abas abertas. Feche alguma para abrir outra.` });
+        return false;
+      }
+      const aba = { id: novoId(), rota };
+      setAbas((lista) => [...lista, aba]);
+      setAtivaId(aba.id);
+      return true;
+    },
+    [notificar],
+  );
+
+  const navegarNaAba = useCallback(
+    async (abaId: string, destino: string, opcoes?: { forcar?: boolean }): Promise<boolean> => {
+      const aba = atual.current.abas.find((a) => a.id === abaId);
+      if (!aba || destino === aba.rota) return true;
+      if (opcoes?.forcar) bloqueios.current.delete(abaId);
+      if (!(await confirmarDescarte(abaId))) return false;
+
+      const outra = atual.current.abas.find((a) => a.id !== abaId && a.rota === destino);
+      if (outra) {
+        // O destino já está aberto em outra aba: esta se fecha e a outra aparece.
+        setAbas((lista) => lista.filter((a) => a.id !== abaId));
+        setAtivaId(outra.id);
+      } else {
+        setAbas((lista) => lista.map((a) => (a.id === abaId ? { id: a.id, rota: destino } : a)));
+      }
+      return true;
+    },
+    [confirmarDescarte],
+  );
+
+  const circular = useCallback((passo: 1 | -1) => {
+    const { abas: lista, ativaId: ativa } = atual.current;
+    const indice = lista.findIndex((a) => a.id === ativa);
+    setAtivaId(lista[(indice + passo + lista.length) % lista.length]!.id);
+  }, []);
+
+  const valor = useMemo<Abas>(() => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, circular }), [abas, ativaId, abrir, fechar, circular]);
+  const bloqueio = useMemo(
+    () => ({ definir: (abaId: string, m: string | null) => void (m ? bloqueios.current.set(abaId, m) : bloqueios.current.delete(abaId)) }),
+    [],
+  );
+  const titulo = useMemo(
+    () => ({
+      definirTitulo: (abaId: string, texto: string | undefined) =>
+        setAbas((lista) => (lista.some((a) => a.id === abaId && a.titulo !== texto) ? lista.map((a) => (a.id === abaId ? { ...a, titulo: texto } : a)) : lista)),
+    }),
+    [],
+  );
 
   return (
-    <Contexto.Provider value={valor}>
-      <BloqueioContexto.Provider value={definir}>{children}</BloqueioContexto.Provider>
-    </Contexto.Provider>
+    <AbasContexto.Provider value={valor}>
+      <BloqueioContexto.Provider value={bloqueio}>
+        <TituloContexto.Provider value={titulo}>
+          <NavegarContexto.Provider value={navegarNaAba}>
+            {/* Fora de um painel (testes, telas soltas), o conteúdo pertence à aba ativa. */}
+            <AbaDaTelaContexto.Provider value={{ id: ativaId, ativa: true }}>{children}</AbaDaTelaContexto.Provider>
+          </NavegarContexto.Provider>
+        </TituloContexto.Provider>
+      </BloqueioContexto.Provider>
+    </AbasContexto.Provider>
   );
+}
+
+export function useAbas(): Abas {
+  const a = useContext(AbasContexto);
+  if (!a) throw new Error("useAbas fora de NavegacaoProvider");
+  return a;
+}
+
+/** Conteúdo de uma aba: só a ativa recebe atalhos de teclado e foco; as outras seguem montadas, escondidas. */
+export function PainelDaAba({ abaId, children }: { abaId: string; children: ReactNode }) {
+  const { ativaId } = useAbas();
+  const valor = useMemo(() => ({ id: abaId, ativa: ativaId === abaId }), [abaId, ativaId]);
+  return <AbaDaTelaContexto.Provider value={valor}>{children}</AbaDaTelaContexto.Provider>;
+}
+
+/** A aba onde a tela está é a ativa? (Telas em abas escondidas não devem reagir ao teclado.) */
+export function useAbaAtiva(): boolean {
+  return useContext(AbaDaTelaContexto)?.ativa ?? true;
 }
 
 export function useNavegacao(): Navegacao {
-  const n = useContext(Contexto);
-  if (!n) throw new Error("useNavegacao fora de NavegacaoProvider");
-  return n;
+  const { abas, abrir } = useAbas();
+  const tela = useContext(AbaDaTelaContexto);
+  const navegarNaAba = useContext(NavegarContexto);
+  if (!tela || !navegarNaAba) throw new Error("useNavegacao fora de NavegacaoProvider");
+  const rota = abas.find((a) => a.id === tela.id)?.rota ?? "";
+  const abaId = tela.id;
+  const navegar = useCallback((destino: string, opcoes?: { forcar?: boolean }) => navegarNaAba(abaId, destino, opcoes), [navegarNaAba, abaId]);
+  return useMemo(() => ({ rota, navegar, abrir }), [rota, navegar, abrir]);
 }
 
-/** Enquanto `ativo`, sair da tela pede confirmação. */
+/** Enquanto `ativo`, sair da tela (ou fechar a aba) pede confirmação. */
 export function useBloqueioDeNavegacao(ativo: boolean, mensagem = "Há alterações não salvas. Se sair agora, elas serão perdidas."): void {
   const contexto = useContext(BloqueioContexto);
+  const abaId = useContext(AbaDaTelaContexto)?.id;
   useEffect(() => {
-    contexto?.definir(ativo ? mensagem : null);
-    return () => contexto?.definir(null);
-  }, [ativo, mensagem, contexto]);
+    if (!contexto || !abaId) return;
+    contexto.definir(abaId, ativo ? mensagem : null);
+    return () => contexto.definir(abaId, null);
+  }, [ativo, mensagem, contexto, abaId]);
+}
+
+/** Título da aba definido pela tela (ex.: o nome do cliente aberto). `null` volta ao título da rota. */
+export function useTituloDaAba(titulo: string | null): void {
+  const abaId = useContext(AbaDaTelaContexto)?.id;
+  const { definirTitulo } = useContext(TituloContexto) ?? {};
+  useEffect(() => {
+    if (!abaId) return;
+    definirTitulo?.(abaId, titulo ?? undefined);
+  }, [abaId, titulo, definirTitulo]);
 }
