@@ -132,3 +132,42 @@ export const IconeFechar = (p: Props) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icone>
 );
+export const IconeFiltro = (p: Props) => (
+  <Icone {...p}>
+    <path d="M3 4.5h18l-7 8.5v6l-4 2v-8z" />
+  </Icone>
+);
+export const IconeColunas = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16M15 4v16" />
+  </Icone>
+);
+export const IconeMais = (p: Props) => (
+  <Icone {...p} strokeWidth="2.25">
+    <path d="M12 5v14M5 12h14" />
+  </Icone>
+);
+export const IconeBusca = (p: Props) => (
+  <Icone {...p} width="16" height="16">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </Icone>
+);
+export const IconeSetaCima = (p: Props) => (
+  <Icone {...p} width="16" height="16">
+    <path d="m6 15 6-6 6 6" />
+  </Icone>
+);
+export const IconeEsquerda = (p: Props) => (
+  <Icone {...p} width="16" height="16">
+    <path d="m15 6-6 6 6 6" />
+  </Icone>
+);
+export const IconeDireita = (p: Props) => (
+  <Icone {...p} width="16" height="16">
+    <path d="m9 6 6 6-6 6" />
+  </Icone>
+);
+export const IconeCaixa = IconeEstoque;
+export const IconeDocumento = IconeFiscal;

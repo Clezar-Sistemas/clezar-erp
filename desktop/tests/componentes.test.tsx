@@ -179,17 +179,18 @@ describe("DataGrid", () => {
     await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "descending"));
   });
 
-  it("pagina no servidor e explica por que Anterior está indisponível", async () => {
+  it("pagina no servidor e explica por que Voltar está indisponível", async () => {
     const carregar = vi.fn(async (params: ParamsGrid): Promise<PaginaGrid<Linha>> => ({ itens: linhas(2, `P${params.pagina}-`), total: 60 }));
     render(<DataGrid chave="t4" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
     await screen.findByText("P1- 0");
-    expect(screen.getByText(/60 registros · página 1 de 3/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Anterior" })).toHaveAccessibleDescription("Você já está na primeira página.");
+    expect(screen.getByText("1-25 de 60 itens")).toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voltar" })).toHaveAccessibleDescription("Você já está na primeira página.");
 
-    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    await userEvent.click(screen.getByRole("button", { name: "Avançar" }));
 
     expect(await screen.findByText("P2- 0")).toBeInTheDocument();
-    expect(screen.getByText(/página 2 de 3/)).toBeInTheDocument();
+    expect(screen.getByText("Página 2 de 3")).toBeInTheDocument();
   });
 
   it("mostra erro com 'Tentar novamente' e recupera", async () => {
@@ -470,19 +471,19 @@ describe("Layout", () => {
 
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Conta de Ana Teste" })).toBeInTheDocument();
-    const vendas = screen.getByRole("button", { name: /Vendas/ });
-    expect(vendas).toHaveAttribute("aria-disabled", "true");
-    expect(vendas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
+    const fichas = screen.getByRole("button", { name: /Fichas/ });
+    expect(fichas).toHaveAttribute("aria-disabled", "true");
+    expect(fichas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("Ctrl+B mostra os nomes do menu e F1 abre a lista de atalhos", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
-    expect(within(menu).queryByText("Cadastros")).not.toBeInTheDocument(); // só ícones
+    expect(within(menu).queryByText("Vendas")).not.toBeInTheDocument(); // só ícones
 
     await userEvent.keyboard("{Control>}b{/Control}");
-    expect(within(menu).getByText("Cadastros")).toBeInTheDocument();
+    expect(within(menu).getByText("Vendas")).toBeInTheDocument();
 
     await userEvent.keyboard("{F1}");
     const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });
@@ -491,7 +492,7 @@ describe("Layout", () => {
 
   it("Ctrl+1 navega e atalho de módulo indisponível não faz nada", async () => {
     render(<Montado />);
-    await userEvent.keyboard("{Control>}5{/Control}"); // Financeiro: indisponível
+    await userEvent.keyboard("{Control>}5{/Control}"); // Compras: indisponível
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 

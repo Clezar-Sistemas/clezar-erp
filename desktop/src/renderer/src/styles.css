@@ -29,6 +29,7 @@
   --alerta: oklch(0.45 0.1 70);
   --alerta-suave: oklch(0.96 0.04 85);
 
+  --modulo-texto: oklch(0.99 0 0);
   --raio: 0.75rem;
   --sombra: 0 1px 2px oklch(0.22 0.015 255 / 0.06), 0 4px 14px -4px oklch(0.22 0.015 255 / 0.1);
 }
@@ -55,6 +56,7 @@
   --sucesso-suave: oklch(0.27 0.05 150);
   --alerta: oklch(0.82 0.12 85);
   --alerta-suave: oklch(0.29 0.05 85);
+  --modulo-texto: oklch(0.2 0.004 80);
   --sombra: 0 8px 24px -8px oklch(0 0 0 / 0.55);
 }
 
@@ -128,4 +130,104 @@ dialog::backdrop {
 
 .arrastavel :is(button, a, input, select, [role="menu"]) {
   -webkit-app-region: no-drag;
+}
+
+/*
+ * Cor por módulo: cada módulo tem a sua (aba, botões, foco, sublinhado). Dentro de [data-modulo] os tokens
+ * primários passam a ser os do módulo, então componentes não precisam saber a qual módulo pertencem.
+ * Para trocar a cor de um módulo, edite só os dois valores dele aqui (claro e escuro); o contraste é testado.
+ */
+[data-modulo] {
+  --primaria: var(--modulo);
+  --primaria-texto: var(--modulo-texto);
+  --foco: var(--modulo);
+}
+
+[data-modulo="cadastros"] {
+  --modulo: oklch(0.5 0.1 195);
+}
+
+:root[data-tema="escuro"] [data-modulo="cadastros"] {
+  --modulo: oklch(0.78 0.11 195);
+}
+
+[data-modulo="estoque"] {
+  --modulo: oklch(0.5 0.1 65);
+}
+
+:root[data-tema="escuro"] [data-modulo="estoque"] {
+  --modulo: oklch(0.76 0.12 65);
+}
+
+[data-modulo="vendas"] {
+  --modulo: oklch(0.55 0.21 27);
+}
+
+:root[data-tema="escuro"] [data-modulo="vendas"] {
+  --modulo: oklch(0.74 0.15 22);
+}
+
+[data-modulo="financeiro"] {
+  --modulo: oklch(0.48 0.11 160);
+}
+
+:root[data-tema="escuro"] [data-modulo="financeiro"] {
+  --modulo: oklch(0.77 0.14 160);
+}
+
+[data-modulo="fichas"] {
+  --modulo: oklch(0.54 0.2 355);
+}
+
+:root[data-tema="escuro"] [data-modulo="fichas"] {
+  --modulo: oklch(0.76 0.14 355);
+}
+
+[data-modulo="encomendas"] {
+  --modulo: oklch(0.53 0.19 255);
+}
+
+:root[data-tema="escuro"] [data-modulo="encomendas"] {
+  --modulo: oklch(0.76 0.12 250);
+}
+
+[data-modulo="compras"] {
+  --modulo: oklch(0.5 0.1 85);
+}
+
+:root[data-tema="escuro"] [data-modulo="compras"] {
+  --modulo: oklch(0.82 0.14 90);
+}
+
+[data-modulo="fiscal"] {
+  --modulo: oklch(0.5 0.2 295);
+}
+
+:root[data-tema="escuro"] [data-modulo="fiscal"] {
+  --modulo: oklch(0.76 0.13 295);
+}
+
+/* Aba de tela aberta: borda na cor do módulo, que esmaece para baixo, e fundo levemente tingido. */
+.aba {
+  position: relative;
+}
+
+.aba::before {
+  content: "";
+  position: absolute;
+  inset: -2px -2px -1px;
+  border: 2px solid var(--modulo, var(--primaria));
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  opacity: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black 25%, rgb(0 0 0 / 0.55) 65%);
+}
+
+.aba[data-ativa="true"]::before {
+  opacity: 1;
+}
+
+.aba[data-ativa="true"] {
+  background: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--cartao));
 }

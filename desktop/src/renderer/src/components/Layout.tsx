@@ -6,7 +6,7 @@ import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
 import { ehMac, rotuloDeTeclas, useAtalho, useListaDeAtalhos } from "@/lib/atalhos";
-import { moduloAtivo, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
+import { moduloAtivo, moduloDaRota, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
 import { tituloDaAba, useAbas } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
 import type { EstadoSessao } from "@shared/tipos";
@@ -43,7 +43,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   const areaDoUsuario = useRef<HTMLDivElement>(null);
   const modulos = modulosVisiveis(desenvolvimento);
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
-  const moduloAtual = modulos.find((m) => moduloAtivo(m, rota));
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
 
@@ -67,7 +66,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   // Abre o módulo: volta para uma aba dele que já esteja aberta, ou abre a primeira tela dele.
   function irParaModulo(modulo: Modulo) {
     const destino = rotaDoModulo(modulo);
-    const existente = abas.find((a) => a.rota === destino) ?? abas.find((a) => moduloAtivo(modulo, a.rota));
+    const existente = abas.find((a) => a.rota === destino);
     if (existente) ativar(existente.id);
     else void abrir(destino);
   }
@@ -178,7 +177,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
             {modulos.map((modulo, indice) => {
               const ativo = moduloAtivo(modulo, rota);
               return (
-                <li key={modulo.id}>
+                <li key={modulo.id} data-modulo={modulo.id}>
                   <Button
                     variante={ativo ? "primaria" : "fantasma"}
                     className={cn("w-full gap-3 px-0", menuExpandido ? "justify-start px-3" : "h-11", !ativo && "text-suave hover:text-texto")}
@@ -211,9 +210,11 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
               return (
                 <div
                   key={aba.id}
+                  data-modulo={moduloDaRota(aba.rota)?.id}
+                  data-ativa={ativa}
                   className={cn(
-                    "group flex max-w-56 shrink-0 items-center rounded-t-padrao border border-b-0",
-                    ativa ? "border-borda bg-cartao text-texto" : "border-transparent text-suave hover:bg-realce hover:text-texto",
+                    "aba group flex max-w-56 shrink-0 items-center rounded-t-xl border border-b-0",
+                    ativa ? "border-borda text-primaria" : "border-transparent text-suave hover:bg-realce hover:text-texto",
                   )}
                   // Botão do meio fecha a aba, como em navegadores.
                   onAuxClick={(e) => e.button === 1 && !fixa && void fechar(aba.id)}
@@ -243,26 +244,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
               );
             })}
           </div>
-          {moduloAtual?.itens && (
-            <div role="navigation" aria-label={moduloAtual.rotulo} className="flex shrink-0 items-center gap-1 border-b border-borda bg-cartao px-3 py-2">
-              {moduloAtual.itens.map((item) => {
-                const ativo = rota === item.id || rota.startsWith(`${item.id}/`);
-                return (
-                  <Button
-                    key={item.id}
-                    aria-current={ativo ? "page" : undefined}
-                    variante={ativo ? "fundo" : "fantasma"}
-                    tamanho="pequeno"
-                    className={ativo ? "" : "text-suave"}
-                    motivoDesabilitado={item.disponivel ? undefined : "Esta tela ainda não foi desenvolvida."}
-                    onClick={() => void abrir(item.id)}
-                  >
-                    {item.rotulo}
-                  </Button>
-                );
-              })}
-            </div>
-          )}
           <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
             {children}
           </main>

@@ -4,7 +4,8 @@ import { ConfirmacaoProvider } from "@/components/Confirmacao";
 import { Layout } from "@/components/Layout";
 import { ToastProvider } from "@/components/Toasts";
 import { AtalhosProvider } from "@/lib/atalhos";
-import { MODULOS } from "@/lib/modulos";
+import { moduloDaRota } from "@/lib/modulos";
+import { HubDoModulo } from "@/telas/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/lib/navegacao";
 import { ClientesRotas } from "@/clientes/ClientesRotas";
 import { ExemploPadroes } from "@/telas/ExemploPadroes";
@@ -75,7 +76,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
       {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
       {abas.map((aba) => (
         <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div hidden={aba.id !== ativaId} className="h-full overflow-auto p-6">
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="h-full overflow-auto">
             <Conteudo rota={aba.rota} estado={estado} />
           </div>
         </PainelDaAba>
@@ -85,9 +86,14 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
 }
 
 function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
-  const modulo = MODULOS.find((m) => rota === m.id || rota.startsWith(`${m.id}/`));
-  if (rota === "inicio") return <Inicio estado={estado} />;
-  if (rota === "exemplo" && DESENVOLVIMENTO) return <ExemploPadroes />;
+  const modulo = moduloDaRota(rota);
   if (rota.startsWith("cadastros/clientes")) return <ClientesRotas />;
-  return <ModuloEmBreve nome={modulo?.rotulo ?? rota} />;
+  if (modulo?.id === rota && modulo.frentes) return <HubDoModulo modulo={modulo} />;
+  return (
+    <div className="p-6">
+      {rota === "inicio" && <Inicio estado={estado} />}
+      {rota === "exemplo" && DESENVOLVIMENTO && <ExemploPadroes />}
+      {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
+    </div>
+  );
 }
