@@ -184,7 +184,11 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     className={cn(
                       "w-full gap-3 rounded-l-none rounded-r-2xl px-0",
                       menuExpandido ? "justify-start pl-5 pr-3" : "h-11",
-                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria" : "text-suave hover:text-texto",
+                      // Sem fundo no hover e sem transição: só o ícone escurece. O ativo mantém a mesma faixa, com ou sem o mouse.
+                      "transition-none",
+                      ativo
+                        ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-primaria hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)]"
+                        : "text-suave hover:bg-transparent hover:text-texto",
                     )}
                     aria-label={menuExpandido ? undefined : modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}
