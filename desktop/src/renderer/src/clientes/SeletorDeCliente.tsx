@@ -110,7 +110,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
     return (
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{rotulo}</span>
-        <div className="flex items-center justify-between gap-3 rounded-padrao border border-borda-forte bg-cartao px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-padrao border border-borda-forte bg-fundo px-3 py-2">
           <div className="min-w-0">
             <p className="truncate font-medium">{valor.nome}</p>
             <p className="truncate text-xs text-suave">{descricaoDe(valor)}</p>

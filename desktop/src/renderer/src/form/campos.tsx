@@ -149,7 +149,7 @@ export function CampoSelecao<T extends FieldValues>({
         value={field.value ?? ""}
         disabled={somenteLeitura || desabilitado}
         aria-invalid={fieldState.invalid || undefined}
-        className="h-10 w-full rounded-padrao border border-borda-forte bg-cartao px-2 text-sm text-texto disabled:opacity-60"
+        className="h-10 w-full rounded-padrao border border-borda-forte bg-fundo px-2 text-sm text-texto disabled:opacity-60"
       >
         {vazio !== undefined && <option value="">{vazio}</option>}
         {opcoes.map((o) => (
