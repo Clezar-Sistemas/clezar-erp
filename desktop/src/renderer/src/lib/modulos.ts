@@ -2,40 +2,87 @@ export interface ItemDeModulo {
   /** Rota completa, por exemplo "cadastros/clientes". */
   id: string;
   rotulo: string;
+  /** Telas ainda não desenvolvidas aparecem na tela do módulo, esmaecidas, com o motivo. */
   disponivel: boolean;
+  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas";
 }
+
+/** As quatro frentes de cada módulo, na ordem em que aparecem na tela do módulo. */
+export const FRENTES = [
+  { id: "cadastros", rotulo: "Cadastros" },
+  { id: "operacoes", rotulo: "Operações" },
+  { id: "registros", rotulo: "Registros e consultas" },
+  { id: "relatorios", rotulo: "Relatórios" },
+] as const;
+
+export type IdDaFrente = (typeof FRENTES)[number]["id"];
 
 export interface Modulo {
   id: string;
   rotulo: string;
-  /** Telas do módulo. Abrir o módulo leva à primeira tela disponível. */
-  itens?: ItemDeModulo[];
-  /** Módulos ainda não desenvolvidos aparecem no menu, desabilitados, com o motivo. */
+  /** Telas do módulo, agrupadas nas quatro frentes. A tela do módulo (rota = id) lista todas. */
+  frentes?: Partial<Record<IdDaFrente, ItemDeModulo[]>>;
+  /** Módulo sem nenhuma tela pronta aparece no menu desabilitado, com o motivo. */
   disponivel: boolean;
   /** Só aparece no ambiente de desenvolvimento (telas-modelo). */
   somenteDesenvolvimento?: boolean;
 }
 
+const pronto = (modulo: Pick<Modulo, "frentes">) => Object.values(modulo.frentes ?? {}).some((itens) => itens.some((i) => i.disponivel));
+
+function modulo(id: string, rotulo: string, frentes: Modulo["frentes"]): Modulo {
+  return { id, rotulo, frentes, disponivel: pronto({ frentes }) };
+}
+
 export const MODULOS: Modulo[] = [
   { id: "inicio", rotulo: "Início", disponivel: true },
-  {
-    id: "cadastros",
-    rotulo: "Cadastros",
-    disponivel: true,
-    itens: [
-      { id: "cadastros/clientes", rotulo: "Clientes", disponivel: true },
-      { id: "cadastros/fornecedores", rotulo: "Fornecedores", disponivel: false },
-      { id: "cadastros/produtos", rotulo: "Produtos", disponivel: false },
-      { id: "cadastros/formas-de-pagamento", rotulo: "Formas de pagamento", disponivel: false },
+  modulo("vendas", "Vendas", {
+    cadastros: [{ id: "cadastros/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
+    operacoes: [
+      { id: "vendas/nova", rotulo: "Nova venda", disponivel: false, icone: "mais" },
+      { id: "vendas/faturar-encomendas", rotulo: "Faturar encomendas", disponivel: false, icone: "caixa" },
+      { id: "vendas/faturar-fichas", rotulo: "Faturar fichas", disponivel: false, icone: "prancheta" },
     ],
-  },
-  { id: "estoque", rotulo: "Estoque", disponivel: false },
-  { id: "vendas", rotulo: "Vendas", disponivel: false },
-  { id: "financeiro", rotulo: "Financeiro", disponivel: false },
-  { id: "fichas", rotulo: "Fichas", disponivel: false },
-  { id: "encomendas", rotulo: "Encomendas", disponivel: false },
-  { id: "compras", rotulo: "Compras", disponivel: false },
-  { id: "fiscal", rotulo: "Fiscal", disponivel: false },
+    registros: [{ id: "vendas/consultar", rotulo: "Consultar vendas", disponivel: false, icone: "documento" }],
+  }),
+  modulo("encomendas", "Encomendas", {
+    operacoes: [{ id: "encomendas/nova", rotulo: "Nova encomenda", disponivel: false, icone: "mais" }],
+    registros: [{ id: "encomendas/consultar", rotulo: "Consultar encomendas", disponivel: false, icone: "documento" }],
+  }),
+  modulo("fichas", "Fichas", {
+    operacoes: [
+      { id: "fichas/nova", rotulo: "Nova ficha", disponivel: false, icone: "mais" },
+      { id: "fichas/acerto", rotulo: "Acerto de ficha", disponivel: false, icone: "prancheta" },
+    ],
+    registros: [{ id: "fichas/consultar", rotulo: "Consultar fichas", disponivel: false, icone: "documento" }],
+  }),
+  modulo("compras", "Compras", {
+    cadastros: [{ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: false, icone: "pessoas" }],
+    operacoes: [{ id: "compras/nova", rotulo: "Nova compra", disponivel: false, icone: "mais" }],
+    registros: [{ id: "compras/consultar", rotulo: "Consultar compras", disponivel: false, icone: "documento" }],
+  }),
+  modulo("estoque", "Estoque", {
+    cadastros: [
+      { id: "estoque/produtos", rotulo: "Produtos", disponivel: false, icone: "caixa" },
+      { id: "estoque/grades", rotulo: "Grades de tamanho", disponivel: false, icone: "caixa" },
+    ],
+    operacoes: [{ id: "estoque/ajuste", rotulo: "Ajuste de estoque", disponivel: false, icone: "prancheta" }],
+    registros: [{ id: "estoque/movimentacoes", rotulo: "Movimentações", disponivel: false, icone: "documento" }],
+  }),
+  modulo("financeiro", "Financeiro", {
+    cadastros: [
+      { id: "financeiro/formas-de-pagamento", rotulo: "Formas de pagamento", disponivel: false },
+      { id: "financeiro/taxas-de-cartao", rotulo: "Taxas de cartão", disponivel: false },
+    ],
+    registros: [
+      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: false, icone: "documento" },
+      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: false, icone: "documento" },
+    ],
+  }),
+  modulo("fiscal", "Fiscal", {
+    operacoes: [{ id: "fiscal/emitir", rotulo: "Emitir nota", disponivel: false, icone: "mais" }],
+    registros: [{ id: "fiscal/notas", rotulo: "Notas emitidas", disponivel: false, icone: "documento" }],
+  }),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
 ];
 
@@ -43,12 +90,42 @@ export function modulosVisiveis(desenvolvimento: boolean): Modulo[] {
   return MODULOS.filter((m) => desenvolvimento || !m.somenteDesenvolvimento);
 }
 
-/** Rota de destino ao abrir um módulo: a primeira tela disponível dele, ou o próprio módulo. */
-export function rotaDoModulo(modulo: Modulo): string {
-  return modulo.itens?.find((i) => i.disponivel)?.id ?? modulo.id;
+function todosOsItens(m: Modulo): ItemDeModulo[] {
+  return Object.values(m.frentes ?? {}).flat();
 }
 
-/** O módulo está ativo quando a rota é a dele ou uma tela dentro dele ("cadastros/clientes/novo"). */
-export function moduloAtivo(modulo: Modulo, rota: string): boolean {
-  return rota === modulo.id || rota.startsWith(`${modulo.id}/`);
+/** O módulo a que a rota pertence: a tela do próprio módulo ("vendas") ou uma das telas dele ("cadastros/clientes/novo"). */
+export function moduloDaRota(rota: string): Modulo | undefined {
+  return MODULOS.find((m) => rota === m.id || rota.startsWith(`${m.id}/`) || todosOsItens(m).some((i) => rota === i.id || rota.startsWith(`${i.id}/`)));
+}
+
+/** Rota de destino ao abrir um módulo: a tela do próprio módulo. */
+export function rotaDoModulo(m: Modulo): string {
+  return m.id;
+}
+
+export function moduloAtivo(m: Modulo, rota: string): boolean {
+  return moduloDaRota(rota)?.id === m.id;
+}
+
+const RECURSOS: Record<string, { plural: string; singular: string }> = {
+  "cadastros/clientes": { plural: "Clientes", singular: "cliente" },
+};
+
+/** Título de aba para uma rota: "Vendas", "Clientes", "Novo cliente", "Cliente", "Editar cliente". */
+export function tituloDaRota(rota: string): string {
+  const raiz = Object.keys(RECURSOS).find((r) => rota === r || rota.startsWith(`${r}/`));
+  if (raiz) {
+    const { plural, singular } = RECURSOS[raiz]!;
+    const resto = rota.slice(raiz.length).split("/").filter(Boolean);
+    if (resto.length === 0) return plural;
+    if (resto[0] === "novo") return `Novo ${singular}`;
+    return resto[1] === "editar" ? `Editar ${singular}` : singular[0]!.toUpperCase() + singular.slice(1);
+  }
+  for (const m of MODULOS) {
+    if (m.id === rota) return m.rotulo;
+    const item = todosOsItens(m).find((i) => i.id === rota);
+    if (item) return item.rotulo;
+  }
+  return rota;
 }

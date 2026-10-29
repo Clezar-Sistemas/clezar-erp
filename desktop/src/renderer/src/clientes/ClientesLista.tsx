@@ -25,28 +25,23 @@ const COLUNAS: ColunaGrid<ClienteResumo>[] = [
 ];
 
 export function ClientesLista() {
-  const { navegar } = useNavegacao();
-  useAtalho({ teclas: "mod+n", descricao: "Novo cliente", acao: () => void navegar("cadastros/clientes/novo") });
+  const { abrir } = useNavegacao();
+  useAtalho({ teclas: "mod+n", descricao: "Novo cliente", acao: () => void abrir("cadastros/clientes/novo") });
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">Clientes</h1>
-          <p className="text-sm text-suave">Inclui as revendedoras. Clique duas vezes, ou use Enter, para abrir um cadastro.</p>
-        </div>
-        <Button onClick={() => void navegar("cadastros/clientes/novo")}>Novo cliente</Button>
-      </header>
+    <>
+      <h1 className="sr-only">Clientes</h1>
       <DataGrid
+        novo={{ rotulo: "Novo cliente", aoClicar: () => void abrir("cadastros/clientes/novo"), dica: "Ctrl/⌘+N" }}
         chave="clientes"
         titulo="Clientes"
         colunas={COLUNAS}
         carregar={carregarClientes}
         idDaLinha={(c) => c.id}
-        aoAbrir={(c) => void navegar(`cadastros/clientes/${c.id}`)}
+        aoAbrir={(c) => void abrir(`cadastros/clientes/${c.id}`)}
         filtrosIniciais={{ ativo: "true" }}
-        mensagemVazia="Nenhum cliente cadastrado ainda. Use “Novo cliente” para começar."
+        mensagemVazia="Nenhum cliente cadastrado ainda. Use o botão + para começar."
       />
-    </div>
+    </>
   );
 }

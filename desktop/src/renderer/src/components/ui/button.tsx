@@ -10,6 +10,7 @@ const variantes = cva(
         primaria: "bg-primaria text-primaria-texto hover:opacity-90",
         contorno: "border border-borda-forte bg-cartao hover:bg-realce",
         fantasma: "hover:bg-realce",
+        fundo: "bg-fundo-suave text-texto",
         perigo: "bg-perigo text-fundo hover:opacity-90",
       },
       tamanho: { padrao: "h-10 px-4", pequeno: "h-8 px-3" },

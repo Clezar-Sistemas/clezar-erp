@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/Dialogo";
+import { IconeFechar, IconeSeta, IconeMenu } from "@/components/icones";
+import { IconeDoModulo } from "@/components/iconesDeModulo";
+import { Marca, Mascote } from "@/components/Mascote";
+import { ToggleTema } from "@/components/ToggleTema";
 import { ehMac, rotuloDeTeclas, useAtalho, useListaDeAtalhos } from "@/lib/atalhos";
-import { moduloAtivo, modulosVisiveis, rotaDoModulo } from "@/lib/modulos";
-import { useNavegacao } from "@/lib/navegacao";
-import { useTema, type PreferenciaDeTema } from "@/design/tema";
+import { moduloAtivo, moduloDaRota, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
+import { tituloDaAba, useAbas } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
 import type { EstadoSessao } from "@shared/tipos";
 
@@ -16,17 +19,37 @@ interface Props {
   children: ReactNode;
 }
 
+function iniciais(nome: string): string {
+  const partes = nome.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (partes.length === 0) return "?";
+  return ((partes[0]![0] ?? "") + (partes.length > 1 ? (partes[partes.length - 1]![0] ?? "") : "")).toUpperCase();
+}
+
+function Avatar({ nome, className }: { nome: string; className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fundo-suave text-xs font-semibold text-texto", className)}>
+      {iniciais(nome)}
+    </span>
+  );
+}
+
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { rota, navegar } = useNavegacao();
-  const { preferencia, escolher } = useTema();
-  const [menuAberto, setMenuAberto] = useState(true);
+  const { abas, ativaId, ativar, abrir, fechar, circular } = useAbas();
+  const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
+  const [menuExpandido, setMenuExpandido] = useState(false);
   const [ajudaAberta, setAjudaAberta] = useState(false);
+  const [usuarioAberto, setUsuarioAberto] = useState(false);
   const principal = useRef<HTMLElement>(null);
+  const areaDoUsuario = useRef<HTMLDivElement>(null);
   const modulos = modulosVisiveis(desenvolvimento);
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
+  const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
 
-  useAtalho({ teclas: "mod+b", descricao: "Mostrar ou ocultar o menu", acao: () => setMenuAberto((a) => !a), emCampos: true });
+  useAtalho({ teclas: "mod+b", descricao: "Mostrar ou ocultar os nomes do menu", acao: () => setMenuExpandido((a) => !a), emCampos: true });
+  useAtalho({ teclas: "mod+shift+x", descricao: "Fechar a aba atual", acao: () => void fechar(ativaId), emCampos: true });
+  useAtalho({ teclas: "mod+shift+arrowright", descricao: "Ir para a próxima aba", acao: () => circular(1), emCampos: false });
+  useAtalho({ teclas: "mod+shift+arrowleft", descricao: "Ir para a aba anterior", acao: () => circular(-1), emCampos: false });
   useAtalho({ teclas: "f1", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
   useAtalho({ teclas: "mod+/", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
   for (const [indice, modulo] of modulos.slice(0, 9).entries()) {
@@ -35,16 +58,39 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
     useAtalho({
       teclas: `mod+${indice + 1}`,
       descricao: `Ir para ${modulo.rotulo}`,
-      acao: () => modulo.disponivel && void navegar(rotaDoModulo(modulo)),
+      acao: () => modulo.disponivel && void irParaModulo(modulo),
       emCampos: true,
     });
   }
 
-  // Ao trocar de tela, o foco vai para o conteúdo (teclado e leitores de tela).
-  useEffect(() => principal.current?.focus(), [rota]);
+  // Abre o módulo: volta para uma aba dele que já esteja aberta, ou abre a primeira tela dele.
+  function irParaModulo(modulo: Modulo) {
+    const destino = rotaDoModulo(modulo);
+    const existente = abas.find((a) => a.rota === destino);
+    if (existente) ativar(existente.id);
+    else void abrir(destino);
+  }
+
+  // Ao trocar de aba ou de tela, o foco vai para o conteúdo (teclado e leitores de tela).
+  useEffect(() => principal.current?.focus(), [rota, ativaId]);
+
+  // O menu do usuário fecha com Esc ou clicando fora.
+  useEffect(() => {
+    if (!usuarioAberto) return;
+    const fora = (e: MouseEvent) => {
+      if (!areaDoUsuario.current?.contains(e.target as Node)) setUsuarioAberto(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setUsuarioAberto(false);
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [usuarioAberto]);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-moldura">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-padrao focus:bg-primaria focus:px-3 focus:py-2 focus:text-primaria-texto"
@@ -56,94 +102,152 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <header className="flex items-center gap-3 border-b border-borda bg-cartao px-4 py-2">
-        <Button variante="fantasma" tamanho="pequeno" aria-label="Alternar menu" aria-expanded={menuAberto} onClick={() => setMenuAberto((a) => !a)}>
-          ☰
-        </Button>
-        <strong className="truncate" title="Empresa ativa">
-          {empresa?.nome ?? "ClezarERP"}
-        </strong>
-        {estado.empresas.length > 1 && (
-          <Button variante="contorno" tamanho="pequeno" onClick={aoTrocarEmpresa}>
-            Trocar empresa
-          </Button>
-        )}
-        <div className="ml-auto flex items-center gap-3 text-sm">
-          <label className="flex items-center gap-1 text-suave">
-            Tema
-            <select
-              className="rounded-padrao border border-borda-forte bg-cartao px-1 py-0.5 text-texto"
-              value={preferencia}
-              onChange={(e) => escolher(e.target.value as PreferenciaDeTema)}
+      <header className={cn("arrastavel flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
+        <button
+          type="button"
+          className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+          aria-label="Mostrar ou ocultar os nomes do menu"
+          aria-expanded={menuExpandido}
+          onClick={() => setMenuExpandido((a) => !a)}
+        >
+          <IconeMenu />
+        </button>
+        <div className="flex items-center gap-2">
+          <Mascote estado="acordada" className="size-8" />
+          <Marca className="text-lg" />
+        </div>
+
+        <div className="ml-auto flex items-center gap-1">
+          {estado.empresas.length > 1 ? (
+            <button
+              type="button"
+              className="flex h-9 items-center gap-2 rounded-padrao px-2 text-sm font-medium hover:bg-realce"
+              aria-label={`Trocar empresa (atual: ${empresa?.nome ?? ""})`}
+              title="Trocar de empresa"
+              onClick={aoTrocarEmpresa}
             >
-              <option value="sistema">Sistema</option>
-              <option value="claro">Claro</option>
-              <option value="escuro">Escuro</option>
-            </select>
-          </label>
-          <span className="text-suave" title={estado.usuarioLogin}>
-            {estado.usuarioNome || estado.usuarioLogin}
-          </span>
-          <Button variante="fantasma" tamanho="pequeno" onClick={aoSair}>
-            Sair
-          </Button>
+              <Avatar nome={empresa?.nome ?? ""} className="size-6 text-[0.65rem]" />
+              <span className="max-w-48 truncate">{empresa?.nome}</span>
+              <IconeSeta className="text-suave" />
+            </button>
+          ) : (
+            <span className="flex h-9 items-center gap-2 px-2 text-sm font-medium" title="Empresa ativa">
+              <Avatar nome={empresa?.nome ?? ""} className="size-6 text-[0.65rem]" />
+              <span className="max-w-48 truncate">{empresa?.nome}</span>
+            </span>
+          )}
+          <ToggleTema />
+          <div ref={areaDoUsuario} className="relative">
+            <button
+              type="button"
+              className="rounded-full hover:ring-2 hover:ring-borda"
+              aria-label={`Conta de ${nomeDoUsuario}`}
+              aria-haspopup="menu"
+              aria-expanded={usuarioAberto}
+              onClick={() => setUsuarioAberto((a) => !a)}
+            >
+              <Avatar nome={nomeDoUsuario} className="size-9" />
+            </button>
+            {usuarioAberto && (
+              <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-60 rounded-padrao border border-borda bg-cartao p-2 shadow-cartao">
+                <div className="px-2 py-1.5">
+                  <p className="truncate text-sm font-medium">{nomeDoUsuario}</p>
+                  <p className="truncate text-xs text-suave">{estado.usuarioLogin}</p>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="mt-1 w-full rounded-padrao px-2 py-2 text-left text-sm hover:bg-realce"
+                  onClick={() => {
+                    setUsuarioAberto(false);
+                    aoSair();
+                  }}
+                >
+                  Sair
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {menuAberto && (
-          <nav aria-label="Módulos" className="w-56 shrink-0 overflow-x-hidden overflow-y-auto border-r border-borda bg-fundo-suave p-2">
-            <ul className="flex flex-col gap-1">
-              {modulos.slice(0, 9).map((modulo, indice) => (
-                <li key={modulo.id}>
+        <nav aria-label="Módulos" className={cn("shrink-0 px-2 py-1", menuExpandido ? "w-56 overflow-y-auto" : "w-16 overflow-visible")}>
+          <ul className="flex flex-col gap-1">
+            {modulos.map((modulo, indice) => {
+              const ativo = moduloAtivo(modulo, rota);
+              return (
+                <li key={modulo.id} data-modulo={modulo.id}>
                   <Button
-                    variante={moduloAtivo(modulo, rota) ? "primaria" : "fantasma"}
-                    className="w-full justify-between"
-                    aria-current={rota === modulo.id ? "page" : undefined}
+                    variante={ativo ? "primaria" : "fantasma"}
+                    className={cn("w-full gap-3 px-0", menuExpandido ? "justify-start px-3" : "h-11", !ativo && "text-suave hover:text-texto")}
+                    aria-label={menuExpandido ? undefined : modulo.rotulo}
+                    title={menuExpandido ? undefined : modulo.rotulo}
+                    aria-current={ativo ? "page" : undefined}
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
-                    onClick={() => void navegar(rotaDoModulo(modulo))}
+                    onClick={() => irParaModulo(modulo)}
                   >
-                    <span>{modulo.rotulo}</span>
-                    <kbd className={cn("text-xs", moduloAtivo(modulo, rota) ? "" : "text-suave")}>{rotuloDeTeclas(`mod+${indice + 1}`, mac)}</kbd>
+                    <IconeDoModulo id={modulo.id} />
+                    {menuExpandido && (
+                      <>
+                        <span className="flex-1 truncate text-left">{modulo.rotulo}</span>
+                        {indice < 9 && <kbd className="text-xs opacity-70">{rotuloDeTeclas(`mod+${indice + 1}`, mac)}</kbd>}
+                      </>
+                    )}
                   </Button>
-                  {modulo.itens && moduloAtivo(modulo, rota) && (
-                    <ul className="mt-1 ml-3 flex flex-col gap-0.5 border-l border-borda pl-2">
-                      {modulo.itens.map((item) => (
-                        <li key={item.id}>
-                          <Button
-                            variante={rota === item.id || rota.startsWith(`${item.id}/`) ? "contorno" : "fantasma"}
-                            tamanho="pequeno"
-                            className="w-full justify-start"
-                            aria-current={rota === item.id ? "page" : undefined}
-                            motivoDesabilitado={item.disponivel ? undefined : "Esta tela ainda não foi desenvolvida."}
-                            onClick={() => void navegar(item.id)}
-                          >
-                            {item.rotulo}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
+          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto border-b border-borda bg-moldura/40 px-2 pt-2">
+            {abas.map((aba) => {
+              const ativa = aba.id === ativaId;
+              const titulo = tituloDaAba(aba);
+              const fixa = aba.rota === "inicio";
+              return (
+                <div
+                  key={aba.id}
+                  data-modulo={moduloDaRota(aba.rota)?.id}
+                  data-ativa={ativa}
+                  className={cn(
+                    "aba group flex max-w-56 shrink-0 items-center rounded-t-xl border border-b-0",
+                    ativa ? "border-borda text-primaria" : "border-transparent text-suave hover:bg-realce hover:text-texto",
                   )}
-                </li>
-              ))}
-              {modulos.slice(9).map((modulo) => (
-                <li key={modulo.id} className="mt-2 border-t border-borda pt-2">
-                  <Button
-                    variante={rota === modulo.id ? "primaria" : "fantasma"}
-                    className="w-full justify-start"
-                    aria-current={rota === modulo.id ? "page" : undefined}
-                    onClick={() => void navegar(modulo.id)}
+                  // Botão do meio fecha a aba, como em navegadores.
+                  onAuxClick={(e) => e.button === 1 && !fixa && void fechar(aba.id)}
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={ativa}
+                    className={cn("flex h-9 min-w-0 items-center gap-2 rounded-t-padrao pl-3 text-sm font-medium", fixa ? "pr-3" : "pr-1")}
+                    title={titulo}
+                    onClick={() => ativar(aba.id)}
                   >
-                    {modulo.rotulo}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-        <main id="conteudo" ref={principal} tabIndex={-1} className="min-w-0 flex-1 overflow-auto p-6 outline-none">
-          {children}
-        </main>
+                    {fixa && <IconeDoModulo id="inicio" />}
+                    <span className="truncate">{titulo}</span>
+                  </button>
+                  {!fixa && (
+                    <button
+                      type="button"
+                      className="mr-1 inline-flex size-6 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+                      aria-label={`Fechar ${titulo}`}
+                      onClick={() => void fechar(aba.id)}
+                    >
+                      <IconeFechar />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
+            {children}
+          </main>
+        </div>
       </div>
 
       <AjudaDeAtalhos aberta={ajudaAberta} aoFechar={() => setAjudaAberta(false)} />

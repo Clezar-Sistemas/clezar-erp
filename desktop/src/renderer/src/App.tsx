@@ -4,8 +4,9 @@ import { ConfirmacaoProvider } from "@/components/Confirmacao";
 import { Layout } from "@/components/Layout";
 import { ToastProvider } from "@/components/Toasts";
 import { AtalhosProvider } from "@/lib/atalhos";
-import { MODULOS } from "@/lib/modulos";
-import { NavegacaoProvider, useNavegacao } from "@/lib/navegacao";
+import { moduloDaRota } from "@/lib/modulos";
+import { HubDoModulo } from "@/telas/Hub";
+import { NavegacaoProvider, PainelDaAba, useAbas } from "@/lib/navegacao";
 import { ClientesRotas } from "@/clientes/ClientesRotas";
 import { ExemploPadroes } from "@/telas/ExemploPadroes";
 import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/telas/Telas";
@@ -68,15 +69,31 @@ function Sessao() {
 }
 
 function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTrocarEmpresa: () => void }) {
-  const { rota } = useNavegacao();
-  const modulo = MODULOS.find((m) => rota === m.id || rota.startsWith(`${m.id}/`));
+  const { abas, ativaId } = useAbas();
 
   return (
     <Layout estado={estado} aoTrocarEmpresa={aoTrocarEmpresa} aoSair={() => void window.clezar.sessao.sair()} desenvolvimento={DESENVOLVIMENTO}>
+      {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
+      {abas.map((aba) => (
+        <PainelDaAba key={aba.id} abaId={aba.id}>
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="h-full overflow-auto">
+            <Conteudo rota={aba.rota} estado={estado} />
+          </div>
+        </PainelDaAba>
+      ))}
+    </Layout>
+  );
+}
+
+function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
+  const modulo = moduloDaRota(rota);
+  if (rota.startsWith("cadastros/clientes")) return <ClientesRotas />;
+  if (modulo?.id === rota && modulo.frentes) return <HubDoModulo modulo={modulo} />;
+  return (
+    <div className="p-6">
       {rota === "inicio" && <Inicio estado={estado} />}
       {rota === "exemplo" && DESENVOLVIMENTO && <ExemploPadroes />}
-      {rota.startsWith("cadastros/clientes") && <ClientesRotas />}
-      {rota !== "inicio" && rota !== "exemplo" && !rota.startsWith("cadastros/clientes") && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
-    </Layout>
+      {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
+    </div>
   );
 }

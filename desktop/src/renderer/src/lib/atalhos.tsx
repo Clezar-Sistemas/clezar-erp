@@ -1,3 +1,4 @@
+import { useAbaAtiva } from "@/lib/navegacao";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export interface Atalho {
@@ -91,13 +92,15 @@ export function useAtalho(atalho: Atalho | null): void {
   const teclas = atalho?.teclas;
   const descricao = atalho?.descricao;
   const emCampos = atalho?.emCampos;
+  // Telas em abas escondidas continuam montadas, mas não reagem ao teclado.
+  const abaAtiva = useAbaAtiva();
 
   useEffect(() => {
-    if (!contexto || !teclas || !descricao) return;
+    if (!contexto || !teclas || !descricao || !abaAtiva) return;
     return contexto.registrar({ teclas, descricao, emCampos, acao: () => acao.current?.() });
     // o contexto muda quando a lista muda; registramos uma vez por combinação
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teclas, descricao, emCampos]);
+  }, [teclas, descricao, emCampos, abaAtiva]);
 }
 
 export function useListaDeAtalhos(): Atalho[] {

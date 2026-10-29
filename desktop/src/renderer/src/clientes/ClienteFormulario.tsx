@@ -7,7 +7,7 @@ import { CampoMarcacao, CampoMascarado, CampoSelecao, CampoTexto } from "@/form/
 import { FormularioPadrao } from "@/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/lib/erros";
 import { mascararCep, mascararDocumento, mascararTelefone, UFS } from "@/lib/documentos";
-import { useNavegacao } from "@/lib/navegacao";
+import { useNavegacao, useTituloDaAba } from "@/lib/navegacao";
 import { alterarSituacao, atualizarCliente, criarCliente, obterCliente, paraPedido, type ClienteCompleto } from "./api";
 import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "./esquema";
 
@@ -21,6 +21,7 @@ export function ClienteFormulario({ id, editar }: { id?: string; editar?: boolea
   const [cliente, setCliente] = useState<ClienteCompleto | null>(null);
   const [erro, setErro] = useState<ErroDeTela | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  useTituloDaAba(cliente ? (editar ? `Editar ${cliente.nome}` : cliente.nome) : null);
 
   useEffect(() => {
     if (!id) return;

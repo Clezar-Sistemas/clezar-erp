@@ -70,7 +70,7 @@ export function CampoQuantidadePorTamanho({ rotulo, tamanhos, valores, aoMudar, 
                     avancar(tamanho);
                   }
                 }}
-                className="h-10 w-full rounded-padrao border border-borda-forte bg-cartao px-1 text-center text-sm tabular-nums text-texto placeholder:text-suave disabled:bg-fundo-suave disabled:opacity-60"
+                className="h-10 w-full rounded-padrao border border-borda-forte bg-fundo px-1 text-center text-sm tabular-nums text-texto placeholder:text-suave disabled:bg-fundo-suave disabled:opacity-60"
               />
             </div>
           );
