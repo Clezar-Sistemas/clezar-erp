@@ -206,7 +206,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
-          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-borda bg-moldura/40 px-2 pt-2">
+          <div role="tablist" aria-label="Abas abertas" className="flex shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden bg-cartao px-4 pt-2 shadow-[inset_0_-1px_0_var(--borda)]">
             {abas.map((aba) => {
               const ativa = aba.id === ativaId;
               const titulo = tituloDaAba(aba);
@@ -216,6 +216,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                   key={aba.id}
                   data-modulo={moduloDaRota(aba.rota)?.id}
                   data-ativa={ativa}
+                  data-hub={moduloDaRota(aba.rota)?.id === aba.rota && !!moduloDaRota(aba.rota)?.frentes}
                   className={cn(
                     "aba group flex max-w-56 shrink-0 items-center rounded-t-xl border border-b-0",
                     ativa ? "border-borda text-primaria" : "border-transparent text-suave hover:bg-realce hover:text-texto",
@@ -234,6 +235,13 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     {fixa && <IconeDoModulo id={moduloDaRota(aba.rota)?.id ?? "inicio"} />}
                     <span className="truncate">{titulo}</span>
                   </button>
+                  {ativa && (
+                    // Cantos côncavos: a aba ativa "escorre" para dentro da tela, sem linha entre as duas.
+                    <>
+                      <span aria-hidden="true" className="aba-curva aba-curva-e" />
+                      <span aria-hidden="true" className="aba-curva aba-curva-d" />
+                    </>
+                  )}
                   {!fixa && (
                     <button
                       type="button"

@@ -140,7 +140,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
-    <section aria-label={titulo} className="flex h-full min-h-0 flex-col bg-cartao">
+    <section aria-label={titulo} className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
         <button
           type="button"

@@ -237,6 +237,65 @@ dialog::backdrop {
   opacity: 1;
 }
 
+.aba {
+  --aba-sup: var(--fundo);
+}
+
+/* A tela do módulo é tingida; a aba ativa tem o mesmo fundo dela para as duas formarem uma peça só. */
+.aba[data-hub="true"] {
+  --aba-sup: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--fundo));
+}
+
 .aba[data-ativa="true"] {
-  background: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--cartao));
+  background: var(--aba-sup);
+}
+
+.aba-curva {
+  position: absolute;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.aba-curva-e {
+  left: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11px, var(--borda) 11.5px, var(--borda) 12px, var(--aba-sup) 12.5px);
+}
+
+.aba-curva-d {
+  right: -12px;
+  background: radial-gradient(circle at 100% 0, transparent 11px, var(--borda) 11.5px, var(--borda) 12px, var(--aba-sup) 12.5px);
+}
+
+/* O mesmo canto, na cor do módulo, esmaecendo para fora. */
+.aba-curva::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.aba-curva-e::after {
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--modulo, var(--primaria)) 10px, var(--modulo, var(--primaria)) 12px, transparent 12.5px);
+  mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.55));
+}
+
+.aba-curva-d::after {
+  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--modulo, var(--primaria)) 10px, var(--modulo, var(--primaria)) 12px, transparent 12.5px);
+  mask-image: linear-gradient(to left, transparent, rgb(0 0 0 / 0.55));
+}
+
+/* Ao abrir uma tela, ela se revela da esquerda para a direita (curto, para dar sensação de movimento). */
+@keyframes revelar {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.revelar {
+  animation: revelar 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
