@@ -373,7 +373,7 @@ function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGrid<T>; 
         {coluna.titulo}
       </label>
       {coluna.filtro.tipo === "selecao" ? (
-        <select id={id} className="h-10 rounded-padrao border border-borda-forte bg-cartao px-2 text-sm text-texto" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+        <select id={id} className="h-10 rounded-padrao border border-borda-forte bg-fundo px-2 text-sm text-texto" value={valor} onChange={(e) => aoMudar(e.target.value)}>
           <option value="">Todos</option>
           {coluna.filtro.opcoes.map((o) => (
             <option key={o.valor} value={o.valor}>

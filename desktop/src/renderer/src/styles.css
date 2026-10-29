@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/mascote.css";
 
 /*
  * Tokens de design do ClezarERP. Toda cor usada nos componentes vem daqui (classes como bg-cartao, text-suave).
@@ -6,18 +7,20 @@
  * tests/tokens.test.ts (texto >= 4.5:1, bordas de campos >= 3:1).
  */
 :root {
-  --fundo: oklch(0.985 0.002 260);
-  --fundo-suave: oklch(0.955 0.004 260);
+  --moldura: oklch(0.935 0.006 250);
+  --fundo: oklch(0.977 0.004 250);
+  --fundo-suave: oklch(0.955 0.005 250);
   --cartao: oklch(1 0 0);
-  --texto: oklch(0.2 0.02 260);
-  --suave: oklch(0.45 0.02 260);
-  --borda: oklch(0.9 0.006 260);
-  --borda-forte: oklch(0.58 0.02 260);
-  --realce: oklch(0.2 0.02 260 / 0.07);
-  --foco: oklch(0.5 0.17 270);
+  --texto: oklch(0.22 0.015 255);
+  --suave: oklch(0.46 0.015 255);
+  --borda: oklch(0.9 0.006 250);
+  --borda-forte: oklch(0.58 0.015 250);
+  --realce: oklch(0.22 0.015 255 / 0.07);
+  --foco: oklch(0.5 0.17 250);
 
-  --primaria: oklch(0.42 0.13 270);
+  --primaria: oklch(0.26 0.01 70);
   --primaria-texto: oklch(0.99 0 0);
+  --marca: oklch(0.55 0.21 18);
 
   --perigo: oklch(0.5 0.19 27);
   --perigo-suave: oklch(0.96 0.025 27);
@@ -26,22 +29,25 @@
   --alerta: oklch(0.45 0.1 70);
   --alerta-suave: oklch(0.96 0.04 85);
 
-  --raio: 0.5rem;
+  --raio: 0.75rem;
+  --sombra: 0 1px 2px oklch(0.22 0.015 255 / 0.06), 0 4px 14px -4px oklch(0.22 0.015 255 / 0.1);
 }
 
 :root[data-tema="escuro"] {
-  --fundo: oklch(0.18 0.012 260);
-  --fundo-suave: oklch(0.22 0.014 260);
-  --cartao: oklch(0.225 0.014 260);
-  --texto: oklch(0.96 0.005 260);
-  --suave: oklch(0.74 0.02 260);
-  --borda: oklch(0.32 0.015 260);
-  --borda-forte: oklch(0.6 0.02 260);
-  --realce: oklch(0.96 0.005 260 / 0.09);
-  --foco: oklch(0.75 0.14 270);
+  --moldura: oklch(0.155 0.004 80);
+  --fundo: oklch(0.2 0.004 80);
+  --fundo-suave: oklch(0.255 0.004 80);
+  --cartao: oklch(0.235 0.004 80);
+  --texto: oklch(0.95 0.006 80);
+  --suave: oklch(0.72 0.01 80);
+  --borda: oklch(0.32 0.004 80);
+  --borda-forte: oklch(0.58 0.008 80);
+  --realce: oklch(0.95 0.006 80 / 0.09);
+  --foco: oklch(0.75 0.13 240);
 
-  --primaria: oklch(0.76 0.12 270);
-  --primaria-texto: oklch(0.16 0.02 270);
+  --primaria: oklch(0.93 0.01 85);
+  --primaria-texto: oklch(0.2 0.004 80);
+  --marca: oklch(0.68 0.2 18);
 
   --perigo: oklch(0.76 0.14 27);
   --perigo-suave: oklch(0.28 0.06 27);
@@ -49,9 +55,12 @@
   --sucesso-suave: oklch(0.27 0.05 150);
   --alerta: oklch(0.82 0.12 85);
   --alerta-suave: oklch(0.29 0.05 85);
+  --sombra: 0 8px 24px -8px oklch(0 0 0 / 0.55);
 }
 
 @theme inline {
+  --color-moldura: var(--moldura);
+  --color-marca: var(--marca);
   --color-fundo: var(--fundo);
   --color-fundo-suave: var(--fundo-suave);
   --color-cartao: var(--cartao);
@@ -70,6 +79,7 @@
   --color-alerta: var(--alerta);
   --color-alerta-suave: var(--alerta-suave);
   --radius-padrao: var(--raio);
+  --shadow-cartao: var(--sombra);
 }
 
 html,
@@ -79,7 +89,7 @@ body,
 }
 
 body {
-  background: var(--fundo);
+  background: var(--moldura);
   color: var(--texto);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 0.9375rem;

@@ -1,6 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Cartao } from "@/components/ui/cartao";
 import { Formulario } from "@/components/Formulario";
+import { IconeDoModulo } from "@/components/iconesDeModulo";
+import { Marca, Mascote } from "@/components/Mascote";
+import { MODULOS, rotaDoModulo } from "@/lib/modulos";
+import { useNavegacao } from "@/lib/navegacao";
+import { ToggleTema } from "@/components/ToggleTema";
 import type { EstadoSessao } from "@shared/tipos";
 
 const ponte = () => window.clezar;
@@ -62,10 +67,15 @@ export function TrocarSenha() {
 
 export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
   return (
-    <main className="flex h-full items-center justify-center p-6">
+    <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+      <ToggleTema className="absolute right-4 top-4" />
       <Cartao>
-        <h1 className="text-xl font-semibold">Escolha a empresa</h1>
-        <p className="mt-1 text-sm text-suave">Você tem acesso a mais de uma empresa.</p>
+        <div className="flex flex-col items-center text-center">
+          <Mascote className="size-24" />
+          <Marca className="mt-1 text-2xl" />
+          <h1 className="mt-3 text-base font-medium">Escolha a empresa</h1>
+          <p className="mt-1 text-sm text-suave">Você tem acesso a mais de uma empresa.</p>
+        </div>
         {estado.empresas.length === 0 && (
           <p role="alert" className="mt-4 text-sm text-perigo">
             Seu usuário não está vinculado a nenhuma empresa ativa. Procure o administrador.
@@ -74,7 +84,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
         <ul className="mt-4 flex flex-col gap-2">
           {estado.empresas.map((empresa) => (
             <li key={empresa.id}>
-              <Button variante="contorno" className="w-full justify-start" onClick={() => void ponte().sessao.selecionarEmpresa(empresa.id)}>
+              <Button variante="contorno" className="h-12 w-full justify-start" onClick={() => void ponte().sessao.selecionarEmpresa(empresa.id)}>
                 {empresa.nome}
               </Button>
             </li>
@@ -89,11 +99,34 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
 }
 
 export function Inicio({ estado }: { estado: EstadoSessao }) {
+  const { navegar } = useNavegacao();
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
+  const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento);
   return (
-    <div className="flex flex-col gap-2">
-      <h1 className="text-xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
-      <p className="text-suave">Você está em {empresa?.nome}. Os módulos entram nas próximas etapas.</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-4">
+        <Mascote estado="acordada" className="size-20" />
+        <div>
+          <h1 className="text-2xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
+          <p className="text-suave">Você está em {empresa?.nome}. Os demais módulos entram nas próximas etapas.</p>
+        </div>
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
+        {atalhos.map((modulo) => (
+          <li key={modulo.id}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-2xl border border-borda bg-cartao p-4 text-left shadow-cartao hover:border-borda-forte"
+              onClick={() => void navegar(rotaDoModulo(modulo))}
+            >
+              <span className="inline-flex size-10 items-center justify-center rounded-padrao bg-fundo-suave">
+                <IconeDoModulo id={modulo.id} />
+              </span>
+              <span className="font-medium">{modulo.rotulo}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

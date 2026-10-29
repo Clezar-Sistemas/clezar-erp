@@ -469,23 +469,24 @@ describe("Layout", () => {
     render(<Montado />);
 
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
-    expect(screen.getByText("Ana Teste")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Conta de Ana Teste" })).toBeInTheDocument();
     const vendas = screen.getByRole("button", { name: /Vendas/ });
     expect(vendas).toHaveAttribute("aria-disabled", "true");
     expect(vendas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
-  it("Ctrl+B oculta o menu e F1 abre a lista de atalhos", async () => {
+  it("Ctrl+B mostra os nomes do menu e F1 abre a lista de atalhos", async () => {
     render(<Montado />);
-    expect(screen.getByRole("navigation", { name: "Módulos" })).toBeInTheDocument();
+    const menu = screen.getByRole("navigation", { name: "Módulos" });
+    expect(within(menu).queryByText("Cadastros")).not.toBeInTheDocument(); // só ícones
 
     await userEvent.keyboard("{Control>}b{/Control}");
-    expect(screen.queryByRole("navigation", { name: "Módulos" })).not.toBeInTheDocument();
+    expect(within(menu).getByText("Cadastros")).toBeInTheDocument();
 
     await userEvent.keyboard("{F1}");
     const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });
-    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar o menu")).toBeInTheDocument();
+    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar os nomes do menu")).toBeInTheDocument();
   });
 
   it("Ctrl+1 navega e atalho de módulo indisponível não faz nada", async () => {
@@ -497,7 +498,7 @@ describe("Layout", () => {
   it("Trocar empresa só aparece com mais de uma e chama o callback", async () => {
     const aoTrocar = vi.fn();
     render(<Montado aoTrocar={aoTrocar} />);
-    await userEvent.click(screen.getByRole("button", { name: "Trocar empresa" }));
+    await userEvent.click(screen.getByRole("button", { name: /Trocar empresa/ }));
     expect(aoTrocar).toHaveBeenCalledOnce();
   });
 

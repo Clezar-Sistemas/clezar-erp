@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Cartao } from "@/components/ui/cartao";
-import { Input, Label } from "@/components/ui/campos";
+import { CampoSenha, Input, Label } from "@/components/ui/campos";
+import { Marca, Mascote } from "@/components/Mascote";
+import { ToggleTema } from "@/components/ToggleTema";
 import type { ResultadoAcao } from "@shared/tipos";
 
 export interface CampoForm {
@@ -42,23 +44,41 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
   }
 
   return (
-    <main className="flex h-full items-center justify-center p-6">
+    <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+      <ToggleTema className="absolute right-4 top-4" />
       <Cartao>
-        <h1 className="text-xl font-semibold">{titulo}</h1>
-        {descricao && <p className="mt-1 text-sm text-suave">{descricao}</p>}
+        <div className="flex flex-col items-center text-center">
+          <Mascote className="size-32" />
+          <Marca className="mt-1 text-3xl" />
+          <h1 className="mt-4 text-base font-medium">{titulo}</h1>
+          {descricao && <p className="mt-1 text-sm text-suave">{descricao}</p>}
+        </div>
         <form className="mt-6 flex flex-col gap-4" onSubmit={enviar} noValidate>
           {campos.map((campo, indice) => (
             <div key={campo.nome} className="flex flex-col gap-1.5">
               <Label htmlFor={campo.nome}>{campo.rotulo}</Label>
-              <Input
-                id={campo.nome}
-                type={campo.tipo ?? "text"}
-                autoComplete={campo.autoComplete}
-                autoFocus={indice === 0}
-                disabled={enviando}
-                value={valores[campo.nome] ?? ""}
-                onChange={(e) => setValores((v) => ({ ...v, [campo.nome]: e.target.value }))}
-              />
+              {campo.tipo === "password" ? (
+                <CampoSenha
+                  className="h-11"
+                  id={campo.nome}
+                  autoComplete={campo.autoComplete}
+                  autoFocus={indice === 0}
+                  disabled={enviando}
+                  value={valores[campo.nome] ?? ""}
+                  onChange={(e) => setValores((v) => ({ ...v, [campo.nome]: e.target.value }))}
+                />
+              ) : (
+                <Input
+                  className="h-11"
+                  id={campo.nome}
+                  type="text"
+                  autoComplete={campo.autoComplete}
+                  autoFocus={indice === 0}
+                  disabled={enviando}
+                  value={valores[campo.nome] ?? ""}
+                  onChange={(e) => setValores((v) => ({ ...v, [campo.nome]: e.target.value }))}
+                />
+              )}
             </div>
           ))}
           {erro && (
@@ -66,11 +86,11 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
               {erro}
             </p>
           )}
-          <Button type="submit" disabled={enviando}>
+          <Button type="submit" className="h-11" disabled={enviando}>
             {enviando ? "Aguarde..." : acao}
           </Button>
         </form>
-        {rodape && <div className="mt-4 text-sm">{rodape}</div>}
+        {rodape && <div className="mt-4 text-center text-sm">{rodape}</div>}
       </Cartao>
     </main>
   );
