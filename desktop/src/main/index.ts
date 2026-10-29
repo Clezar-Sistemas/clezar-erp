@@ -23,7 +23,11 @@ function origemApp(): string {
     : pathToFileURL(join(__dirname, "../renderer/index.html")).href;
 }
 
-const config = new ConfigLocal(join(app.getPath("userData"), "config.json"));
+const config = new ConfigLocal(
+  join(app.getPath("userData"), "config.json"),
+  // F5 no VS Code: a API local já está em localhost:8080, então o app não pergunta o endereço.
+  desenvolvimento ? (process.env["CLEZAR_SERVIDOR"] ?? "http://localhost:8080") : null,
+);
 // Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
 let cofreDisponivel = false;
 const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.bin"), {
