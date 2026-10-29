@@ -1,13 +1,19 @@
-﻿{
+{
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
     "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": false,
-      "applicationUrl": "http://localhost:5055",
+      "applicationUrl": "http://localhost:8080",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__Default": "Host=localhost;Port=5433;Database=clezar;Username=clezar_app;Password=dev-app",
+        "Jwt__Key": "chave-somente-para-desenvolvimento-local-nao-usar-em-producao",
+        "RateLimit__Auth__PorMinuto": "1000",
+        "Desenvolvimento__Preparar": "true",
+        "Desenvolvimento__ConexaoDono": "Host=localhost;Port=5433;Database=clezar;Username=postgres;Password=dev",
+        "Desenvolvimento__SenhaDoPapelDaApi": "dev-app"
       }
     }
   }

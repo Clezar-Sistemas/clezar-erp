@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "banco-local",
+      "detail": "Sobe (ou reaproveita) um Postgres só para o banco, na porta 5433. A API cria o banco, o papel e as migrations sozinha.",
+      "type": "shell",
+      "command": "docker start clezar-dev-db 2>/dev/null || docker run -d --name clezar-dev-db -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD=dev -v clezar-dev-pgdata:/var/lib/postgresql/data postgres:16-alpine",
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "build-api",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/backend/src/ClezarERP.Api/ClezarERP.Api.csproj", "--nologo", "-v", "q"],
+      "group": "build",
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "desktop-instalar",
+      "detail": "npm install do app, só se ainda não foi feito.",
+      "type": "shell",
+      "command": "[ -d node_modules ] || npm install",
+      "options": { "cwd": "${workspaceFolder}/desktop" },
+      "presentation": { "reveal": "silent", "panel": "shared", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

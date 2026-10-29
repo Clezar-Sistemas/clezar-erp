@@ -18,3 +18,4 @@ out/
 # Instaladores copiados para o auto-update (não versionar binários)
 infra/updates/*
 !infra/updates/.gitkeep
+

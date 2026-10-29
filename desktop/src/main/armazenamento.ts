@@ -16,14 +16,18 @@ function gravarAtomico(arquivo: string, conteudo: string | Buffer): void {
 }
 
 export class ConfigLocal {
-  constructor(private readonly arquivo: string) {}
+  /** `padrao`: servidor usado enquanto nenhum foi escolhido (só no desenvolvimento local). */
+  constructor(
+    private readonly arquivo: string,
+    private readonly padrao: string | null = null,
+  ) {}
 
   servidor(): string | null {
     try {
       const dados = JSON.parse(readFileSync(this.arquivo, "utf8")) as { servidor?: unknown };
-      return typeof dados.servidor === "string" ? dados.servidor : null;
+      return typeof dados.servidor === "string" ? dados.servidor : this.padrao;
     } catch {
-      return null;
+      return this.padrao;
     }
   }
 
