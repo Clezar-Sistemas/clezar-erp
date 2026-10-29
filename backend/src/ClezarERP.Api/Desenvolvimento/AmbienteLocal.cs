@@ -34,7 +34,7 @@ public static partial class AmbienteLocal
 
     public const string AdministradorDeExemplo = "admin";
 
-    public const string SenhaDoAdministradorDeExemplo = "Dev-Root-5678";
+    public const string SenhaDoAdministradorDeExemplo = "admin";
 
     public const string EmpresaA = "Empresa Dev A";
 
@@ -129,12 +129,21 @@ public static partial class AmbienteLocal
     private static async Task SemearAsync(string conexao, ILogger log, CancellationToken ct)
     {
         await using var semEmpresa = Contexto(conexao, null);
+        var hasher = new PasswordHasher<Usuario>();
         if (await semEmpresa.Empresas.AnyAsync(e => e.Nome == EmpresaA, ct))
         {
+            // Banco já semeado antes: mantém o admin de desenvolvimento com a senha atual do exemplo.
+            var existente = await semEmpresa.Usuarios.FirstOrDefaultAsync(u => u.Login == AdministradorDeExemplo, ct);
+            if (existente is not null
+                && hasher.VerifyHashedPassword(existente, existente.SenhaHash, SenhaDoAdministradorDeExemplo) == PasswordVerificationResult.Failed)
+            {
+                existente.SenhaHash = hasher.HashPassword(existente, SenhaDoAdministradorDeExemplo);
+                await semEmpresa.SaveChangesAsync(ct);
+            }
+
             return;
         }
 
-        var hasher = new PasswordHasher<Usuario>();
         var a = new Empresa { Nome = EmpresaA };
         var b = new Empresa { Nome = EmpresaB };
         semEmpresa.Empresas.AddRange(a, b);
