@@ -348,3 +348,15 @@ dialog::backdrop {
   overflow: hidden;
   pointer-events: none;
 }
+
+/* Durante a animação o conteúdo da aba mantém o tamanho natural e é só recortado pela borda dela, em vez de ser
+   espremido a cada quadro (o título ficava em 0 px e "pulava" para o lugar quando a aba já estava grande). */
+.aba-abrindo > *,
+.aba-fechando > * {
+  flex-shrink: 0;
+}
+
+.aba-abrindo,
+.aba-fechando {
+  white-space: nowrap;
+}

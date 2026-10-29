@@ -38,6 +38,7 @@ interface Abas {
 type NavegarNaAba = (abaId: string, destino: string, opcoes?: { forcar?: boolean }) => Promise<boolean>;
 const NavegarContexto = createContext<NavegarNaAba | null>(null);
 const AbasContexto = createContext<Abas | null>(null);
+const NavegacaoDaAbaContexto = createContext<Navegacao | null>(null);
 const AbaDaTelaContexto = createContext<{ id: string; ativa: boolean } | null>(null);
 const TituloContexto = createContext<{ definirTitulo(abaId: string, titulo: string | undefined): void } | null>(null);
 const BloqueioContexto = createContext<{ definir(abaId: string, mensagem: string | null): void } | null>(null);
@@ -185,7 +186,7 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
         <TituloContexto.Provider value={titulo}>
           <NavegarContexto.Provider value={navegarNaAba}>
             {/* Fora de um painel (testes, telas soltas), o conteúdo pertence à aba ativa. */}
-            <AbaDaTelaContexto.Provider value={{ id: ativaId, ativa: true }}>{children}</AbaDaTelaContexto.Provider>
+            <PainelDaAba abaId={ativaId}>{children}</PainelDaAba>
           </NavegarContexto.Provider>
         </TituloContexto.Provider>
       </BloqueioContexto.Provider>
@@ -199,11 +200,25 @@ export function useAbas(): Abas {
   return a;
 }
 
-/** Conteúdo de uma aba: só a ativa recebe atalhos de teclado e foco; as outras seguem montadas, escondidas. */
+/**
+ * Conteúdo de uma aba: só a ativa recebe atalhos de teclado e foco; as outras seguem montadas, escondidas.
+ * Os valores de contexto são memoizados por aba: telas escondidas não re-renderizam quando outra aba muda
+ * (isso mantém leves os quadros em que as animações de aba e de módulo começam).
+ */
 export function PainelDaAba({ abaId, children }: { abaId: string; children: ReactNode }) {
-  const { ativaId } = useAbas();
-  const valor = useMemo(() => ({ id: abaId, ativa: ativaId === abaId }), [abaId, ativaId]);
-  return <AbaDaTelaContexto.Provider value={valor}>{children}</AbaDaTelaContexto.Provider>;
+  const { abas, ativaId, abrir } = useAbas();
+  const navegarNaAba = useContext(NavegarContexto);
+  if (!navegarNaAba) throw new Error("PainelDaAba fora de NavegacaoProvider");
+  const rota = abas.find((a) => a.id === abaId)?.rota ?? "";
+  const ativa = ativaId === abaId;
+  const tela = useMemo(() => ({ id: abaId, ativa }), [abaId, ativa]);
+  const navegar = useCallback((destino: string, opcoes?: { forcar?: boolean }) => navegarNaAba(abaId, destino, opcoes), [navegarNaAba, abaId]);
+  const navegacao = useMemo(() => ({ rota, navegar, abrir }), [rota, navegar, abrir]);
+  return (
+    <AbaDaTelaContexto.Provider value={tela}>
+      <NavegacaoDaAbaContexto.Provider value={navegacao}>{children}</NavegacaoDaAbaContexto.Provider>
+    </AbaDaTelaContexto.Provider>
+  );
 }
 
 /** A aba onde a tela está é a ativa? (Telas em abas escondidas não devem reagir ao teclado.) */
@@ -212,14 +227,9 @@ export function useAbaAtiva(): boolean {
 }
 
 export function useNavegacao(): Navegacao {
-  const { abas, abrir } = useAbas();
-  const tela = useContext(AbaDaTelaContexto);
-  const navegarNaAba = useContext(NavegarContexto);
-  if (!tela || !navegarNaAba) throw new Error("useNavegacao fora de NavegacaoProvider");
-  const rota = abas.find((a) => a.id === tela.id)?.rota ?? "";
-  const abaId = tela.id;
-  const navegar = useCallback((destino: string, opcoes?: { forcar?: boolean }) => navegarNaAba(abaId, destino, opcoes), [navegarNaAba, abaId]);
-  return useMemo(() => ({ rota, navegar, abrir }), [rota, navegar, abrir]);
+  const navegacao = useContext(NavegacaoDaAbaContexto);
+  if (!navegacao) throw new Error("useNavegacao fora de NavegacaoProvider");
+  return navegacao;
 }
 
 /** Enquanto `ativo`, sair da tela (ou fechar a aba) pede confirmação. */

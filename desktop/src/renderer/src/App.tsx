@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { AvisoDeAtualizacao } from "@/components/AvisoDeAtualizacao";
 import { ConfirmacaoProvider } from "@/components/Confirmacao";
 import { Layout } from "@/components/Layout";
@@ -85,7 +85,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
   );
 }
 
-function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
+const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
   if (rota.startsWith("cadastros/clientes")) return <ClientesRotas />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
@@ -96,4 +96,4 @@ function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
       {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </div>
   );
-}
+});
