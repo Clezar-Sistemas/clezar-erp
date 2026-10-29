@@ -1,9 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { DataGrid } from "@/grid/DataGrid";
+import { TelaDeListagem } from "@/components/TelaDeListagem";
 import type { ColunaGrid } from "@/grid/logica";
-import { useAtalho } from "@/lib/atalhos";
 import { formatarDocumento, formatarTelefone } from "@/lib/documentos";
-import { useNavegacao } from "@/lib/navegacao";
 import { carregarClientes, type ClienteResumo } from "./api";
 
 const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
@@ -25,23 +22,15 @@ const COLUNAS: ColunaGrid<ClienteResumo>[] = [
 ];
 
 export function ClientesLista() {
-  const { abrir } = useNavegacao();
-  useAtalho({ teclas: "mod+n", descricao: "Novo cliente", acao: () => void abrir("cadastros/clientes/novo") });
-
   return (
-    <>
-      <h1 className="sr-only">Clientes</h1>
-      <DataGrid
-        novo={{ rotulo: "Novo cliente", aoClicar: () => void abrir("cadastros/clientes/novo"), dica: "Ctrl/⌘+N" }}
-        chave="clientes"
-        titulo="Clientes"
-        colunas={COLUNAS}
-        carregar={carregarClientes}
-        idDaLinha={(c) => c.id}
-        aoAbrir={(c) => void abrir(`cadastros/clientes/${c.id}`)}
-        filtrosIniciais={{ ativo: "true" }}
-        mensagemVazia="Nenhum cliente cadastrado ainda. Use o botão + para começar."
-      />
-    </>
+    <TelaDeListagem
+      nome="Clientes"
+      colunas={COLUNAS}
+      carregar={carregarClientes}
+      idDaLinha={(c) => c.id}
+      rotaDaLinha={(c) => `cadastros/clientes/${c.id}`}
+      novo={{ rotulo: "Novo cliente", rota: "cadastros/clientes/novo" }}
+      filtrosIniciais={{ ativo: "true" }}
+    />
   );
 }

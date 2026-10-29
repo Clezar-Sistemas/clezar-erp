@@ -7,6 +7,9 @@ import { z } from "zod";
 import { Button } from "../src/renderer/src/components/ui/button";
 import { ConfirmacaoProvider } from "../src/renderer/src/components/Confirmacao";
 import { Layout } from "../src/renderer/src/components/Layout";
+import { TelaDeListagem } from "../src/renderer/src/components/TelaDeListagem";
+import { AcaoDaLinha } from "../src/renderer/src/components/AcoesDaLinha";
+import { Selo } from "../src/renderer/src/components/ui/selo";
 import { ToastProvider, useNotificar } from "../src/renderer/src/components/Toasts";
 import { CampoMoeda } from "../src/renderer/src/entradas/CampoMoeda";
 import { CampoQuantidadePorTamanho } from "../src/renderer/src/entradas/CampoQuantidadePorTamanho";
@@ -626,5 +629,108 @@ describe("Abas de navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "fechar b" }));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a");
     expect(screen.getByTestId("ativa")).toHaveTextContent("inicio");
+  });
+});
+
+describe("Tela de listagem padrão", () => {
+  interface Produto {
+    id: string;
+    nome: string;
+    situacao: "ativo" | "atrasado";
+  }
+  const produtos: Produto[] = [
+    { id: "p1", nome: "Pijama curto", situacao: "ativo" },
+    { id: "p2", nome: "Pijama longo", situacao: "atrasado" },
+  ];
+  const colunas: ColunaGrid<Produto>[] = [
+    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true, filtro: { tipo: "texto" } },
+    { id: "situacao", titulo: "Situação", celula: (p) => <Selo tom={p.situacao === "atrasado" ? "perigo" : "sucesso"}>{p.situacao}</Selo> },
+    { id: "prazo", titulo: "Prazo", celula: () => "—", filtro: { tipo: "alternancia", opcoes: [{ valor: "atrasada", rotulo: "Atrasadas", tom: "perigo" }] } },
+    { id: "entrega", titulo: "Entrega", celula: () => "—", filtro: { tipo: "periodo" } },
+  ];
+
+  function Abas() {
+    const { abas } = useAbas();
+    return <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>;
+  }
+
+  function montar(extras: Partial<React.ComponentProps<typeof TelaDeListagem<Produto>>> = {}) {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Produto>> => ({ itens: produtos, total: 2 }));
+    render(
+      <Provedores>
+        <Abas />
+        <TelaDeListagem<Produto>
+          nome="Produtos"
+          colunas={colunas}
+          carregar={carregar}
+          idDaLinha={(p) => p.id}
+          rotaDaLinha={(p) => `estoque/produtos/${p.id}`}
+          novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}
+          {...extras}
+        />
+      </Provedores>,
+    );
+    return carregar;
+  }
+
+  it("tem o título da tela e o botão + que abre o cadastro novo em outra aba", async () => {
+    montar();
+    expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
+    await screen.findByText("Pijama curto");
+    await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/novo");
+  });
+
+  it("Ctrl+N abre o cadastro novo e o duplo clique na linha abre o registro, cada um em sua aba", async () => {
+    montar();
+    await userEvent.dblClick(await screen.findByText("Pijama longo"));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2");
+    await userEvent.keyboard("{Control>}n{/Control}");
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2,estoque/produtos/novo");
+  });
+
+  it("consulta (sem novo): não tem o botão + nem o atalho, e a mensagem vazia é a de consulta", async () => {
+    montar({ novo: undefined });
+    await screen.findByText("Pijama curto");
+    expect(screen.queryByRole("button", { name: "Novo produto" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Control>}n{/Control}");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio$/);
+  });
+
+  it("filtro de alternar liga e desliga o valor, e o de período manda de..ate", async () => {
+    const carregar = montar();
+    await screen.findByText("Pijama curto");
+
+    const atrasadas = screen.getByRole("button", { name: "Atrasadas" });
+    await userEvent.click(atrasadas);
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { prazo: "atrasada" } }), expect.anything()));
+    expect(atrasadas).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(atrasadas);
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: {} }), expect.anything()));
+
+    await userEvent.type(screen.getByLabelText("Entrega: de"), "2026-10-01");
+    await userEvent.type(screen.getByLabelText("Entrega: até"), "2026-10-31");
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { entrega: "2026-10-01..2026-10-31" } }), expect.anything()));
+  });
+
+  it("ação da linha não abre o registro; ação indisponível explica o motivo e não dispara", async () => {
+    const aoClicar = vi.fn();
+    const aoAbrirLinha = vi.fn();
+    render(
+      <div onDoubleClick={aoAbrirLinha}>
+        <AcaoDaLinha icone={<i />} rotulo="Editar" aoClicar={aoClicar} />
+        <AcaoDaLinha icone={<i />} rotulo="Excluir" aoClicar={aoClicar} indisponivelPorque="Já entregue." />
+      </div>,
+    );
+    await userEvent.dblClick(screen.getByRole("button", { name: "Editar" }));
+    expect(aoAbrirLinha).not.toHaveBeenCalled();
+    expect(aoClicar).toHaveBeenCalledTimes(2); // os dois cliques do duplo clique
+    aoClicar.mockClear();
+
+    const indisponivel = screen.getByRole("button", { name: "Excluir" });
+    await userEvent.click(indisponivel);
+    expect(aoClicar).not.toHaveBeenCalled();
+    expect(indisponivel).toHaveAttribute("aria-disabled", "true");
+    expect(indisponivel).toHaveAttribute("title", "Já entregue.");
   });
 });

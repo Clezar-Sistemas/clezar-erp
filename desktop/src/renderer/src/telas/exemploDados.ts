@@ -57,3 +57,79 @@ export function listarClientes(params: ParamsGrid, sinal: AbortSignal, falhar = 
     });
   });
 }
+
+export type SituacaoDoPedido = "novo" | "producao" | "pronto" | "entregue";
+
+export interface PedidoExemplo {
+  id: string;
+  numero: string;
+  cliente: string;
+  cadastro: string;
+  /** AAAA-MM-DD */
+  entrega: string;
+  situacao: SituacaoDoPedido;
+  pecas: number;
+  totalEmCentavos: number;
+}
+
+const diaIso = (deslocamento: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + deslocamento);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const SITUACOES: SituacaoDoPedido[] = ["novo", "producao", "pronto", "entregue"];
+
+export const PEDIDOS: PedidoExemplo[] = Array.from({ length: 64 }, (_, i) => ({
+  id: `p${i + 1}`,
+  numero: `ENC-${String(i + 81).padStart(6, "0")}`,
+  cliente: `${NOMES[i % NOMES.length]} ${SOBRENOMES[(i * 3) % SOBRENOMES.length]}`,
+  cadastro: diaIso(-20 + (i % 15)),
+  entrega: diaIso(-8 + ((i * 5) % 30)),
+  situacao: SITUACOES[(i * 7) % SITUACOES.length]!,
+  pecas: (i % 6) + 1,
+  totalEmCentavos: 45_000 + ((i * 7331) % 90_000),
+}));
+
+/** "Atrasada": prazo vencido e ainda não entregue. "Próxima": vence nos próximos 3 dias. */
+export function prazoDoPedido(p: PedidoExemplo): "atrasada" | "proxima" | "ok" {
+  if (p.situacao === "entregue") return "ok";
+  const hoje = diaIso(0);
+  if (p.entrega < hoje) return "atrasada";
+  return p.entrega <= diaIso(3) ? "proxima" : "ok";
+}
+
+/** Simula uma consulta no servidor: busca, filtros (seleção, período e alternância), ordenação e paginação. */
+export function listarPedidos(params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<PedidoExemplo>> {
+  return new Promise((resolve, reject) => {
+    const espera = setTimeout(() => {
+      let itens = PEDIDOS;
+      const busca = semAcento(params.busca.trim());
+      if (busca) itens = itens.filter((p) => semAcento(`${p.cliente} ${p.numero}`).includes(busca));
+      for (const [coluna, valor] of Object.entries(params.filtros)) {
+        if (coluna === "situacao") itens = itens.filter((p) => p.situacao === valor);
+        if (coluna === "prazo") itens = itens.filter((p) => prazoDoPedido(p) === valor);
+        if (coluna === "entrega") {
+          const [de = "", ate = ""] = valor.split("..");
+          itens = itens.filter((p) => (!de || p.entrega >= de) && (!ate || p.entrega <= ate));
+        }
+      }
+      if (params.ordenar) {
+        const { coluna, direcao } = params.ordenar;
+        const fator = direcao === "asc" ? 1 : -1;
+        const chave = (p: PedidoExemplo) => (coluna === "total" ? p.totalEmCentavos : coluna === "entrega" ? p.entrega : coluna === "cliente" ? p.cliente : p.numero);
+        itens = [...itens].sort((a, b) => {
+          const va = chave(a);
+          const vb = chave(b);
+          return (typeof va === "number" ? va - (vb as number) : String(va).localeCompare(String(vb), "pt-BR")) * fator;
+        });
+      }
+      const inicio = (params.pagina - 1) * params.tamanho;
+      resolve({ itens: itens.slice(inicio, inicio + params.tamanho), total: itens.length });
+    }, 250);
+    sinal.addEventListener("abort", () => {
+      clearTimeout(espera);
+      reject(new DOMException("Cancelado", "AbortError"));
+    });
+  });
+}

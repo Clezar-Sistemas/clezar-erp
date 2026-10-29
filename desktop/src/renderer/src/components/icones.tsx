@@ -171,3 +171,16 @@ export const IconeDireita = (p: Props) => (
 );
 export const IconeCaixa = IconeEstoque;
 export const IconeDocumento = IconeFiscal;
+export const IconeLapis = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+    <path d="m13.5 6.5 4 4" />
+  </Icone>
+);
+export const IconeImprimir = (p: Props) => (
+  <Icone {...p}>
+    <path d="M7 9V3h10v6" />
+    <rect x="3" y="9" width="18" height="8" rx="2" />
+    <path d="M7 14h10v7H7z" />
+  </Icone>
+);

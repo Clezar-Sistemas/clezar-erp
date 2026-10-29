@@ -72,6 +72,39 @@ private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Client
 
 **Desktop:** `carregarDoServidor((query) => clienteApi().GET("/api/...", { params: { query } }))` devolve o `carregar` do `DataGrid`. Os `id` das colunas da grid precisam ser os nomes que o servidor publicou. Erros HTTP viram o estado de erro padrão.
 
+## Telas de listagem: cadastro e consulta (`TelaDeListagem`)
+
+Toda listagem do sistema é **um componente só**, `components/TelaDeListagem.tsx`. Uma tela nova (Produtos, Fornecedores, Consultar vendas...) é só configuração, sem copiar a tela de Clientes:
+
+```tsx
+<TelaDeListagem
+  nome="Produtos"                                   // título acessível e chave das visões salvas
+  colunas={COLUNAS}                                 // cada coluna declara sua ordenação e seu filtro
+  carregar={carregarProdutos}                       // carregarDoServidor(...) ou o que for
+  idDaLinha={(p) => p.id}
+  rotaDaLinha={(p) => `estoque/produtos/${p.id}`}   // duplo clique / Enter abre em outra aba
+  novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}   // botão + e Ctrl/⌘+N
+  filtrosIniciais={{ ativo: "true" }}
+/>
+```
+
+- **Cadastro** = com `novo` (botão + e atalho). **Consulta** = sem `novo`: quem cria o registro é uma operação ("Nova venda"), não a lista.
+- **Filtros** (`filtro` de cada coluna): `texto`; `selecao` (lista fechada); `periodo` (duas datas, enviado como `coluna=de..ate`, cada ponta opcional); `alternancia` (botões que ligam e desligam um valor, como "Atrasadas" e "Próximas do prazo"; `tom` pinta de alerta ou perigo).
+- **Células prontas:** `Selo` (situação: neutro, sucesso, alerta, perigo ou destaque na cor do módulo; sempre com texto) e `AcoesDaLinha` + `AcaoDaLinha` (ícones no fim da linha; o clique não abre a linha, e ação indisponível explica o motivo). Moeda: `formatarCentavos`; data: `formatarData`.
+- A tela fica por conta do componente: barra de filtros recolhível, busca, visões salvas, colunas, ordenação e paginação no servidor, estados de carregando, erro e vazio.
+- Veja uma consulta completa em "Padrões (exemplo)" (menu, só em desenvolvimento).
+- **Backend:** o contrato é o de "Listagens". Filtro de período e de alternância chegam como `filtro=coluna:valor` (`entrega:2026-10-01..2026-10-31`, `prazo:atrasada`); quando surgir a primeira consulta, o `MapaDeListagem` ganha um `FiltroPeriodo` e um filtro por valor nomeado.
+
+### Rotas do cadastro (`RotasDeCadastro`)
+
+Liga a lista ao formulário pela rota da aba: `raiz` (lista) · `raiz/novo` · `raiz/{id}` (consulta, somente leitura) · `raiz/{id}/editar`.
+
+```tsx
+<RotasDeCadastro raiz="estoque/produtos" lista={<ProdutosLista />} formulario={(p) => <ProdutoFormulario {...p} />} />
+```
+
+Registre a tela em `lib/modulos.ts` (frente "cadastros" ou "registros" do módulo certo) e, em `App.tsx`, aponte a rota para ela.
+
 ## Como criar um cadastro novo (modelo: Clientes)
 
 Os cadastros seguem o de clientes (`desktop/src/renderer/src/clientes`, `backend/src/ClezarERP.Infra/Clientes`):
@@ -80,8 +113,8 @@ Os cadastros seguem o de clientes (`desktop/src/renderer/src/clientes`, `backend
 2. **Documentos:** use `ClezarERP.Domain.Documentos` e `lib/documentos.ts`. Tudo trafega e é guardado só com dígitos; a máscara é apresentação. Os casos de teste dos dois lados são os mesmos (`docs/testes/documentos.json`).
 3. **Desktop:**
    - Um `api.ts` com as chamadas tipadas e a conversão formulário → pedido (vazio vira `null`, dígitos puros).
-   - Lista com `DataGrid` e `carregarDoServidor`; use `filtrosIniciais` (ex.: só ativos).
+   - A lista é um `TelaDeListagem` (ver acima): só as colunas com seus filtros e o `carregarDoServidor`.
    - Formulário com `FormularioPadrao`, que serve de cadastro, consulta (somente leitura) e edição. Erros do servidor com `errors` vão para o campo; conflito de versão vira mensagem geral.
-   - Rotas `modulo/tela`, `/novo`, `/{id}` e `/{id}/editar`; registre a tela em `lib/modulos.ts`.
+   - As rotas ficam num `RotasDeCadastro`.
    - Após salvar, `navegar(rota, { forcar: true })` (não pergunta sobre alterações que acabaram de ser salvas).
 4. **Seletor rápido** (`SeletorDeCliente`): combobox por teclado para escolher o registro em telas de venda, ficha e encomenda, com cadastro na hora. Copie o padrão para fornecedor e produto.

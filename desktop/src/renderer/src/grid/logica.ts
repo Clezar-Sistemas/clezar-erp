@@ -5,7 +5,13 @@ export interface ColunaGrid<T> {
   titulo: string;
   celula: (linha: T) => ReactNode;
   ordenavel?: boolean;
-  filtro?: { tipo: "texto" } | { tipo: "selecao"; opcoes: { valor: string; rotulo: string }[] };
+  filtro?:
+    | { tipo: "texto" }
+    | { tipo: "selecao"; opcoes: { valor: string; rotulo: string }[] }
+    /** Intervalo de datas, enviado ao servidor como "de..ate" (AAAA-MM-DD; qualquer ponta pode ficar vazia). */
+    | { tipo: "periodo" }
+    /** Botões de alternar (ex.: "atrasadas", "próximas do prazo"): clicar escolhe o valor, clicar de novo limpa. */
+    | { tipo: "alternancia"; opcoes: { valor: string; rotulo: string; tom?: "alerta" | "perigo" }[] };
   /** Visível na primeira vez; o usuário pode mudar e salvar em uma visão. */
   visivelPadrao?: boolean;
   alinharDireita?: boolean;
@@ -158,4 +164,14 @@ export function gravarVisoes(chave: string, visoes: Visao[]): void {
   } catch {
     // sem armazenamento: as visões valem só enquanto o app estiver aberto
   }
+}
+
+/** Valor do filtro de período: "2026-10-01..2026-10-31". Sem nenhuma ponta, vira "" (filtro removido). */
+export function valorDePeriodo(de: string, ate: string): string {
+  return de || ate ? `${de}..${ate}` : "";
+}
+
+export function periodoDe(valor: string): { de: string; ate: string } {
+  const [de = "", ate = ""] = valor.split("..");
+  return { de, ate };
 }
