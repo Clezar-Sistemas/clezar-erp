@@ -1,6 +1,10 @@
 import type { ComponentType, SVGProps } from "react";
+import type { ItemDeModulo } from "@/lib/modulos";
 import {
   IconeCadastros,
+  IconeCaixa,
+  IconeDocumento,
+  IconeMais,
   IconeCompras,
   IconeEncomendas,
   IconeEstoque,
@@ -27,5 +31,13 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
 
 export function IconeDoModulo({ id }: { id: string }) {
   const Icone = ICONES[id] ?? IconePadroes;
+  return <Icone />;
+}
+
+const ICONES_DE_ITEM = { mais: IconeMais, caixa: IconeCaixa, prancheta: IconeFichas, documento: IconeDocumento, pessoas: IconeCadastros };
+
+/** Ícone de uma tela de módulo (nova, consultar, cadastro...). Sem ícone declarado, usa o de documento. */
+export function IconeDoItemDeModulo({ icone }: { icone?: ItemDeModulo["icone"] }) {
+  const Icone = ICONES_DE_ITEM[icone ?? "documento"];
   return <Icone />;
 }

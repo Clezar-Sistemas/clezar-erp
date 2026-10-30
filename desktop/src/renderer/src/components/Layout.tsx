@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/Dialogo";
 import { BarraDeAbas } from "@/components/BarraDeAbas";
 import { BuscaGlobal } from "@/components/BuscaGlobal";
-import { IconeBusca, IconeSeta, IconeMenu } from "@/components/icones";
+import { IconeSeta, IconeMenu } from "@/components/icones";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
@@ -118,15 +118,13 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           <Marca className="text-lg" />
         </div>
 
-        <button
-          type="button"
-          className="absolute left-1/2 top-2.5 inline-flex size-9 -translate-x-1/2 items-center justify-center rounded-full text-suave hover:bg-realce hover:text-texto"
-          aria-label="Pesquisar módulos e operações"
-          title={`Pesquisar (${rotuloDeTeclas("mod+k", mac)})`}
-          onClick={() => setBuscaAberta(true)}
-        >
-          <IconeBusca width={20} height={20} />
-        </button>
+        <BuscaGlobal
+          aberta={buscaAberta}
+          aoAbrir={() => setBuscaAberta(true)}
+          aoFechar={() => setBuscaAberta(false)}
+          modulos={modulos}
+          aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
+        />
 
         <div className="ml-auto flex items-center gap-1">
           {estado.empresas.length > 1 ? (
@@ -233,12 +231,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </div>
       </div>
 
-      <BuscaGlobal
-        aberta={buscaAberta}
-        aoFechar={() => setBuscaAberta(false)}
-        modulos={modulos}
-        aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
-      />
       <AjudaDeAtalhos aberta={ajudaAberta} aoFechar={() => setAjudaAberta(false)} />
     </div>
   );

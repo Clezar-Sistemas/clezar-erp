@@ -817,7 +817,7 @@ describe("Busca global (lupa do topo)", () => {
   const entradas = entradasDeBusca(MODULOS);
 
   it("acha módulos e telas ignorando acento e maiúsculas, com as palavras em qualquer ordem entre título e trilha", () => {
-    expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true });
+    expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true, trilha: "Vendas · Abrir módulo", moduloId: "vendas" });
     expect(pesquisar(entradas, "operacoes").map((e) => e.titulo)).toContain("Nova venda");
     expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes"]);
     expect(pesquisar(entradas, "consultar").map((e) => e.titulo)).toEqual(expect.arrayContaining(["Consultar vendas", "Consultar encomendas"]));
@@ -834,8 +834,8 @@ describe("Busca global (lupa do topo)", () => {
   function montar() {
     const aoEscolher = vi.fn();
     const aoFechar = vi.fn();
-    render(<BuscaGlobal aberta aoFechar={aoFechar} modulos={MODULOS} aoEscolher={aoEscolher} />);
-    return { aoEscolher, aoFechar, campo: screen.getByRole("combobox", { name: "" }) };
+    render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={aoEscolher} />);
+    return { aoEscolher, aoFechar };
   }
 
   it("Enter abre a primeira tela disponível encontrada e fecha a busca", async () => {
@@ -864,7 +864,40 @@ describe("Busca global (lupa do topo)", () => {
     expect(screen.getByText(/Nada encontrado para “zzzz”/)).toBeInTheDocument();
   });
 
-  it("Ctrl+K abre a busca pelo teclado e a lupa do topo também", async () => {
+  it("fechada é só a lupa (sem campo nem lista); Esc e clique fora fecham, sem tela por cima", async () => {
+    const aoAbrir = vi.fn();
+    const { rerender } = render(<BuscaGlobal aberta={false} aoAbrir={aoAbrir} aoFechar={() => undefined} modulos={MODULOS} aoEscolher={() => undefined} />);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pesquisar módulos e operações" }));
+    expect(aoAbrir).toHaveBeenCalledOnce();
+
+    const aoFechar = vi.fn();
+    rerender(<BuscaGlobal aberta aoAbrir={aoAbrir} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={() => undefined} />);
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(screen.getByRole("listbox", { name: "Resultados" })).toBeInTheDocument();
+    expect(document.querySelector("dialog")).toBeNull();
+
+    await userEvent.keyboard("{Escape}");
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    await userEvent.click(document.body);
+    expect(aoFechar).toHaveBeenCalledTimes(2);
+  });
+
+  it("os resultados trazem o ícone e a cor do módulo, e o texto digitado não some quando o topo se atualiza", async () => {
+    const aoFechar = vi.fn();
+    const { rerender } = render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={() => undefined} />);
+    await userEvent.type(screen.getByRole("combobox"), "nova venda");
+    const opcao = screen.getByRole("option", { name: /Nova venda/ });
+    expect(opcao).toHaveAttribute("data-modulo", "vendas");
+    expect(opcao.querySelector("svg")).not.toBeNull();
+    expect(within(opcao).getByText(/Vendas · Operações/)).toBeInTheDocument();
+
+    rerender(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={() => aoFechar()} modulos={MODULOS} aoEscolher={() => undefined} />);
+    expect(screen.getByRole("combobox")).toHaveValue("nova venda");
+  });
+
+  it("a lupa do topo abre a busca e Ctrl+K também", async () => {
     render(
       <Provedores>
         <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
@@ -872,7 +905,13 @@ describe("Busca global (lupa do topo)", () => {
         </Layout>
       </Provedores>,
     );
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Pesquisar módulos e operações" }));
-    expect(await screen.findByRole("combobox")).toBeVisible();
+    expect(await screen.findByRole("combobox")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("combobox")).toBeInTheDocument();
   });
 });

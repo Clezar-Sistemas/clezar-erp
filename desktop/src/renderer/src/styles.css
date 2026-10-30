@@ -128,7 +128,7 @@ dialog::backdrop {
   user-select: none;
 }
 
-.arrastavel :is(button, a, input, select, [role="menu"]) {
+.arrastavel :is(button, a, input, select, [role="menu"], [role="listbox"]) {
   -webkit-app-region: no-drag;
 }
 

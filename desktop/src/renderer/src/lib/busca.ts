@@ -1,10 +1,13 @@
-import { FRENTES, type Modulo } from "./modulos";
+import { FRENTES, type ItemDeModulo, type Modulo } from "./modulos";
 
 export interface EntradaDeBusca {
   rota: string;
   titulo: string;
-  /** Onde fica: "Vendas · Operações" para uma tela, "Módulo" para a tela de um módulo. */
+  /** Onde fica: "Vendas · Operações" para uma tela, "Vendas · Abrir módulo" para a tela de um módulo. */
   trilha: string;
+  /** Módulo a que pertence (dá a cor e o ícone do resultado). */
+  moduloId: string;
+  icone?: ItemDeModulo["icone"];
   disponivel: boolean;
   /** É a tela do próprio módulo (abre trocando de módulo) e não uma tela dentro dele (abre em outra aba). */
   ehModulo: boolean;
@@ -16,10 +19,10 @@ const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{Diacriti
 export function entradasDeBusca(modulos: Modulo[]): EntradaDeBusca[] {
   const entradas: EntradaDeBusca[] = [];
   for (const modulo of modulos) {
-    entradas.push({ rota: modulo.id, titulo: modulo.rotulo, trilha: "Módulo", disponivel: modulo.disponivel, ehModulo: true });
+    entradas.push({ rota: modulo.id, titulo: modulo.rotulo, trilha: `${modulo.rotulo} · Abrir módulo`, moduloId: modulo.id, disponivel: modulo.disponivel, ehModulo: true });
     for (const frente of FRENTES) {
       for (const item of modulo.frentes?.[frente.id] ?? []) {
-        entradas.push({ rota: item.id, titulo: item.rotulo, trilha: `${modulo.rotulo} · ${frente.rotulo}`, disponivel: item.disponivel, ehModulo: false });
+        entradas.push({ rota: item.id, titulo: item.rotulo, trilha: `${modulo.rotulo} · ${frente.rotulo}`, moduloId: modulo.id, icone: item.icone, disponivel: item.disponivel, ehModulo: false });
       }
     }
   }
