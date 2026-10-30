@@ -23,7 +23,7 @@ namespace ClezarERP.Infra.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.AuditLog", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Comum.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -87,7 +87,7 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Cliente", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Pessoas.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -208,7 +208,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Empresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.Empresa", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -245,7 +245,7 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("empresas", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Fornecedor", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Pessoas.Fornecedor", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -366,7 +366,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.IdempotencyRecord", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Comum.IdempotencyRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -425,7 +425,7 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("idempotency_records", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -492,7 +492,7 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Revendedor", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Pessoas.Revendedor", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -613,7 +613,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.SequenciaNumeracao", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Numeracao.SequenciaNumeracao", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -661,7 +661,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Usuario", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -733,7 +733,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.UsuarioEmpresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.UsuarioEmpresa", b =>
                 {
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uuid")
@@ -756,9 +756,9 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("usuarios_empresas", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.RefreshToken", b =>
                 {
-                    b.HasOne("ClezarERP.Domain.Entities.Usuario", "Usuario")
+                    b.HasOne("ClezarERP.Domain.Identidade.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -768,16 +768,16 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.UsuarioEmpresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.UsuarioEmpresa", b =>
                 {
-                    b.HasOne("ClezarERP.Domain.Entities.Empresa", "Empresa")
+                    b.HasOne("ClezarERP.Domain.Identidade.Empresa", "Empresa")
                         .WithMany("Usuarios")
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_usuarios_empresas_empresas_empresa_id");
 
-                    b.HasOne("ClezarERP.Domain.Entities.Usuario", "Usuario")
+                    b.HasOne("ClezarERP.Domain.Identidade.Usuario", "Usuario")
                         .WithMany("Empresas")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -789,12 +789,12 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Empresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.Empresa", b =>
                 {
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Usuario", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Identidade.Usuario", b =>
                 {
                     b.Navigation("Empresas");
                 });

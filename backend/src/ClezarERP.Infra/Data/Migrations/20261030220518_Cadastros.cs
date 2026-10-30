@@ -1,5 +1,5 @@
 ﻿using System;
-using ClezarERP.Infra.Tenancy;
+using ClezarERP.Infra.Comum.Tenancy;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable

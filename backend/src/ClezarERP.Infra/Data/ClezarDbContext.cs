@@ -1,7 +1,10 @@
 using System.Linq.Expressions;
 using System.Text.Json;
-using ClezarERP.Application.Abstractions;
-using ClezarERP.Domain.Entities;
+using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Domain.Comum;
+using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Numeracao;
+using ClezarERP.Domain.Pessoas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 

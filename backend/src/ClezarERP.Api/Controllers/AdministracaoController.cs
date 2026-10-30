@@ -1,7 +1,7 @@
-using ClezarERP.Api.Idempotencia;
-using ClezarERP.Api.Seguranca;
-using ClezarERP.Application.Administracao;
-using ClezarERP.Application.Listagem;
+using ClezarERP.Api.Infraestrutura.Idempotencia;
+using ClezarERP.Api.Infraestrutura.Seguranca;
+using ClezarERP.Application.Identidade.Administracao;
+using ClezarERP.Application.Comum.Listagem;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

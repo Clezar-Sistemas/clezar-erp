@@ -1,4 +1,4 @@
-using ClezarERP.Application.Listagem;
+using ClezarERP.Application.Comum.Listagem;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClezarERP.Api.Controllers;

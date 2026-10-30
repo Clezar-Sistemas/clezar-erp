@@ -1,6 +1,6 @@
-using ClezarERP.Api.Seguranca;
-using ClezarERP.Application.Abstractions;
-using ClezarERP.Application.Auth;
+using ClezarERP.Api.Infraestrutura.Seguranca;
+using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Application.Identidade.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
