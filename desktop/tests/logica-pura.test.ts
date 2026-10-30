@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "../src/renderer/src/entradas/dinheiro";
 import { nomeDoCampo, errosPorCampo } from "../src/renderer/src/form/erros-do-servidor";
 import {
-  alterarBusca, alternarColuna, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros,
-  moverColuna, mudarTamanho, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
+  alterarBusca, alternarColuna, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
+  moverColuna, mudarTamanho, normalizarOrdem, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
 } from "../src/renderer/src/grid/logica";
 import { classificarResposta } from "../src/renderer/src/lib/erros";
 import { corresponde, rotuloDeTeclas } from "../src/renderer/src/lib/atalhos";
@@ -101,15 +101,54 @@ describe("lógica da grid", () => {
     expect(temFiltroAtivo(limparFiltros(alterarBusca(paramsIniciais(), "x")))).toBe(false);
   });
 
-  it("ordenação gira: nenhuma → crescente → decrescente → nenhuma", () => {
+  it("clique simples: 1º ordena crescente, 2º inverte, 3º tira a ordenação", () => {
     let p = paramsIniciais();
     p = alternarOrdenacao(p, "nome");
-    expect(p.ordenar).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(p.ordenar).toEqual([{ coluna: "nome", direcao: "asc" }]);
     p = alternarOrdenacao(p, "nome");
-    expect(p.ordenar).toEqual({ coluna: "nome", direcao: "desc" });
+    expect(p.ordenar).toEqual([{ coluna: "nome", direcao: "desc" }]);
     p = alternarOrdenacao(p, "nome");
-    expect(p.ordenar).toBeNull();
-    expect(alternarOrdenacao(alternarOrdenacao(paramsIniciais(), "a"), "b").ordenar).toEqual({ coluna: "b", direcao: "asc" });
+    expect(p.ordenar).toEqual([]);
+  });
+
+  it("clique simples em outra coluna troca toda a ordenação por ela", () => {
+    let p = alternarOrdenacao(alternarOrdenacao(paramsIniciais(), "a"), "b", true);
+    expect(p.ordenar.map((o) => o.coluna)).toEqual(["a", "b"]);
+    p = alternarOrdenacao(p, "c");
+    expect(p.ordenar).toEqual([{ coluna: "c", direcao: "asc" }]);
+    // clicar numa coluna que está entre várias também recomeça só com ela, crescente
+    p = alternarOrdenacao(alternarOrdenacao(alternarOrdenacao(paramsIniciais(), "a"), "b", true), "a");
+    expect(p.ordenar).toEqual([{ coluna: "a", direcao: "asc" }]);
+  });
+
+  it("Shift+clique soma colunas na ordem do clique; de novo inverte só ela; depois remove só ela", () => {
+    let p = alternarOrdenacao(paramsIniciais(), "cidade");
+    p = alternarOrdenacao(p, "nome", true);
+    expect(p.ordenar).toEqual([{ coluna: "cidade", direcao: "asc" }, { coluna: "nome", direcao: "asc" }]);
+
+    p = alternarOrdenacao(p, "cidade", true);
+    expect(p.ordenar).toEqual([{ coluna: "cidade", direcao: "desc" }, { coluna: "nome", direcao: "asc" }]);
+
+    p = alternarOrdenacao(p, "cidade", true);
+    expect(p.ordenar).toEqual([{ coluna: "nome", direcao: "asc" }]);
+  });
+
+  it("Shift+clique respeita o limite de colunas e volta à página 1", () => {
+    let p = { ...paramsIniciais(), pagina: 4 };
+    for (const c of ["a", "b", "c", "d", "e"]) p = alternarOrdenacao(p, c, true);
+    expect(p.ordenar).toHaveLength(MAXIMO_DE_ORDENACOES);
+    expect(p.ordenar.map((o) => o.coluna)).toEqual(["a", "b", "c", "d"]);
+    expect(p.pagina).toBe(1);
+  });
+
+  it("visões salvas antigas (uma ordem só, ou nenhuma) viram lista; lixo é descartado", () => {
+    expect(normalizarOrdem({ coluna: "nome", direcao: "desc" })).toEqual([{ coluna: "nome", direcao: "desc" }]);
+    expect(normalizarOrdem(null)).toEqual([]);
+    expect(normalizarOrdem(undefined)).toEqual([]);
+    expect(normalizarOrdem([{ coluna: "a", direcao: "asc" }, { coluna: 3 }, { coluna: "b", direcao: "sideways" }, { coluna: "c", direcao: "desc" }])).toEqual([
+      { coluna: "a", direcao: "asc" },
+      { coluna: "c", direcao: "desc" },
+    ]);
   });
 
   it("paginação respeita os limites", () => {

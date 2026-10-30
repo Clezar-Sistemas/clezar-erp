@@ -11,6 +11,8 @@ import { ToastProvider } from "../src/renderer/src/components/Toasts";
 import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
 import { NavegacaoProvider } from "../src/renderer/src/lib/navegacao";
 
+const endereco = vi.hoisted(() => ({ consultarCep: vi.fn(), localizar: vi.fn() }));
+
 const api = vi.hoisted(() => ({
   obterCliente: vi.fn(),
   criarCliente: vi.fn(),
@@ -36,7 +38,7 @@ function resumo(nome: string, extra: Partial<ClienteResumo> = {}): ClienteResumo
 function completo(extra: Partial<ClienteCompleto> = {}): ClienteCompleto {
   return {
     id: "c1", nome: "Ana Souza", tipoDePreco: "Varejo", ehRevendedora: false, documento: "52998224725", telefone: "41999998888", email: "ana@exemplo.com",
-    cep: "80010000", logradouro: "Rua A", numero: "10", complemento: null, bairro: "Centro", cidade: "Curitiba", uf: "PR", observacao: null, ativo: true, versao: 7, ...extra,
+    cep: "80010000", logradouro: "Rua A", numero: "10", complemento: null, bairro: "Centro", cidade: "Curitiba", uf: "PR", latitude: null, longitude: null, observacao: null, ativo: true, versao: 7, ...extra,
   };
 }
 
@@ -211,7 +213,7 @@ describe("ClienteFormulario", () => {
     expect(screen.getByLabelText("CPF ou CNPJ")).toHaveValue("529.982.247-25");
     await userEvent.type(screen.getByLabelText("Telefone"), "41999998888");
     expect(screen.getByLabelText("Telefone")).toHaveValue("(41) 99999-8888");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar cliente" }));
 
     await waitFor(() => expect(api.criarCliente).toHaveBeenCalledOnce());
     expect(api.criarCliente.mock.calls[0]?.[0]).toMatchObject({ nome: "Ana Souza", documento: "52998224725", telefone: "41999998888", versao: null });
@@ -240,7 +242,7 @@ describe("ClienteFormulario", () => {
     await userEvent.type(screen.getByLabelText("Nome"), "Outra Ana");
     await userEvent.type(screen.getByLabelText("CPF ou CNPJ"), "52998224725");
 
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar cliente" }));
 
     expect(await screen.findByText("Já existe um cliente com este CPF/CNPJ.")).toBeInTheDocument();
     expect(screen.getByLabelText("CPF ou CNPJ")).toHaveAttribute("aria-invalid", "true");
@@ -268,6 +270,9 @@ describe("ClienteFormulario", () => {
     await userEvent.click(within(dialogo).getByRole("button", { name: "Desativar" }));
 
     await waitFor(() => expect(api.alterarSituacao).toHaveBeenCalledWith("c1", false));
+    // Os botões da consulta ficam dentro do formulário: clicar neles nunca pode salvar o cadastro.
+    expect(api.atualizarCliente).not.toHaveBeenCalled();
+    expect(api.criarCliente).not.toHaveBeenCalled();
   });
 
   it("edição envia a versão que foi carregada", async () => {
@@ -281,7 +286,7 @@ describe("ClienteFormulario", () => {
     await screen.findByDisplayValue("Ana Souza");
 
     await userEvent.type(screen.getByLabelText("Nome"), " Editada");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() => expect(api.atualizarCliente).toHaveBeenCalledOnce());
     expect(api.atualizarCliente.mock.calls[0]?.[0]).toBe("c1");
@@ -297,5 +302,123 @@ describe("ClienteFormulario", () => {
     );
 
     expect(await screen.findByText("Não encontrado")).toBeInTheDocument();
+  });
+});
+
+describe("Endereço do cliente: CEP (ViaCEP) e mapa (OpenStreetMap)", () => {
+  const tudo = { ok: true as const, logradouro: "Rua XV de Novembro", bairro: "Centro", cidade: "Curitiba", uf: "PR" };
+
+  function montarNovo() {
+    (window as unknown as { clezar: unknown }).clezar = { endereco };
+    endereco.consultarCep.mockReset();
+    endereco.localizar.mockReset();
+    api.criarCliente.mockReset();
+    api.criarCliente.mockResolvedValue({ ok: true, cliente: completo() });
+    render(
+      <Provedores>
+        <ClienteFormulario />
+      </Provedores>,
+    );
+  }
+
+  it("ao completar o CEP preenche rua, bairro, cidade e UF e leva o foco ao número", async () => {
+    montarNovo();
+    endereco.consultarCep.mockResolvedValue(tudo);
+
+    await userEvent.type(screen.getByLabelText("CEP"), "80010000");
+
+    await waitFor(() => expect(screen.getByLabelText("Rua")).toHaveValue("Rua XV de Novembro"));
+    expect(endereco.consultarCep).toHaveBeenCalledExactlyOnceWith("80010000");
+    expect(screen.getByLabelText("Bairro")).toHaveValue("Centro");
+    expect(screen.getByLabelText("Cidade")).toHaveValue("Curitiba");
+    expect(screen.getByLabelText("UF")).toHaveValue("PR");
+    expect(screen.getByLabelText("Número")).toHaveFocus();
+  });
+
+  it("CEP não encontrado mostra o motivo e deixa o endereço como está", async () => {
+    montarNovo();
+    endereco.consultarCep.mockResolvedValue({ ok: false, erro: "CEP não encontrado. Preencha o endereço manualmente." });
+    await userEvent.type(screen.getByLabelText("Rua"), "Minha rua");
+
+    await userEvent.type(screen.getByLabelText("CEP"), "99999999");
+
+    expect(await screen.findByText("CEP não encontrado. Preencha o endereço manualmente.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rua")).toHaveValue("Minha rua");
+  });
+
+  it("cadastro que já existe não consulta o CEP ao abrir", async () => {
+    (window as unknown as { clezar: unknown }).clezar = { endereco };
+    endereco.consultarCep.mockReset();
+    api.obterCliente.mockResolvedValue({ cliente: completo({ cep: "80010000" }), status: 200 });
+    render(
+      <Provedores rota="cadastros/clientes/c1/editar">
+        <ClienteFormulario id="c1" editar />
+      </Provedores>,
+    );
+    await screen.findByDisplayValue("Ana Souza");
+    expect(endereco.consultarCep).not.toHaveBeenCalled();
+  });
+
+  it("Localizar no mapa guarda a posição, mostra o mapa e a posição vai para a API como número", async () => {
+    montarNovo();
+    endereco.localizar.mockResolvedValue({ ok: true, latitude: -25.4284, longitude: -49.2733 });
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana Mapa");
+    await userEvent.type(screen.getByLabelText("Rua"), "Rua XV de Novembro");
+    await userEvent.type(screen.getByLabelText("Cidade"), "Curitiba");
+
+    await userEvent.click(screen.getByRole("button", { name: "Localizar no mapa" }));
+
+    expect(await screen.findByRole("img", { name: "Mapa com a localização do endereço" })).toBeInTheDocument();
+    expect(endereco.localizar).toHaveBeenCalledWith(expect.objectContaining({ logradouro: "Rua XV de Novembro", cidade: "Curitiba" }));
+    expect(screen.getByText("-25.42840, -49.27330")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar cliente" }));
+    await waitFor(() => expect(api.criarCliente).toHaveBeenCalledOnce());
+    expect(api.criarCliente.mock.calls[0]?.[0]).toMatchObject({ latitude: -25.4284, longitude: -49.2733 });
+  });
+
+  it("sem cidade e rua o botão explica o motivo; remover localização esconde o mapa; mudar o CEP também", async () => {
+    montarNovo();
+    const botao = screen.getByRole("button", { name: "Localizar no mapa" });
+    expect(botao).toHaveAttribute("aria-disabled", "true");
+    expect(botao).toHaveAccessibleDescription("Informe a cidade e a rua (ou o bairro) para localizar no mapa.");
+
+    endereco.localizar.mockResolvedValue({ ok: true, latitude: -25.4, longitude: -49.2 });
+    endereco.consultarCep.mockResolvedValue(tudo);
+    await userEvent.type(screen.getByLabelText("Rua"), "Rua A");
+    await userEvent.type(screen.getByLabelText("Cidade"), "Curitiba");
+    await userEvent.click(screen.getByRole("button", { name: "Localizar no mapa" }));
+    await screen.findByRole("img", { name: "Mapa com a localização do endereço" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Remover localização" }));
+    expect(screen.queryByRole("img", { name: "Mapa com a localização do endereço" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Localizar no mapa" }));
+    await screen.findByRole("img", { name: "Mapa com a localização do endereço" });
+    await userEvent.type(screen.getByLabelText("CEP"), "80010000"); // outro endereço: a posição antiga não vale mais
+    await waitFor(() => expect(screen.queryByRole("img", { name: "Mapa com a localização do endereço" })).not.toBeInTheDocument());
+  });
+
+  it("mapa que não acha o endereço mostra o motivo", async () => {
+    montarNovo();
+    endereco.localizar.mockResolvedValue({ ok: false, erro: "Endereço não encontrado no mapa. Confira a rua e a cidade." });
+    await userEvent.type(screen.getByLabelText("Rua"), "Rua Inexistente");
+    await userEvent.type(screen.getByLabelText("Cidade"), "Curitiba");
+
+    await userEvent.click(screen.getByRole("button", { name: "Localizar no mapa" }));
+
+    expect(await screen.findByText("Endereço não encontrado no mapa. Confira a rua e a cidade.")).toBeInTheDocument();
+  });
+
+  it("na consulta (somente leitura) o mapa aparece se houver posição e não há botões de localizar", async () => {
+    (window as unknown as { clezar: unknown }).clezar = { endereco };
+    api.obterCliente.mockResolvedValue({ cliente: completo({ latitude: -25.4284, longitude: -49.2733 }), status: 200 });
+    render(
+      <Provedores rota="cadastros/clientes/c1">
+        <ClienteFormulario id="c1" />
+      </Provedores>,
+    );
+    expect(await screen.findByRole("img", { name: "Mapa com a localização do endereço" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Localizar/ })).not.toBeInTheDocument();
   });
 });

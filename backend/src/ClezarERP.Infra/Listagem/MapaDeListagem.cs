@@ -11,6 +11,7 @@ namespace ClezarERP.Infra.Listagem;
 public sealed class MapaDeListagem<T>
 {
     private readonly Dictionary<string, Func<IQueryable<T>, DirecaoDeOrdem, IOrderedQueryable<T>>> _ordenacoes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Func<IOrderedQueryable<T>, DirecaoDeOrdem, IOrderedQueryable<T>>> _ordenacoesSeguintes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Func<string, Expression<Func<T, bool>>>> _filtros = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Expression<Func<T, string?>>> _camposDeBusca = [];
     private readonly List<Expression<Func<T, string?>>> _camposDeDigitos = [];
@@ -55,6 +56,7 @@ public sealed class MapaDeListagem<T>
     {
         ArgumentNullException.ThrowIfNull(chave);
         _ordenacoes[nome] = (consulta, direcao) => direcao == DirecaoDeOrdem.Asc ? consulta.OrderBy(chave) : consulta.OrderByDescending(chave);
+        _ordenacoesSeguintes[nome] = (consulta, direcao) => direcao == DirecaoDeOrdem.Asc ? consulta.ThenBy(chave) : consulta.ThenByDescending(chave);
         if (padrao)
         {
             _ordemPadrao = (nome, direcaoPadrao);
@@ -98,22 +100,26 @@ public sealed class MapaDeListagem<T>
         return consulta.Where(criar(filtro.Valor));
     }
 
-    internal IOrderedQueryable<T> AplicarOrdem(IQueryable<T> consulta, OrdemSolicitada? pedida)
+    internal IOrderedQueryable<T> AplicarOrdem(IQueryable<T> consulta, IReadOnlyList<OrdemSolicitada> pedidas)
     {
-        var escolhida = pedida is { } p ? (p.Coluna, p.Direcao) : _ordemPadrao;
-        if (escolhida is not { } ordem)
+        var ordens = pedidas.Count > 0
+            ? pedidas.Select(p => (p.Coluna, p.Direcao)).ToList()
+            : _ordemPadrao is { } padrao ? [padrao] : [];
+
+        IOrderedQueryable<T>? ordenada = null;
+        foreach (var (coluna, direcao) in ordens)
         {
-            return _desempate(consulta);
+            if (!_ordenacoes.TryGetValue(coluna, out var ordenar))
+            {
+                throw new ListagemInvalidaException("ordenar", $"Não é possível ordenar por '{coluna}'. Colunas disponíveis: {Lista(_ordenacoes.Keys)}.");
+            }
+
+            // A primeira coluna abre a ordenação; as seguintes só desempatam a anterior (ThenBy).
+            ordenada = ordenada is null ? ordenar(consulta, direcao) : _ordenacoesSeguintes[coluna](ordenada, direcao);
         }
 
-        if (!_ordenacoes.TryGetValue(ordem.Coluna, out var ordenar))
-        {
-            throw new ListagemInvalidaException("ordenar", $"Não é possível ordenar por '{ordem.Coluna}'. Colunas disponíveis: {Lista(_ordenacoes.Keys)}.");
-        }
-
-        var ordenada = ordenar(consulta, ordem.Direcao);
         // Desempate fixo: sem ele, linhas com a mesma chave podem aparecer em duas páginas ou em nenhuma.
-        return ordenada.ThenBy(Desempate);
+        return ordenada is null ? _desempate(consulta) : ordenada.ThenBy(Desempate);
     }
 
     private static string Lista(IEnumerable<string> nomes) => nomes.Any() ? string.Join(", ", nomes.Order(StringComparer.OrdinalIgnoreCase)) : "(nenhuma)";

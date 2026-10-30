@@ -1,14 +1,10 @@
-import { IconeDoModulo } from "@/components/iconesDeModulo";
-import { IconeCaixa, IconeDocumento, IconeFichas, IconeMais, IconeCadastros } from "@/components/icones";
+import { IconeDoItemDeModulo, IconeDoModulo } from "@/components/iconesDeModulo";
 import { FRENTES, type ItemDeModulo, type Modulo } from "@/lib/modulos";
 import { useNavegacao } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
 
-const ICONES = { mais: IconeMais, caixa: IconeCaixa, prancheta: IconeFichas, documento: IconeDocumento, pessoas: IconeCadastros };
-
 function IconeDoItem({ item }: { item: ItemDeModulo }) {
-  const Icone = ICONES[item.icone ?? "documento"];
-  return <Icone />;
+  return <IconeDoItemDeModulo icone={item.icone} />;
 }
 
 /** Tela inicial de um módulo: as telas dele nas quatro frentes (cadastros, operações, registros e consultas, relatórios). */

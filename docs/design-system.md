@@ -12,17 +12,18 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`
 ## Layout e teclado
 
 - `Layout`: empresa ativa sempre visível, usuário, troca de empresa, menu de módulos, "Pular para o conteúdo".
-- Atalhos (`useAtalho`): `mod` é ⌘ no macOS e Ctrl no Windows. Globais: `mod+B` menu, `mod+1..9` módulos, `F1` ou `mod+/` ajuda de atalhos (lista gerada dos atalhos registrados). Em formulários: `mod+S` salva.
+- Atalhos de teclado (`useAtalho`, em `lib/atalhos.tsx`): **por enquanto o único é Ctrl/⌘+K, que abre a busca global.** Os demais (menu, módulos, abas, novo, salvar, cancelar, ajuda) foram removidos de propósito; a infraestrutura continua pronta para quando voltarmos a definir atalhos. O Esc que fecha a busca, a lista de clientes e o menu do usuário é comportamento do componente, não atalho.
 - Módulo ainda não desenvolvido aparece desabilitado com o motivo.
 
 ## Abas
 Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`). **A primeira aba é sempre a do módulo atual** (começa no Início): fixa, sem botão de fechar. Trocar de módulo pelo menu lateral (`irParaModulo`) troca a tela dessa aba e mantém as outras abas abertas. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
-- `abrir(rota)` abre em outra aba (ou volta à que já a mostra). Use para consultar ou criar algo sem sair da tela atual.
+- **Uma aba de cada tipo de tela** (`tipoDaRota` em `lib/modulos.ts`). Lista, tela do módulo e cada consulta são um tipo cada; **todas as telas de um registro de um cadastro (novo, consulta e edição, de qualquer registro) são um tipo só**, ex.: `cadastros/clientes#registro`. Abrir outro registro com a aba de registro já aberta **reaproveita a mesma aba**: se houver alterações não salvas, pergunta "Descartar alterações?" (Continuar editando mantém tudo); sem alterações, troca direto. Vale para toda tela nova, sem código extra: qualquer rota abaixo de um item de `lib/modulos.ts` (`item.id/...`) é do tipo registro daquele item.
+- `abrir(rota)` abre em outra aba só se ainda não houver uma desse tipo; senão usa a que existe.
 - `navegar(rota)` troca a tela da própria aba (ex.: salvar e ir para a consulta). Se a rota já estiver aberta em outra aba, esta se fecha e a outra aparece: uma rota por aba.
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
 - `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `lib/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
 - Aba nova se expande da largura zero (260 ms) e aba fechada encolhe até sumir (200 ms), como no sono-leve (`BarraDeAbas`). Fechar a aba ativa volta para a aba de onde ela foi aberta; fechar uma aba de fundo não muda a ativa.
-- Limite de 8 abas. Atalhos de teclado só valem na aba ativa (`useAtalho` já cuida disso). Fechar a aba: Cmd/Ctrl+Shift+X; trocar: Cmd/Ctrl+Shift+setas.
+- Limite de 8 abas.
 
 ## Módulos, cores e tela do módulo
 Cada módulo (Vendas, Encomendas, Fichas, Compras, Estoque, Financeiro, Fiscal) tem uma cor própria, usada na aba aberta (borda e título), no item do menu, nos botões e no foco dentro dele. Os tokens ficam em `styles.css` (`[data-modulo="x"] { --modulo }`, claro e escuro) e o contraste é testado em `tests/tokens.test.ts`. Dentro de `[data-modulo]`, `--primaria` passa a ser a cor do módulo, então os componentes não precisam saber de qual módulo são.
@@ -35,7 +36,25 @@ Busca em tempo real (uma consulta por pausa), filtros por coluna, ordenação (c
 
 ## Formulário (`FormularioPadrao`)
 
-Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; `mod+S` salva; sair com alterações pede confirmação; `somenteLeitura` desabilita tudo e mostra o aviso. Campos: `CampoTexto`, `CampoValor` (moeda), `CampoQuantidades` (por tamanho).
+Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; sair com alterações não salvas pergunta antes.
+
+**Layout padrão:** barra no topo (estado "Não salvo" / "Sem alterações", ações extras, **Cancelar** e o botão principal) e, embaixo, o conteúdo em blocos `SecaoDoFormulario` (ícone, título, descrição e uma grade de campos; use `className="sm:grid-cols-6"` e `sm:col-span-*` nos campos para larguras diferentes).
+- `rotuloSalvar` dá o texto do botão ("Cadastrar cliente", "Salvar alterações").
+- `aoCancelar` define o que Cancelar faz (sair da tela; a navegação pergunta antes se houver alterações). Sem ele, o botão vira "Descartar" e só desfaz as alterações.
+- `acoes` põe botões na barra (na consulta: "Editar", "Desativar"). `cabecalho` é o bloco acima das seções (título do registro, avisos).
+- `Button` é `type="button"` por padrão; só o botão de salvar é `submit`. Isso importa porque as ações da barra ficam dentro do `<form>`.
+
+### Endereço com CEP e mapa
+
+Em um cadastro com endereço, use os campos CEP, Rua, Número, Complemento, Bairro, Cidade, UF e `latitude`/`longitude` (texto no formulário, número na API; veja `clientes/ClienteFormulario.tsx`).
+- **CEP (ViaCEP):** ao completar 8 dígitos, preenche rua, bairro, cidade e UF e leva o foco ao número. Não consulta cadastro que já existe ao abrir; mudar o CEP limpa a posição no mapa.
+- **Mapa (OpenStreetMap):** o botão "Localizar no mapa" busca a posição pelo endereço (Nominatim) e mostra o mapa com um alfinete (`MapaDoEndereco`, sem biblioteca: 15 imagens de tile ao redor do ponto). Só consulta quando a pessoa clica, nunca ao digitar.
+- **Como é feito com segurança:** o renderer não acessa a internet (CSP `connect-src 'none'`). As consultas passam pelo processo principal (`main/enderecos.ts`), só para `viacep.com.br` e `nominatim.openstreetmap.org`, com os dados validados e cortados, prazo de 8 s e no máximo 1 consulta por segundo ao Nominatim (política de uso). A única origem de fora liberada na CSP é `img-src https://tile.openstreetmap.org`, só para as imagens do mapa.
+- **API:** `latitude` e `longitude` são opcionais e vêm juntas (ou nenhuma), com limites de -90 a 90 e de -180 a 180 (validação e constraint no banco).
+
+## Busca global
+
+A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `lib/busca.ts`). Ela se alimenta sozinha de `lib/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
 
 ## Ações indisponíveis
 
@@ -55,6 +74,8 @@ Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão pa
 Toda listagem do backend usa os mesmos parâmetros de query:
 `?busca=ana&filtro=tipo:atacado&filtro=ativo:true&ordenar=nome:desc&pagina=2&tamanho=25`.
 
+**Ordenação por várias colunas:** `ordenar=cidade:asc,nome:desc`, da mais para a menos importante (a segunda só desempata a primeira). Até 4 colunas; coluna repetida, fora do mapa ou mais de 4 viram **400**. Uma coluna só continua valendo.
+
 **Backend** (`ClezarERP.Infra.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
 
 ```csharp
@@ -72,6 +93,42 @@ private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Client
 
 **Desktop:** `carregarDoServidor((query) => clienteApi().GET("/api/...", { params: { query } }))` devolve o `carregar` do `DataGrid`. Os `id` das colunas da grid precisam ser os nomes que o servidor publicou. Erros HTTP viram o estado de erro padrão.
 
+## Telas de listagem: cadastro e consulta (`TelaDeListagem`)
+
+Toda listagem do sistema é **um componente só**, `components/TelaDeListagem.tsx`. Uma tela nova (Produtos, Fornecedores, Consultar vendas...) é só configuração, sem copiar a tela de Clientes:
+
+```tsx
+<TelaDeListagem
+  nome="Produtos"                                   // título acessível e chave das visões salvas
+  colunas={COLUNAS}                                 // cada coluna declara sua ordenação e seu filtro
+  carregar={carregarProdutos}                       // carregarDoServidor(...) ou o que for
+  idDaLinha={(p) => p.id}
+  rotaDaLinha={(p) => `estoque/produtos/${p.id}`}   // duplo clique / Enter abre em outra aba
+  novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}   // botão +
+  filtrosIniciais={{ ativo: "true" }}
+/>
+```
+
+- **Cadastro** = com `novo` (botão +). **Consulta** = sem `novo`: quem cria o registro é uma operação ("Nova venda"), não a lista.
+- **Filtros** (`filtro` de cada coluna): `texto`; `selecao` (lista fechada); `periodo` (duas datas, enviado como `coluna=de..ate`, cada ponta opcional); `alternancia` (botões que ligam e desligam um valor, como "Atrasadas" e "Próximas do prazo"; `tom` pinta de alerta ou perigo).
+- **Células prontas:** `Selo` (situação: neutro, sucesso, alerta, perigo ou destaque na cor do módulo; sempre com texto) e `AcoesDaLinha` + `AcaoDaLinha` (ícones no fim da linha; o clique não abre a linha, e ação indisponível explica o motivo). Moeda: `formatarCentavos`; data: `formatarData`.
+- A tela fica por conta do componente: barra de filtros recolhível, busca, visões salvas, colunas, ordenação e paginação no servidor, estados de carregando, erro e vazio.
+- Veja uma consulta completa em "Padrões (exemplo)" (menu, só em desenvolvimento).
+- **Uma coluna só ordena se os dois lados concordarem:** a coluna declara `ordenavel: true` na tela **e** o endpoint a publica com `.Ordenavel("id", ...)` no `MapaDeListagem` (o `id` da coluna é o nome publicado). Nos cadastros, publique todas as colunas visíveis.
+- **Ordenação (cabeçalho da grid):** clique ordena pela coluna (crescente); **o segundo clique inverte** (decrescente); o terceiro tira a ordenação. **Shift+clique soma a coluna** às que já estão ordenando (a nova é a menos importante); Shift+clique de novo nela inverte e depois remove só ela. Com mais de uma coluna, cada cabeçalho mostra o número da posição. Clique simples em outra coluna recomeça só com ela. Máximo de 4 colunas, como no servidor. Visões salvas guardam a ordenação; as antigas (uma coluna só) são convertidas.
+- **Ordenação (cabeçalho da grid):** clique ordena pela coluna (crescente); **o segundo clique inverte** (decrescente); o terceiro tira a ordenação. **Shift+clique soma a coluna** às que já estão ordenando (a nova é a menos importante); Shift+clique de novo nela inverte e depois remove só ela. Com mais de uma coluna, cada cabeçalho mostra o número da posição. Clique simples em outra coluna recomeça só com ela. Máximo de 4 colunas, como no servidor. Visões salvas guardam a ordenação; as antigas (uma coluna só) são convertidas.
+- **Backend:** o contrato é o de "Listagens". Filtro de período e de alternância chegam como `filtro=coluna:valor` (`entrega:2026-10-01..2026-10-31`, `prazo:atrasada`); quando surgir a primeira consulta, o `MapaDeListagem` ganha um `FiltroPeriodo` e um filtro por valor nomeado.
+
+### Rotas do cadastro (`RotasDeCadastro`)
+
+Liga a lista ao formulário pela rota da aba: `raiz` (lista) · `raiz/novo` · `raiz/{id}` (consulta, somente leitura) · `raiz/{id}/editar`.
+
+```tsx
+<RotasDeCadastro raiz="estoque/produtos" lista={<ProdutosLista />} formulario={(p) => <ProdutoFormulario {...p} />} />
+```
+
+Registre a tela em `lib/modulos.ts` (frente "cadastros" ou "registros" do módulo certo) e, em `App.tsx`, aponte a rota para ela.
+
 ## Como criar um cadastro novo (modelo: Clientes)
 
 Os cadastros seguem o de clientes (`desktop/src/renderer/src/clientes`, `backend/src/ClezarERP.Infra/Clientes`):
@@ -80,8 +137,8 @@ Os cadastros seguem o de clientes (`desktop/src/renderer/src/clientes`, `backend
 2. **Documentos:** use `ClezarERP.Domain.Documentos` e `lib/documentos.ts`. Tudo trafega e é guardado só com dígitos; a máscara é apresentação. Os casos de teste dos dois lados são os mesmos (`docs/testes/documentos.json`).
 3. **Desktop:**
    - Um `api.ts` com as chamadas tipadas e a conversão formulário → pedido (vazio vira `null`, dígitos puros).
-   - Lista com `DataGrid` e `carregarDoServidor`; use `filtrosIniciais` (ex.: só ativos).
+   - A lista é um `TelaDeListagem` (ver acima): só as colunas com seus filtros e o `carregarDoServidor`.
    - Formulário com `FormularioPadrao`, que serve de cadastro, consulta (somente leitura) e edição. Erros do servidor com `errors` vão para o campo; conflito de versão vira mensagem geral.
-   - Rotas `modulo/tela`, `/novo`, `/{id}` e `/{id}/editar`; registre a tela em `lib/modulos.ts`.
+   - As rotas ficam num `RotasDeCadastro`.
    - Após salvar, `navegar(rota, { forcar: true })` (não pergunta sobre alterações que acabaram de ser salvas).
 4. **Seletor rápido** (`SeletorDeCliente`): combobox por teclado para escolher o registro em telas de venda, ficha e encomenda, com cadastro na hora. Copie o padrão para fornecedor e produto.

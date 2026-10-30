@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialogo } from "@/components/Dialogo";
 import { BarraDeAbas } from "@/components/BarraDeAbas";
+import { BuscaGlobal } from "@/components/BuscaGlobal";
 import { IconeSeta, IconeMenu } from "@/components/icones";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
-import { ehMac, rotuloDeTeclas, useAtalho, useListaDeAtalhos } from "@/lib/atalhos";
+import { ehMac, rotuloDeTeclas, useAtalho } from "@/lib/atalhos";
 import { moduloAtivo, moduloDaRota, modulosVisiveis, rotaDoModulo, type Modulo } from "@/lib/modulos";
 import { useAbas } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
@@ -35,10 +35,10 @@ function Avatar({ nome, className }: { nome: string; className?: string }) {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { abas, ativaId, ativar, fechar, circular, irParaModulo: trocarModulo } = useAbas();
+  const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
-  const [ajudaAberta, setAjudaAberta] = useState(false);
+  const [buscaAberta, setBuscaAberta] = useState(false);
   const [usuarioAberto, setUsuarioAberto] = useState(false);
   const principal = useRef<HTMLElement>(null);
   const areaDoUsuario = useRef<HTMLDivElement>(null);
@@ -47,22 +47,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
 
-  useAtalho({ teclas: "mod+b", descricao: "Mostrar ou ocultar os nomes do menu", acao: () => setMenuExpandido((a) => !a), emCampos: true });
-  useAtalho({ teclas: "mod+shift+x", descricao: "Fechar a aba atual", acao: () => void fechar(ativaId), emCampos: true });
-  useAtalho({ teclas: "mod+shift+arrowright", descricao: "Ir para a próxima aba", acao: () => circular(1), emCampos: false });
-  useAtalho({ teclas: "mod+shift+arrowleft", descricao: "Ir para a aba anterior", acao: () => circular(-1), emCampos: false });
-  useAtalho({ teclas: "f1", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
-  useAtalho({ teclas: "mod+/", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
-  for (const [indice, modulo] of modulos.slice(0, 9).entries()) {
-    // Os atalhos ficam registrados mesmo para módulos indisponíveis, mas só os disponíveis navegam.
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useAtalho({
-      teclas: `mod+${indice + 1}`,
-      descricao: `Ir para ${modulo.rotulo}`,
-      acao: () => modulo.disponivel && void irParaModulo(modulo),
-      emCampos: true,
-    });
-  }
+  // O único atalho de teclado do app, por enquanto: a busca.
+  useAtalho({ teclas: "mod+k", descricao: "Pesquisar módulos e operações", acao: () => setBuscaAberta(true), emCampos: true });
 
   // A primeira aba é sempre a do módulo atual: trocar de módulo muda ela, e as outras abas ficam como estão.
   function irParaModulo(modulo: Modulo) {
@@ -100,7 +86,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <header className={cn("arrastavel flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
+      <header className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
         <button
           type="button"
           className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
@@ -114,6 +100,14 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           <Mascote estado="acordada" className="size-8" />
           <Marca className="text-lg" />
         </div>
+
+        <BuscaGlobal
+          aberta={buscaAberta}
+          aoAbrir={() => setBuscaAberta(true)}
+          aoFechar={() => setBuscaAberta(false)}
+          modulos={modulos}
+          aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
+        />
 
         <div className="ml-auto flex items-center gap-1">
           {estado.empresas.length > 1 ? (
@@ -173,7 +167,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         <nav aria-label="Módulos" // Recolhido ou expandido, só a largura muda (e os nomes aparecem ao lado): os ícones ficam exatamente onde estão.
         className={cn("flex shrink-0 flex-col justify-center py-1 transition-[width] duration-200 ease-out", menuExpandido ? "w-56" : "w-16")}>
           <ul className="flex flex-col gap-1">
-            {modulos.map((modulo, indice) => {
+            {modulos.map((modulo) => {
               const ativo = moduloAtivo(modulo, rota);
               return (
                 <li key={modulo.id} data-modulo={modulo.id} className="pr-2">
@@ -200,11 +194,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     <span aria-hidden={!menuExpandido} className={cn("flex-1 truncate text-left transition-opacity duration-200", menuExpandido ? "opacity-100" : "opacity-0")}>
                       {modulo.rotulo}
                     </span>
-                    {indice < 9 && (
-                      <kbd aria-hidden="true" className={cn("shrink-0 text-xs transition-opacity duration-200", menuExpandido ? "opacity-70" : "opacity-0")}>
-                        {rotuloDeTeclas(`mod+${indice + 1}`, mac)}
-                      </kbd>
-                    )}
                   </Button>
                 </li>
               );
@@ -220,31 +209,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </div>
       </div>
 
-      <AjudaDeAtalhos aberta={ajudaAberta} aoFechar={() => setAjudaAberta(false)} />
     </div>
-  );
-}
-
-function AjudaDeAtalhos({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) {
-  const lista = useListaDeAtalhos();
-  const mac = ehMac();
-  // Mesma descrição em duas combinações (F1 e mod+/) vira uma linha só.
-  const agrupados = [...Map.groupBy(lista, (a) => a.descricao)];
-  return (
-    <Dialogo aberto={aberta} aoFechar={aoFechar} titulo="Atalhos de teclado">
-      <ul className="flex flex-col gap-1 text-sm">
-        {agrupados.map(([descricao, atalhos]) => (
-          <li key={descricao} className="flex justify-between gap-4">
-            <span>{descricao}</span>
-            <kbd className="text-suave">{atalhos.map((a) => rotuloDeTeclas(a.teclas, mac)).join("  ou  ")}</kbd>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-6 flex justify-end">
-        <Button variante="contorno" onClick={aoFechar}>
-          Fechar
-        </Button>
-      </div>
-    </Dialogo>
   );
 }

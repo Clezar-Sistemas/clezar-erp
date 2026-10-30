@@ -6,7 +6,13 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Button } from "../src/renderer/src/components/ui/button";
 import { ConfirmacaoProvider } from "../src/renderer/src/components/Confirmacao";
+import { BuscaGlobal } from "../src/renderer/src/components/BuscaGlobal";
 import { Layout } from "../src/renderer/src/components/Layout";
+import { entradasDeBusca, pesquisar } from "../src/renderer/src/lib/busca";
+import { MODULOS } from "../src/renderer/src/lib/modulos";
+import { TelaDeListagem } from "../src/renderer/src/components/TelaDeListagem";
+import { AcaoDaLinha } from "../src/renderer/src/components/AcoesDaLinha";
+import { Selo } from "../src/renderer/src/components/ui/selo";
 import { ToastProvider, useNotificar } from "../src/renderer/src/components/Toasts";
 import { CampoMoeda } from "../src/renderer/src/entradas/CampoMoeda";
 import { CampoQuantidadePorTamanho } from "../src/renderer/src/entradas/CampoQuantidadePorTamanho";
@@ -173,7 +179,7 @@ describe("DataGrid", () => {
 
     await userEvent.click(within(cabecalho).getByRole("button"));
     await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "ascending"));
-    expect((carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar).toEqual({ coluna: "nome", direcao: "asc" });
+    expect((carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar).toEqual([{ coluna: "nome", direcao: "asc" }]);
 
     await userEvent.click(within(cabecalho).getByRole("button"));
     await waitFor(() => expect(cabecalho).toHaveAttribute("aria-sort", "descending"));
@@ -289,7 +295,7 @@ describe("FormularioPadrao", () => {
     expect(screen.getByRole("button", { name: "Salvar" })).toHaveAccessibleDescription("Nenhuma alteração para salvar.");
   });
 
-  it("valida em português e só salva com dados válidos; Ctrl+S também salva", async () => {
+  it("valida em português e só salva com dados válidos", async () => {
     const aoSalvar = vi.fn(async () => ({ ok: true as const }));
     render(
       <Provedores>
@@ -305,7 +311,7 @@ describe("FormularioPadrao", () => {
 
     await userEvent.type(screen.getByLabelText("Nome"), "na");
     await userEvent.type(screen.getByLabelText("Preço"), "1990");
-    await userEvent.keyboard("{Control>}s{/Control}");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalledWith({ nome: "Ana", preco: 1990 }));
     expect(await screen.findByText("Alterações salvas.")).toBeInTheDocument();
@@ -326,7 +332,7 @@ describe("FormularioPadrao", () => {
     expect(screen.getByLabelText("Nome")).toHaveValue("Duplicado");
   });
 
-  it("modo somente leitura: campos desabilitados, sem Salvar e Ctrl+S não faz nada", async () => {
+  it("modo somente leitura: campos desabilitados e sem Salvar", async () => {
     const aoSalvar = vi.fn(async () => ({ ok: true as const }));
     render(
       <Provedores>
@@ -337,8 +343,6 @@ describe("FormularioPadrao", () => {
     expect(screen.getByLabelText("Nome")).toBeDisabled();
     expect(screen.getByLabelText("Preço")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
-
-    await userEvent.keyboard("{Control>}s{/Control}");
     expect(aoSalvar).not.toHaveBeenCalled();
   });
 
@@ -477,23 +481,31 @@ describe("Layout", () => {
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
-  it("Ctrl+B mostra os nomes do menu e F1 abre a lista de atalhos", async () => {
+  it("o botão do topo mostra e oculta os nomes do menu, que ficam no lugar", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
     expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true"); // só ícones: os nomes ficam invisíveis, no lugar
 
-    await userEvent.keyboard("{Control>}b{/Control}");
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar ou ocultar os nomes do menu" }));
     expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "false");
-
-    await userEvent.keyboard("{F1}");
-    const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });
-    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar os nomes do menu")).toBeInTheDocument();
   });
 
-  it("Ctrl+1 navega e atalho de módulo indisponível não faz nada", async () => {
+  it("por enquanto o único atalho de teclado é o Ctrl/⌘+K da busca: os demais não fazem nada", async () => {
     render(<Montado />);
-    await userEvent.keyboard("{Control>}5{/Control}"); // Compras: indisponível
+    const menu = screen.getByRole("navigation", { name: "Módulos" });
+    const antes = document.body.innerHTML;
+
+    for (const combinacao of ["{Control>}b{/Control}", "{Control>}1{/Control}", "{Control>}2{/Control}", "{Control>}n{/Control}", "{Control>}s{/Control}", "{Control>}/{/Control}", "{F1}", "{Control>}{Shift>}x{/Shift}{/Control}", "{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}"]) {
+      await userEvent.keyboard(combinacao);
+    }
+
+    expect(document.body.innerHTML).toBe(antes); // nada mudou na tela
+    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("combobox")).toBeInTheDocument(); // o da busca continua
   });
 
   it("Trocar empresa só aparece com mais de uma e chama o callback", async () => {
@@ -626,5 +638,361 @@ describe("Abas de navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "fechar b" }));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a");
     expect(screen.getByTestId("ativa")).toHaveTextContent("inicio");
+  });
+});
+
+describe("Tela de listagem padrão", () => {
+  interface Produto {
+    id: string;
+    nome: string;
+    situacao: "ativo" | "atrasado";
+  }
+  const produtos: Produto[] = [
+    { id: "p1", nome: "Pijama curto", situacao: "ativo" },
+    { id: "p2", nome: "Pijama longo", situacao: "atrasado" },
+  ];
+  const colunas: ColunaGrid<Produto>[] = [
+    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true, filtro: { tipo: "texto" } },
+    { id: "situacao", titulo: "Situação", celula: (p) => <Selo tom={p.situacao === "atrasado" ? "perigo" : "sucesso"}>{p.situacao}</Selo> },
+    { id: "prazo", titulo: "Prazo", celula: () => "—", filtro: { tipo: "alternancia", opcoes: [{ valor: "atrasada", rotulo: "Atrasadas", tom: "perigo" }] } },
+    { id: "entrega", titulo: "Entrega", celula: () => "—", filtro: { tipo: "periodo" } },
+  ];
+
+  function Abas() {
+    const { abas } = useAbas();
+    return <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>;
+  }
+
+  function montar(extras: Partial<React.ComponentProps<typeof TelaDeListagem<Produto>>> = {}) {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Produto>> => ({ itens: produtos, total: 2 }));
+    render(
+      <Provedores>
+        <Abas />
+        <TelaDeListagem<Produto>
+          nome="Produtos"
+          colunas={colunas}
+          carregar={carregar}
+          idDaLinha={(p) => p.id}
+          rotaDaLinha={(p) => `estoque/produtos/${p.id}`}
+          novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}
+          {...extras}
+        />
+      </Provedores>,
+    );
+    return carregar;
+  }
+
+  it("tem o título da tela e o botão + que abre o cadastro novo em outra aba", async () => {
+    montar();
+    expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
+    await screen.findByText("Pijama curto");
+    await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/novo");
+  });
+
+  it("o botão + e o duplo clique na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
+    montar();
+    await userEvent.dblClick(await screen.findByText("Pijama longo"));
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2");
+    await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,estoque\/produtos\/novo$/);
+  });
+
+  it("consulta (sem novo): não tem o botão +", async () => {
+    montar({ novo: undefined });
+    await screen.findByText("Pijama curto");
+    expect(screen.queryByRole("button", { name: "Novo produto" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio$/);
+  });
+
+  it("filtro de alternar liga e desliga o valor, e o de período manda de..ate", async () => {
+    const carregar = montar();
+    await screen.findByText("Pijama curto");
+
+    const atrasadas = screen.getByRole("button", { name: "Atrasadas" });
+    await userEvent.click(atrasadas);
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { prazo: "atrasada" } }), expect.anything()));
+    expect(atrasadas).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(atrasadas);
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: {} }), expect.anything()));
+
+    await userEvent.type(screen.getByLabelText("Entrega: de"), "2026-10-01");
+    await userEvent.type(screen.getByLabelText("Entrega: até"), "2026-10-31");
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { entrega: "2026-10-01..2026-10-31" } }), expect.anything()));
+  });
+
+  it("ação da linha não abre o registro; ação indisponível explica o motivo e não dispara", async () => {
+    const aoClicar = vi.fn();
+    const aoAbrirLinha = vi.fn();
+    render(
+      <div onDoubleClick={aoAbrirLinha}>
+        <AcaoDaLinha icone={<i />} rotulo="Editar" aoClicar={aoClicar} />
+        <AcaoDaLinha icone={<i />} rotulo="Excluir" aoClicar={aoClicar} indisponivelPorque="Já entregue." />
+      </div>,
+    );
+    await userEvent.dblClick(screen.getByRole("button", { name: "Editar" }));
+    expect(aoAbrirLinha).not.toHaveBeenCalled();
+    expect(aoClicar).toHaveBeenCalledTimes(2); // os dois cliques do duplo clique
+    aoClicar.mockClear();
+
+    const indisponivel = screen.getByRole("button", { name: "Excluir" });
+    await userEvent.click(indisponivel);
+    expect(aoClicar).not.toHaveBeenCalled();
+    expect(indisponivel).toHaveAttribute("aria-disabled", "true");
+    expect(indisponivel).toHaveAttribute("title", "Já entregue.");
+  });
+});
+
+describe("Cabeçalho da grid: ordenar por uma ou várias colunas", () => {
+  interface Pessoa {
+    id: string;
+    nome: string;
+    cidade: string;
+  }
+  const colunas: ColunaGrid<Pessoa>[] = [
+    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true },
+    { id: "cidade", titulo: "Cidade", celula: (p) => p.cidade, ordenavel: true },
+    { id: "obs", titulo: "Observação", celula: () => "—" },
+  ];
+
+  async function montar() {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Pessoa>> => ({ itens: [{ id: "1", nome: "Ana", cidade: "Curitiba" }], total: 1 }));
+    render(<DataGrid chave="ordem-varias" titulo="Pessoas" colunas={colunas} carregar={carregar} idDaLinha={(p) => p.id} />);
+    await screen.findByText("Ana");
+    const usuario = userEvent.setup();
+    const ordemAtual = () => (carregar.mock.calls.at(-1) as unknown as [ParamsGrid])[0].ordenar;
+    const botao = (nome: string) => within(screen.getByRole("columnheader", { name: new RegExp(nome) })).getByRole("button");
+    return { ordemAtual, botao, carregar, usuario };
+  }
+
+  it("clique ordena, segundo clique inverte e Shift+clique soma a segunda coluna com o número da posição", async () => {
+    const { ordemAtual, botao, usuario } = await montar();
+
+    await usuario.click(botao("Nome"));
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "nome", direcao: "asc" }]));
+    await usuario.click(botao("Nome"));
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "nome", direcao: "desc" }]));
+
+    await usuario.keyboard("{Shift>}");
+    await usuario.click(botao("Cidade"));
+    await usuario.keyboard("{/Shift}");
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "nome", direcao: "desc" }, { coluna: "cidade", direcao: "asc" }]));
+
+    // Com mais de uma coluna, cada cabeçalho ordenado mostra a posição e o sentido.
+    expect(screen.getByRole("columnheader", { name: /Nome/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Cidade/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(within(screen.getByRole("columnheader", { name: /Nome/ })).getByText("1")).toBeInTheDocument();
+    expect(within(screen.getByRole("columnheader", { name: /Cidade/ })).getByText("2")).toBeInTheDocument();
+  });
+
+  it("clique simples depois de várias colunas recomeça só com a clicada; coluna sem ordenação não tem botão", async () => {
+    const { ordemAtual, botao, usuario } = await montar();
+    await usuario.click(botao("Nome"));
+    await usuario.keyboard("{Shift>}");
+    await usuario.click(botao("Cidade"));
+    await usuario.keyboard("{/Shift}");
+    await waitFor(() => expect(ordemAtual()).toHaveLength(2));
+
+    await usuario.click(botao("Cidade"));
+    await waitFor(() => expect(ordemAtual()).toEqual([{ coluna: "cidade", direcao: "asc" }]));
+    expect(within(screen.getByRole("columnheader", { name: /Observação/ })).queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("Grid: lista recusada pelo servidor", () => {
+  it("mostra o motivo e oferece limpar a ordenação, que recarrega a lista", async () => {
+    const colunas: ColunaGrid<{ id: string; nome: string }>[] = [{ id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true }];
+    const carregar = vi.fn(async (params: ParamsGrid): Promise<PaginaGrid<{ id: string; nome: string }>> => {
+      if (params.ordenar.length > 0) throw new ErroDeCarregamento({ tipo: "validacao", titulo: "Não foi possível montar a lista", detalhe: "Não é possível ordenar por 'nome'.", repetivel: false });
+      return { itens: [{ id: "1", nome: "Ana" }], total: 1 };
+    });
+    render(<DataGrid chave="recusada" titulo="Pessoas" colunas={colunas} carregar={carregar} idDaLinha={(p) => p.id} />);
+    await screen.findByText("Ana");
+
+    await userEvent.click(within(screen.getByRole("columnheader", { name: /Nome/ })).getByRole("button"));
+    expect(await screen.findByText("Não é possível ordenar por 'nome'.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar ordenação e filtros" }));
+    expect(await screen.findByText("Ana")).toBeInTheDocument();
+  });
+});
+
+describe("Busca global (lupa do topo)", () => {
+  const entradas = entradasDeBusca(MODULOS);
+
+  it("acha módulos e telas ignorando acento e maiúsculas, com as palavras em qualquer ordem entre título e trilha", () => {
+    expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true, trilha: "Vendas · Abrir módulo", moduloId: "vendas" });
+    expect(pesquisar(entradas, "operacoes").map((e) => e.titulo)).toContain("Nova venda");
+    expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes"]);
+    expect(pesquisar(entradas, "consultar").map((e) => e.titulo)).toEqual(expect.arrayContaining(["Consultar vendas", "Consultar encomendas"]));
+    expect(pesquisar(entradas, "xyzxyz")).toEqual([]);
+  });
+
+  it("tela disponível vem antes das que estão em breve, e começar pelo termo conta mais", () => {
+    const r = pesquisar(entradas, "cli");
+    expect(r[0]).toMatchObject({ titulo: "Clientes", disponivel: true });
+    const doVendas = pesquisar(entradas, "vendas").map((e) => e.titulo);
+    expect(doVendas.indexOf("Vendas")).toBeLessThan(doVendas.indexOf("Consultar vendas"));
+  });
+
+  function montar() {
+    const aoEscolher = vi.fn();
+    const aoFechar = vi.fn();
+    render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={aoEscolher} />);
+    return { aoEscolher, aoFechar };
+  }
+
+  it("Enter abre a primeira tela disponível encontrada e fecha a busca", async () => {
+    const { aoEscolher, aoFechar } = montar();
+    await userEvent.type(screen.getByRole("combobox"), "clientes{Enter}");
+    expect(aoEscolher).toHaveBeenCalledWith(expect.objectContaining({ rota: "cadastros/clientes", ehModulo: false }));
+    expect(aoFechar).toHaveBeenCalled();
+  });
+
+  it("tela em breve aparece esmaecida e não abre; as setas pulam entre as disponíveis", async () => {
+    const { aoEscolher } = montar();
+    await userEvent.type(screen.getByRole("combobox"), "nova venda{Enter}");
+    expect(aoEscolher).not.toHaveBeenCalled();
+    expect(screen.getByRole("option", { name: /Nova venda/ })).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.clear(screen.getByRole("combobox"));
+    await userEvent.type(screen.getByRole("combobox"), "inicio");
+    expect(screen.getAllByRole("option", { selected: true })).toHaveLength(1);
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+    expect(aoEscolher).toHaveBeenCalledWith(expect.objectContaining({ rota: "inicio", ehModulo: true }));
+  });
+
+  it("sem resultado explica o que foi pesquisado", async () => {
+    montar();
+    await userEvent.type(screen.getByRole("combobox"), "zzzz");
+    expect(screen.getByText(/Nada encontrado para “zzzz”/)).toBeInTheDocument();
+  });
+
+  it("fechada é só a lupa (sem campo nem lista); Esc e clique fora fecham, sem tela por cima", async () => {
+    const aoAbrir = vi.fn();
+    const { rerender } = render(<BuscaGlobal aberta={false} aoAbrir={aoAbrir} aoFechar={() => undefined} modulos={MODULOS} aoEscolher={() => undefined} />);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pesquisar módulos e operações" }));
+    expect(aoAbrir).toHaveBeenCalledOnce();
+
+    const aoFechar = vi.fn();
+    rerender(<BuscaGlobal aberta aoAbrir={aoAbrir} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={() => undefined} />);
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(screen.getByRole("listbox", { name: "Resultados" })).toBeInTheDocument();
+    expect(document.querySelector("dialog")).toBeNull();
+
+    await userEvent.keyboard("{Escape}");
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    await userEvent.click(document.body);
+    expect(aoFechar).toHaveBeenCalledTimes(2);
+  });
+
+  it("os resultados trazem o ícone e a cor do módulo, e o texto digitado não some quando o topo se atualiza", async () => {
+    const aoFechar = vi.fn();
+    const { rerender } = render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={() => undefined} />);
+    await userEvent.type(screen.getByRole("combobox"), "nova venda");
+    const opcao = screen.getByRole("option", { name: /Nova venda/ });
+    expect(opcao).toHaveAttribute("data-modulo", "vendas");
+    expect(opcao.querySelector("svg")).not.toBeNull();
+    expect(within(opcao).getByText(/Vendas · Operações/)).toBeInTheDocument();
+
+    rerender(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={() => aoFechar()} modulos={MODULOS} aoEscolher={() => undefined} />);
+    expect(screen.getByRole("combobox")).toHaveValue("nova venda");
+  });
+
+  it("a lupa do topo abre a busca e Ctrl+K também", async () => {
+    render(
+      <Provedores>
+        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
+          <p>conteúdo</p>
+        </Layout>
+      </Provedores>,
+    );
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pesquisar módulos e operações" }));
+    expect(await screen.findByRole("combobox")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("combobox")).toBeInTheDocument();
+  });
+});
+
+describe("Uma aba de cada tipo de tela", () => {
+  const esquema = z.object({ nome: z.string().trim().min(2) });
+  function Formulario() {
+    return (
+      <FormularioPadrao titulo="Cliente" schema={esquema} valoresIniciais={{ nome: "" }} aoSalvar={async () => ({ ok: true })}>
+        {(form) => <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />}
+      </FormularioPadrao>
+    );
+  }
+
+  function Painel() {
+    const { abas, ativaId } = useAbas();
+    const { abrir } = useNavegacao();
+    return (
+      <>
+        <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>
+        {["cadastros/clientes", "cadastros/clientes/novo", "cadastros/clientes/c1", "cadastros/clientes/c2/editar", "vendas/consultar"].map((rota) => (
+          <button key={rota} onClick={() => void abrir(rota)}>{`abrir ${rota}`}</button>
+        ))}
+        {abas.map((aba) => (
+          <PainelDaAba key={aba.id} abaId={aba.id}>
+            <div hidden={aba.id !== ativaId}>{aba.rota.startsWith("cadastros/clientes/") && <Formulario />}</div>
+          </PainelDaAba>
+        ))}
+      </>
+    );
+  }
+  const montar = () =>
+    render(
+      <Provedores>
+        <Painel />
+      </Provedores>,
+    );
+  const abrir = (rota: string) => userEvent.click(screen.getByRole("button", { name: `abrir ${rota}` }));
+
+  it("lista e registro são telas de tipos diferentes (duas abas); novo, consulta e edição de clientes são um tipo só", async () => {
+    montar();
+    await abrir("cadastros/clientes");
+    await abrir("cadastros/clientes/novo");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,cadastros\/clientes\/novo$/);
+
+    await abrir("cadastros/clientes/c1"); // outro registro do mesmo tipo: reaproveita a aba do cadastro
+    await abrir("cadastros/clientes/c2/editar");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,cadastros\/clientes\/c2\/editar$/);
+
+    await abrir("vendas/consultar"); // outro tipo de tela: aba nova
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,cadastros\/clientes\/c2\/editar,vendas\/consultar$/);
+  });
+
+  it("abrir outro registro com alterações não salvas pergunta; continuar editando mantém tudo, descartar troca o registro", async () => {
+    montar();
+    await abrir("cadastros/clientes/novo");
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+
+    await abrir("cadastros/clientes/c1");
+    expect(await screen.findByRole("heading", { name: "Descartar alterações?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/novo$/);
+    expect(screen.getByLabelText("Nome")).toHaveValue("Ana");
+
+    await abrir("cadastros/clientes/c1");
+    await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/c1$/);
+  });
+
+  it("sem alterações, abrir outro registro troca direto, sem perguntar; abrir o mesmo só volta à aba", async () => {
+    montar();
+    await abrir("cadastros/clientes/c1");
+    await abrir("cadastros/clientes/c1");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/c1$/);
+    await abrir("cadastros/clientes/novo");
+    expect(screen.queryByRole("heading", { name: "Descartar alterações?" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/novo$/);
   });
 });

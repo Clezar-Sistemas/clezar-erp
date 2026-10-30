@@ -39,6 +39,11 @@ public class Cliente : EntidadeTenant
 
     public string? Uf { get; set; }
 
+    /// <summary>Posição do endereço no mapa (OpenStreetMap). Os dois juntos ou nenhum.</summary>
+    public double? Latitude { get; set; }
+
+    public double? Longitude { get; set; }
+
     public string? Observacao { get; set; }
 
     /// <summary>Cliente com histórico não é excluído: é desativado e some das buscas do PDV.</summary>

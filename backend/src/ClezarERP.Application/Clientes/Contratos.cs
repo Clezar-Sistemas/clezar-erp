@@ -30,6 +30,8 @@ public sealed record ClienteDto(
     string? Bairro,
     string? Cidade,
     string? Uf,
+    double? Latitude,
+    double? Longitude,
     string? Observacao,
     bool Ativo,
     uint Versao);
@@ -49,6 +51,8 @@ public sealed record ClienteRequest(
     string? Bairro,
     string? Cidade,
     string? Uf,
+    double? Latitude,
+    double? Longitude,
     string? Observacao,
     uint? Versao);
 

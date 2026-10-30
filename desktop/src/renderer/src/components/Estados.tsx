@@ -12,12 +12,13 @@ export function EstadoVazio({ titulo, descricao, acao }: { titulo: string; descr
   );
 }
 
-export function EstadoErro({ erro, aoTentarNovamente }: { erro: ErroDeTela; aoTentarNovamente?: () => void }) {
+export function EstadoErro({ erro, aoTentarNovamente, acao }: { erro: ErroDeTela; aoTentarNovamente?: () => void; acao?: ReactNode }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-2 px-6 py-12 text-center">
       <p className="font-medium text-perigo">{erro.titulo}</p>
       {erro.detalhe && <p className="max-w-sm text-sm text-suave">{erro.detalhe}</p>}
       {erro.rastreio && <p className="font-mono text-xs text-suave">Código: {erro.rastreio}</p>}
+      {acao && <div className="mt-2">{acao}</div>}
       {erro.repetivel && aoTentarNovamente && (
         <Button variante="contorno" className="mt-2" onClick={aoTentarNovamente}>
           Tentar novamente

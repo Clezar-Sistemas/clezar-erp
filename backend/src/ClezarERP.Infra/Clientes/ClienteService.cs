@@ -15,7 +15,12 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
         .Busca(c => c.Nome, c => c.Email, c => c.Cidade)
         .BuscaDigitos(c => c.Documento, c => c.Telefone)
         .Ordenavel("nome", c => c.Nome, padrao: true)
+        .Ordenavel("documento", c => c.Documento)
+        .Ordenavel("telefone", c => c.Telefone)
         .Ordenavel("cidade", c => c.Cidade)
+        .Ordenavel("tipoDePreco", c => c.TipoDePreco)
+        .Ordenavel("ehRevendedora", c => c.EhRevendedora)
+        .Ordenavel("ativo", c => c.Ativo)
         .Ordenavel("criadoEm", c => c.CriadoEm)
         .FiltroTexto("nome", c => c.Nome)
         .FiltroTexto("cidade", c => c.Cidade)
@@ -122,6 +127,8 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
         cliente.Bairro = Texto(d.Bairro);
         cliente.Cidade = Texto(d.Cidade);
         cliente.Uf = Texto(d.Uf)?.ToUpperInvariant();
+        cliente.Latitude = d.Latitude;
+        cliente.Longitude = d.Longitude;
         cliente.Observacao = Texto(d.Observacao);
     }
 
@@ -131,5 +138,5 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
 
     private static ClienteDto Mapear(Cliente c) => new(
         c.Id, c.Nome, c.TipoDePreco, c.EhRevendedora, c.Documento, c.Telefone, c.Email, c.Cep, c.Logradouro, c.Numero,
-        c.Complemento, c.Bairro, c.Cidade, c.Uf, c.Observacao, c.Ativo, c.Version);
+        c.Complemento, c.Bairro, c.Cidade, c.Uf, c.Latitude, c.Longitude, c.Observacao, c.Ativo, c.Version);
 }

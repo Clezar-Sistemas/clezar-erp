@@ -731,6 +731,10 @@ export interface components {
             bairro: null | string;
             cidade: null | string;
             uf: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
             observacao: null | string;
             ativo: boolean;
             /** Format: uint32 */
@@ -750,6 +754,10 @@ export interface components {
             bairro: null | string;
             cidade: null | string;
             uf: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
             observacao: null | string;
             /** Format: uint32 */
             versao: null | number | string;

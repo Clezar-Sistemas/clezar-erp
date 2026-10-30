@@ -22,10 +22,12 @@ import {
   moverColuna,
   ordemCompleta,
   paramsIniciais,
+  periodoDe,
   removerVisao,
   salvarVisao,
   temFiltroAtivo,
   totalDePaginas,
+  valorDePeriodo,
   type ColunaGrid,
   type ConfigGrid,
   type PaginaGrid,
@@ -52,8 +54,8 @@ interface Props<T> {
   atrasoDaBuscaMs?: number;
   /** Filtros aplicados na primeira vez (por exemplo, só clientes ativos). O usuário pode mudar e salvar em uma visão. */
   filtrosIniciais?: Record<string, string>;
-  /** Botão redondo de criar registro, na barra da grid (abre o cadastro; `dica` mostra o atalho). */
-  novo?: { rotulo: string; aoClicar: () => void; dica?: string };
+  /** Botão redondo de criar registro, na barra da grid (abre o cadastro). */
+  novo?: { rotulo: string; aoClicar: () => void };
 }
 
 /**
@@ -140,7 +142,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
-    <section aria-label={titulo} className="flex h-full min-h-0 flex-col">
+    <section aria-label={titulo} className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
         <button
           type="button"
@@ -158,7 +160,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             type="button"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primaria text-primaria-texto hover:brightness-110 active:scale-90"
             aria-label={novo.rotulo}
-            title={novo.dica ? `${novo.rotulo} (${novo.dica})` : novo.rotulo}
+            title={novo.rotulo}
             onClick={novo.aoClicar}
           >
             <IconeMais width={16} height={16} />
@@ -220,7 +222,24 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
 
       <div className={cn("min-h-0 flex-1 overflow-auto border-t border-borda", carregando && pagina && "opacity-60")} aria-busy={carregando}>
         {erro ? (
-          <EstadoErro erro={erro} aoTentarNovamente={() => setTentativa((t) => t + 1)} />
+          <EstadoErro
+            erro={erro}
+            aoTentarNovamente={() => setTentativa((t) => t + 1)}
+            acao={
+              // Pedido recusado (ordenação ou filtro que o servidor não aceita): tentar de novo repetiria o erro, então oferece a saída.
+              erro.tipo === "validacao" ? (
+                <Button
+                  variante="contorno"
+                  onClick={() => {
+                    setBuscaDigitada("");
+                    mudarParams((p) => ({ ...limparFiltros(p, filtrosIniciais), ordenar: [] }));
+                  }}
+                >
+                  Limpar ordenação e filtros
+                </Button>
+              ) : undefined
+            }
+          />
         ) : carregando && !pagina ? (
           <Carregando rotulo={`Carregando ${titulo}`} />
         ) : pagina && pagina.itens.length === 0 ? (
@@ -249,18 +268,38 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
                 {visiveis.map((coluna) => {
-                  const ordem = params.ordenar?.coluna === coluna.id ? params.ordenar.direcao : null;
+                  const posicao = params.ordenar.findIndex((o) => o.coluna === coluna.id);
+                  const ordem = posicao >= 0 ? params.ordenar[posicao]!.direcao : null;
+                  const comVarias = params.ordenar.length > 1;
                   return (
                     <th
                       key={coluna.id}
                       scope="col"
                       aria-sort={ordem === "asc" ? "ascending" : ordem === "desc" ? "descending" : coluna.ordenavel ? "none" : undefined}
-                      className={cn("h-11 px-3 font-semibold", coluna.alinharDireita && "text-right")}
+                      className={cn("h-11 select-none px-3 font-semibold", coluna.alinharDireita && "text-right")}
                     >
                       {coluna.ordenavel ? (
-                        <button type="button" className="inline-flex items-center gap-1 rounded-padrao hover:text-texto" onClick={() => mudarParams((p) => alternarOrdenacao(p, coluna.id))}>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 rounded-padrao hover:text-texto"
+                          title="Clique para ordenar e clique de novo para inverter. Shift+clique soma outra coluna à ordenação."
+                          // Shift+clique não pode selecionar texto da tabela.
+                          onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                          onClick={(e) => mudarParams((p) => alternarOrdenacao(p, coluna.id, e.shiftKey))}
+                        >
                           {coluna.titulo}
-                          <span aria-hidden="true">{ordem === "asc" ? "▲" : ordem === "desc" ? "▼" : "↕"}</span>
+                          {/* Sem ordenação não há seta (o título já é clicável); o espaço dela fica reservado para o cabeçalho não pular quando a seta aparecer. */}
+                          <span aria-hidden="true" className={cn(!ordem && "invisible")}>
+                            {ordem === "desc" ? "▼" : "▲"}
+                          </span>
+                          {comVarias && ordem && (
+                            <>
+                              <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full bg-primaria text-[0.65rem] leading-none text-primaria-texto">
+                                {posicao + 1}
+                              </span>
+                              <span className="sr-only">{`, ${posicao + 1}ª coluna da ordenação`}</span>
+                            </>
+                          )}
                         </button>
                       ) : (
                         coluna.titulo
@@ -315,6 +354,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             variante="contorno"
             tamanho="pequeno"
             dica="fim"
+            lado="acima"
             className="gap-1"
             motivoDesabilitado={params.pagina <= 1 ? "Você já está na primeira página." : undefined}
             onClick={() => mudarParams((p) => irParaPagina(p, p.pagina - 1, total))}
@@ -326,6 +366,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             variante="contorno"
             tamanho="pequeno"
             dica="fim"
+            lado="acima"
             className="gap-1"
             motivoDesabilitado={params.pagina >= paginas ? "Você já está na última página." : undefined}
             onClick={() => mudarParams((p) => irParaPagina(p, p.pagina + 1, total))}
@@ -423,6 +464,50 @@ function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGrid<T>; 
 
   if (!coluna.filtro) return null;
   const pilula = "h-8 rounded-full border-transparent bg-fundo-suave px-3 text-xs shadow-none";
+
+  if (coluna.filtro.tipo === "alternancia") {
+    return (
+      <div role="group" aria-label={coluna.titulo} className="flex items-center gap-1.5 text-xs">
+        <span className="shrink-0 text-suave">{coluna.titulo}</span>
+        {coluna.filtro.opcoes.map((o) => {
+          const ligado = valor === o.valor;
+          return (
+            <button
+              key={o.valor}
+              type="button"
+              aria-pressed={ligado}
+              className={cn(
+                "h-8 rounded-full px-3 text-xs font-medium",
+                ligado
+                  ? o.tom === "perigo"
+                    ? "bg-perigo-suave text-perigo ring-1 ring-perigo"
+                    : o.tom === "alerta"
+                      ? "bg-alerta-suave text-alerta ring-1 ring-alerta"
+                      : "bg-fundo-suave text-texto ring-1 ring-borda-forte"
+                  : "bg-fundo-suave text-suave hover:text-texto",
+              )}
+              onClick={() => aoMudar(ligado ? "" : o.valor)}
+            >
+              {o.rotulo}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (coluna.filtro.tipo === "periodo") {
+    const { de, ate } = periodoDe(valor);
+    return (
+      <div role="group" aria-label={coluna.titulo} className="flex items-center gap-1.5 text-xs">
+        <span className="shrink-0 text-suave">{coluna.titulo}</span>
+        <Input type="date" aria-label={`${coluna.titulo}: de`} value={de} max={ate || undefined} onChange={(e) => aoMudar(valorDePeriodo(e.target.value, ate))} className={cn(pilula, "w-36")} />
+        <span className="text-suave">até</span>
+        <Input type="date" aria-label={`${coluna.titulo}: até`} value={ate} min={de || undefined} onChange={(e) => aoMudar(valorDePeriodo(de, e.target.value))} className={cn(pilula, "w-36")} />
+      </div>
+    );
+  }
+
   return (
     <label className="flex items-center gap-1.5 text-xs" htmlFor={id}>
       <span className="shrink-0 text-suave">{coluna.titulo}</span>

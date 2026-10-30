@@ -101,6 +101,52 @@ public sealed class ListagemTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Ordena_por_varias_colunas_na_ordem_de_prioridade_e_cada_uma_no_seu_sentido()
+    {
+        var e = await SemearAsync(("b", null, 1), ("a", null, 2), ("c", null, 1), ("d", null, 2), ("e", null, 3));
+
+        // Prioridade crescente; dentro de cada prioridade, o texto decrescente.
+        Assert.Equal(["c", "b", "d", "a", "e"], (await ListarAsync(e, new() { Ordenar = "prioridade:asc,texto:desc" })).Itens);
+        // Trocando a prioridade das colunas, o resultado muda.
+        Assert.Equal(["a", "b", "c", "d", "e"], (await ListarAsync(e, new() { Ordenar = "texto:asc,prioridade:desc" })).Itens);
+        // Espaços e maiúsculas não atrapalham, e uma coluna só continua valendo.
+        Assert.Equal(["e", "a", "d", "b", "c"], (await ListarAsync(e, new() { Ordenar = " PRIORIDADE:desc , texto:asc " })).Itens);
+    }
+
+    [Fact]
+    public async Task Ordenacao_por_varias_colunas_recusa_coluna_repetida_desconhecida_e_excesso()
+    {
+        var e = await SemearAsync(("a", null, 1));
+
+        var repetida = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Ordenar = "texto:asc,TEXTO:desc" }));
+        var desconhecida = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Ordenar = "texto,empresa_id" }));
+        var demais = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Ordenar = "a,b,c,d,e" }));
+
+        Assert.Equal("ordenar", repetida.Campo);
+        Assert.Contains("empresa_id", desconhecida.Message, StringComparison.Ordinal);
+        Assert.Contains("No máximo 4", demais.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Paginacao_por_varias_colunas_nao_repete_nem_perde_linhas()
+    {
+        var linhas = Enumerable.Range(0, 30).Select(i => ($"item-{i % 5:00}", (string?)null, i % 3)).ToArray();
+        var e = await SemearAsync(linhas);
+
+        var total = 0;
+        var vistos = new HashSet<string>();
+        for (var pagina = 1; pagina <= 5; pagina++)
+        {
+            var resultado = await ListarAsync(e, new() { Ordenar = "prioridade:desc,texto:asc", Pagina = pagina, Tamanho = 7 });
+            total += resultado.Itens.Count;
+            vistos.UnionWith(resultado.Itens);
+        }
+
+        Assert.Equal(30, total);
+        Assert.Equal(5, vistos.Count); // só 5 textos distintos, mas as 30 linhas apareceram uma vez cada
+    }
+
+    [Fact]
     public async Task Paginacao_com_empates_nao_repete_nem_perde_linhas()
     {
         var linhas = Enumerable.Range(0, 30).Select(i => ($"item-{i:00}", (string?)null, i % 3)).ToArray();
@@ -205,6 +251,8 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
     [InlineData("pagina=0")]
     [InlineData("ordenar=nome;drop%20table%20empresas")]
     [InlineData("ordenar=nome:sideways")]
+    [InlineData("ordenar=nome,criadoEm,nome,criadoEm,nome")]
+    [InlineData("ordenar=nome,,criadoEm")]
     [InlineData("filtro=semdoispontos")]
     public async Task Parametros_invalidos_dao_400_com_o_campo(string consulta)
     {

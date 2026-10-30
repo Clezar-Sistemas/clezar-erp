@@ -19,6 +19,8 @@ export const esquemaDoCliente = z
     bairro: z.string().max(100, "Máximo de 100 caracteres."),
     cidade: z.string().max(100, "Máximo de 100 caracteres."),
     uf: z.string().refine((t) => t === "" || (UFS as readonly string[]).includes(t), "UF inválida."),
+    latitude: z.string().refine((t) => t === "" || (Number.isFinite(Number(t)) && Math.abs(Number(t)) <= 90), "Latitude inválida."),
+    longitude: z.string().refine((t) => t === "" || (Number.isFinite(Number(t)) && Math.abs(Number(t)) <= 180), "Longitude inválida."),
     observacao: z.string().max(1000, "Máximo de 1000 caracteres."),
   })
   .refine((v) => !v.ehRevendedora || v.tipoDePreco === "Atacado", { path: ["tipoDePreco"], message: "Revendedora usa preço de atacado." });
@@ -37,6 +39,8 @@ export const VALORES_EM_BRANCO: ValoresDoCliente = {
   bairro: "",
   cidade: "",
   uf: "",
+  latitude: "",
+  longitude: "",
   observacao: "",
 };
 
@@ -56,6 +60,8 @@ export function deClienteParaValores(c: ClienteCompleto): ValoresDoCliente {
     bairro: c.bairro ?? "",
     cidade: c.cidade ?? "",
     uf: c.uf ?? "",
+    latitude: c.latitude == null ? "" : String(c.latitude),
+    longitude: c.longitude == null ? "" : String(c.longitude),
     observacao: c.observacao ?? "",
   };
 }

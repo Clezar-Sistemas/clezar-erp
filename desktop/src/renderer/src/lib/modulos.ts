@@ -129,3 +129,17 @@ export function tituloDaRota(rota: string): string {
   }
   return rota;
 }
+
+/**
+ * O tipo de tela de uma rota: o que decide se duas telas disputam a mesma aba. Só pode haver uma aba de cada tipo.
+ * Todas as telas de um registro de um cadastro (novo, consulta e edição, de qualquer registro) são do mesmo tipo
+ * ("cadastros/clientes#registro"); qualquer outra rota é um tipo só dela (a lista, a tela do módulo, uma consulta...).
+ */
+export function tipoDaRota(rota: string): string {
+  for (const modulo of MODULOS) {
+    for (const item of todosOsItens(modulo)) {
+      if (rota.startsWith(`${item.id}/`)) return `${item.id}#registro`;
+    }
+  }
+  return rota;
+}

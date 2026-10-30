@@ -1,5 +1,5 @@
 import { useAbaAtiva } from "@/lib/navegacao";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 export interface Atalho {
   /** Combinação, por exemplo "mod+b", "mod+1", "f1". "mod" é Cmd no macOS e Ctrl nos demais. */
@@ -37,7 +37,6 @@ export function rotuloDeTeclas(teclas: string, mac: boolean): string {
 
 interface ContextoAtalhos {
   registrar(atalho: Atalho): () => void;
-  lista: Atalho[];
 }
 
 const Contexto = createContext<ContextoAtalhos | null>(null);
@@ -48,7 +47,6 @@ function emCampoDeTexto(alvo: EventTarget | null): boolean {
 
 export function AtalhosProvider({ children }: { children: ReactNode }) {
   const registro = useRef(new Set<Atalho>());
-  const [lista, setLista] = useState<Atalho[]>([]);
 
   useEffect(() => {
     const mac = ehMac();
@@ -68,17 +66,14 @@ export function AtalhosProvider({ children }: { children: ReactNode }) {
 
   const valor = useMemo<ContextoAtalhos>(
     () => ({
-      lista,
       registrar(atalho) {
         registro.current.add(atalho);
-        setLista([...registro.current]);
         return () => {
           registro.current.delete(atalho);
-          setLista([...registro.current]);
         };
       },
     }),
-    [lista],
+    [],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
@@ -98,11 +93,7 @@ export function useAtalho(atalho: Atalho | null): void {
   useEffect(() => {
     if (!contexto || !teclas || !descricao || !abaAtiva) return;
     return contexto.registrar({ teclas, descricao, emCampos, acao: () => acao.current?.() });
-    // o contexto muda quando a lista muda; registramos uma vez por combinação
+    // registramos uma vez por combinação
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teclas, descricao, emCampos, abaAtiva]);
-}
-
-export function useListaDeAtalhos(): Atalho[] {
-  return useContext(Contexto)?.lista ?? [];
 }

@@ -28,14 +28,17 @@ export type PropsBotao = ButtonHTMLAttributes<HTMLButtonElement> &
     motivoDesabilitado?: string;
     /** De que lado do botão o tooltip se alinha: "fim" para botões junto da borda direita da tela. */
     dica?: "inicio" | "fim";
+    /** Para onde o tooltip abre. Botões na base da tela abrem "acima": abaixo, mesmo invisível, ele aumentaria a área rolável. */
+    lado?: "abaixo" | "acima";
   };
 
-export function Button({ className, variante, tamanho, motivoDesabilitado, dica = "inicio", onClick, children, ...props }: PropsBotao) {
+export function Button({ className, variante, tamanho, motivoDesabilitado, dica = "inicio", lado = "abaixo", onClick, children, ...props }: PropsBotao) {
   const idDica = useId();
 
   if (!motivoDesabilitado) {
     return (
-      <button className={cn(variantes({ variante, tamanho }), className)} onClick={onClick} {...props}>
+      // Dentro de um <form>, botão sem tipo envia o formulário. Quem quer enviar declara type="submit".
+      <button type="button" className={cn(variantes({ variante, tamanho }), className)} onClick={onClick} {...props}>
         {children}
       </button>
     );
@@ -56,7 +59,7 @@ export function Button({ className, variante, tamanho, motivoDesabilitado, dica 
       <span
         id={idDica}
         role="tooltip"
-        className={cn("pointer-events-none invisible absolute top-full z-20 mt-1 w-max max-w-44 rounded-padrao border border-borda bg-cartao px-2 py-1 text-xs text-texto shadow-md group-focus-within:visible group-hover:visible", dica === "fim" ? "right-0" : "left-0")}
+        className={cn("pointer-events-none invisible absolute z-20 w-max max-w-44 rounded-padrao border border-borda bg-cartao px-2 py-1 text-xs text-texto shadow-md group-focus-within:visible group-hover:visible", lado === "acima" ? "bottom-full mb-1" : "top-full mt-1", dica === "fim" ? "right-0" : "left-0")}
       >
         {motivoDesabilitado}
       </span>

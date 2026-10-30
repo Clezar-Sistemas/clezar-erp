@@ -14,7 +14,12 @@ import { clienteApi } from "@/lib/api";
 import { classificarResposta } from "@/lib/erros";
 import { SeletorDeCliente } from "@/clientes/SeletorDeCliente";
 import type { ClienteResumo } from "@/clientes/api";
-import { CLIENTES, listarClientes, type ClienteExemplo } from "./exemploDados";
+import { TelaDeListagem } from "@/components/TelaDeListagem";
+import { AcaoDaLinha, AcoesDaLinha } from "@/components/AcoesDaLinha";
+import { IconeLapis, IconeOlho } from "@/components/icones";
+import { Selo, type TomDoSelo } from "@/components/ui/selo";
+import { formatarData } from "@/lib/formatos";
+import { CLIENTES, PEDIDOS, listarClientes, listarPedidos, prazoDoPedido, type ClienteExemplo, type PedidoExemplo, type SituacaoDoPedido } from "./exemploDados";
 
 const COLUNAS: ColunaGrid<ClienteExemplo>[] = [
   { id: "nome", titulo: "Nome", celula: (c) => c.nome, ordenavel: true, filtro: { tipo: "texto" } },
@@ -42,6 +47,42 @@ const COLUNAS_EMPRESAS: ColunaGrid<EmpresaDaApi>[] = [
 ];
 
 const carregarEmpresas = carregarDoServidor<EmpresaDaApi>((query) => clienteApi().GET("/api/admin/empresas", { params: { query } }));
+
+const SITUACOES: Record<SituacaoDoPedido, { rotulo: string; tom: TomDoSelo }> = {
+  novo: { rotulo: "Novo", tom: "neutro" },
+  producao: { rotulo: "Em produção", tom: "alerta" },
+  pronto: { rotulo: "Pronto", tom: "sucesso" },
+  entregue: { rotulo: "Entregue", tom: "destaque" },
+};
+
+// Uma consulta é só isto: colunas (com seus filtros), como carregar e o que abrir. Sem "novo": quem cria é uma operação.
+const COLUNAS_PEDIDOS: ColunaGrid<PedidoExemplo>[] = [
+  { id: "numero", titulo: "Número", celula: (p) => p.numero, ordenavel: true },
+  { id: "cliente", titulo: "Cliente", celula: (p) => p.cliente, ordenavel: true },
+  {
+    id: "situacao",
+    titulo: "Situação",
+    celula: (p) => <Selo tom={SITUACOES[p.situacao].tom}>{SITUACOES[p.situacao].rotulo}</Selo>,
+    filtro: { tipo: "selecao", opcoes: Object.entries(SITUACOES).map(([valor, { rotulo }]) => ({ valor, rotulo })) },
+  },
+  { id: "entrega", titulo: "Entrega", celula: (p) => formatarData(p.entrega), ordenavel: true, filtro: { tipo: "periodo" } },
+  {
+    id: "prazo",
+    titulo: "Prazo",
+    celula: (p) => {
+      const prazo = prazoDoPedido(p);
+      return prazo === "atrasada" ? <Selo tom="perigo">Atrasada</Selo> : prazo === "proxima" ? <Selo tom="alerta">Próxima</Selo> : "—";
+    },
+    filtro: {
+      tipo: "alternancia",
+      opcoes: [
+        { valor: "atrasada", rotulo: "Atrasadas", tom: "perigo" },
+        { valor: "proxima", rotulo: "Próximas do prazo", tom: "alerta" },
+      ],
+    },
+  },
+  { id: "total", titulo: "Total", celula: (p) => formatarCentavos(p.totalEmCentavos), ordenavel: true, alinharDireita: true },
+];
 
 const TAMANHOS = ["P", "M", "G", "GG"];
 
@@ -82,6 +123,43 @@ export function ExemploPadroes() {
           idDaLinha={(c) => c.id}
           aoAbrir={(c) => notificar({ tipo: "info", texto: `Abrir ${c.nome} (de ${CLIENTES.length} clientes)` })}
         />
+      </section>
+
+      <section aria-labelledby="sec-consulta" className="flex flex-col gap-3">
+        <h2 id="sec-consulta" className="text-lg font-semibold">
+          Tela de listagem: consulta
+        </h2>
+        <p className="text-sm text-suave">
+          Um componente só (<code>TelaDeListagem</code>) para cadastro e consulta. Esta consulta de pedidos tem filtro de seleção, de período e de alternar, selos de situação e ações por linha. Um cadastro novo, como Produtos,
+          é a mesma coisa com o botão + (<code>novo</code>) e a rota do formulário.
+        </p>
+        <div className="h-[34rem] overflow-hidden rounded-padrao border border-borda bg-fundo">
+          <TelaDeListagem
+            nome="Pedidos (exemplo)"
+            colunas={[
+              ...COLUNAS_PEDIDOS,
+              {
+                id: "acoes",
+                titulo: "Ações",
+                alinharDireita: true,
+                celula: (p) => (
+                  <AcoesDaLinha>
+                    <AcaoDaLinha icone={<IconeOlho />} rotulo={`Consultar ${p.numero}`} aoClicar={() => notificar({ tipo: "info", texto: `Consultar ${p.numero}` })} />
+                    <AcaoDaLinha
+                      icone={<IconeLapis />}
+                      rotulo={`Editar ${p.numero}`}
+                      indisponivelPorque={p.situacao === "entregue" ? "Pedido já entregue: não pode mais ser editado." : undefined}
+                      aoClicar={() => notificar({ tipo: "info", texto: `Editar ${p.numero}` })}
+                    />
+                  </AcoesDaLinha>
+                ),
+              },
+            ]}
+            carregar={listarPedidos}
+            idDaLinha={(p) => p.id}
+            mensagemVazia={`Nenhum dos ${PEDIDOS.length} pedidos de exemplo atende aos filtros.`}
+          />
+        </div>
       </section>
 
       <section aria-labelledby="sec-api" className="flex flex-col gap-3">

@@ -128,7 +128,7 @@ dialog::backdrop {
   user-select: none;
 }
 
-.arrastavel :is(button, a, input, select, [role="menu"]) {
+.arrastavel :is(button, a, input, select, [role="menu"], [role="listbox"]) {
   -webkit-app-region: no-drag;
 }
 
@@ -216,71 +216,20 @@ dialog::backdrop {
   --modulo: oklch(0.76 0.13 295);
 }
 
-/*
- * Aba aberta. A ativa tem o contorno desenhado como uma peça só, em três partes que se encontram sem sobreposição:
- * um canto à esquerda (curva côncava + quina arredondada), um trecho reto no meio e o canto espelhado à direita.
- * Contorno na cor do módulo, esmaecendo para baixo; o preenchimento é o mesmo fundo da tela, então aba e tela
- * parecem uma coisa só. Medidas fixas: aba de 36 px de altura, raio de 12 px, traço de 2 px.
- */
+/* Aba aberta: a ativa é sinalizada só por um risco embaixo, na cor do módulo. */
 .aba {
-  --aba-sup: var(--fundo);
   position: relative;
 }
 
-/* A tela do módulo é tingida; a aba ativa tem o mesmo fundo dela. */
-.aba[data-hub="true"] {
-  --aba-sup: color-mix(in oklab, var(--modulo, var(--primaria)) 9%, var(--fundo));
-}
-
-.aba-forma {
+.aba[data-ativa="true"]::after {
+  content: "";
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  color: var(--modulo, var(--primaria));
-}
-
-.aba-forma > svg {
-  position: absolute;
-  top: 0;
-  width: 24px;
-  height: 100%;
-  overflow: visible;
-}
-
-.aba-forma > .canto-esquerdo {
-  left: -12px;
-}
-
-.aba-forma > .canto-direito {
-  right: -12px;
-  transform: scaleX(-1);
-}
-
-.aba-forma > svg .preenchimento {
-  fill: var(--aba-sup);
-}
-
-.aba-forma > svg .contorno {
-  fill: none;
-  stroke-width: 2;
-}
-
-.aba-forma > i {
-  position: absolute;
-  top: 0;
+  left: 6px;
+  right: 6px;
   bottom: 0;
-  /* 1 px de sobreposição com os cantos, para não aparecer emenda entre as peças. */
-  left: 11px;
-  right: 11px;
-  background: var(--aba-sup);
-  border-top: 2px solid currentColor;
-}
-
-/* O conteúdo da aba fica acima da forma. */
-.aba > button {
-  position: relative;
-  z-index: 1;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--modulo, var(--primaria));
 }
 
 /* Ao abrir a tela de um módulo, as colunas entram deslizando da esquerda com fade (o fundo da tela não anima).

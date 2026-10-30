@@ -3,10 +3,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Cartao } from "@/components/ui/cartao";
 import { useConfirmar } from "@/components/Confirmacao";
 import { useNotificar } from "@/components/Toasts";
-import { useAtalho } from "@/lib/atalhos";
 import { useBloqueioDeNavegacao } from "@/lib/navegacao";
 import { SomenteLeituraProvider } from "./contexto";
 
@@ -21,14 +19,25 @@ interface Props<T extends FieldValues> {
   aoSalvar: (valores: T) => Promise<ResultadoDoSalvar>;
   /** Consulta: campos desabilitados, sem salvar, com aviso "Somente leitura". */
   somenteLeitura?: boolean;
+  /** Texto do botão principal ("Cadastrar cliente", "Salvar alterações"). Por padrão, "Salvar". */
+  rotuloSalvar?: string;
+  /**
+   * O que "Cancelar" faz: sai da tela (se há alterações, a navegação pergunta antes de descartar).
+   * Sem isto, o botão vira "Descartar" e só desfaz as alterações.
+   */
+  aoCancelar?: () => void;
+  /** Botões extras na barra do topo (ex.: "Editar" e "Desativar" na consulta). */
+  acoes?: ReactNode;
+  /** Bloco acima das seções (título do registro, avisos). */
+  cabecalho?: ReactNode;
   children: (form: UseFormReturn<T>) => ReactNode;
 }
 
 /**
  * Formulário padrão: validação com Zod (mensagens em português), erros do servidor nos campos, salvar com
- * Ctrl/Cmd+S, ações indisponíveis explicadas e confirmação ao sair com alterações não salvas.
+ * ações indisponíveis explicadas e confirmação ao sair com alterações não salvas.
  */
-export function FormularioPadrao<T extends FieldValues>({ titulo, schema, valoresIniciais, aoSalvar, somenteLeitura = false, children }: Props<T>) {
+export function FormularioPadrao<T extends FieldValues>({ titulo, schema, valoresIniciais, aoSalvar, somenteLeitura = false, rotuloSalvar = "Salvar", aoCancelar, acoes, cabecalho, children }: Props<T>) {
   const form = useForm<T>({ resolver: zodResolver(schema as never) as never, defaultValues: valoresIniciais, mode: "onBlur" });
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
@@ -74,36 +83,56 @@ export function FormularioPadrao<T extends FieldValues>({ titulo, schema, valore
     }
   }
 
-  useAtalho(somenteLeitura ? null : { teclas: "mod+s", descricao: "Salvar", acao: () => void salvar(), emCampos: true });
-
   const motivoSalvar = salvando ? "Salvando..." : !isDirty ? "Nenhuma alteração para salvar." : undefined;
 
   return (
     <SomenteLeituraProvider value={somenteLeitura}>
-      <Cartao className="max-w-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-semibold">{titulo}</h2>
-          {somenteLeitura && <span className="rounded-padrao border border-borda-forte px-2 py-0.5 text-xs text-suave">Somente leitura</span>}
+      <form
+        className="flex min-h-full flex-col bg-cartao"
+        onSubmit={(e) => void salvar(e)}
+        noValidate
+        aria-label={titulo}
+        aria-busy={salvando}
+      >
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-2 border-b border-borda bg-cartao px-6 py-2">
+          {somenteLeitura ? (
+            <span className="rounded-padrao border border-borda-forte px-2 py-0.5 text-xs text-suave">Somente leitura</span>
+          ) : (
+            <span className="mr-1 flex items-center gap-1.5 text-sm text-suave" aria-live="polite">
+              <span aria-hidden="true" className={isDirty ? "size-2 rounded-full bg-alerta" : "size-2 rounded-full bg-sucesso"} />
+              {isDirty ? "Não salvo" : "Sem alterações"}
+            </span>
+          )}
+          {acoes}
+          {!somenteLeitura && (
+            <>
+              <Button
+                type="button"
+                variante="contorno"
+                dica="fim"
+                motivoDesabilitado={aoCancelar || (isDirty && !salvando) ? undefined : "Não há alterações para descartar."}
+                onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
+              >
+                {aoCancelar ? "Cancelar" : "Descartar"}
+              </Button>
+              <Button type="submit" dica="fim" motivoDesabilitado={motivoSalvar}>
+                {salvando ? "Salvando..." : rotuloSalvar}
+              </Button>
+            </>
+          )}
         </div>
-        <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => void salvar(e)} noValidate aria-busy={salvando}>
+
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-2 px-6 py-6">
+          <h2 className="sr-only">{titulo}</h2>
+          {cabecalho}
           {children(form)}
           {erroGeral && (
-            <p role="alert" className="rounded-padrao border border-perigo bg-perigo-suave px-3 py-2 text-sm text-perigo">
+            <p role="alert" className="mt-2 rounded-padrao border border-perigo bg-perigo-suave px-3 py-2 text-sm text-perigo">
               {erroGeral}
             </p>
           )}
-          {!somenteLeitura && (
-            <div className="flex justify-end gap-2">
-              <Button type="button" variante="contorno" dica="fim" motivoDesabilitado={isDirty && !salvando ? undefined : "Não há alterações para descartar."} onClick={() => void descartar()}>
-                Descartar
-              </Button>
-              <Button type="submit" dica="fim" motivoDesabilitado={motivoSalvar}>
-                {salvando ? "Salvando..." : "Salvar"}
-              </Button>
-            </div>
-          )}
-        </form>
-      </Cartao>
+        </div>
+      </form>
     </SomenteLeituraProvider>
   );
 }

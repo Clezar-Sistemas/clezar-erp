@@ -74,9 +74,9 @@ internal sealed class ListagemQueryValidator : AbstractValidator<ListagemQuery>
         RuleFor(x => x.Pagina).InclusiveBetween(1, 100_000);
         RuleFor(x => x.Tamanho).InclusiveBetween(1, ParametrosDeListagem.TamanhoMaximo)
             .WithMessage($"O tamanho da página deve ficar entre 1 e {ParametrosDeListagem.TamanhoMaximo}.");
-        RuleFor(x => x.Ordenar).Matches("^[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?$")
+        RuleFor(x => x.Ordenar).Matches("^[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?(,[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?){0,3}$")
             .When(x => !string.IsNullOrEmpty(x.Ordenar))
-            .WithMessage("Use o formato coluna ou coluna:asc|desc.");
+            .WithMessage("Use o formato coluna ou coluna:asc|desc, com até 4 colunas separadas por vírgula.");
         RuleFor(x => x.Filtro).Must(f => f is null || f.Length <= ParametrosDeListagem.MaximoDeFiltros)
             .WithMessage($"No máximo {ParametrosDeListagem.MaximoDeFiltros} filtros por pedido.");
         RuleForEach(x => x.Filtro).Matches("^[A-Za-z][A-Za-z0-9_]*:.{1,100}$")
@@ -119,5 +119,9 @@ internal sealed class ClienteRequestValidator : AbstractValidator<ClienteRequest
         RuleFor(x => x.Bairro).MaximumLength(100);
         RuleFor(x => x.Cidade).MaximumLength(100);
         RuleFor(x => x.Observacao).MaximumLength(1000);
+        RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).When(x => x.Latitude is not null).WithMessage("Latitude deve ficar entre -90 e 90.");
+        RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).When(x => x.Longitude is not null).WithMessage("Longitude deve ficar entre -180 e 180.");
+        RuleFor(x => x.Longitude).NotNull().When(x => x.Latitude is not null).WithMessage("Informe a longitude junto com a latitude.");
+        RuleFor(x => x.Latitude).NotNull().When(x => x.Longitude is not null).WithMessage("Informe a latitude junto com a longitude.");
     }
 }
