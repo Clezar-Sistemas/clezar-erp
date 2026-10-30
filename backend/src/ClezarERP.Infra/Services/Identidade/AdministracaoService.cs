@@ -3,11 +3,11 @@ using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Domain.Identidade;
 using ClezarERP.Infra.Data;
-using ClezarERP.Infra.Comum.Listagem;
+using ClezarERP.Infra.Listagem;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace ClezarERP.Infra.Identidade.Auth;
+namespace ClezarERP.Infra.Services.Identidade;
 
 public sealed class AdministracaoService(ClezarDbContext db, IPasswordHasher<Usuario> hasher, TimeProvider relogio)
     : IAdministracaoService

@@ -2,7 +2,7 @@ using System.Data.Common;
 using ClezarERP.Application.Comum.Abstractions;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace ClezarERP.Infra.Comum.Tenancy;
+namespace ClezarERP.Infra.Tenancy;
 
 /// <summary>Publica a empresa atual na sessão do Postgres para que o RLS filtre pelo banco.</summary>
 public sealed class TenantConnectionInterceptor(ITenantContext tenant) : DbConnectionInterceptor

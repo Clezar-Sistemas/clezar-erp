@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Listagem;
 
-namespace ClezarERP.Infra.Comum.Listagem;
+namespace ClezarERP.Infra.Listagem;
 
 /// <summary>
 /// Declara o que uma listagem aceita: por quais colunas ordenar, quais filtros existem e em quais campos a

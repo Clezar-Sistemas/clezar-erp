@@ -1,4 +1,4 @@
-namespace ClezarERP.Infra.Comum.Tenancy;
+namespace ClezarERP.Infra.Tenancy;
 
 /// <summary>
 /// SQL de Row Level Security. O banco só enxerga as linhas da empresa definida em

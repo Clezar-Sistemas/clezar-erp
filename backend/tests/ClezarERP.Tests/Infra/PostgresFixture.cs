@@ -1,6 +1,6 @@
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Infra.Data;
-using ClezarERP.Infra.Comum.Tenancy;
+using ClezarERP.Infra.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;

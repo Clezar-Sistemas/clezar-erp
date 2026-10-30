@@ -3,11 +3,11 @@ using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Domain.Documentos;
 using ClezarERP.Domain.Pessoas;
 using ClezarERP.Infra.Data;
-using ClezarERP.Infra.Comum.Listagem;
+using ClezarERP.Infra.Listagem;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace ClezarERP.Infra.Pessoas.Revendedores;
+namespace ClezarERP.Infra.Services.Pessoas;
 
 public sealed class RevendedorService(ClezarDbContext db) : IRevendedorService
 {

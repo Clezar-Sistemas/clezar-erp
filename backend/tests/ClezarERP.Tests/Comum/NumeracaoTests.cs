@@ -1,5 +1,5 @@
 using ClezarERP.Domain.Numeracao;
-using ClezarERP.Infra.Comum.Numeracao;
+using ClezarERP.Infra.Services.Comum;
 using ClezarERP.Tests.Infra;
 using Microsoft.EntityFrameworkCore;
 

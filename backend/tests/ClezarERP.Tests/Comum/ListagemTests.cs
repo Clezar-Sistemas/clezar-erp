@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Application.Comum.Listagem;
-using ClezarERP.Infra.Comum.Listagem;
+using ClezarERP.Infra.Listagem;
 using ClezarERP.Tests.Infra;
 using Microsoft.EntityFrameworkCore;
 

@@ -3,7 +3,7 @@ using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace ClezarERP.Infra.Comum.Numeracao;
+namespace ClezarERP.Infra.Services.Comum;
 
 public sealed class NumeracaoService(ClezarDbContext db, ITenantContext tenant, TimeProvider relogio) : INumeracao
 {

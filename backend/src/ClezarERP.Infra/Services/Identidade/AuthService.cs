@@ -10,7 +10,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using ClaimsApp = ClezarERP.Application.Comum.Abstractions.ClaimsDoSistema;
 
-namespace ClezarERP.Infra.Identidade.Auth;
+namespace ClezarERP.Infra.Services.Identidade;
 
 public sealed class AuthService(
     ClezarDbContext db,

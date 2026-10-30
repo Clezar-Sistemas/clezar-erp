@@ -28,19 +28,25 @@ Regras de dependência (o que cada pasta pode importar):
 Imports sempre pelo alias `@/` (a partir de `renderer/src`), nunca `../../..`.
 
 ### Backend (`backend/src`)
-Os quatro projetos continuam (Domain, Application, Infra, Api), cada um com as mesmas pastas de assunto:
+Os quatro projetos continuam (Domain, Application, Infra, Api). Na **Infra, os services ficam dentro de `Services/`**, separados por assunto:
 ```
-Pessoas/      Cliente, Fornecedor, Revendedor (+ contratos, services)
-Identidade/   Usuario, Empresa, UsuarioEmpresa, RefreshToken, Auth, Administracao
-Comum/        base das entidades, auditoria, idempotência, abstrações, listagem, tenancy
-Numeracao/    sequência de numeração por empresa
+Infra/
+├── Services/
+│   ├── Pessoas/       ClienteService, FornecedorService, RevendedorService
+│   ├── Identidade/    AuthService, AdministracaoService
+│   └── Comum/         NumeracaoService
+├── Listagem/          ferramentas de listagem (consulta, mapa, extensões)
+├── Tenancy/           RLS e interceptor de conexão
+└── Data/              DbContext, Configurations, Migrations
 ```
+Nos demais projetos o agrupamento continua por assunto (`Pessoas/`, `Identidade/`, `Comum/`, `Numeracao/`), com namespace igual à pasta (`ClezarERP.Domain.Pessoas`).
+
 Exceções, de propósito:
-- `Infra/Data` (DbContext, Configurations, Migrations) fica junto: é o EF Core inteiro num lugar só.
+- `Infra/Data` fica junto: é o EF Core inteiro num lugar só.
 - `Api/Controllers` fica plano (convenção do ASP.NET); o que não é controller vai em `Api/Infraestrutura/*` (erros, segurança, validação, observabilidade, idempotência, tenancy HTTP, semeador de desenvolvimento).
 - Testes espelham a estrutura (`Pessoas/`, `Identidade/`, `Comum/`, `Plataforma/`); `Infra/` guarda só os helpers de teste.
 
-Namespace = pasta (`ClezarERP.Domain.Pessoas`). Módulo novo (ex.: Produtos) ganha uma pasta com o mesmo nome em cada projeto.
+Módulo novo (ex.: Produtos): uma pasta `Produtos` em Domain, Application e `Infra/Services`.
 
 ## Consequências
 Mexer em um assunto toca poucas pastas. Em troca, uma entidade usada por vários assuntos precisa de `using` de mais de um namespace, e o que serve a todos tem de ser decidido (`Comum`/`shared`) em vez de largado onde calhar.

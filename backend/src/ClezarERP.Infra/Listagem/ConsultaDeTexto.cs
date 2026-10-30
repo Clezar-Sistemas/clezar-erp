@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
-namespace ClezarERP.Infra.Comum.Listagem;
+namespace ClezarERP.Infra.Listagem;
 
 internal static class ConsultaDeTexto
 {

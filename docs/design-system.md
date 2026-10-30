@@ -76,7 +76,7 @@ Toda listagem do backend usa os mesmos parâmetros de query:
 
 **Ordenação por várias colunas:** `ordenar=cidade:asc,nome:desc`, da mais para a menos importante (a segunda só desempata a primeira). Até 4 colunas; coluna repetida, fora do mapa ou mais de 4 viram **400**. Uma coluna só continua valendo.
 
-**Backend** (`ClezarERP.Infra.Comum.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
+**Backend** (`ClezarERP.Infra.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
 
 ```csharp
 private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Cliente>(c => c.Id)
@@ -131,7 +131,7 @@ Registre a tela em `app/modulos.ts` (frente "cadastros" ou "registros" do módul
 
 ## Como criar um cadastro novo (modelo: Clientes)
 
-Os cadastros seguem o de clientes (`desktop/src/renderer/src/features/pessoas/clientes`, `backend/src/ClezarERP.Infra/Pessoas/Clientes`):
+Os cadastros seguem o de clientes (`desktop/src/renderer/src/features/pessoas/clientes`, `backend/src/ClezarERP.Infra/Services/Pessoas`):
 
 1. **Backend:** entidade tenant (`EntidadeTenant`) com migration que chama `RowLevelSecurity.Aplicar`; constraints no banco para formato de documento, telefone, CEP e unicidade (índice único parcial quando o campo é opcional); serviço com `MapaDeListagem` (ver "Listagens"); controller com `[Authorize(Policy = ComEmpresa)]`, `[Idempotente]` na criação e `PUT` com `versao` (concorrência: versão velha dá 409). Não há DELETE: cadastro com histórico é **desativado**.
 2. **Documentos:** use `ClezarERP.Domain.Documentos` e `shared/lib/documentos.ts`. Tudo trafega e é guardado só com dígitos; a máscara é apresentação. Os casos de teste dos dois lados são os mesmos (`docs/testes/documentos.json`).

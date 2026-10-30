@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Listagem;
 using Microsoft.EntityFrameworkCore;
 
-namespace ClezarERP.Infra.Comum.Listagem;
+namespace ClezarERP.Infra.Listagem;
 
 public static class ListagemExtensoes
 {
