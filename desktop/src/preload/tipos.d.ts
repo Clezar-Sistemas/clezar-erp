@@ -1,4 +1,4 @@
-import type { ClezarBridge } from "@shared/tipos";
+import type { ClezarBridge } from "@comum/tipos";
 
 declare global {
   interface Window {

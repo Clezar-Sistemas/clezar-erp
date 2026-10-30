@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "../src/renderer/src/entradas/dinheiro";
-import { nomeDoCampo, errosPorCampo } from "../src/renderer/src/form/erros-do-servidor";
+import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "@/shared/inputs/dinheiro";
+import { nomeDoCampo, errosPorCampo } from "@/shared/form/erros-do-servidor";
 import {
   alterarBusca, alternarColuna, definirLargura, larguraDaColuna, LARGURA_MAXIMA, LARGURA_MINIMA, normalizarLarguras, ordenarComAgrupamento, textoDoGrupo, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
   moverColuna, mudarTamanho, normalizarOrdem, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
-} from "../src/renderer/src/grid/logica";
-import { ehRotaDeClientes, raizDosClientes } from "../src/renderer/src/clientes/raiz";
-import { MODULOS, moduloDaRota, rotaCanonica, tipoDaRota, tituloDaRota } from "../src/renderer/src/lib/modulos";
-import { classificarResposta } from "../src/renderer/src/lib/erros";
-import { corresponde, rotuloDeTeclas } from "../src/renderer/src/lib/atalhos";
-import { temaEfetivo } from "../src/renderer/src/design/tema";
+} from "@/shared/grid/logica";
+import { ehRotaDeClientes, raizDosClientes } from "@/features/pessoas/clientes/raiz";
+import { MODULOS, moduloDaRota, rotaCanonica, tipoDaRota, tituloDaRota } from "@/app/modulos";
+import { classificarResposta } from "@/shared/lib/erros";
+import { corresponde, rotuloDeTeclas } from "@/app/atalhos";
+import { temaEfetivo } from "@/shared/lib/tema";
 
 describe("dinheiro", () => {
   it("formata centavos em reais", () => {

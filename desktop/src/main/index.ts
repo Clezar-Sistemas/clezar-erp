@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { BrowserWindow, app, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
-import type { RequisicaoApi, ResultadoAcao } from "@shared/tipos";
+import type { RequisicaoApi, ResultadoAcao } from "@comum/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";

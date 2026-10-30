@@ -2,11 +2,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmacaoProvider } from "../src/renderer/src/components/Confirmacao";
-import { ToastProvider } from "../src/renderer/src/components/Toasts";
-import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
-import { NavegacaoProvider } from "../src/renderer/src/lib/navegacao";
-import type { PessoaCompleta } from "../src/renderer/src/pessoas/cadastro";
+import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
+import { ToastProvider } from "@/shared/ui/Toasts";
+import { AtalhosProvider } from "@/app/atalhos";
+import { NavegacaoProvider } from "@/app/navegacao";
+import type { PessoaCompleta } from "@/features/pessoas/cadastro";
 
 const revendedores = vi.hoisted(() => ({
   obterRevendedor: vi.fn(),
@@ -23,12 +23,12 @@ const fornecedores = vi.hoisted(() => ({
   carregarFornecedores: vi.fn(),
 }));
 
-vi.mock("../src/renderer/src/revendedores/api", () => revendedores);
-vi.mock("../src/renderer/src/fornecedores/api", () => fornecedores);
+vi.mock("@/features/pessoas/revendedores/api", () => revendedores);
+vi.mock("@/features/pessoas/fornecedores/api", () => fornecedores);
 
-const { PessoaFormulario } = await import("../src/renderer/src/pessoas/PessoaFormulario");
-const { CADASTRO_DE_REVENDEDORES } = await import("../src/renderer/src/revendedores/cadastro");
-const { CADASTRO_DE_FORNECEDORES } = await import("../src/renderer/src/fornecedores/cadastro");
+const { PessoaFormulario } = await import("@/features/pessoas/PessoaFormulario");
+const { CADASTRO_DE_REVENDEDORES } = await import("@/features/pessoas/revendedores/cadastro");
+const { CADASTRO_DE_FORNECEDORES } = await import("@/features/pessoas/fornecedores/cadastro");
 
 function completo(extra: Partial<PessoaCompleta> = {}): PessoaCompleta {
   return {

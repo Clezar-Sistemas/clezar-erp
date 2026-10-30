@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import { csp } from "./src/main/csp";
 
-const alias = { "@shared": resolve("src/shared") };
+const alias = { "@comum": resolve("src/comum") };
 
 export default defineConfig({
   main: { resolve: { alias } },

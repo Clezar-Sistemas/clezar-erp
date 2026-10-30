@@ -9,8 +9,8 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "@shared/*": ["./src/shared/*"], "@/*": ["./src/renderer/src/*"] },
+    "paths": { "@comum/*": ["./src/comum/*"], "@/*": ["./src/renderer/src/*"] },
     "baseUrl": "."
   },
-  "include": ["src/renderer", "src/shared", "src/preload/tipos.d.ts"]
+  "include": ["src/renderer", "src/comum", "src/preload/tipos.d.ts"]
 }

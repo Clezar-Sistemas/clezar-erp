@@ -14,8 +14,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
-      "@shared/*": [
-        "./src/shared/*"
+      "@comum/*": [
+        "./src/comum/*"
       ]
     },
     "baseUrl": "."
@@ -23,7 +23,7 @@
   "include": [
     "src/main",
     "src/preload",
-    "src/shared",
+    "src/comum",
     "electron.vite.config.ts",
     "vitest.config.mts"
   ]

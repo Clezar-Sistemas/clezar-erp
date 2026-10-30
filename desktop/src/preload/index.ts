@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { ClezarBridge, EstadoAtualizacao, EstadoSessao } from "@shared/tipos";
+import type { ClezarBridge, EstadoAtualizacao, EstadoSessao } from "@comum/tipos";
 
 const bridge: ClezarBridge = {
   versao: process.env["npm_package_version"] ?? "",

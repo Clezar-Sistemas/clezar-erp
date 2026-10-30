@@ -1,4 +1,4 @@
-import type { EstadoSessao, RequisicaoApi, RespostaApi, ResultadoAcao, SessaoAutenticada } from "@shared/tipos";
+import type { EstadoSessao, RequisicaoApi, RespostaApi, ResultadoAcao, SessaoAutenticada } from "@comum/tipos";
 
 export interface DependenciasSessao {
   fetch: typeof fetch;

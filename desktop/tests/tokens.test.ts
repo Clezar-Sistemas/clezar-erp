@@ -4,7 +4,7 @@ import { converter, parse, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 
 const RAIZ = join(__dirname, "../src/renderer/src");
-const css = readFileSync(join(RAIZ, "styles.css"), "utf8");
+const css = readFileSync(join(RAIZ, "styles/global.css"), "utf8");
 
 function tokensDe(seletor: string): Record<string, string> {
   const inicio = css.indexOf(seletor);
@@ -75,7 +75,7 @@ describe("sem cores soltas nos componentes", () => {
     new RegExp(`\\b(bg|text|border|ring|outline|fill|stroke|from|to|via|divide|shadow|decoration|accent|caret)-(${PALETA})(-\\d+)?(/\\d+)?\\b`),
   ];
 
-  it.each(arquivos(RAIZ).filter((f) => !f.endsWith("styles.css")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
+  it.each(arquivos(RAIZ).filter((f) => !f.endsWith("styles/global.css")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
     const conteudo = readFileSync(arquivo as string, "utf8");
     for (const regra of proibidos) expect(conteudo).not.toMatch(regra);
   });

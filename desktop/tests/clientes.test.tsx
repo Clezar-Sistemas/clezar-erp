@@ -3,13 +3,13 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ClienteCompleto, ClienteResumo } from "../src/renderer/src/clientes/api";
-import { SeletorDeCliente } from "../src/renderer/src/clientes/SeletorDeCliente";
-import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "../src/renderer/src/clientes/esquema";
-import { ConfirmacaoProvider } from "../src/renderer/src/components/Confirmacao";
-import { ToastProvider } from "../src/renderer/src/components/Toasts";
-import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
-import { NavegacaoProvider } from "../src/renderer/src/lib/navegacao";
+import type { ClienteCompleto, ClienteResumo } from "@/features/pessoas/clientes/api";
+import { SeletorDeCliente } from "@/features/pessoas/clientes/SeletorDeCliente";
+import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "@/features/pessoas/clientes/esquema";
+import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
+import { ToastProvider } from "@/shared/ui/Toasts";
+import { AtalhosProvider } from "@/app/atalhos";
+import { NavegacaoProvider } from "@/app/navegacao";
 
 const endereco = vi.hoisted(() => ({ consultarCep: vi.fn(), localizar: vi.fn(), cidades: vi.fn(async () => ({ ok: false as const, erro: "sem lista" })) }));
 
@@ -20,22 +20,22 @@ const api = vi.hoisted(() => ({
   alterarSituacao: vi.fn(),
 }));
 
-vi.mock("../src/renderer/src/clientes/api", async (importarOriginal) => ({
-  ...(await importarOriginal<typeof import("../src/renderer/src/clientes/api")>()),
+vi.mock("@/features/pessoas/clientes/api", async (importarOriginal) => ({
+  ...(await importarOriginal<typeof import("@/features/pessoas/clientes/api")>()),
   obterCliente: api.obterCliente,
   criarCliente: api.criarCliente,
   atualizarCliente: api.atualizarCliente,
   alterarSituacao: api.alterarSituacao,
 }));
 
-const { PessoaFormulario } = await import("../src/renderer/src/pessoas/PessoaFormulario");
-const { CADASTRO_DE_CLIENTES } = await import("../src/renderer/src/clientes/cadastro");
+const { PessoaFormulario } = await import("@/features/pessoas/PessoaFormulario");
+const { CADASTRO_DE_CLIENTES } = await import("@/features/pessoas/clientes/cadastro");
 
 /** A tela de cadastro de pessoa, com a configuração de cliente (é assim que o app a monta). */
 function ClienteFormulario(props: { id?: string; editar?: boolean; duplicar?: boolean }) {
   return <PessoaFormulario cadastro={CADASTRO_DE_CLIENTES} {...props} />;
 }
-const { paraPedido } = await import("../src/renderer/src/clientes/api");
+const { paraPedido } = await import("@/features/pessoas/clientes/api");
 
 function resumo(nome: string, extra: Partial<ClienteResumo> = {}): ClienteResumo {
   return { id: `id-${nome}`, nome, documento: null, telefone: null, cidade: null, uf: null, ativo: true, ...extra };

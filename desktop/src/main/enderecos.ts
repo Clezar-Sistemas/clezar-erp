@@ -4,7 +4,7 @@
  * pediu na tela: um CEP, ou um endereço para localizar. Nada é consultado enquanto se digita.
  */
 
-import type { EnderecoParaLocalizar, ResultadoCep, ResultadoCidades, ResultadoLocalizacao } from "@shared/tipos";
+import type { EnderecoParaLocalizar, ResultadoCep, ResultadoCidades, ResultadoLocalizacao } from "@comum/tipos";
 
 type Buscar = (url: string, init?: RequestInit) => Promise<Response>;
 
