@@ -121,6 +121,30 @@ public sealed class SemeadorDeDesenvolvimentoTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Revendedores_gerados_tem_cpf_valido_e_distinto_e_sempre_os_mesmos()
+    {
+        var primeiros = SemeadorDeDesenvolvimento.RevendedoresDeExemplo(6);
+        var segundos = SemeadorDeDesenvolvimento.RevendedoresDeExemplo(6);
+
+        Assert.Equal(6, primeiros.Count);
+        Assert.All(primeiros, r => Assert.True(Documentos.CpfValido(r.Documento!), r.Documento));
+        Assert.Equal(6, primeiros.Select(r => r.Documento).Distinct().Count());
+        Assert.Equal(primeiros.Select(r => r.Nome), segundos.Select(r => r.Nome));
+    }
+
+    [Fact]
+    public void Fornecedores_gerados_tem_cnpj_valido_e_distinto_e_sempre_os_mesmos()
+    {
+        var primeiros = SemeadorDeDesenvolvimento.FornecedoresDeExemplo(6);
+        var segundos = SemeadorDeDesenvolvimento.FornecedoresDeExemplo(6);
+
+        Assert.Equal(6, primeiros.Count);
+        Assert.All(primeiros, f => Assert.True(Documentos.CnpjValido(f.Documento!), f.Documento));
+        Assert.Equal(6, primeiros.Select(f => f.Documento).Distinct().Count());
+        Assert.Equal(primeiros.Select(f => f.Nome), segundos.Select(f => f.Nome));
+    }
+
+    [Fact]
     public async Task Empresa_que_ja_tem_clientes_nao_recebe_mais()
     {
         await SemearAsync();

@@ -19,7 +19,8 @@ Confecção de pijamas, duas empresas independentes (mãe e filho), mesmo proces
 |---|---|
 | **Empresa** | Config: permitir venda sem estoque, avisar venda sem estoque, destacar tamanhos sem estoque, dias de alerta de encomenda (padrão 3), prefixos de numeração (VEN, ENC, FIC, CR, CP), mensagens de WhatsApp de encomenda parcial/concluída |
 | **Usuario / UsuarioEmpresa** | N:N com empresas; admin global; troca de senha obrigatória no 1º acesso; atalhos de teclado salvos por usuário |
-| **Cliente** | CPF, endereço com lat/long, saldo de crédito. **Revendedora de ficha é um Cliente** |
+| **Cliente** | CPF, endereço com lat/long, saldo de crédito. Quem compra (vendas, encomendas) |
+| **Revendedor** | Cadastro próprio, não é Cliente: quem leva mercadoria em ficha (consignação). Mesmos dados de contato, documento e endereço. **Ficha é de Revendedor, nunca de Cliente** |
 | **Produto** | Referência/SKU, marca, tipo, subtipo, categoria, coleção, composição, preço varejo/atacado, modalidade aberto/fechado, imagens (URLs HTTPS), **saldos e preços por tamanho** |
 | **MovimentacaoEstoque** | Tipo (entrada, saída, devolução, ajuste, descarte), origem (venda, ficha, acerto, cancelamentos, ajuste manual), saldo anterior/posterior, usuário |
 | **Venda / ItemVenda / PagamentoVenda** | Origem balcão/encomenda/ficha, desconto por item e total, múltiplos pagamentos, status gerada/cancelada |
@@ -117,7 +118,7 @@ Confecção de pijamas, duas empresas independentes (mãe e filho), mesmo proces
 
 ## 7. Perguntas em aberto
 
-1. **Revendedora = Cliente?** No legado sim. Manter, com um papel "revendedora", ou criar cadastro próprio?
+1. ~~**Revendedora = Cliente?**~~ Decidido: **não**. Revendedor é cadastro próprio (módulo Fichas); Cliente não tem marca de revendedora. Falta definir o que é só do revendedor (comissão, prazo de acerto...).
 2. **Conciliação OFX:** necessária no MVP do Financeiro ou entra depois? É um item caro.
 3. **Crédito do cliente** (`Cliente.Credito`): como é gerado e usado? Não encontrei documentação.
 4. **Modalidade do produto (aberto/fechado):** o que significa na prática? Parece ser grade fechada vs. aberta; confirmar.

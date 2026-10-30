@@ -101,10 +101,9 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static Uri U(string caminho) => new(caminho, UriKind.Relative);
 
-    private static object Dados(string nome = "Ana Souza", string? documento = null, string? telefone = null, bool revendedora = false, uint? versao = null, string? uf = "pr", string? email = "ANA@Exemplo.com", double? latitude = null, double? longitude = null) => new
+    private static object Dados(string nome = "Ana Souza", string? documento = null, string? telefone = null, uint? versao = null, string? uf = "pr", string? email = "ANA@Exemplo.com", double? latitude = null, double? longitude = null) => new
     {
         nome,
-        ehRevendedora = revendedora,
         documento,
         telefone,
         email,
@@ -196,7 +195,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var dados = new Dictionary<string, object?>
         {
-            ["nome"] = "Ana", ["ehRevendedora"] = false, [campo] = valor,
+            ["nome"] = "Ana", [campo] = valor,
         };
 
         var r = await _ana.PostAsJsonAsync(U("/api/clientes"), dados);
@@ -270,18 +269,6 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Filtro_de_revendedora()
-    {
-        var marca = $"Rev{Guid.NewGuid():N}"[..8];
-        await CriarAsync(_ana, Dados($"{marca} A", revendedora: true));
-        await CriarAsync(_ana, Dados($"{marca} B"));
-        await CriarAsync(_ana, Dados($"{marca} C"));
-
-        Assert.Equal([$"{marca} A"], await NomesAsync(_ana, $"busca={marca}&filtro=ehRevendedora:true"));
-        Assert.Equal([$"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&filtro=ehRevendedora:false&ordenar=nome"));
-    }
-
-    [Fact]
     public async Task Sem_ordem_pedida_vem_primeiro_o_que_mudou_por_ultimo_e_quem_nunca_mudou_entra_pelo_cadastro()
     {
         var marca = $"Rec{Guid.NewGuid():N}"[..8];
@@ -305,19 +292,19 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var marca = $"Ord{Guid.NewGuid():N}"[..8];
         await CriarAsync(_ana, Dados($"{marca} B", documento: "52998224725"));
-        await CriarAsync(_ana, Dados($"{marca} A", revendedora: true));
+        await CriarAsync(_ana, Dados($"{marca} A"));
         await CriarAsync(_ana, Dados($"{marca} C"));
 
-        string[] colunas = ["nome", "documento", "telefone", "cidade", "ehRevendedora", "ativo", "criadoEm", "atualizadoEm"];
+        string[] colunas = ["nome", "documento", "telefone", "cidade", "ativo", "criadoEm", "atualizadoEm"];
         foreach (var coluna in colunas)
         {
             Assert.Equal(3, (await NomesAsync(_ana, $"busca={marca}&ordenar={coluna}")).Count);
             Assert.Equal(3, (await NomesAsync(_ana, $"busca={marca}&ordenar={coluna}:desc")).Count);
         }
 
-        // Duas colunas, cada uma no seu sentido, e o nome desempata: revendedoras primeiro.
-        Assert.Equal([$"{marca} A", $"{marca} C", $"{marca} B"], await NomesAsync(_ana, $"busca={marca}&ordenar=ehRevendedora:desc,nome:desc"));
-        Assert.Equal([$"{marca} A", $"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=ehRevendedora:desc,nome:asc"));
+        // Duas colunas, cada uma no seu sentido: a primeira empata (todos ativos) e o nome decide.
+        Assert.Equal([$"{marca} C", $"{marca} B", $"{marca} A"], await NomesAsync(_ana, $"busca={marca}&ordenar=ativo:desc,nome:desc"));
+        Assert.Equal([$"{marca} A", $"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=ativo:desc,nome:asc"));
     }
 
     [Fact]

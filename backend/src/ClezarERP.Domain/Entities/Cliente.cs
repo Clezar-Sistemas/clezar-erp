@@ -1,14 +1,12 @@
 namespace ClezarERP.Domain.Entities;
 
 /// <summary>
-/// Cliente da empresa. Revendedora (consignação por ficha) também é cliente, marcada como tal.
+/// Cliente da empresa (quem compra). Quem leva mercadoria em ficha é <see cref="Revendedor"/>, outro cadastro.
 /// Documento, telefone e CEP são guardados só com dígitos.
 /// </summary>
 public class Cliente : EntidadeTenant
 {
     public string Nome { get; set; } = "";
-
-    public bool EhRevendedora { get; set; }
 
     /// <summary>CPF (11) ou CNPJ (14), opcional, único por empresa quando informado.</summary>
     public string? Documento { get; set; }

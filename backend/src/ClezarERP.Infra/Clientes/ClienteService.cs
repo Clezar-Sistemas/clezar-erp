@@ -22,13 +22,11 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
         .Ordenavel("documento", c => c.Documento)
         .Ordenavel("telefone", c => c.Telefone)
         .Ordenavel("cidade", c => c.Cidade)
-        .Ordenavel("ehRevendedora", c => c.EhRevendedora)
         .Ordenavel("ativo", c => c.Ativo)
         .Ordenavel("criadoEm", c => c.CriadoEm)
         .FiltroTexto("nome", c => c.Nome)
         .FiltroTexto("cidade", c => c.Cidade)
         .FiltroIgual("uf", c => c.Uf, t => (true, t.Trim().ToUpperInvariant()))
-        .FiltroIgual("ehRevendedora", c => c.EhRevendedora, Booleano)
         .FiltroIgual("ativo", c => c.Ativo, Booleano);
 
     private static (bool Ok, bool Valor) Booleano(string texto) => bool.TryParse(texto, out var valor) ? (true, valor) : (false, false);
@@ -37,7 +35,7 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
         db.Clientes.AsNoTracking().ListarAsync(
             Mapa,
             parametros,
-            c => new ClienteResumoDto(c.Id, c.Nome, c.EhRevendedora, c.Documento, c.Telefone, c.Cidade, c.Uf, c.Ativo),
+            c => new ClienteResumoDto(c.Id, c.Nome, c.Documento, c.Telefone, c.Cidade, c.Uf, c.Ativo),
             ct);
 
     public async Task<ResultadoCliente<ClienteDto>> ObterAsync(Guid id, CancellationToken ct)
@@ -117,7 +115,6 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
     private static void Aplicar(Cliente cliente, ClienteRequest d)
     {
         cliente.Nome = d.Nome.Trim();
-        cliente.EhRevendedora = d.EhRevendedora;
         cliente.Documento = Digitos(d.Documento);
         cliente.Telefone = Digitos(d.Telefone);
         cliente.Cep = Digitos(d.Cep);
@@ -138,6 +135,6 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
     private static string? Digitos(string? valor) => Documentos.SoDigitos(valor) is { Length: > 0 } d ? d : null;
 
     private static ClienteDto Mapear(Cliente c) => new(
-        c.Id, c.Nome, c.EhRevendedora, c.Documento, c.Telefone, c.Email, c.Cep, c.Logradouro, c.Numero,
+        c.Id, c.Nome, c.Documento, c.Telefone, c.Email, c.Cep, c.Logradouro, c.Numero,
         c.Complemento, c.Bairro, c.Cidade, c.Uf, c.Latitude, c.Longitude, c.Observacao, c.Ativo, c.Version);
 }

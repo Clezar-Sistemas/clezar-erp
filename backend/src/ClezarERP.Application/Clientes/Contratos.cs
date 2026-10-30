@@ -7,7 +7,6 @@ namespace ClezarERP.Application.Clientes;
 public sealed record ClienteResumoDto(
     Guid Id,
     string Nome,
-    bool EhRevendedora,
     string? Documento,
     string? Telefone,
     string? Cidade,
@@ -17,7 +16,6 @@ public sealed record ClienteResumoDto(
 public sealed record ClienteDto(
     Guid Id,
     string Nome,
-    bool EhRevendedora,
     string? Documento,
     string? Telefone,
     string? Email,
@@ -37,7 +35,6 @@ public sealed record ClienteDto(
 /// <summary>Dados editáveis. <c>Versao</c> é obrigatória na atualização (controle de edição concorrente).</summary>
 public sealed record ClienteRequest(
     string Nome,
-    bool EhRevendedora,
     string? Documento,
     string? Telefone,
     string? Email,

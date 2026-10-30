@@ -706,6 +706,438 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fornecedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfFornecedorResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfFornecedorResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfFornecedorResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FornecedorRequest"];
+                    "text/json": components["schemas"]["FornecedorRequest"];
+                    "application/*+json": components["schemas"]["FornecedorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FornecedorDto"];
+                        "application/json": components["schemas"]["FornecedorDto"];
+                        "text/json": components["schemas"]["FornecedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fornecedores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FornecedorDto"];
+                        "application/json": components["schemas"]["FornecedorDto"];
+                        "text/json": components["schemas"]["FornecedorDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FornecedorRequest"];
+                    "text/json": components["schemas"]["FornecedorRequest"];
+                    "application/*+json": components["schemas"]["FornecedorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FornecedorDto"];
+                        "application/json": components["schemas"]["FornecedorDto"];
+                        "text/json": components["schemas"]["FornecedorDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fornecedores/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FornecedorDto"];
+                        "application/json": components["schemas"]["FornecedorDto"];
+                        "text/json": components["schemas"]["FornecedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fornecedores/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FornecedorDto"];
+                        "application/json": components["schemas"]["FornecedorDto"];
+                        "text/json": components["schemas"]["FornecedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revendedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfRevendedorResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfRevendedorResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfRevendedorResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RevendedorRequest"];
+                    "text/json": components["schemas"]["RevendedorRequest"];
+                    "application/*+json": components["schemas"]["RevendedorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RevendedorDto"];
+                        "application/json": components["schemas"]["RevendedorDto"];
+                        "text/json": components["schemas"]["RevendedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revendedores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RevendedorDto"];
+                        "application/json": components["schemas"]["RevendedorDto"];
+                        "text/json": components["schemas"]["RevendedorDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RevendedorRequest"];
+                    "text/json": components["schemas"]["RevendedorRequest"];
+                    "application/*+json": components["schemas"]["RevendedorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RevendedorDto"];
+                        "application/json": components["schemas"]["RevendedorDto"];
+                        "text/json": components["schemas"]["RevendedorDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revendedores/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RevendedorDto"];
+                        "application/json": components["schemas"]["RevendedorDto"];
+                        "text/json": components["schemas"]["RevendedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revendedores/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RevendedorDto"];
+                        "application/json": components["schemas"]["RevendedorDto"];
+                        "text/json": components["schemas"]["RevendedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -719,7 +1151,6 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
-            ehRevendedora: boolean;
             documento: null | string;
             telefone: null | string;
             email: null | string;
@@ -741,7 +1172,6 @@ export interface components {
         };
         ClienteRequest: {
             nome: string;
-            ehRevendedora: boolean;
             documento: null | string;
             telefone: null | string;
             email: null | string;
@@ -764,7 +1194,6 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
-            ehRevendedora: boolean;
             documento: null | string;
             telefone: null | string;
             cidade: null | string;
@@ -793,6 +1222,59 @@ export interface components {
             id: string;
             nome: string;
         };
+        FornecedorDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            documento: null | string;
+            telefone: null | string;
+            email: null | string;
+            cep: null | string;
+            logradouro: null | string;
+            numero: null | string;
+            complemento: null | string;
+            bairro: null | string;
+            cidade: null | string;
+            uf: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            observacao: null | string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        FornecedorRequest: {
+            nome: string;
+            documento: null | string;
+            telefone: null | string;
+            email: null | string;
+            cep: null | string;
+            logradouro: null | string;
+            numero: null | string;
+            complemento: null | string;
+            bairro: null | string;
+            cidade: null | string;
+            uf: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            observacao: null | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        FornecedorResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            documento: null | string;
+            telefone: null | string;
+            cidade: null | string;
+            uf: null | string;
+            ativo: boolean;
+        };
         LoginRequest: {
             login: string;
             senha: string;
@@ -807,6 +1289,16 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfFornecedorResumoDto: {
+            itens: components["schemas"]["FornecedorResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfRevendedorResumoDto: {
+            itens: components["schemas"]["RevendedorResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfUsuarioDto: {
             itens: components["schemas"]["UsuarioDto"][];
             /** Format: int32 */
@@ -817,6 +1309,59 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken: string;
+        };
+        RevendedorDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            documento: null | string;
+            telefone: null | string;
+            email: null | string;
+            cep: null | string;
+            logradouro: null | string;
+            numero: null | string;
+            complemento: null | string;
+            bairro: null | string;
+            cidade: null | string;
+            uf: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            observacao: null | string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        RevendedorRequest: {
+            nome: string;
+            documento: null | string;
+            telefone: null | string;
+            email: null | string;
+            cep: null | string;
+            logradouro: null | string;
+            numero: null | string;
+            complemento: null | string;
+            bairro: null | string;
+            cidade: null | string;
+            uf: null | string;
+            /** Format: double */
+            latitude: null | number | string;
+            /** Format: double */
+            longitude: null | number | string;
+            observacao: null | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        RevendedorResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            documento: null | string;
+            telefone: null | string;
+            cidade: null | string;
+            uf: null | string;
+            ativo: boolean;
         };
         SessaoAutenticada: {
             accessToken: string;
