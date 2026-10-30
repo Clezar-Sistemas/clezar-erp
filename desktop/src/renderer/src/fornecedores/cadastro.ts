@@ -1,6 +1,8 @@
 import type { CadastroDePessoa } from "@/pessoas/cadastro";
 import { alterarSituacaoDoFornecedor, atualizarFornecedor, carregarFornecedores, criarFornecedor, obterFornecedor } from "./api";
-import { RAIZ_DE_FORNECEDORES } from "./raiz";
+
+/** O cadastro tem uma rota só, no módulo Compras. */
+const RAIZ = "compras/fornecedores";
 
 export const CADASTRO_DE_FORNECEDORES: CadastroDePessoa = {
   singular: "fornecedor",
@@ -10,7 +12,8 @@ export const CADASTRO_DE_FORNECEDORES: CadastroDePessoa = {
   carregando: "Carregando fornecedor",
   avisoDesativado: "Fornecedor desativado: não aparece nas buscas de compra.",
   mensagemInativar: (nome) => `${nome} deixa de aparecer nas buscas de compra. O histórico é mantido e você pode reativar depois.`,
-  raiz: () => RAIZ_DE_FORNECEDORES,
+  raiz: () => RAIZ,
+  ehRota: (rota) => rota === RAIZ || rota.startsWith(`${RAIZ}/`),
   carregar: carregarFornecedores,
   obter: obterFornecedor,
   criar: criarFornecedor,

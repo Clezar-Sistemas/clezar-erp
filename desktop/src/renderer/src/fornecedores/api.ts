@@ -2,11 +2,6 @@ import { clienteApi } from "@/lib/api";
 import { carregarDoServidor } from "@/grid/servidor";
 import { paraResultadoDoSalvar } from "@/form/erros-do-servidor";
 import type { PedidoDePessoa, PessoaResumo, ResultadoPessoa } from "@/pessoas/cadastro";
-import type { components } from "@shared/api/schema";
-
-// Fornecedor tem os mesmos dados de cliente (a API devolve o mesmo formato), então a tela usa os mesmos tipos.
-export type FornecedorResumo = components["schemas"]["FornecedorResumoDto"];
-export type FornecedorCompleto = components["schemas"]["FornecedorDto"];
 
 export const carregarFornecedores = carregarDoServidor<PessoaResumo>((query) => clienteApi().GET("/api/fornecedores", { params: { query } }));
 

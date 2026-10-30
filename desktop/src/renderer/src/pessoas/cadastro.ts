@@ -28,6 +28,8 @@ export interface CadastroDePessoa {
   mensagemInativar(nome: string): string;
   /** A raiz das rotas da tela em que se está ("cadastros/clientes", "encomendas/clientes"...). */
   raiz(rota: string): string;
+  /** A rota é de uma tela deste cadastro (lista, novo, consulta, edição, cópia)? */
+  ehRota(rota: string): boolean;
   carregar(params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<PessoaResumo>>;
   obter(id: string): Promise<{ registro?: PessoaCompleta; status: number }>;
   criar(pedido: PedidoDePessoa): Promise<ResultadoPessoa>;

@@ -1,6 +1,6 @@
 import type { CadastroDePessoa } from "@/pessoas/cadastro";
 import { alterarSituacao, atualizarCliente, carregarClientes, criarCliente, obterCliente } from "./api";
-import { raizDosClientes } from "./raiz";
+import { ehRotaDeClientes, raizDosClientes } from "./raiz";
 
 export const CADASTRO_DE_CLIENTES: CadastroDePessoa = {
   singular: "cliente",
@@ -11,6 +11,7 @@ export const CADASTRO_DE_CLIENTES: CadastroDePessoa = {
   avisoDesativado: "Cliente desativado: não aparece nas buscas de venda.",
   mensagemInativar: (nome) => `${nome} deixa de aparecer nas buscas de venda e encomenda. O histórico é mantido e você pode reativar depois.`,
   raiz: raizDosClientes,
+  ehRota: ehRotaDeClientes,
   carregar: carregarClientes,
   obter: async (id) => {
     const { cliente, status } = await obterCliente(id);

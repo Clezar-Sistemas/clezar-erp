@@ -8,8 +8,6 @@ export const MAXIMO_DE_ABAS = 8;
 export interface Aba {
   id: string;
   rota: string;
-  /** Título definido pela própria tela (ex.: nome do cliente); sem ele, vale o da rota. */
-  titulo?: string;
   /** Aba de onde esta foi aberta: ao fechar a ativa, o foco volta para ela (como no sono-leve). */
   origemId?: string;
 }
@@ -40,11 +38,10 @@ const NavegarContexto = createContext<NavegarNaAba | null>(null);
 const AbasContexto = createContext<Abas | null>(null);
 const NavegacaoDaAbaContexto = createContext<Navegacao | null>(null);
 const AbaDaTelaContexto = createContext<{ id: string; ativa: boolean } | null>(null);
-const TituloContexto = createContext<{ definirTitulo(abaId: string, titulo: string | undefined): void } | null>(null);
 const BloqueioContexto = createContext<{ definir(abaId: string, mensagem: string | null): void } | null>(null);
 
 export function tituloDaAba(aba: Aba): string {
-  return aba.titulo ?? tituloDaRota(aba.rota);
+  return tituloDaRota(aba.rota);
 }
 
 /**
@@ -179,23 +176,13 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
     () => ({ definir: (abaId: string, m: string | null) => void (m ? bloqueios.current.set(abaId, m) : bloqueios.current.delete(abaId)) }),
     [],
   );
-  const titulo = useMemo(
-    () => ({
-      definirTitulo: (abaId: string, texto: string | undefined) =>
-        setAbas((lista) => (lista.some((a) => a.id === abaId && a.titulo !== texto) ? lista.map((a) => (a.id === abaId ? { ...a, titulo: texto } : a)) : lista)),
-    }),
-    [],
-  );
-
   return (
     <AbasContexto.Provider value={valor}>
       <BloqueioContexto.Provider value={bloqueio}>
-        <TituloContexto.Provider value={titulo}>
-          <NavegarContexto.Provider value={navegarNaAba}>
-            {/* Fora de um painel (testes, telas soltas), o conteúdo pertence à aba ativa. */}
-            <PainelDaAba abaId={ativaId}>{children}</PainelDaAba>
-          </NavegarContexto.Provider>
-        </TituloContexto.Provider>
+        <NavegarContexto.Provider value={navegarNaAba}>
+          {/* Fora de um painel (testes, telas soltas), o conteúdo pertence à aba ativa. */}
+          <PainelDaAba abaId={ativaId}>{children}</PainelDaAba>
+        </NavegarContexto.Provider>
       </BloqueioContexto.Provider>
     </AbasContexto.Provider>
   );
@@ -256,14 +243,4 @@ export function useBloqueioDeNavegacao(ativo: boolean, mensagem = "Há alteraç�
     contexto.definir(abaId, ativo ? mensagem : null);
     return () => contexto.definir(abaId, null);
   }, [ativo, mensagem, contexto, abaId]);
-}
-
-/** Título da aba definido pela tela (ex.: o nome do cliente aberto). `null` volta ao título da rota. */
-export function useTituloDaAba(titulo: string | null): void {
-  const abaId = useContext(AbaDaTelaContexto)?.id;
-  const { definirTitulo } = useContext(TituloContexto) ?? {};
-  useEffect(() => {
-    if (!abaId) return;
-    definirTitulo?.(abaId, titulo ?? undefined);
-  }, [abaId, titulo, definirTitulo]);
 }

@@ -28,7 +28,13 @@ vi.mock("../src/renderer/src/clientes/api", async (importarOriginal) => ({
   alterarSituacao: api.alterarSituacao,
 }));
 
-const { ClienteFormulario } = await import("../src/renderer/src/clientes/ClienteFormulario");
+const { PessoaFormulario } = await import("../src/renderer/src/pessoas/PessoaFormulario");
+const { CADASTRO_DE_CLIENTES } = await import("../src/renderer/src/clientes/cadastro");
+
+/** A tela de cadastro de pessoa, com a configuração de cliente (é assim que o app a monta). */
+function ClienteFormulario(props: { id?: string; editar?: boolean; duplicar?: boolean }) {
+  return <PessoaFormulario cadastro={CADASTRO_DE_CLIENTES} {...props} />;
+}
 const { paraPedido } = await import("../src/renderer/src/clientes/api");
 
 function resumo(nome: string, extra: Partial<ClienteResumo> = {}): ClienteResumo {

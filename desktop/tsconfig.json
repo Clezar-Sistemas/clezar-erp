@@ -1,0 +1,7 @@
+{
+  // Só para o editor: o VS Code procura um arquivo chamado tsconfig.json para saber com quais opções (e com quais tipos,
+  // como o do Node) abrir cada arquivo. Sem ele, os arquivos de src/main caíam num projeto sem os tipos do Node e
+  // apareciam erros como "Cannot find name 'Buffer'". O typecheck de verdade segue nos tsconfig.node/web/tests.json.
+  "extends": "./tsconfig.tests.json",
+  "include": ["src", "tests", "electron.vite.config.ts", "vitest.config.mts"]
+}
