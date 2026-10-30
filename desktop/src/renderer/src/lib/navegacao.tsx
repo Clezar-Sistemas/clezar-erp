@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConfirmar } from "@/components/Confirmacao";
 import { useNotificar } from "@/components/Toasts";
-import { tituloDaRota } from "@/lib/modulos";
+import { tipoDaRota, tituloDaRota } from "@/lib/modulos";
 
 export const MAXIMO_DE_ABAS = 8;
 
@@ -106,9 +106,14 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
 
   const abrir = useCallback(
     async (rota: string): Promise<boolean> => {
-      const existente = atual.current.abas.find((a) => a.rota === rota);
+      // Só há uma aba de cada tipo de tela: abrir outro cliente com a de cliente aberta usa a mesma aba.
+      const existente = atual.current.abas.find((a) => tipoDaRota(a.rota) === tipoDaRota(rota));
       if (existente) {
-        setAtivaId(existente.id);
+        setAtivaId(existente.id); // a pessoa vê a aba que será usada antes de qualquer pergunta
+        if (existente.rota === rota) return true;
+        // Outro registro do mesmo tipo: troca a tela da aba, perguntando antes se houver alterações não salvas.
+        if (!(await confirmarDescarte(existente.id))) return false;
+        setAbas((lista) => lista.map((a) => (a.id === existente.id ? { id: a.id, rota, origemId: a.origemId } : a)));
         return true;
       }
       if (atual.current.abas.length >= MAXIMO_DE_ABAS) {
@@ -120,7 +125,7 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
       setAtivaId(aba.id);
       return true;
     },
-    [notificar],
+    [notificar, confirmarDescarte],
   );
 
   const navegarNaAba = useCallback(
@@ -130,13 +135,15 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
       if (opcoes?.forcar) bloqueios.current.delete(abaId);
       if (!(await confirmarDescarte(abaId))) return false;
 
-      const outra = atual.current.abas.find((a) => a.id !== abaId && a.rota === destino);
+      const outra = atual.current.abas.find((a) => a.id !== abaId && tipoDaRota(a.rota) === tipoDaRota(destino));
       if (outra) {
-        // O destino já está aberto em outra aba: esta se fecha e a outra aparece.
-        setAbas((lista) => lista.filter((a) => a.id !== abaId));
+        // Já existe uma aba desse tipo de tela: ela passa a mostrar o destino (se era outro registro, pergunta antes de
+        // descartar o que houver nela) e esta se fecha.
+        if (outra.rota !== destino && !(await confirmarDescarte(outra.id))) return false;
+        setAbas((lista) => lista.filter((a) => a.id !== abaId).map((a) => (a.id === outra.id && a.rota !== destino ? { id: a.id, rota: destino, origemId: a.origemId } : a)));
         setAtivaId(outra.id);
       } else {
-        setAbas((lista) => lista.map((a) => (a.id === abaId ? { id: a.id, rota: destino } : a)));
+        setAbas((lista) => lista.map((a) => (a.id === abaId ? { id: a.id, rota: destino, origemId: a.origemId } : a)));
       }
       return true;
     },
@@ -147,7 +154,7 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
     async (rota: string): Promise<boolean> => {
       const primeira = atual.current.abas[0]!;
       if (primeira.rota !== rota) {
-        const outra = atual.current.abas.find((a) => a.rota === rota);
+        const outra = atual.current.abas.find((a) => tipoDaRota(a.rota) === tipoDaRota(rota));
         if (outra) {
           setAtivaId(outra.id);
           return true;

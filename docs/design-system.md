@@ -17,7 +17,8 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`
 
 ## Abas
 Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`). **A primeira aba é sempre a do módulo atual** (começa no Início): fixa, sem botão de fechar. Trocar de módulo pelo menu lateral (`irParaModulo`) troca a tela dessa aba e mantém as outras abas abertas. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
-- `abrir(rota)` abre em outra aba (ou volta à que já a mostra). Use para consultar ou criar algo sem sair da tela atual.
+- **Uma aba de cada tipo de tela** (`tipoDaRota` em `lib/modulos.ts`). Lista, tela do módulo e cada consulta são um tipo cada; **todas as telas de um registro de um cadastro (novo, consulta e edição, de qualquer registro) são um tipo só**, ex.: `cadastros/clientes#registro`. Abrir outro registro com a aba de registro já aberta **reaproveita a mesma aba**: se houver alterações não salvas, pergunta "Descartar alterações?" (Continuar editando mantém tudo); sem alterações, troca direto. Vale para toda tela nova, sem código extra: qualquer rota abaixo de um item de `lib/modulos.ts` (`item.id/...`) é do tipo registro daquele item.
+- `abrir(rota)` abre em outra aba só se ainda não houver uma desse tipo; senão usa a que existe.
 - `navegar(rota)` troca a tela da própria aba (ex.: salvar e ir para a consulta). Se a rota já estiver aberta em outra aba, esta se fecha e a outra aparece: uma rota por aba.
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
 - `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `lib/modulos.ts`; registre o recurso novo em `RECURSOS` lá.

@@ -684,12 +684,12 @@ describe("Tela de listagem padrão", () => {
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/novo");
   });
 
-  it("Ctrl+N abre o cadastro novo e o duplo clique na linha abre o registro, cada um em sua aba", async () => {
+  it("Ctrl+N e o duplo clique na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
     montar();
     await userEvent.dblClick(await screen.findByText("Pijama longo"));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2");
     await userEvent.keyboard("{Control>}n{/Control}");
-    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2,estoque/produtos/novo");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,estoque\/produtos\/novo$/);
   });
 
   it("consulta (sem novo): não tem o botão + nem o atalho, e a mensagem vazia é a de consulta", async () => {
@@ -913,5 +913,81 @@ describe("Busca global (lupa do topo)", () => {
 
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(await screen.findByRole("combobox")).toBeInTheDocument();
+  });
+});
+
+describe("Uma aba de cada tipo de tela", () => {
+  const esquema = z.object({ nome: z.string().trim().min(2) });
+  function Formulario() {
+    return (
+      <FormularioPadrao titulo="Cliente" schema={esquema} valoresIniciais={{ nome: "" }} aoSalvar={async () => ({ ok: true })}>
+        {(form) => <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />}
+      </FormularioPadrao>
+    );
+  }
+
+  function Painel() {
+    const { abas, ativaId } = useAbas();
+    const { abrir } = useNavegacao();
+    return (
+      <>
+        <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>
+        {["cadastros/clientes", "cadastros/clientes/novo", "cadastros/clientes/c1", "cadastros/clientes/c2/editar", "vendas/consultar"].map((rota) => (
+          <button key={rota} onClick={() => void abrir(rota)}>{`abrir ${rota}`}</button>
+        ))}
+        {abas.map((aba) => (
+          <PainelDaAba key={aba.id} abaId={aba.id}>
+            <div hidden={aba.id !== ativaId}>{aba.rota.startsWith("cadastros/clientes/") && <Formulario />}</div>
+          </PainelDaAba>
+        ))}
+      </>
+    );
+  }
+  const montar = () =>
+    render(
+      <Provedores>
+        <Painel />
+      </Provedores>,
+    );
+  const abrir = (rota: string) => userEvent.click(screen.getByRole("button", { name: `abrir ${rota}` }));
+
+  it("lista e registro são telas de tipos diferentes (duas abas); novo, consulta e edição de clientes são um tipo só", async () => {
+    montar();
+    await abrir("cadastros/clientes");
+    await abrir("cadastros/clientes/novo");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,cadastros\/clientes\/novo$/);
+
+    await abrir("cadastros/clientes/c1"); // outro registro do mesmo tipo: reaproveita a aba do cadastro
+    await abrir("cadastros/clientes/c2/editar");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,cadastros\/clientes\/c2\/editar$/);
+
+    await abrir("vendas/consultar"); // outro tipo de tela: aba nova
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,cadastros\/clientes\/c2\/editar,vendas\/consultar$/);
+  });
+
+  it("abrir outro registro com alterações não salvas pergunta; continuar editando mantém tudo, descartar troca o registro", async () => {
+    montar();
+    await abrir("cadastros/clientes/novo");
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+
+    await abrir("cadastros/clientes/c1");
+    expect(await screen.findByRole("heading", { name: "Descartar alterações?" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/novo$/);
+    expect(screen.getByLabelText("Nome")).toHaveValue("Ana");
+
+    await abrir("cadastros/clientes/c1");
+    await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/c1$/);
+  });
+
+  it("sem alterações, abrir outro registro troca direto, sem perguntar; abrir o mesmo só volta à aba", async () => {
+    montar();
+    await abrir("cadastros/clientes/c1");
+    await abrir("cadastros/clientes/c1");
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/c1$/);
+    await abrir("cadastros/clientes/novo");
+    expect(screen.queryByRole("heading", { name: "Descartar alterações?" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/novo$/);
   });
 });
