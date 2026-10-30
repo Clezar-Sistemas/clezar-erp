@@ -16,10 +16,13 @@
   --borda: oklch(0.9 0.006 250);
   --borda-forte: oklch(0.58 0.015 250);
   --realce: oklch(0.22 0.015 255 / 0.07);
-  --foco: oklch(0.5 0.17 250);
+  --foco: oklch(0.26 0.01 70);
 
   --primaria: oklch(0.26 0.01 70);
   --primaria-texto: oklch(0.99 0 0);
+  /* Cor da primária para usar como texto sobre fundo claro (links, aba ativa). Nos módulos de cor clara, como Compras, é uma
+     versão mais escura da cor do módulo, que sozinha não teria contraste para texto. */
+  --primaria-tinta: var(--primaria);
   --marca: oklch(0.55 0.21 18);
 
   --perigo: oklch(0.5 0.19 27);
@@ -50,10 +53,11 @@
   --borda: oklch(0.32 0.004 80);
   --borda-forte: oklch(0.58 0.008 80);
   --realce: oklch(0.95 0.006 80 / 0.09);
-  --foco: oklch(0.75 0.13 240);
+  --foco: oklch(0.93 0.01 85);
 
   --primaria: oklch(0.93 0.01 85);
   --primaria-texto: oklch(0.2 0.004 80);
+  --primaria-tinta: var(--primaria);
   --marca: oklch(0.68 0.2 18);
 
   --perigo: oklch(0.76 0.14 27);
@@ -83,6 +87,7 @@
   --color-borda-forte: var(--borda-forte);
   --color-realce: var(--realce);
   --color-foco: var(--foco);
+  --color-tinta: var(--primaria-tinta);
   --color-primaria: var(--primaria);
   --color-primaria-texto: var(--primaria-texto);
   --color-perigo: var(--perigo);
@@ -148,6 +153,12 @@ dialog::backdrop {
   -webkit-app-region: no-drag;
 }
 
+/* Controle que fica por cima da faixa arrastável sem ser filho dela (ex.: tema na tela de login): sem isto o clique
+   vira "arrastar a janela" e o botão não responde. */
+.nao-arrastavel {
+  -webkit-app-region: no-drag;
+}
+
 /*
  * Cor por módulo: cada módulo tem a sua (aba, botões, foco, sublinhado). Dentro de [data-modulo] os tokens
  * primários passam a ser os do módulo, então componentes não precisam saber a qual módulo pertencem.
@@ -156,7 +167,8 @@ dialog::backdrop {
 [data-modulo] {
   --primaria: var(--modulo);
   --primaria-texto: var(--modulo-texto);
-  --foco: var(--modulo);
+  --primaria-tinta: var(--modulo-tinta, var(--modulo));
+  --foco: var(--modulo-tinta, var(--modulo));
 }
 
 /* O Início não é um módulo, mas se comporta como um: a cor dele é neutra (a mesma da primária padrão). */
@@ -216,12 +228,18 @@ dialog::backdrop {
   --modulo: oklch(0.76 0.12 250);
 }
 
+/* Compras é amarelo vivo. Amarelo vivo não tem contraste como texto sobre branco, então: o texto sobre ele é escuro e o
+   "tinta" (texto, aba ativa, foco) é um dourado mais fechado. */
 [data-modulo="compras"] {
-  --modulo: oklch(0.5 0.1 85);
+  --modulo: oklch(0.86 0.18 92);
+  --modulo-texto: oklch(0.25 0.04 85);
+  --modulo-tinta: oklch(0.5 0.12 80);
 }
 
 :root[data-tema="escuro"] [data-modulo="compras"] {
-  --modulo: oklch(0.82 0.14 90);
+  --modulo: oklch(0.88 0.18 95);
+  --modulo-texto: oklch(0.22 0.04 85);
+  --modulo-tinta: oklch(0.88 0.18 95);
 }
 
 [data-modulo="fiscal"] {

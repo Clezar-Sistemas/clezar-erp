@@ -21,7 +21,7 @@ const buscarNaApi: Buscar = async (termo) => {
 };
 
 function resumoDe(c: ClienteCompleto): ClienteResumo {
-  return { id: c.id, nome: c.nome, ehRevendedora: c.ehRevendedora, documento: c.documento, telefone: c.telefone, cidade: c.cidade, uf: c.uf, ativo: c.ativo };
+  return { id: c.id, nome: c.nome, documento: c.documento, telefone: c.telefone, cidade: c.cidade, uf: c.uf, ativo: c.ativo };
 }
 
 interface Props {
@@ -214,7 +214,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
 }
 
 function descricaoDe(c: ClienteResumo): string {
-  return [c.ehRevendedora ? "Revendedora" : null, c.telefone ? formatarTelefone(c.telefone) : null, c.documento ? formatarDocumento(c.documento) : null, c.cidade]
+  return [c.telefone ? formatarTelefone(c.telefone) : null, c.documento ? formatarDocumento(c.documento) : null, c.cidade]
     .filter(Boolean)
     .join(" · ");
 }
@@ -222,7 +222,6 @@ function descricaoDe(c: ClienteResumo): string {
 function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { aberto: boolean; nomeInicial: string; criar: Criar; aoFechar: () => void; aoCriar: (c: ClienteResumo) => void }) {
   const [nome, setNome] = useState(nomeInicial);
   const [telefone, setTelefone] = useState("");
-  const [revendedora, setRevendedora] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -230,7 +229,6 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
     if (aberto) {
       setNome(nomeInicial);
       setTelefone("");
-      setRevendedora(false);
       setErro(null);
     }
   }, [aberto, nomeInicial]);
@@ -240,7 +238,7 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
     if (telefone.trim() !== "" && !telefoneValido(telefone)) return setErro("Telefone inválido. Informe o DDD e o número.");
     setSalvando(true);
     setErro(null);
-    const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone), ehRevendedora: revendedora }, null));
+    const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone) }, null));
     setSalvando(false);
     if (resultado.ok && resultado.cliente) aoCriar(resumoDe(resultado.cliente));
     else setErro(!resultado.ok ? (Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível cadastrar.") : "Não foi possível cadastrar.");
@@ -263,9 +261,6 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
           <Label htmlFor="rapido-telefone">Telefone (opcional)</Label>
           <Input id="rapido-telefone" inputMode="numeric" value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} />
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={revendedora} onChange={(e) => setRevendedora(e.target.checked)} className="size-4" />É revendedora (preço de atacado)
-        </label>
         {erro && (
           <p role="alert" className="text-sm text-perigo">
             {erro}

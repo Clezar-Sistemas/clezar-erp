@@ -32,12 +32,12 @@ const { ClienteFormulario } = await import("../src/renderer/src/clientes/Cliente
 const { paraPedido } = await import("../src/renderer/src/clientes/api");
 
 function resumo(nome: string, extra: Partial<ClienteResumo> = {}): ClienteResumo {
-  return { id: `id-${nome}`, nome, ehRevendedora: false, documento: null, telefone: null, cidade: null, uf: null, ativo: true, ...extra };
+  return { id: `id-${nome}`, nome, documento: null, telefone: null, cidade: null, uf: null, ativo: true, ...extra };
 }
 
 function completo(extra: Partial<ClienteCompleto> = {}): ClienteCompleto {
   return {
-    id: "c1", nome: "Ana Souza", ehRevendedora: false, documento: "52998224725", telefone: "41999998888", email: "ana@exemplo.com",
+    id: "c1", nome: "Ana Souza", documento: "52998224725", telefone: "41999998888", email: "ana@exemplo.com",
     cep: "80010000", logradouro: "Rua A", numero: "10", complemento: null, bairro: "Centro", cidade: "Curitiba", uf: "PR", latitude: null, longitude: null, observacao: null, ativo: true, versao: 7, ...extra,
   };
 }
@@ -69,11 +69,11 @@ describe("esquema do cliente e conversões", () => {
     expect(mensagens({ uf: "XX" })).toContain("UF inválida.");
   });
 
-  it("converte formulário → pedido: dígitos puros, vazio vira null e revendedora segue como marcada", () => {
-    const pedido = paraPedido({ ...ok, documento: "529.982.247-25", telefone: "(41) 99999-8888", cep: "80010-000", email: " ", ehRevendedora: true }, 3);
+  it("converte formulário → pedido: dígitos puros, vazio vira null", () => {
+    const pedido = paraPedido({ ...ok, documento: "529.982.247-25", telefone: "(41) 99999-8888", cep: "80010-000", email: " " }, 3);
 
-    expect(pedido).toMatchObject({ nome: "Ana", documento: "52998224725", telefone: "41999998888", cep: "80010000", email: null, ehRevendedora: true, versao: 3 });
-    expect(paraPedido(ok, null)).toMatchObject({ documento: null, telefone: null, versao: null, ehRevendedora: false });
+    expect(pedido).toMatchObject({ nome: "Ana", documento: "52998224725", telefone: "41999998888", cep: "80010000", email: null, versao: 3 });
+    expect(paraPedido(ok, null)).toMatchObject({ documento: null, telefone: null, versao: null });
   });
 
   it("converte cadastro → formulário com máscaras", () => {
@@ -88,13 +88,13 @@ describe("SeletorDeCliente", () => {
   }
 
   it("abre com os primeiros clientes, escolhe pelas setas e Enter, e mostra o escolhido", async () => {
-    const buscar = vi.fn(async () => [resumo("Ana", { telefone: "41999998888" }), resumo("Bia", { ehRevendedora: true })]);
+    const buscar = vi.fn(async () => [resumo("Ana", { telefone: "41999998888" }), resumo("Bia", { cidade: "Curitiba" })]);
     render(<Teste buscar={buscar} />);
 
     await userEvent.click(screen.getByRole("combobox", { name: "Cliente" }));
     expect(await screen.findByRole("option", { name: /Ana/ })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Ana/ })).toHaveTextContent("(41) 99999-8888");
-    expect(screen.getByRole("option", { name: /Bia/ })).toHaveTextContent("Revendedora");
+    expect(screen.getByRole("option", { name: /Bia/ })).toHaveTextContent("Curitiba");
 
     await userEvent.keyboard("{ArrowDown}{Enter}");
 
@@ -218,7 +218,7 @@ describe("ClienteFormulario", () => {
     expect(api.criarCliente.mock.calls[0]?.[0]).toMatchObject({ nome: "Ana Souza", documento: "52998224725", telefone: "41999998888", versao: null });
   });
 
-  it("revendedora é uma chave liga/desliga e vai marcada para a API", async () => {
+  it("observações aceitam várias linhas: Enter quebra a linha, não envia o formulário, e as quebras vão para a API", async () => {
     api.criarCliente.mockReset();
     api.criarCliente.mockResolvedValue({ ok: true, cliente: completo() });
     render(
@@ -227,16 +227,28 @@ describe("ClienteFormulario", () => {
       </Provedores>,
     );
 
-    const chave = screen.getByRole("switch", { name: "Revendedora" });
-    expect(chave).not.toBeChecked();
-    await userEvent.click(chave);
-    expect(chave).toBeChecked();
-    expect(screen.queryByLabelText("Preço praticado")).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana Obs");
+    const obs = screen.getByRole("textbox", { name: "Observações" });
+    expect(obs.tagName).toBe("TEXTAREA");
+    await userEvent.type(obs, "primeira linha{Enter}segunda linha");
+    expect(obs).toHaveValue("primeira linha\nsegunda linha");
+    expect(api.criarCliente).not.toHaveBeenCalled();
 
-    await userEvent.type(screen.getByLabelText("Nome"), "Rita Revenda");
     await userEvent.click(screen.getByRole("button", { name: "Cadastrar cliente" }));
     await waitFor(() => expect(api.criarCliente).toHaveBeenCalledOnce());
-    expect(api.criarCliente.mock.calls[0]?.[0]).toMatchObject({ ehRevendedora: true });
+    expect(api.criarCliente.mock.calls[0]?.[0]).toMatchObject({ observacao: "primeira linha\nsegunda linha" });
+  });
+
+  it("cliente não é revendedor: o cadastro não tem a chave de revendedora (isso é outro cadastro, em Fichas)", async () => {
+    render(
+      <Provedores>
+        <ClienteFormulario />
+      </Provedores>,
+    );
+
+    expect(screen.getByLabelText("Nome")).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.queryByText(/revendedor/i)).not.toBeInTheDocument();
   });
 
   it("documento repetido (409 do servidor) aparece no campo", async () => {

@@ -46,10 +46,14 @@ export const MODULOS: Modulo[] = [
     registros: [{ id: "vendas/consultar", rotulo: "Consultar vendas", disponivel: false, icone: "documento" }],
   }),
   modulo("encomendas", "Encomendas", {
+    // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
+    cadastros: [{ id: "encomendas/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
     operacoes: [{ id: "encomendas/nova", rotulo: "Nova encomenda", disponivel: false, icone: "mais" }],
     registros: [{ id: "encomendas/consultar", rotulo: "Consultar encomendas", disponivel: false, icone: "documento" }],
   }),
   modulo("fichas", "Fichas", {
+    // Ficha é de revendedor, não de cliente.
+    cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
     operacoes: [
       { id: "fichas/nova", rotulo: "Nova ficha", disponivel: false, icone: "mais" },
       { id: "fichas/acerto", rotulo: "Acerto de ficha", disponivel: false, icone: "prancheta" },
@@ -57,7 +61,7 @@ export const MODULOS: Modulo[] = [
     registros: [{ id: "fichas/consultar", rotulo: "Consultar fichas", disponivel: false, icone: "documento" }],
   }),
   modulo("compras", "Compras", {
-    cadastros: [{ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: false, icone: "pessoas" }],
+    cadastros: [{ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true, icone: "pessoas" }],
     operacoes: [{ id: "compras/nova", rotulo: "Nova compra", disponivel: false, icone: "mais" }],
     registros: [{ id: "compras/consultar", rotulo: "Consultar compras", disponivel: false, icone: "documento" }],
   }),
@@ -110,6 +114,9 @@ export function moduloAtivo(m: Modulo, rota: string): boolean {
 
 const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "cadastros/clientes": { plural: "Clientes", cadastro: "Cadastro de cliente" },
+  "encomendas/clientes": { plural: "Clientes", cadastro: "Cadastro de cliente" },
+  "fichas/revendedores": { plural: "Revendedores", cadastro: "Cadastro de revendedor" },
+  "compras/fornecedores": { plural: "Fornecedores", cadastro: "Cadastro de fornecedor" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */
@@ -129,15 +136,32 @@ export function tituloDaRota(rota: string): string {
 }
 
 /**
+ * Telas que um módulo abre de outro: a mesma tela, com outra rota só para o módulo (e a cor) de quem abriu.
+ * A chave é a rota do módulo "de fora", e o valor, a rota da tela de origem.
+ */
+const MESMA_TELA: Record<string, string> = {
+  "encomendas/clientes": "cadastros/clientes",
+};
+
+/** A rota da tela de origem ("encomendas/clientes/c1" → "cadastros/clientes/c1"): duas rotas com a mesma canônica são a mesma tela. */
+export function rotaCanonica(rota: string): string {
+  for (const [alias, origem] of Object.entries(MESMA_TELA)) {
+    if (rota === alias || rota.startsWith(`${alias}/`)) return origem + rota.slice(alias.length);
+  }
+  return rota;
+}
+
+/**
  * O tipo de tela de uma rota: o que decide se duas telas disputam a mesma aba. Só pode haver uma aba de cada tipo.
  * Todas as telas de um registro de um cadastro (novo, consulta e edição, de qualquer registro) são do mesmo tipo
  * ("cadastros/clientes#registro"); qualquer outra rota é um tipo só dela (a lista, a tela do módulo, uma consulta...).
  */
 export function tipoDaRota(rota: string): string {
+  const canonica = rotaCanonica(rota);
   for (const modulo of MODULOS) {
     for (const item of todosOsItens(modulo)) {
-      if (rota.startsWith(`${item.id}/`)) return `${item.id}#registro`;
+      if (canonica.startsWith(`${item.id}/`)) return `${item.id}#registro`;
     }
   }
-  return rota;
+  return canonica;
 }

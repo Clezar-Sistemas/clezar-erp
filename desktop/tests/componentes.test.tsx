@@ -754,9 +754,11 @@ describe("Layout", () => {
 
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Conta de Ana Teste" })).toBeInTheDocument();
-    const fichas = screen.getByRole("button", { name: /Fichas/ });
-    expect(fichas).toHaveAttribute("aria-disabled", "true");
-    expect(fichas).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
+    const estoque = screen.getByRole("button", { name: /Estoque/ });
+    expect(estoque).toHaveAttribute("aria-disabled", "true");
+    expect(estoque).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
+    expect(screen.getByRole("button", { name: /Compras/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de fornecedores
+    expect(screen.getByRole("button", { name: /Fichas/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de revendedores
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
@@ -821,6 +823,8 @@ describe("Abas de navegação", () => {
         <output data-testid="ativa">{abas.find((a) => a.id === ativaId)?.rota}</output>
         <button onClick={() => void abrir("a")}>abrir a</button>
         <button onClick={() => void abrir("b")}>abrir b</button>
+        <button onClick={() => void abrir("cadastros/clientes")}>clientes por vendas</button>
+        <button onClick={() => void abrir("encomendas/clientes")}>clientes por encomendas</button>
         <button onClick={() => void navegar("a")}>navegar a</button>
         <button onClick={() => void irParaModulo("vendas")}>módulo vendas</button>
         <button onClick={() => void irParaModulo("fichas")}>módulo fichas</button>
@@ -851,6 +855,17 @@ describe("Abas de navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a,b");
     expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+  });
+
+  it("a mesma tela aberta por outro módulo usa a aba que já está aberta e só troca a rota (cor)", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "clientes por vendas" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "clientes por encomendas" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,encomendas\/clientes,a$/);
+    expect(screen.getByTestId("ativa")).toHaveTextContent("encomendas/clientes");
+    await userEvent.click(screen.getByRole("button", { name: "clientes por vendas" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes,a$/);
   });
 
   it("fechar a aba da tela volta para a aba de onde ela foi aberta", async () => {

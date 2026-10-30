@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
-import { Input, Label } from "@/components/ui/campos";
+import { AreaDeTexto, Input, Label } from "@/components/ui/campos";
 import { Combobox } from "@/components/ui/combobox";
 import { CampoMoeda } from "@/entradas/CampoMoeda";
 import { CampoQuantidadePorTamanho } from "@/entradas/CampoQuantidadePorTamanho";
@@ -45,6 +45,26 @@ export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, ajud
       <Input
         id={id}
         type={tipo}
+        placeholder={placeholder}
+        {...field}
+        value={field.value ?? ""}
+        disabled={somenteLeitura}
+        aria-invalid={fieldState.invalid || undefined}
+        aria-describedby={fieldState.error ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
+      />
+    </Moldura>
+  );
+}
+
+/** Texto de várias linhas, com quebra de linha (observações). */
+export function CampoAreaDeTexto<T extends FieldValues>({ controle, nome, rotulo, ajuda, placeholder }: Base<T>) {
+  const id = useId();
+  const somenteLeitura = useSomenteLeitura();
+  const { field, fieldState } = useController({ control: controle, name: nome });
+  return (
+    <Moldura id={id} rotulo={rotulo} ajuda={ajuda} erro={fieldState.error?.message}>
+      <AreaDeTexto
+        id={id}
         placeholder={placeholder}
         {...field}
         value={field.value ?? ""}

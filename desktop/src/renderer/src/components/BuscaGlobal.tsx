@@ -130,7 +130,7 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
                 className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm", selecionada && "bg-realce", !r.disponivel && "cursor-not-allowed opacity-50")}
               >
                 {/* Cada resultado leva o ícone na cor do módulo a que pertence. */}
-                <span aria-hidden="true" className="inline-flex shrink-0 text-primaria [&_svg]:size-5">
+                <span aria-hidden="true" className="inline-flex shrink-0 text-tinta [&_svg]:size-5">
                   {r.ehModulo ? <IconeDoModulo id={r.moduloId} /> : <IconeDoItemDeModulo icone={r.icone} />}
                 </span>
                 <span className="font-medium">{r.titulo}</span>

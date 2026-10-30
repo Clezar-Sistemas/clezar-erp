@@ -9,7 +9,7 @@ const TONS: Record<TomDoSelo, string> = {
   alerta: "bg-alerta-suave text-alerta",
   perigo: "bg-perigo-suave text-perigo",
   // A cor do módulo em que a tela está (dentro de [data-modulo] a primária é a dele).
-  destaque: "bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] text-primaria",
+  destaque: "bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] text-tinta",
 };
 
 /** Etiqueta curta de situação (ex.: "Atrasada", "Pronta"). Sempre com texto: a cor sozinha não basta para quem não a distingue. */

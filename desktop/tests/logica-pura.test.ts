@@ -5,6 +5,8 @@ import {
   alterarBusca, alternarColuna, definirLargura, larguraDaColuna, LARGURA_MAXIMA, LARGURA_MINIMA, normalizarLarguras, ordenarComAgrupamento, textoDoGrupo, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
   moverColuna, mudarTamanho, normalizarOrdem, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
 } from "../src/renderer/src/grid/logica";
+import { ehRotaDeClientes, raizDosClientes } from "../src/renderer/src/clientes/raiz";
+import { MODULOS, moduloDaRota, rotaCanonica, tipoDaRota, tituloDaRota } from "../src/renderer/src/lib/modulos";
 import { classificarResposta } from "../src/renderer/src/lib/erros";
 import { corresponde, rotuloDeTeclas } from "../src/renderer/src/lib/atalhos";
 import { temaEfetivo } from "../src/renderer/src/design/tema";
@@ -250,5 +252,60 @@ describe("agrupamento e largura das colunas", () => {
   it("larguras vindas do armazenamento: só números, dentro dos limites", () => {
     expect(normalizarLarguras({ a: 300, b: "x", c: 5, d: 99999 })).toEqual({ a: 300, c: LARGURA_MINIMA, d: LARGURA_MAXIMA });
     expect(normalizarLarguras(null)).toEqual({});
+  });
+});
+
+describe("cadastro de cliente aberto por Vendas e por Encomendas", () => {
+  it("Encomendas está liberado e tem o cadastro de cliente como item", () => {
+    const encomendas = MODULOS.find((m) => m.id === "encomendas")!;
+    expect(encomendas.disponivel).toBe(true);
+    expect(encomendas.frentes?.cadastros?.[0]).toMatchObject({ id: "encomendas/clientes", rotulo: "Clientes", disponivel: true });
+  });
+
+  it("a rota decide o módulo (e com ele a cor), o título da aba e a aba usada", () => {
+    expect(moduloDaRota("encomendas/clientes")?.id).toBe("encomendas");
+    expect(moduloDaRota("encomendas/clientes/c1/editar")?.id).toBe("encomendas");
+    expect(moduloDaRota("cadastros/clientes/c1")?.id).toBe("vendas");
+    expect(tituloDaRota("encomendas/clientes")).toBe("Clientes");
+    expect(tituloDaRota("encomendas/clientes/c1")).toBe("Cadastro de cliente");
+    // É a mesma tela: uma aba só, qualquer que seja o módulo que a abriu.
+    expect(tipoDaRota("encomendas/clientes/c1")).toBe(tipoDaRota("cadastros/clientes/c1"));
+    expect(tipoDaRota("encomendas/clientes")).toBe(tipoDaRota("cadastros/clientes"));
+    expect(tipoDaRota("encomendas/clientes")).not.toBe(tipoDaRota("encomendas/clientes/c1"));
+    expect(rotaCanonica("encomendas/clientes/c1/editar")).toBe("cadastros/clientes/c1/editar");
+    expect(rotaCanonica("vendas/nova")).toBe("vendas/nova");
+  });
+
+  it("as telas de cliente seguem a raiz da rota em que estão", () => {
+    expect(raizDosClientes("encomendas/clientes/novo")).toBe("encomendas/clientes");
+    expect(raizDosClientes("cadastros/clientes")).toBe("cadastros/clientes");
+    expect(raizDosClientes("qualquer/coisa")).toBe("cadastros/clientes");
+    expect(ehRotaDeClientes("encomendas/clientes/c1")).toBe(true);
+    expect(ehRotaDeClientes("encomendas/consultar")).toBe(false);
+  });
+});
+
+describe("revendedor é outro cadastro, em Fichas", () => {
+  it("Fichas está liberado, com Revendedores como item, e a rota vale para o módulo, o título e a aba", () => {
+    const fichas = MODULOS.find((m) => m.id === "fichas")!;
+    expect(fichas.disponivel).toBe(true);
+    expect(fichas.frentes?.cadastros?.[0]).toMatchObject({ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true });
+    expect(moduloDaRota("fichas/revendedores/r1/editar")?.id).toBe("fichas");
+    expect(tituloDaRota("fichas/revendedores")).toBe("Revendedores");
+    expect(tituloDaRota("fichas/revendedores/r1")).toBe("Cadastro de revendedor");
+    expect(tipoDaRota("fichas/revendedores/r1")).toBe("fichas/revendedores#registro");
+    expect(tipoDaRota("fichas/revendedores/r1")).not.toBe(tipoDaRota("cadastros/clientes/c1"));
+  });
+});
+
+describe("fornecedor é cadastro de Compras", () => {
+  it("Compras está liberado, com Fornecedores como item, e a rota vale para o módulo, o título e a aba", () => {
+    const compras = MODULOS.find((m) => m.id === "compras")!;
+    expect(compras.disponivel).toBe(true);
+    expect(compras.frentes?.cadastros?.[0]).toMatchObject({ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true });
+    expect(moduloDaRota("compras/fornecedores/f1/editar")?.id).toBe("compras");
+    expect(tituloDaRota("compras/fornecedores")).toBe("Fornecedores");
+    expect(tituloDaRota("compras/fornecedores/f1")).toBe("Cadastro de fornecedor");
+    expect(tipoDaRota("compras/fornecedores/f1")).toBe("compras/fornecedores#registro");
   });
 });

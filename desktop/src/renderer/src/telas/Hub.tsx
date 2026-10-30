@@ -36,7 +36,7 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
               style={{ animationDelay: `${posicao * 45}ms` }}
               className={cn("revelar flex min-h-0 flex-col", destaque && "rounded-t-3xl bg-cartao")}
             >
-              <h2 id={`frente-${frente.id}`} className="flex h-11 shrink-0 items-center px-5 text-xs font-bold uppercase tracking-wide text-primaria">
+              <h2 id={`frente-${frente.id}`} className="flex h-11 shrink-0 items-center px-5 text-xs font-bold uppercase tracking-wide text-tinta">
                 {frente.rotulo}
               </h2>
               <div className="flex-1 px-4 pb-5">
@@ -73,12 +73,12 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
                           aria-disabled={!item.disponivel}
                           title={item.disponivel ? undefined : motivo}
                           className={cn(
-                            "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm text-texto/80 hover:bg-cartao/70 hover:text-primaria",
+                            "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm text-texto/80 hover:bg-cartao/70 hover:text-tinta",
                             !item.disponivel && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-texto/80",
                           )}
                           onClick={() => item.disponivel && void abrir(item.id)}
                         >
-                          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-cartao text-primaria [&_svg]:size-4">
+                          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-cartao text-tinta [&_svg]:size-4">
                             <IconeDoItem item={item} />
                           </span>
                           {item.rotulo}

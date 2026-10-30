@@ -29,7 +29,7 @@ export function SecaoDoFormulario({
   return (
     <section id={id} aria-label={titulo} className="scroll-mt-24 rounded-xl border border-borda bg-cartao p-5 shadow-[0_1px_2px_oklch(0.22_0.015_255/0.04)] sm:p-6">
       <header className="mb-5 flex items-center gap-3">
-        <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_oklab,var(--primaria)_10%,transparent)] text-primaria [&_svg]:size-4">
+        <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_oklab,var(--primaria)_10%,transparent)] text-tinta [&_svg]:size-4">
           {icone}
         </span>
         <div>

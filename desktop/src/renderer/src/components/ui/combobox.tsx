@@ -135,7 +135,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, placeh
                 escolher(o);
               }}
               onMouseEnter={() => setAtiva(i)}
-              className={cn("cursor-pointer rounded-padrao px-3 py-2 text-sm", i === ativa && "bg-realce", o.valor === valor && "font-medium text-primaria")}
+              className={cn("cursor-pointer rounded-padrao px-3 py-2 text-sm", i === ativa && "bg-realce", o.valor === valor && "font-medium text-tinta")}
             >
               {o.rotulo}
             </li>

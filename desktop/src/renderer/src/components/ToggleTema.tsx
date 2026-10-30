@@ -10,7 +10,7 @@ export function ToggleTema({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      className={cn("inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto", className)}
+      className={cn("nao-arrastavel inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto", className)}
       aria-label={escuro ? "Usar tema claro" : "Usar tema escuro"}
       title={escuro ? "Tema claro" : "Tema escuro"}
       onClick={() => escolher(escuro ? "claro" : "escuro")}

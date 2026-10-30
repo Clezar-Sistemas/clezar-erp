@@ -161,7 +161,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
       return novo;
     });
   }
-  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? 136 : 0);
+  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? 128 : 0);
   const comecarRedimensao = (coluna: ColunaGrid<T>, inicioX: number) => {
     const larguraInicial = larguraDaColuna(coluna, config);
     const mover = (e: PointerEvent) => setConfig((c) => definirLargura(c, coluna.id, larguraInicial + (e.clientX - inicioX)));
@@ -246,7 +246,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           }}
           className={cn(
             "absolute inset-x-3 top-1 z-20 flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed text-sm font-medium",
-            colunas.find((c) => c.id === colunaArrastada)?.agrupavel ? "border-primaria/50 bg-cartao text-primaria shadow-md" : "border-borda-forte bg-cartao text-suave",
+            colunas.find((c) => c.id === colunaArrastada)?.agrupavel ? "border-primaria/50 bg-cartao text-tinta shadow-md" : "border-borda-forte bg-cartao text-suave",
           )}
         >
           <IconeAgrupar width={18} height={18} />
@@ -258,7 +258,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-0.5 rounded-padrao px-1.5 text-texto hover:text-primaria active:scale-90"
+          className="inline-flex h-9 items-center gap-0.5 rounded-padrao px-1.5 text-texto hover:text-tinta active:scale-90"
           aria-expanded={filtrosAbertos}
           aria-label={filtrosAbertos ? "Recolher filtros" : "Abrir filtros"}
           title={filtrosAbertos ? "Recolher filtros" : "Filtros"}
@@ -301,7 +301,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   type="button"
                   className={cn(
                     "inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce",
-                    colunaDoGrupo && "bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] text-primaria",
+                    colunaDoGrupo && "bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] text-tinta",
                   )}
                   aria-label="Agrupar"
                   aria-expanded={menu === "agrupar"}
@@ -369,7 +369,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
               <ul className="flex flex-col">
                 {visoes.map((visao) => (
                   <li key={visao.nome} className="flex items-center gap-1 border-b border-borda last:border-b-0">
-                    <button type="button" className="min-w-0 flex-1 cursor-pointer truncate rounded-padrao px-1 py-2.5 text-left text-sm hover:text-primaria" onClick={() => aplicarVisao(visao)}>
+                    <button type="button" className="min-w-0 flex-1 cursor-pointer truncate rounded-padrao px-1 py-2.5 text-left text-sm hover:text-tinta" onClick={() => aplicarVisao(visao)}>
                       {visao.nome}
                     </button>
                     <button
@@ -484,7 +484,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
       {colunaDoGrupo && (
         <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-suave">
           Agrupado por
-          <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] py-0.5 pl-3 pr-1 text-sm font-medium text-primaria">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] py-0.5 pl-3 pr-1 text-sm font-medium text-tinta">
             {colunaDoGrupo.titulo}
             <button type="button" aria-label="Remover agrupamento" title="Remover agrupamento" className="inline-flex size-5 cursor-pointer items-center justify-center rounded-full hover:bg-realce" onClick={() => agruparPor(null)}>
               ×
@@ -561,7 +561,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
                 {acoes && (
-                  <th scope="col" style={{ width: 136 }} className="h-11 select-none whitespace-nowrap px-3 font-semibold">
+                  <th scope="col" style={{ width: 128 }} className="h-11 select-none whitespace-nowrap px-3 font-semibold">
                     Ações
                   </th>
                 )}

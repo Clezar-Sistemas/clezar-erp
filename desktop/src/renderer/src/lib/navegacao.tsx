@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConfirmar } from "@/components/Confirmacao";
 import { useNotificar } from "@/components/Toasts";
-import { tipoDaRota, tituloDaRota } from "@/lib/modulos";
+import { rotaCanonica, tipoDaRota, tituloDaRota } from "@/lib/modulos";
 
 export const MAXIMO_DE_ABAS = 8;
 
@@ -111,6 +111,12 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
       if (existente) {
         setAtivaId(existente.id); // a pessoa vê a aba que será usada antes de qualquer pergunta
         if (existente.rota === rota) return true;
+        // A mesma tela aberta por outro módulo (ex.: Clientes por Vendas e por Encomendas): usa a aba que já está aberta,
+        // sem perguntar nada e sem mexer no que há nela; só passa a valer a rota (e a cor) de quem abriu agora.
+        if (rotaCanonica(existente.rota) === rotaCanonica(rota)) {
+          setAbas((lista) => lista.map((a) => (a.id === existente.id ? { ...a, rota } : a)));
+          return true;
+        }
         // Outro registro do mesmo tipo: troca a tela da aba, perguntando antes se houver alterações não salvas.
         if (!(await confirmarDescarte(existente.id))) return false;
         setAbas((lista) => lista.map((a) => (a.id === existente.id ? { id: a.id, rota, origemId: a.origemId } : a)));

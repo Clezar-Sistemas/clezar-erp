@@ -1,8 +1,11 @@
 import { RotasDeCadastro } from "@/components/RotasDeCadastro";
 import { ClienteFormulario } from "./ClienteFormulario";
+import { useNavegacao } from "@/lib/navegacao";
 import { ClientesLista } from "./ClientesLista";
+import { raizDosClientes } from "./raiz";
 
-/** cadastros/clientes · /novo · /{id} (consulta) · /{id}/editar */
+/** {cadastros|encomendas}/clientes · /novo · /{id} (consulta) · /{id}/editar · /{id}/duplicar */
 export function ClientesRotas() {
-  return <RotasDeCadastro raiz="cadastros/clientes" lista={<ClientesLista />} formulario={(p) => <ClienteFormulario {...p} />} />;
+  const { rota } = useNavegacao();
+  return <RotasDeCadastro raiz={raizDosClientes(rota)} lista={<ClientesLista />} formulario={(p) => <ClienteFormulario {...p} />} />;
 }

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Ações de uma linha de consulta, no fim dela (ver, editar, imprimir...). */
+/** Ações de uma linha, alinhadas à esquerda da coluna de ações (ver, editar, inativar...). */
 export function AcoesDaLinha({ children }: { children: ReactNode }) {
-  return <div className="flex items-center justify-end gap-1">{children}</div>;
+  return <div className="-ml-1.5 flex items-center justify-start gap-0.5">{children}</div>;
 }
 
 /**
@@ -35,7 +35,7 @@ export function AcaoDaLinha({
       data-menu-gatilho={gatilhoDeMenu ? "" : undefined}
       aria-disabled={indisponivelPorque ? true : undefined}
       className={cn(
-        "inline-flex size-8 cursor-pointer items-center justify-center rounded-padrao text-suave transition-colors hover:text-texto focus-visible:text-texto aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
+        "inline-flex size-7 cursor-pointer items-center [&_svg]:size-[1.125rem] justify-center rounded-padrao text-suave transition-colors hover:text-texto focus-visible:text-texto aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
         // O destaque é só a cor do ícone, sem fundo.
         !indisponivelPorque && tom === "perigo" && "hover:text-acao-vermelho focus-visible:text-acao-vermelho",
         !indisponivelPorque && tom === "info" && "hover:text-acao-azul focus-visible:text-acao-azul",

@@ -6,7 +6,6 @@ const opcional = (texto: string, valido: (t: string) => boolean) => texto.trim()
 
 export const esquemaDoCliente = z.object({
     nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(200, "Nome muito longo."),
-    ehRevendedora: z.boolean(),
     documento: z.string().refine((t) => opcional(t, cpfOuCnpjValido), "CPF ou CNPJ inválido."),
     telefone: z.string().refine((t) => opcional(t, telefoneValido), "Telefone inválido. Informe o DDD e o número."),
     email: z.string().max(200, "E-mail muito longo.").refine((t) => opcional(t, (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)), "E-mail inválido."),
@@ -24,7 +23,6 @@ export const esquemaDoCliente = z.object({
 
 export const VALORES_EM_BRANCO: ValoresDoCliente = {
   nome: "",
-  ehRevendedora: false,
   documento: "",
   telefone: "",
   email: "",
@@ -44,7 +42,6 @@ export const VALORES_EM_BRANCO: ValoresDoCliente = {
 export function deClienteParaValores(c: ClienteCompleto): ValoresDoCliente {
   return {
     nome: c.nome,
-    ehRevendedora: c.ehRevendedora,
     documento: formatarDocumento(c.documento),
     telefone: formatarTelefone(c.telefone ?? ""),
     email: c.email ?? "",

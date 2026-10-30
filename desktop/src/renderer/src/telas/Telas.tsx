@@ -5,12 +5,14 @@ import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { MODULOS, rotaDoModulo } from "@/lib/modulos";
 import { useAbas } from "@/lib/navegacao";
+import { IconeEsquerda } from "@/components/icones";
 import { ToggleTema } from "@/components/ToggleTema";
 import type { EstadoSessao } from "@shared/tipos";
 
 const ponte = () => window.clezar;
 
-export function ConfigurarServidor({ servidorAtual }: { servidorAtual: string | null }) {
+/** `aoVoltar` só existe quando já há um servidor configurado (trocar servidor): sem ele, não há para onde voltar. */
+export function ConfigurarServidor({ servidorAtual, aoVoltar }: { servidorAtual: string | null; aoVoltar?: () => void }) {
   return (
     <Formulario
       titulo="Servidor ClezarERP"
@@ -18,6 +20,14 @@ export function ConfigurarServidor({ servidorAtual }: { servidorAtual: string | 
       campos={[{ nome: "servidor", rotulo: "Endereço", autoComplete: "url" }]}
       acao="Conectar"
       aoEnviar={(v) => ponte().servidor.definir(v["servidor"] ?? servidorAtual ?? "")}
+      rodape={
+        aoVoltar && (
+          <button type="button" className="inline-flex cursor-pointer items-center gap-1 text-tinta underline" onClick={aoVoltar}>
+            <IconeEsquerda />
+            Voltar
+          </button>
+        )
+      }
     />
   );
 }
@@ -35,7 +45,7 @@ export function Login({ servidor, aoTrocarServidor }: { servidor: string; aoTroc
       validar={(v) => (!v["login"]?.trim() || !v["senha"] ? "Informe usuário e senha." : null)}
       aoEnviar={(v) => ponte().sessao.login(v["login"] ?? "", v["senha"] ?? "")}
       rodape={
-        <button type="button" className="text-primaria underline" onClick={aoTrocarServidor}>
+        <button type="button" className="text-tinta underline" onClick={aoTrocarServidor}>
           Trocar servidor
         </button>
       }
@@ -57,7 +67,7 @@ export function TrocarSenha() {
       validar={(v) => (v["nova"] !== v["confirmacao"] ? "As senhas não conferem." : null)}
       aoEnviar={(v) => ponte().sessao.trocarSenha(v["atual"] ?? "", v["nova"] ?? "")}
       rodape={
-        <button type="button" className="text-primaria underline" onClick={() => void ponte().sessao.sair()}>
+        <button type="button" className="text-tinta underline" onClick={() => void ponte().sessao.sair()}>
           Sair
         </button>
       }

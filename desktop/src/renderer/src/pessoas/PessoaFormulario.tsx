@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Carregando, EstadoErro } from "@/components/Estados";
 import { IconeCadastros, IconeLapis, IconeNota, IconePino } from "@/components/icones";
 import { MapaDoEndereco } from "@/components/MapaDoEndereco";
-import { CampoInterruptor, CampoMascarado, CampoSelecao, CampoTexto } from "@/form/campos";
+import { CampoAreaDeTexto, CampoMascarado, CampoSelecao, CampoTexto } from "@/form/campos";
 import { SecaoDoFormulario } from "@/form/SecaoDoFormulario";
 import { FormularioPadrao } from "@/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/lib/erros";
@@ -12,52 +12,53 @@ import { mascararCep, mascararDocumento, mascararTelefone, soDigitos, UFS } from
 import { useSomenteLeitura } from "@/form/contexto";
 import { useNavegacao } from "@/lib/navegacao";
 import { cn } from "@/lib/utils";
-import { atualizarCliente, criarCliente, obterCliente, paraPedido, type ClienteCompleto, type ValoresDoCliente } from "./api";
-import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "./esquema";
+import { paraPedido, type ValoresDoCliente } from "@/clientes/api";
+import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "@/clientes/esquema";
+import type { CadastroDePessoa, PessoaCompleta } from "./cadastro";
 
-const LISTA = "cadastros/clientes";
-
-/** Cadastro, consulta (somente leitura) e edição de cliente. */
-export function ClienteFormulario({ id, editar, duplicar }: { id?: string; editar?: boolean; duplicar?: boolean }) {
-  const { navegar, fechar } = useNavegacao();
-  const [cliente, setCliente] = useState<ClienteCompleto | null>(null);
+/** Cadastro, consulta (somente leitura) e edição de uma pessoa (cliente ou revendedor, ver `CadastroDePessoa`). */
+export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro: CadastroDePessoa; id?: string; editar?: boolean; duplicar?: boolean }) {
+  const { navegar, fechar, rota } = useNavegacao();
+  const LISTA = cadastro.raiz(rota);
+  const [registro, setRegistro] = useState<PessoaCompleta | null>(null);
   const [erro, setErro] = useState<ErroDeTela | null>(null);
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     if (!id) return;
     let atual = true;
-    setCliente(null);
+    setRegistro(null);
     setErro(null);
-    obterCliente(id)
-      .then(({ cliente: c, status }) => {
+    cadastro
+      .obter(id)
+      .then(({ registro: c, status }) => {
         if (!atual) return;
-        if (c) setCliente(c);
+        if (c) setRegistro(c);
         else setErro(classificarResposta(status));
       })
       .catch(() => atual && setErro(classificarResposta(503, { title: "Não foi possível conectar ao servidor." })));
     return () => {
       atual = false;
     };
-  }, [id, tentativa]);
+  }, [cadastro, id, tentativa]);
 
   if (id && erro) return <EstadoErro erro={erro} aoTentarNovamente={() => setTentativa((t) => t + 1)} />;
-  if (id && !cliente) return <Carregando rotulo="Carregando cliente" linhas={6} />;
+  if (id && !registro) return <Carregando rotulo={cadastro.carregando} linhas={6} />;
 
   const somenteLeitura = Boolean(id) && !editar && !duplicar;
   // Cópia: sai um cadastro novo com os dados do original (menos o documento, que é único na empresa).
   const atualizando = Boolean(id) && !duplicar;
 
-  const titulo = !id ? "Novo cliente" : duplicar ? `Novo cliente (cópia de ${cliente!.nome})` : somenteLeitura ? cliente!.nome : `Editar ${cliente!.nome}`;
+  const titulo = !id ? cadastro.novo : duplicar ? `${cadastro.novo} (cópia de ${registro!.nome})` : somenteLeitura ? registro!.nome : `Editar ${registro!.nome}`;
 
   return (
     <FormularioPadrao
       // Recria o formulário quando o cadastro muda no servidor (nova versão), para não editar dado velho.
-      key={cliente ? `${cliente.id}:${cliente.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
-      titulo="Dados do cliente"
-      rotuloSalvar={atualizando ? "Salvar alterações" : "Cadastrar cliente"}
+      key={registro ? `${registro.id}:${registro.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
+      titulo={`Dados do ${cadastro.singular}`}
+      rotuloSalvar={atualizando ? "Salvar alterações" : cadastro.cadastrar}
       schema={esquemaDoCliente}
-      valoresIniciais={cliente ? (duplicar ? { ...deClienteParaValores(cliente), documento: "" } : deClienteParaValores(cliente)) : VALORES_EM_BRANCO}
+      valoresIniciais={registro ? (duplicar ? { ...deClienteParaValores(registro), documento: "" } : deClienteParaValores(registro)) : VALORES_EM_BRANCO}
       somenteLeitura={somenteLeitura}
       // Editar e duplicar: salvar sem mudar nada também vale (duplicar é só querer a cópia).
       voltar={somenteLeitura ? () => void fechar() : undefined}
@@ -65,8 +66,8 @@ export function ClienteFormulario({ id, editar, duplicar }: { id?: string; edita
       // Cancelar fecha a aba e volta para a de origem (a navegação pergunta antes se houver alterações).
       aoCancelar={() => void fechar()}
       acoes={
-        somenteLeitura && cliente ? (
-          <Button className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${LISTA}/${cliente.id}/editar`)}>
+        somenteLeitura && registro ? (
+          <Button className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${LISTA}/${registro.id}/editar`)}>
             <IconeLapis />
             Editar
           </Button>
@@ -74,18 +75,18 @@ export function ClienteFormulario({ id, editar, duplicar }: { id?: string; edita
       }
       cabecalho={
         <>
-          {/* O nome do registro não aparece na tela (a aba já diz "Cadastro de cliente"), mas leitores de tela o anunciam. */}
+          {/* O nome do registro não aparece na tela (a aba já diz "Cadastro de ...", mas leitores de tela o anunciam. */}
           <h1 className="sr-only">{titulo}</h1>
-          {cliente && !cliente.ativo && <p className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">Cliente desativado: não aparece nas buscas de venda.</p>}
+          {registro && !registro.ativo && <p className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">{cadastro.avisoDesativado}</p>}
         </>
       }
       aoSalvar={async (valores) => {
-        const pedido = paraPedido(valores, atualizando ? (cliente?.versao ?? null) : null);
-        const resultado = atualizando && id ? await atualizarCliente(id, pedido) : await criarCliente(pedido);
-        if (resultado.ok && resultado.cliente) {
+        const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null);
+        const resultado = atualizando && id ? await cadastro.atualizar(id, pedido) : await cadastro.criar(pedido);
+        if (resultado.ok && resultado.registro) {
           // Acabou de salvar, sem perguntar se quer descartar alterações: fecha a aba e volta para a de origem
           // (se ela não puder fechar, como a primeira aba, vai para a consulta do cadastro).
-          void fechar({ forcar: true }).then((fechou) => !fechou && navegar(`${LISTA}/${resultado.cliente!.id}`, { forcar: true }));
+          void fechar({ forcar: true }).then((fechou) => !fechou && navegar(`${LISTA}/${resultado.registro!.id}`, { forcar: true }));
         }
         return resultado;
       }}
@@ -117,9 +118,6 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDoCliente> }) {
         <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" placeholder="(00) 00000-0000" mascara={mascararTelefone} />
         <CampoTexto controle={form.control} nome="email" rotulo="E-mail" placeholder="nome@exemplo.com" tipo="email" />
         <CampoMascarado controle={form.control} nome="documento" rotulo="CPF ou CNPJ" placeholder="Opcional" mascara={mascararDocumento} />
-        <div className="sm:col-span-2 lg:col-span-3">
-          <CampoInterruptor controle={form.control} nome="ehRevendedora" rotulo="Revendedora" ajuda="Leva mercadoria em ficha (consignação) e acerta depois." />
-        </div>
       </SecaoDoFormulario>
 
       <SecaoDoFormulario icone={<IconePino />} titulo="Endereço" className="sm:grid-cols-12">
@@ -151,7 +149,7 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDoCliente> }) {
 
       <SecaoDoFormulario icone={<IconeNota />} titulo="Observações">
         <div className="sm:col-span-2">
-          <CampoTexto controle={form.control} nome="observacao" rotulo="Observações" />
+          <CampoAreaDeTexto controle={form.control} nome="observacao" rotulo="Observações" />
         </div>
       </SecaoDoFormulario>
     </>
@@ -360,7 +358,7 @@ function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<Valo
             (somenteLeitura || motivoSemEndereco) && "cursor-default",
           )}
         >
-          <span aria-hidden="true" className={cn("inline-flex size-12 items-center justify-center rounded-full bg-fundo-suave text-suave transition-colors", !somenteLeitura && !motivoSemEndereco && "group-hover:bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] group-hover:text-primaria")}>
+          <span aria-hidden="true" className={cn("inline-flex size-12 items-center justify-center rounded-full bg-fundo-suave text-suave transition-colors", !somenteLeitura && !motivoSemEndereco && "group-hover:bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] group-hover:text-tinta")}>
             <IconePino />
           </span>
           <span className="font-medium">{busca.tipo === "buscando" ? "Localizando..." : somenteLeitura ? "Sem localização cadastrada" : "Localizar endereço no mapa"}</span>

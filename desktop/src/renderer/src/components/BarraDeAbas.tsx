@@ -101,7 +101,7 @@ export function BarraDeAbas({ abas, ativaId, ativar, fechar }: Props) {
             className={cn(
               "aba group flex max-w-56 shrink-0 items-center self-end rounded-t-lg",
               // O módulo é o "caminho" (Vendas ›): título neutro, com a cor só no ícone e no risco da aba ativa.
-              fixa ? "mr-0.5 text-texto hover:bg-realce" : ativa ? "text-primaria" : "text-suave hover:bg-realce hover:text-texto",
+              fixa ? "mr-0.5 text-texto hover:bg-realce" : ativa ? "text-tinta" : "text-suave hover:bg-realce hover:text-texto",
               entrando && "aba-abrindo",
               fantasma && "aba-fechando",
             )}

@@ -8,6 +8,11 @@ import { moduloDaRota } from "@/lib/modulos";
 import { HubDoModulo } from "@/telas/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/lib/navegacao";
 import { ClientesRotas } from "@/clientes/ClientesRotas";
+import { ehRotaDeClientes } from "@/clientes/raiz";
+import { FornecedoresRotas } from "@/fornecedores/FornecedoresRotas";
+import { ehRotaDeFornecedores } from "@/fornecedores/raiz";
+import { RevendedoresRotas } from "@/revendedores/RevendedoresRotas";
+import { ehRotaDeRevendedores } from "@/revendedores/raiz";
 import { ExemploPadroes } from "@/telas/ExemploPadroes";
 import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/telas/Telas";
 import type { EstadoSessao } from "@shared/tipos";
@@ -44,7 +49,7 @@ function Sessao() {
 
   let tela;
   if (!estado.servidor || editandoServidor) {
-    tela = <ConfigurarServidor servidorAtual={estado.servidor} />;
+    tela = <ConfigurarServidor servidorAtual={estado.servidor} aoVoltar={estado.servidor ? () => setEditandoServidor(false) : undefined} />;
   } else if (!estado.autenticado) {
     tela = <Login servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
   } else if (estado.deveTrocarSenha) {
@@ -87,7 +92,9 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
 
 const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
-  if (rota.startsWith("cadastros/clientes")) return <ClientesRotas />;
+  if (ehRotaDeClientes(rota)) return <ClientesRotas />;
+  if (ehRotaDeRevendedores(rota)) return <RevendedoresRotas />;
+  if (ehRotaDeFornecedores(rota)) return <FornecedoresRotas />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">

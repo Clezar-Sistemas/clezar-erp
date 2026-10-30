@@ -209,7 +209,7 @@ export function FormularioPadrao<T extends FieldValues>({
                       key={s.id}
                       type="button"
                       aria-current={secaoAtual === s.id ? "true" : undefined}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm text-suave transition-colors hover:text-texto aria-[current=true]:bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] aria-[current=true]:font-medium aria-[current=true]:text-primaria [&_svg]:size-4"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm text-suave transition-colors hover:text-texto aria-[current=true]:bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] aria-[current=true]:font-medium aria-[current=true]:text-tinta [&_svg]:size-4"
                       onClick={() => irParaSecao(s.id)}
                     >
                       {s.icone}
