@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { ClezarBridge, EstadoAtualizacao, EstadoSessao } from "@shared/tipos";
+import type { ClezarBridge, EstadoAtualizacao, EstadoSessao } from "@comum/tipos";
 
 const bridge: ClezarBridge = {
   versao: process.env["npm_package_version"] ?? "",
@@ -24,6 +24,7 @@ const bridge: ClezarBridge = {
   endereco: {
     consultarCep: (cep) => ipcRenderer.invoke("endereco:cep", cep),
     localizar: (endereco) => ipcRenderer.invoke("endereco:localizar", endereco),
+    cidades: (uf) => ipcRenderer.invoke("endereco:cidades", uf),
   },
   atualizacao: {
     estado: () => ipcRenderer.invoke("atualizacao:estado"),

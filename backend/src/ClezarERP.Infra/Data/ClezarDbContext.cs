@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
 using System.Text.Json;
-using ClezarERP.Application.Abstractions;
-using ClezarERP.Domain.Entities;
+using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Domain.Entities.Comum;
+using ClezarERP.Domain.Entities.Identidade;
+using ClezarERP.Domain.Entities.Pessoas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -37,6 +39,10 @@ public class ClezarDbContext : DbContext
     public DbSet<SequenciaNumeracao> SequenciasNumeracao => Set<SequenciaNumeracao>();
 
     public DbSet<Cliente> Clientes => Set<Cliente>();
+
+    public DbSet<Revendedor> Revendedores => Set<Revendedor>();
+
+    public DbSet<Fornecedor> Fornecedores => Set<Fornecedor>();
 
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;

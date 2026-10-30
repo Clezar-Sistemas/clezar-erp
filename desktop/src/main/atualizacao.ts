@@ -1,4 +1,4 @@
-import type { EstadoAtualizacao } from "@shared/tipos";
+import type { EstadoAtualizacao } from "@comum/tipos";
 
 /** O mínimo do electron-updater que usamos, para poder testar sem o Electron. */
 export interface Atualizador {

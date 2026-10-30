@@ -6,7 +6,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "gerar:api": "openapi-typescript ../docs/openapi/openapi.json -o src/shared/api/schema.d.ts",
+    "gerar:api": "openapi-typescript ../docs/openapi/openapi.json -o src/comum/api/schema.d.ts",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
     "test": "vitest run",
     "dist": "electron-vite build && electron-builder"

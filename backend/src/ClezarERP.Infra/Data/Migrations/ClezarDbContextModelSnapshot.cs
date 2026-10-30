@@ -23,7 +23,7 @@ namespace ClezarERP.Infra.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.AuditLog", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Comum.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -87,7 +87,7 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Cliente", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Pessoas.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -130,10 +130,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasMaxLength(14)
                         .HasColumnType("character varying(14)")
                         .HasColumnName("documento");
-
-                    b.Property<bool>("EhRevendedora")
-                        .HasColumnType("boolean")
-                        .HasColumnName("eh_revendedora");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
@@ -178,12 +174,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("character varying(11)")
                         .HasColumnName("telefone");
 
-                    b.Property<string>("TipoDePreco")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("tipo_de_preco");
-
                     b.Property<string>("Uf")
                         .HasMaxLength(2)
                         .HasColumnType("character varying(2)")
@@ -214,13 +204,11 @@ namespace ClezarERP.Infra.Data.Migrations
 
                             t.HasCheckConstraint("ck_clientes_localizacao", "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
 
-                            t.HasCheckConstraint("ck_clientes_revendedora_atacado", "NOT eh_revendedora OR tipo_de_preco = 'Atacado'");
-
                             t.HasCheckConstraint("ck_clientes_telefone", "telefone IS NULL OR telefone ~ '^[0-9]{10,11}$'");
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Empresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Empresa", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -257,7 +245,128 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("empresas", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.IdempotencyRecord", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Pessoas.Fornecedor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Bairro")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bairro");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("cep");
+
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cidade");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("complemento");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Documento")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("documento");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("email");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<string>("Logradouro")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("logradouro");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacao");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("telefone");
+
+                    b.Property<string>("Uf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("uf");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fornecedores");
+
+                    b.HasIndex("EmpresaId", "Documento")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fornecedores_empresa_id_documento")
+                        .HasFilter("documento IS NOT NULL");
+
+                    b.HasIndex("EmpresaId", "Nome")
+                        .HasDatabaseName("ix_fornecedores_empresa_id_nome");
+
+                    b.ToTable("fornecedores", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fornecedores_cep", "cep IS NULL OR cep ~ '^[0-9]{8}$'");
+
+                            t.HasCheckConstraint("ck_fornecedores_documento", "documento IS NULL OR documento ~ '^([0-9]{11}|[0-9]{14})$'");
+
+                            t.HasCheckConstraint("ck_fornecedores_localizacao", "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
+
+                            t.HasCheckConstraint("ck_fornecedores_telefone", "telefone IS NULL OR telefone ~ '^[0-9]{10,11}$'");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Comum.IdempotencyRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -316,7 +425,7 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("idempotency_records", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -383,7 +492,128 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.SequenciaNumeracao", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Pessoas.Revendedor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Bairro")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bairro");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("cep");
+
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cidade");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("complemento");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Documento")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("documento");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("email");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<string>("Logradouro")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("logradouro");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacao");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("telefone");
+
+                    b.Property<string>("Uf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("uf");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_revendedores");
+
+                    b.HasIndex("EmpresaId", "Documento")
+                        .IsUnique()
+                        .HasDatabaseName("ix_revendedores_empresa_id_documento")
+                        .HasFilter("documento IS NOT NULL");
+
+                    b.HasIndex("EmpresaId", "Nome")
+                        .HasDatabaseName("ix_revendedores_empresa_id_nome");
+
+                    b.ToTable("revendedores", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_revendedores_cep", "cep IS NULL OR cep ~ '^[0-9]{8}$'");
+
+                            t.HasCheckConstraint("ck_revendedores_documento", "documento IS NULL OR documento ~ '^([0-9]{11}|[0-9]{14})$'");
+
+                            t.HasCheckConstraint("ck_revendedores_localizacao", "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
+
+                            t.HasCheckConstraint("ck_revendedores_telefone", "telefone IS NULL OR telefone ~ '^[0-9]{10,11}$'");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Comum.SequenciaNumeracao", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -431,7 +661,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Usuario", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -503,7 +733,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.UsuarioEmpresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.UsuarioEmpresa", b =>
                 {
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uuid")
@@ -526,9 +756,9 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("usuarios_empresas", (string)null);
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.RefreshToken", b =>
                 {
-                    b.HasOne("ClezarERP.Domain.Entities.Usuario", "Usuario")
+                    b.HasOne("ClezarERP.Domain.Entities.Identidade.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -538,16 +768,16 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.UsuarioEmpresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.UsuarioEmpresa", b =>
                 {
-                    b.HasOne("ClezarERP.Domain.Entities.Empresa", "Empresa")
+                    b.HasOne("ClezarERP.Domain.Entities.Identidade.Empresa", "Empresa")
                         .WithMany("Usuarios")
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_usuarios_empresas_empresas_empresa_id");
 
-                    b.HasOne("ClezarERP.Domain.Entities.Usuario", "Usuario")
+                    b.HasOne("ClezarERP.Domain.Entities.Identidade.Usuario", "Usuario")
                         .WithMany("Empresas")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -559,12 +789,12 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Empresa", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Empresa", b =>
                 {
                     b.Navigation("Usuarios");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Usuario", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Usuario", b =>
                 {
                     b.Navigation("Empresas");
                 });

@@ -1,4 +1,4 @@
-using ClezarERP.Application.Abstractions;
+using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Tenancy;
 using Microsoft.EntityFrameworkCore;

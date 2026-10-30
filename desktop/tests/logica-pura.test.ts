@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "../src/renderer/src/entradas/dinheiro";
-import { nomeDoCampo, errosPorCampo } from "../src/renderer/src/form/erros-do-servidor";
+import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "@/shared/inputs/dinheiro";
+import { nomeDoCampo, errosPorCampo } from "@/shared/form/erros-do-servidor";
 import {
-  alterarBusca, alternarColuna, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
+  alterarBusca, alternarColuna, definirLargura, larguraDaColuna, LARGURA_MAXIMA, LARGURA_MINIMA, normalizarLarguras, ordenarComAgrupamento, textoDoGrupo, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
   moverColuna, mudarTamanho, normalizarOrdem, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
-} from "../src/renderer/src/grid/logica";
-import { classificarResposta } from "../src/renderer/src/lib/erros";
-import { corresponde, rotuloDeTeclas } from "../src/renderer/src/lib/atalhos";
-import { temaEfetivo } from "../src/renderer/src/design/tema";
+} from "@/shared/grid/logica";
+import { ehRotaDeClientes, raizDosClientes } from "@/features/pessoas/clientes/raiz";
+import { MODULOS, moduloDaRota, rotaCanonica, tipoDaRota, tituloDaRota } from "@/app/modulos";
+import { classificarResposta } from "@/shared/lib/erros";
+import { corresponde, rotuloDeTeclas } from "@/app/atalhos";
+import { temaEfetivo } from "@/shared/lib/tema";
 
 describe("dinheiro", () => {
   it("formata centavos em reais", () => {
@@ -210,5 +212,100 @@ describe("atalhos e tema", () => {
     expect(temaEfetivo("sistema", true)).toBe("escuro");
     expect(temaEfetivo("sistema", false)).toBe("claro");
     expect(temaEfetivo("claro", true)).toBe("claro");
+  });
+});
+
+describe("agrupamento e largura das colunas", () => {
+  const colunas: ColunaGrid<{ cidade: string }>[] = [
+    { id: "cidade", titulo: "Cidade", celula: (l) => l.cidade, ordenavel: true, agrupavel: true },
+    { id: "outra", titulo: "Outra", celula: () => "x", larguraPadrao: 200 },
+  ];
+
+  it("a coluna do grupo vai na frente da ordenação, mantendo a direção que o usuário deu a ela", () => {
+    expect(ordenarComAgrupamento([], null)).toEqual([]);
+    expect(ordenarComAgrupamento([{ coluna: "nome", direcao: "desc" }], "cidade")).toEqual([
+      { coluna: "cidade", direcao: "asc" },
+      { coluna: "nome", direcao: "desc" },
+    ]);
+    expect(ordenarComAgrupamento([{ coluna: "nome", direcao: "asc" }, { coluna: "cidade", direcao: "desc" }], "cidade")).toEqual([
+      { coluna: "cidade", direcao: "desc" },
+      { coluna: "nome", direcao: "asc" },
+    ]);
+  });
+
+  it("texto do grupo: o que a coluna diz, ou o texto da célula; célula que não é texto não agrupa", () => {
+    expect(textoDoGrupo(colunas[0]!, { cidade: "Criciúma" })).toBe("Criciúma");
+    expect(textoDoGrupo({ ...colunas[0]!, grupo: (l) => l.cidade.toUpperCase() }, { cidade: "Içara" })).toBe("IÇARA");
+    expect(textoDoGrupo({ ...colunas[0]!, celula: () => ({}) as never }, { cidade: "x" })).toBe("");
+  });
+
+  it("largura: padrão da coluna, mudança dentro dos limites e volta ao padrão", () => {
+    const config = configInicial(colunas);
+    expect(larguraDaColuna(colunas[0]!, config)).toBe(160);
+    expect(larguraDaColuna(colunas[1]!, config)).toBe(200);
+    const maior = definirLargura(config, "cidade", 9999);
+    expect(larguraDaColuna(colunas[0]!, maior)).toBe(LARGURA_MAXIMA);
+    expect(larguraDaColuna(colunas[0]!, definirLargura(config, "cidade", 5))).toBe(LARGURA_MINIMA);
+    expect(larguraDaColuna(colunas[0]!, definirLargura(maior, "cidade", undefined))).toBe(160);
+  });
+
+  it("larguras vindas do armazenamento: só números, dentro dos limites", () => {
+    expect(normalizarLarguras({ a: 300, b: "x", c: 5, d: 99999 })).toEqual({ a: 300, c: LARGURA_MINIMA, d: LARGURA_MAXIMA });
+    expect(normalizarLarguras(null)).toEqual({});
+  });
+});
+
+describe("cadastro de cliente aberto por Vendas e por Encomendas", () => {
+  it("Encomendas está liberado e tem o cadastro de cliente como item", () => {
+    const encomendas = MODULOS.find((m) => m.id === "encomendas")!;
+    expect(encomendas.disponivel).toBe(true);
+    expect(encomendas.frentes?.cadastros?.[0]).toMatchObject({ id: "encomendas/clientes", rotulo: "Clientes", disponivel: true });
+  });
+
+  it("a rota decide o módulo (e com ele a cor), o título da aba e a aba usada", () => {
+    expect(moduloDaRota("encomendas/clientes")?.id).toBe("encomendas");
+    expect(moduloDaRota("encomendas/clientes/c1/editar")?.id).toBe("encomendas");
+    expect(moduloDaRota("cadastros/clientes/c1")?.id).toBe("vendas");
+    expect(tituloDaRota("encomendas/clientes")).toBe("Clientes");
+    expect(tituloDaRota("encomendas/clientes/c1")).toBe("Cadastro de cliente");
+    // É a mesma tela: uma aba só, qualquer que seja o módulo que a abriu.
+    expect(tipoDaRota("encomendas/clientes/c1")).toBe(tipoDaRota("cadastros/clientes/c1"));
+    expect(tipoDaRota("encomendas/clientes")).toBe(tipoDaRota("cadastros/clientes"));
+    expect(tipoDaRota("encomendas/clientes")).not.toBe(tipoDaRota("encomendas/clientes/c1"));
+    expect(rotaCanonica("encomendas/clientes/c1/editar")).toBe("cadastros/clientes/c1/editar");
+    expect(rotaCanonica("vendas/nova")).toBe("vendas/nova");
+  });
+
+  it("as telas de cliente seguem a raiz da rota em que estão", () => {
+    expect(raizDosClientes("encomendas/clientes/novo")).toBe("encomendas/clientes");
+    expect(raizDosClientes("cadastros/clientes")).toBe("cadastros/clientes");
+    expect(raizDosClientes("qualquer/coisa")).toBe("cadastros/clientes");
+    expect(ehRotaDeClientes("encomendas/clientes/c1")).toBe(true);
+    expect(ehRotaDeClientes("encomendas/consultar")).toBe(false);
+  });
+});
+
+describe("revendedor é outro cadastro, em Fichas", () => {
+  it("Fichas está liberado, com Revendedores como item, e a rota vale para o módulo, o título e a aba", () => {
+    const fichas = MODULOS.find((m) => m.id === "fichas")!;
+    expect(fichas.disponivel).toBe(true);
+    expect(fichas.frentes?.cadastros?.[0]).toMatchObject({ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true });
+    expect(moduloDaRota("fichas/revendedores/r1/editar")?.id).toBe("fichas");
+    expect(tituloDaRota("fichas/revendedores")).toBe("Revendedores");
+    expect(tituloDaRota("fichas/revendedores/r1")).toBe("Cadastro de revendedor");
+    expect(tipoDaRota("fichas/revendedores/r1")).toBe("fichas/revendedores#registro");
+    expect(tipoDaRota("fichas/revendedores/r1")).not.toBe(tipoDaRota("cadastros/clientes/c1"));
+  });
+});
+
+describe("fornecedor é cadastro de Compras", () => {
+  it("Compras está liberado, com Fornecedores como item, e a rota vale para o módulo, o título e a aba", () => {
+    const compras = MODULOS.find((m) => m.id === "compras")!;
+    expect(compras.disponivel).toBe(true);
+    expect(compras.frentes?.cadastros?.[0]).toMatchObject({ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true });
+    expect(moduloDaRota("compras/fornecedores/f1/editar")?.id).toBe("compras");
+    expect(tituloDaRota("compras/fornecedores")).toBe("Fornecedores");
+    expect(tituloDaRota("compras/fornecedores/f1")).toBe("Cadastro de fornecedor");
+    expect(tipoDaRota("compras/fornecedores/f1")).toBe("compras/fornecedores#registro");
   });
 });

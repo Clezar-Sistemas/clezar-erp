@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { alias: { "@shared": resolve("src/shared"), "@": resolve("src/renderer/src") } },
+  resolve: { alias: { "@comum": resolve("src/comum"), "@": resolve("src/renderer/src") } },
   test: {
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],

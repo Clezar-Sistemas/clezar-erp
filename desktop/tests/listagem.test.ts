@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { ErroDeCarregamento } from "../src/renderer/src/grid/DataGrid";
-import { paraConsulta, carregarDoServidor } from "../src/renderer/src/grid/servidor";
-import { paramsIniciais, periodoDe, valorDePeriodo } from "../src/renderer/src/grid/logica";
-import { formatarData } from "../src/renderer/src/lib/formatos";
+import { ErroDeCarregamento } from "@/shared/grid/DataGrid";
+import { paraConsulta, carregarDoServidor } from "@/shared/grid/servidor";
+import { paramsIniciais, periodoDe, valorDePeriodo } from "@/shared/grid/logica";
+import { formatarData } from "@/shared/lib/formatos";
 
 describe("paraConsulta", () => {
   it("monta a query do contrato comum", () => {

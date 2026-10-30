@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   cepValido, cnpjValido, cpfValido, formatarCep, formatarCnpj, formatarCpf, formatarDocumento, formatarTelefone,
   mascararCep, mascararDocumento, mascararTelefone, soDigitos, telefoneValido,
-} from "../src/renderer/src/lib/documentos";
+} from "@/shared/lib/documentos";
 
 // Os mesmos casos que o backend usa (docs/testes/documentos.json): os dois lados precisam concordar.
 const casos = JSON.parse(readFileSync(join(__dirname, "../../docs/testes/documentos.json"), "utf8")) as {

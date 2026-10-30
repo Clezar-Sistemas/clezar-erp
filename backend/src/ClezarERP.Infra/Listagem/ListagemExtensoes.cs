@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using ClezarERP.Application.Listagem;
+using ClezarERP.Application.Comum.Listagem;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Infra.Listagem;

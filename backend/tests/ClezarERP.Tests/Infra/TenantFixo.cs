@@ -1,4 +1,4 @@
-using ClezarERP.Application.Abstractions;
+using ClezarERP.Application.Comum.Abstractions;
 
 namespace ClezarERP.Tests.Infra;
 

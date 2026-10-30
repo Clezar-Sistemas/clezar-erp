@@ -4,7 +4,7 @@ import { converter, parse, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 
 const RAIZ = join(__dirname, "../src/renderer/src");
-const css = readFileSync(join(RAIZ, "styles.css"), "utf8");
+const css = readFileSync(join(RAIZ, "styles/global.css"), "utf8");
 
 function tokensDe(seletor: string): Record<string, string> {
   const inicio = css.indexOf(seletor);
@@ -75,7 +75,7 @@ describe("sem cores soltas nos componentes", () => {
     new RegExp(`\\b(bg|text|border|ring|outline|fill|stroke|from|to|via|divide|shadow|decoration|accent|caret)-(${PALETA})(-\\d+)?(/\\d+)?\\b`),
   ];
 
-  it.each(arquivos(RAIZ).filter((f) => !f.endsWith("styles.css")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
+  it.each(arquivos(RAIZ).filter((f) => !f.endsWith("styles/global.css")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
     const conteudo = readFileSync(arquivo as string, "utf8");
     for (const regra of proibidos) expect(conteudo).not.toMatch(regra);
   });
@@ -92,14 +92,18 @@ describe("cores dos módulos", () => {
     it.each(modulos)("%s: texto sobre o botão, cor sobre o cartão e sobre a aba ativa >= 4.5", (modulo) => {
       const base = { ...temas.claro, ...temas[nome] };
       const seletor = nome === "claro" ? `[data-modulo="${modulo}"] {` : `:root[data-tema="escuro"] [data-modulo="${modulo}"] {`;
-      const cor = tokensDe(seletor)["modulo"]!;
+      const tokens = tokensDe(seletor);
+      const cor = tokens["modulo"]!;
+      // Módulos de cor viva (Compras) trazem o próprio texto sobre a cor e uma "tinta" mais fechada para usar como texto.
+      const textoSobreACor = tokens["modulo-texto"] ?? base["modulo-texto"]!;
+      const tinta = tokens["modulo-tinta"] ?? cor;
       const cartao = opaca(base["cartao"]!, base["cartao"]!);
-      expect(wcagContrast(opaca(base["modulo-texto"]!, cor), opaca(cor, cor)), "texto sobre o botão").toBeGreaterThanOrEqual(4.5);
-      expect(wcagContrast(opaca(cor, base["cartao"]!), cartao), "cor sobre o cartão").toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(opaca(textoSobreACor, cor), opaca(cor, cor)), "texto sobre o botão").toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(opaca(tinta, base["cartao"]!), cartao), "tinta sobre o cartão").toBeGreaterThanOrEqual(4.5);
       // Aba ativa: 9% da cor sobre o cartão.
       const c = converter("rgb")(parse(cor)!)!;
       const aba = { mode: "rgb" as const, r: c.r * 0.09 + cartao.r * 0.91, g: c.g * 0.09 + cartao.g * 0.91, b: c.b * 0.09 + cartao.b * 0.91 };
-      expect(wcagContrast(opaca(cor, base["cartao"]!), aba), "cor sobre a aba ativa").toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(opaca(tinta, base["cartao"]!), aba), "tinta sobre a aba ativa").toBeGreaterThanOrEqual(4.5);
     });
   });
 });

@@ -1,5 +1,5 @@
-using ClezarERP.Application.Abstractions;
-using ClezarERP.Domain.Entities;
+using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Domain.Entities.Comum;
 using ClezarERP.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
