@@ -1,10 +1,10 @@
 # Design system e padrões de UX (desktop)
 
-Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`, só em desenvolvimento, menu "Padrões (exemplo)") mostra tudo funcionando junto. **Todo módulo novo usa estes componentes; não crie variações.**
+Código em `desktop/src/renderer/src`. A tela-modelo (`features/hub/ExemploPadroes.tsx`, só em desenvolvimento, menu "Padrões (exemplo)") mostra tudo funcionando junto. **Todo módulo novo usa estes componentes; não crie variações.**
 
 ## Tokens e tema
 
-- Cores só por token (`bg-cartao`, `text-suave`, `border-borda-forte`, `text-perigo`...), definidos em `styles.css` para tema claro e escuro. Nenhum componente usa hex, `rgb()` ou cor da paleta do Tailwind (`bg-red-500`): um teste falha se isso acontecer.
+- Cores só por token (`bg-cartao`, `text-suave`, `border-borda-forte`, `text-perigo`...), definidos em `styles/global.css` para tema claro e escuro. Nenhum componente usa hex, `rgb()` ou cor da paleta do Tailwind (`bg-red-500`): um teste falha se isso acontecer.
 - O contraste de cada par de tokens é testado nos dois temas (texto ≥ 4,5:1; borda de campo e foco ≥ 3:1). Ao mudar uma cor, rode `npm test`.
 - Tema: Sistema (padrão), Claro ou Escuro, no cabeçalho. Fica guardado neste computador.
 - Foco sempre visível (anel `--foco`); respeita "reduzir movimento" do sistema.
@@ -12,23 +12,23 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`
 ## Layout e teclado
 
 - `Layout`: empresa ativa sempre visível, usuário, troca de empresa, menu de módulos, "Pular para o conteúdo".
-- Atalhos de teclado (`useAtalho`, em `lib/atalhos.tsx`): **por enquanto o único é Ctrl/⌘+K, que abre a busca global.** Os demais (menu, módulos, abas, novo, salvar, cancelar, ajuda) foram removidos de propósito; a infraestrutura continua pronta para quando voltarmos a definir atalhos. O Esc que fecha a busca, a lista de clientes e o menu do usuário é comportamento do componente, não atalho.
+- Atalhos de teclado (`useAtalho`, em `app/atalhos.tsx`): **por enquanto o único é Ctrl/⌘+K, que abre a busca global.** Os demais (menu, módulos, abas, novo, salvar, cancelar, ajuda) foram removidos de propósito; a infraestrutura continua pronta para quando voltarmos a definir atalhos. O Esc que fecha a busca, a lista de clientes e o menu do usuário é comportamento do componente, não atalho.
 - Módulo ainda não desenvolvido aparece desabilitado com o motivo.
 
 ## Abas
-Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`). **A primeira aba é sempre a do módulo atual** (começa no Início): fixa, sem botão de fechar. Trocar de módulo pelo menu lateral (`irParaModulo`) troca a tela dessa aba e mantém as outras abas abertas. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
-- **Uma aba de cada tipo de tela** (`tipoDaRota` em `lib/modulos.ts`). Lista, tela do módulo e cada consulta são um tipo cada; **todas as telas de um registro de um cadastro (novo, consulta e edição, de qualquer registro) são um tipo só**, ex.: `cadastros/clientes#registro`. Abrir outro registro com a aba de registro já aberta **reaproveita a mesma aba**: se houver alterações não salvas, pergunta "Descartar alterações?" (Continuar editando mantém tudo); sem alterações, troca direto. Vale para toda tela nova, sem código extra: qualquer rota abaixo de um item de `lib/modulos.ts` (`item.id/...`) é do tipo registro daquele item.
+Cada tela aberta é uma aba (`NavegacaoProvider` em `app/navegacao.tsx`). **A primeira aba é sempre a do módulo atual** (começa no Início): fixa, sem botão de fechar. Trocar de módulo pelo menu lateral (`irParaModulo`) troca a tela dessa aba e mantém as outras abas abertas. Todas ficam montadas, só a ativa aparece: trocar de aba não perde filtros, página da lista nem formulário digitado.
+- **Uma aba de cada tipo de tela** (`tipoDaRota` em `app/modulos.ts`). Lista, tela do módulo e cada consulta são um tipo cada; **todas as telas de um registro de um cadastro (novo, consulta e edição, de qualquer registro) são um tipo só**, ex.: `cadastros/clientes#registro`. Abrir outro registro com a aba de registro já aberta **reaproveita a mesma aba**: se houver alterações não salvas, pergunta "Descartar alterações?" (Continuar editando mantém tudo); sem alterações, troca direto. Vale para toda tela nova, sem código extra: qualquer rota abaixo de um item de `app/modulos.ts` (`item.id/...`) é do tipo registro daquele item.
 - `abrir(rota)` abre em outra aba só se ainda não houver uma desse tipo; senão usa a que existe.
 - `navegar(rota)` troca a tela da própria aba (ex.: salvar e ir para a consulta). Se a rota já estiver aberta em outra aba, esta se fecha e a outra aparece: uma rota por aba.
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
-- `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `lib/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
+- `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `app/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
 - Aba nova se expande da largura zero (260 ms) e aba fechada encolhe até sumir (200 ms), como no sono-leve (`BarraDeAbas`). Fechar a aba ativa volta para a aba de onde ela foi aberta; fechar uma aba de fundo não muda a ativa.
 - Limite de 8 abas.
 
 ## Módulos, cores e tela do módulo
-Cada módulo (Vendas, Encomendas, Fichas, Compras, Estoque, Financeiro, Fiscal) tem uma cor própria, usada na aba aberta (borda e título), no item do menu, nos botões e no foco dentro dele. Os tokens ficam em `styles.css` (`[data-modulo="x"] { --modulo }`, claro e escuro) e o contraste é testado em `tests/tokens.test.ts`. Dentro de `[data-modulo]`, `--primaria` passa a ser a cor do módulo, então os componentes não precisam saber de qual módulo são.
+Cada módulo (Vendas, Encomendas, Fichas, Compras, Estoque, Financeiro, Fiscal) tem uma cor própria, usada na aba aberta (borda e título), no item do menu, nos botões e no foco dentro dele. Os tokens ficam em `styles/global.css` (`[data-modulo="x"] { --modulo }`, claro e escuro) e o contraste é testado em `tests/tokens.test.ts`. Dentro de `[data-modulo]`, `--primaria` passa a ser a cor do módulo, então os componentes não precisam saber de qual módulo são.
 
-A tela do módulo (`telas/Hub.tsx`) abre pelo menu lateral e lista as telas dele em quatro frentes: **Cadastros**, **Operações** (botões grandes), **Registros e consultas** e **Relatórios**. Telas novas entram em `lib/modulos.ts`, na frente certa do módulo certo (um cadastro de clientes fica em Vendas, fornecedores em Compras, produtos em Estoque, formas de pagamento em Financeiro). Item `disponivel: false` aparece esmaecido com o motivo.
+A tela do módulo (`features/hub/Hub.tsx`) abre pelo menu lateral e lista as telas dele em quatro frentes: **Cadastros**, **Operações** (botões grandes), **Registros e consultas** e **Relatórios**. Telas novas entram em `app/modulos.ts`, na frente certa do módulo certo (um cadastro de clientes fica em Vendas, fornecedores em Compras, produtos em Estoque, formas de pagamento em Financeiro). Item `disponivel: false` aparece esmaecido com o motivo.
 
 ## Grid (`DataGrid`)
 
@@ -54,7 +54,7 @@ Em um cadastro com endereço, use os campos CEP, Rua, Número, Complemento, Bair
 
 ## Busca global
 
-A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `lib/busca.ts`). Ela se alimenta sozinha de `lib/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
+A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `app/busca.ts`). Ela se alimenta sozinha de `app/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
 
 ## Ações indisponíveis
 
@@ -76,7 +76,7 @@ Toda listagem do backend usa os mesmos parâmetros de query:
 
 **Ordenação por várias colunas:** `ordenar=cidade:asc,nome:desc`, da mais para a menos importante (a segunda só desempata a primeira). Até 4 colunas; coluna repetida, fora do mapa ou mais de 4 viram **400**. Uma coluna só continua valendo.
 
-**Backend** (`ClezarERP.Infra.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
+**Backend** (`ClezarERP.Infra.Comum.Listagem`): declare o que o endpoint aceita em um `MapaDeListagem<T>` (colunas de ordenação, filtros, campos da busca e uma chave de desempate) e chame `consulta.ListarAsync(mapa, parametros, projecao, ct)`.
 
 ```csharp
 private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Cliente>(c => c.Id)
@@ -95,7 +95,7 @@ private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Client
 
 ## Telas de listagem: cadastro e consulta (`TelaDeListagem`)
 
-Toda listagem do sistema é **um componente só**, `components/TelaDeListagem.tsx`. Uma tela nova (Produtos, Fornecedores, Consultar vendas...) é só configuração, sem copiar a tela de Clientes:
+Toda listagem do sistema é **um componente só**, `app/TelaDeListagem.tsx`. Uma tela nova (Produtos, Fornecedores, Consultar vendas...) é só configuração, sem copiar a tela de Clientes:
 
 ```tsx
 <TelaDeListagem
@@ -127,14 +127,14 @@ Liga a lista ao formulário pela rota da aba: `raiz` (lista) · `raiz/novo` · `
 <RotasDeCadastro raiz="estoque/produtos" lista={<ProdutosLista />} formulario={(p) => <ProdutoFormulario {...p} />} />
 ```
 
-Registre a tela em `lib/modulos.ts` (frente "cadastros" ou "registros" do módulo certo) e, em `App.tsx`, aponte a rota para ela.
+Registre a tela em `app/modulos.ts` (frente "cadastros" ou "registros" do módulo certo) e, em `app/App.tsx`, aponte a rota para ela.
 
 ## Como criar um cadastro novo (modelo: Clientes)
 
-Os cadastros seguem o de clientes (`desktop/src/renderer/src/clientes`, `backend/src/ClezarERP.Infra/Clientes`):
+Os cadastros seguem o de clientes (`desktop/src/renderer/src/features/pessoas/clientes`, `backend/src/ClezarERP.Infra/Pessoas/Clientes`):
 
 1. **Backend:** entidade tenant (`EntidadeTenant`) com migration que chama `RowLevelSecurity.Aplicar`; constraints no banco para formato de documento, telefone, CEP e unicidade (índice único parcial quando o campo é opcional); serviço com `MapaDeListagem` (ver "Listagens"); controller com `[Authorize(Policy = ComEmpresa)]`, `[Idempotente]` na criação e `PUT` com `versao` (concorrência: versão velha dá 409). Não há DELETE: cadastro com histórico é **desativado**.
-2. **Documentos:** use `ClezarERP.Domain.Documentos` e `lib/documentos.ts`. Tudo trafega e é guardado só com dígitos; a máscara é apresentação. Os casos de teste dos dois lados são os mesmos (`docs/testes/documentos.json`).
+2. **Documentos:** use `ClezarERP.Domain.Documentos` e `shared/lib/documentos.ts`. Tudo trafega e é guardado só com dígitos; a máscara é apresentação. Os casos de teste dos dois lados são os mesmos (`docs/testes/documentos.json`).
 3. **Desktop:**
    - Um `api.ts` com as chamadas tipadas e a conversão formulário → pedido (vazio vira `null`, dígitos puros).
    - A lista é um `TelaDeListagem` (ver acima): só as colunas com seus filtros e o `carregarDoServidor`.

@@ -4,9 +4,11 @@ ERP multiempresa para confecção de pijamas. Backend ASP.NET Core 10 + PostgreS
 
 ```
 backend/   solução .NET (Api, Application, Domain, Infra, Tests)
-desktop/   app Electron + React (em breve)
+desktop/   app Electron + React
 docs/      domain brief e decisões
 ```
+
+Como as pastas são organizadas (por assunto: Pessoas, Identidade, Comum...) e onde cada coisa vai: [docs/adr/0006-organizacao-de-pastas.md](docs/adr/0006-organizacao-de-pastas.md).
 
 Contexto funcional: [docs/domain-brief.md](docs/domain-brief.md).
 
