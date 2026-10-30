@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { BrowserWindow, app, ipcMain, nativeImage, safeStorage, session, type IpcMainInvokeEvent } from "electron";
+import { BrowserWindow, app, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
 import type { RequisicaoApi, ResultadoAcao } from "@shared/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
-import { consultarCep, Localizador } from "./enderecos";
+import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
 
@@ -107,6 +107,7 @@ function registrarCanais(): void {
   canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
   canal("endereco:cep", (cep: unknown) => consultarCep(cep));
   canal("endereco:localizar", (endereco: unknown) => localizador.localizar((endereco ?? {}) as Record<string, unknown>));
+  canal("endereco:cidades", (uf: unknown) => listarCidades(uf));
   canal("atualizacao:estado", () => atualizacao.estado());
   canal("atualizacao:instalar", () => atualizacao.instalar());
 }
@@ -124,7 +125,11 @@ function protegerSessaoDoNavegador(): void {
 }
 
 app.on("web-contents-created", (_evento, contents) => {
-  contents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // Nenhuma janela nova no app. Só o link "Abrir no OpenStreetMap" do mapa sai, para o navegador do sistema.
+  contents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://www.openstreetmap.org/")) void shell.openExternal(url);
+    return { action: "deny" };
+  });
   contents.on("will-attach-webview", (evento) => evento.preventDefault());
   contents.on("will-navigate", (evento, url) => {
     if (!navegacaoPermitida(url, origemApp())) evento.preventDefault();

@@ -42,7 +42,6 @@ export function paraPedido(v: ValoresDoCliente, versao: number | string | null):
   const numero = (t: string) => (t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : null);
   return {
     nome: v.nome.trim(),
-    tipoDePreco: v.ehRevendedora ? "Atacado" : v.tipoDePreco,
     ehRevendedora: v.ehRevendedora,
     documento: digitos(v.documento),
     telefone: digitos(v.telefone),
@@ -63,7 +62,6 @@ export function paraPedido(v: ValoresDoCliente, versao: number | string | null):
 
 export interface ValoresDoCliente {
   nome: string;
-  tipoDePreco: "Varejo" | "Atacado";
   ehRevendedora: boolean;
   documento: string;
   telefone: string;

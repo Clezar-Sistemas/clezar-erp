@@ -169,6 +169,12 @@ export const IconeDireita = (p: Props) => (
     <path d="m9 6 6 6-6 6" />
   </Icone>
 );
+export const IconeSalvar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M5 4h11l3 3v13H5z" />
+    <path d="M8 4v5h7V4M8 20v-6h8v6" />
+  </Icone>
+);
 export const IconeCaixa = IconeEstoque;
 export const IconeDocumento = IconeFiscal;
 export const IconeLapis = (p: Props) => (
@@ -201,5 +207,52 @@ export const IconeNota = (p: Props) => (
   <Icone {...p}>
     <path d="M5 4h14v12l-5 5H5z" />
     <path d="M14 21v-5h5M8 9h8M8 13h4" />
+  </Icone>
+);
+export const IconeTresPontos = (p: Props) => (
+  <Icone {...p} fill="currentColor" stroke="none">
+    <circle cx="12" cy="5" r="1.75" />
+    <circle cx="12" cy="12" r="1.75" />
+    <circle cx="12" cy="19" r="1.75" />
+  </Icone>
+);
+export const IconeInativar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M12 3v8" />
+    <path d="M7 5.8a8 8 0 1 0 10 0" />
+  </Icone>
+);
+export const IconeReativar = IconeInativar;
+export const IconeCopiar = (p: Props) => (
+  <Icone {...p}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+  </Icone>
+);
+export const IconeArrastar = (p: Props) => (
+  <Icone {...p} width="16" height="16" fill="currentColor" stroke="none">
+    <circle cx="9" cy="6" r="1.5" />
+    <circle cx="15" cy="6" r="1.5" />
+    <circle cx="9" cy="12" r="1.5" />
+    <circle cx="15" cy="12" r="1.5" />
+    <circle cx="9" cy="18" r="1.5" />
+    <circle cx="15" cy="18" r="1.5" />
+  </Icone>
+);
+export const IconeRestaurar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4 12a8 8 0 1 0 2.6-5.9" />
+    <path d="M4 4v4.5h4.5" />
+  </Icone>
+);
+export const IconeLixeira = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </Icone>
+);
+export const IconeAgrupar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4 5h16M4 9h8" />
+    <path d="M4 14h16M4 18h8" />
   </Icone>
 );

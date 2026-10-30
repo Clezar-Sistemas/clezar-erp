@@ -16,26 +16,36 @@ export function AcaoDaLinha({
   aoClicar,
   indisponivelPorque,
   tom,
+  gatilhoDeMenu,
 }: {
   icone: ReactNode;
   rotulo: string;
-  aoClicar: () => void;
+  /** Recebe a posição do botão e a do cursor no clique (para abrir um menu junto dele). */
+  aoClicar: (botao: DOMRect, cursor: { x: number; y: number }) => void;
   indisponivelPorque?: string;
-  tom?: "perigo";
+  tom?: "perigo" | "info" | "alerta" | "sucesso" | "amarelo";
+  /** O botão abre um menu: clicar nele com o menu aberto fecha (o menu não fecha antes, ao apertar o mouse). */
+  gatilhoDeMenu?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={rotulo}
       title={indisponivelPorque ?? rotulo}
+      data-menu-gatilho={gatilhoDeMenu ? "" : undefined}
       aria-disabled={indisponivelPorque ? true : undefined}
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent",
-        tom === "perigo" && "hover:text-perigo",
+        "inline-flex size-8 cursor-pointer items-center justify-center rounded-padrao text-suave transition-colors hover:text-texto focus-visible:text-texto aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
+        // O destaque é só a cor do ícone, sem fundo.
+        !indisponivelPorque && tom === "perigo" && "hover:text-acao-vermelho focus-visible:text-acao-vermelho",
+        !indisponivelPorque && tom === "info" && "hover:text-acao-azul focus-visible:text-acao-azul",
+        !indisponivelPorque && tom === "alerta" && "hover:text-alerta focus-visible:text-alerta",
+        !indisponivelPorque && tom === "amarelo" && "hover:text-acao-amarelo focus-visible:text-acao-amarelo",
+        !indisponivelPorque && tom === "sucesso" && "hover:text-acao-verde focus-visible:text-acao-verde",
       )}
       onClick={(e) => {
         e.stopPropagation();
-        if (!indisponivelPorque) aoClicar();
+        if (!indisponivelPorque) aoClicar(e.currentTarget.getBoundingClientRect(), { x: e.clientX, y: e.clientY });
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >

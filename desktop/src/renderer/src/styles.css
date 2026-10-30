@@ -24,6 +24,12 @@
 
   --perigo: oklch(0.5 0.19 27);
   --perigo-suave: oklch(0.96 0.025 27);
+  --info: oklch(0.5 0.17 255);
+  /* Cores vivas só para ícones de ação (visualizar, editar, inativar...): não servem para texto. */
+  --acao-azul: oklch(0.62 0.22 255);
+  --acao-amarelo: oklch(0.82 0.18 90);
+  --acao-vermelho: oklch(0.62 0.25 27);
+  --acao-verde: oklch(0.7 0.21 150);
   --sucesso: oklch(0.42 0.11 150);
   --sucesso-suave: oklch(0.96 0.03 150);
   --alerta: oklch(0.45 0.1 70);
@@ -52,6 +58,11 @@
 
   --perigo: oklch(0.76 0.14 27);
   --perigo-suave: oklch(0.28 0.06 27);
+  --info: oklch(0.76 0.12 255);
+  --acao-azul: oklch(0.72 0.18 255);
+  --acao-amarelo: oklch(0.88 0.17 95);
+  --acao-vermelho: oklch(0.72 0.2 27);
+  --acao-verde: oklch(0.8 0.19 150);
   --sucesso: oklch(0.78 0.13 150);
   --sucesso-suave: oklch(0.27 0.05 150);
   --alerta: oklch(0.82 0.12 85);
@@ -76,6 +87,11 @@
   --color-primaria-texto: var(--primaria-texto);
   --color-perigo: var(--perigo);
   --color-perigo-suave: var(--perigo-suave);
+  --color-info: var(--info);
+  --color-acao-azul: var(--acao-azul);
+  --color-acao-amarelo: var(--acao-amarelo);
+  --color-acao-vermelho: var(--acao-vermelho);
+  --color-acao-verde: var(--acao-verde);
   --color-sucesso: var(--sucesso);
   --color-sucesso-suave: var(--sucesso-suave);
   --color-alerta: var(--alerta);
@@ -306,4 +322,46 @@ dialog::backdrop {
 .aba-abrindo,
 .aba-fechando {
   white-space: nowrap;
+}
+
+/* Avisos (Toasts.tsx): entram e saem deslizando; a barra de baixo mostra quanto tempo falta. */
+@keyframes aviso-entrar {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes aviso-sair {
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem) scale(0.98);
+  }
+}
+@keyframes aviso-barra {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.aviso[data-estado="entrando"] {
+  animation: aviso-entrar 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.aviso[data-estado="saindo"] {
+  animation: aviso-sair 220ms ease-in both;
+}
+.aviso-barra {
+  transform-origin: left;
+  animation: aviso-barra var(--duracao) linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso[data-estado="entrando"],
+  .aviso[data-estado="saindo"] {
+    animation-duration: 1ms;
+  }
 }

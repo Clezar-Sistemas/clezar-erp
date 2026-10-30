@@ -24,6 +24,7 @@ const bridge: ClezarBridge = {
   endereco: {
     consultarCep: (cep) => ipcRenderer.invoke("endereco:cep", cep),
     localizar: (endereco) => ipcRenderer.invoke("endereco:localizar", endereco),
+    cidades: (uf) => ipcRenderer.invoke("endereco:cidades", uf),
   },
   atualizacao: {
     estado: () => ipcRenderer.invoke("atualizacao:estado"),

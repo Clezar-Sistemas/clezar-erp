@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "../src/renderer/src/entradas/dinheiro";
 import { nomeDoCampo, errosPorCampo } from "../src/renderer/src/form/erros-do-servidor";
 import {
-  alterarBusca, alternarColuna, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
+  alterarBusca, alternarColuna, definirLargura, larguraDaColuna, LARGURA_MAXIMA, LARGURA_MINIMA, normalizarLarguras, ordenarComAgrupamento, textoDoGrupo, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
   moverColuna, mudarTamanho, normalizarOrdem, paramsIniciais, removerVisao, salvarVisao, temFiltroAtivo, totalDePaginas, type ColunaGrid,
 } from "../src/renderer/src/grid/logica";
 import { classificarResposta } from "../src/renderer/src/lib/erros";
@@ -210,5 +210,45 @@ describe("atalhos e tema", () => {
     expect(temaEfetivo("sistema", true)).toBe("escuro");
     expect(temaEfetivo("sistema", false)).toBe("claro");
     expect(temaEfetivo("claro", true)).toBe("claro");
+  });
+});
+
+describe("agrupamento e largura das colunas", () => {
+  const colunas: ColunaGrid<{ cidade: string }>[] = [
+    { id: "cidade", titulo: "Cidade", celula: (l) => l.cidade, ordenavel: true, agrupavel: true },
+    { id: "outra", titulo: "Outra", celula: () => "x", larguraPadrao: 200 },
+  ];
+
+  it("a coluna do grupo vai na frente da ordenação, mantendo a direção que o usuário deu a ela", () => {
+    expect(ordenarComAgrupamento([], null)).toEqual([]);
+    expect(ordenarComAgrupamento([{ coluna: "nome", direcao: "desc" }], "cidade")).toEqual([
+      { coluna: "cidade", direcao: "asc" },
+      { coluna: "nome", direcao: "desc" },
+    ]);
+    expect(ordenarComAgrupamento([{ coluna: "nome", direcao: "asc" }, { coluna: "cidade", direcao: "desc" }], "cidade")).toEqual([
+      { coluna: "cidade", direcao: "desc" },
+      { coluna: "nome", direcao: "asc" },
+    ]);
+  });
+
+  it("texto do grupo: o que a coluna diz, ou o texto da célula; célula que não é texto não agrupa", () => {
+    expect(textoDoGrupo(colunas[0]!, { cidade: "Criciúma" })).toBe("Criciúma");
+    expect(textoDoGrupo({ ...colunas[0]!, grupo: (l) => l.cidade.toUpperCase() }, { cidade: "Içara" })).toBe("IÇARA");
+    expect(textoDoGrupo({ ...colunas[0]!, celula: () => ({}) as never }, { cidade: "x" })).toBe("");
+  });
+
+  it("largura: padrão da coluna, mudança dentro dos limites e volta ao padrão", () => {
+    const config = configInicial(colunas);
+    expect(larguraDaColuna(colunas[0]!, config)).toBe(160);
+    expect(larguraDaColuna(colunas[1]!, config)).toBe(200);
+    const maior = definirLargura(config, "cidade", 9999);
+    expect(larguraDaColuna(colunas[0]!, maior)).toBe(LARGURA_MAXIMA);
+    expect(larguraDaColuna(colunas[0]!, definirLargura(config, "cidade", 5))).toBe(LARGURA_MINIMA);
+    expect(larguraDaColuna(colunas[0]!, definirLargura(maior, "cidade", undefined))).toBe(160);
+  });
+
+  it("larguras vindas do armazenamento: só números, dentro dos limites", () => {
+    expect(normalizarLarguras({ a: 300, b: "x", c: 5, d: 99999 })).toEqual({ a: 300, c: LARGURA_MINIMA, d: LARGURA_MAXIMA });
+    expect(normalizarLarguras(null)).toEqual({});
   });
 });

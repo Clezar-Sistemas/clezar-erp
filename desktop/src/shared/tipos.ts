@@ -50,6 +50,8 @@ export interface ClezarBridge {
   endereco: {
     consultarCep(cep: string): Promise<ResultadoCep>;
     localizar(endereco: EnderecoParaLocalizar): Promise<ResultadoLocalizacao>;
+    /** Municípios de uma UF (IBGE), em ordem alfabética. */
+    cidades(uf: string): Promise<ResultadoCidades>;
   };
   atualizacao: {
     estado(): Promise<EstadoAtualizacao>;
@@ -57,6 +59,8 @@ export interface ClezarBridge {
     aoMudar(ouvinte: (estado: EstadoAtualizacao) => void): () => void;
   };
 }
+
+export type ResultadoCidades = { ok: true; cidades: string[] } | { ok: false; erro: string };
 
 export type ResultadoCep = { ok: true; logradouro: string; bairro: string; cidade: string; uf: string } | { ok: false; erro: string };
 

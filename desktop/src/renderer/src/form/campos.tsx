@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
 import { Input, Label } from "@/components/ui/campos";
+import { Combobox } from "@/components/ui/combobox";
 import { CampoMoeda } from "@/entradas/CampoMoeda";
 import { CampoQuantidadePorTamanho } from "@/entradas/CampoQuantidadePorTamanho";
 import { useSomenteLeitura } from "./contexto";
@@ -10,12 +11,16 @@ interface Base<T extends FieldValues> {
   nome: Path<T>;
   rotulo: string;
   ajuda?: string;
+  /** Dica dentro do campo vazio (formato esperado), no lugar de um texto embaixo. */
+  placeholder?: string;
 }
 
 function Moldura({ id, rotulo, ajuda, erro, children }: { id: string; rotulo: string; ajuda?: string; erro?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{rotulo}</Label>
+      <Label htmlFor={id} className="text-[0.8rem] text-suave">
+        {rotulo}
+      </Label>
       {children}
       {ajuda && !erro && (
         <p id={`${id}-ajuda`} className="text-xs text-suave">
@@ -31,7 +36,7 @@ function Moldura({ id, rotulo, ajuda, erro, children }: { id: string; rotulo: st
   );
 }
 
-export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, ajuda, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" }) {
+export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, ajuda, placeholder, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" }) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
@@ -40,6 +45,7 @@ export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, ajud
       <Input
         id={id}
         type={tipo}
+        placeholder={placeholder}
         {...field}
         value={field.value ?? ""}
         disabled={somenteLeitura}
@@ -106,6 +112,7 @@ export function CampoMascarado<T extends FieldValues>({
   nome,
   rotulo,
   ajuda,
+  placeholder,
   mascara,
   inputMode = "numeric",
 }: Base<T> & { mascara: (texto: string) => string; inputMode?: "numeric" | "text" }) {
@@ -117,6 +124,7 @@ export function CampoMascarado<T extends FieldValues>({
       <Input
         id={id}
         inputMode={inputMode}
+        placeholder={placeholder}
         autoComplete="off"
         {...field}
         value={field.value ?? ""}
@@ -137,42 +145,69 @@ export function CampoSelecao<T extends FieldValues>({
   opcoes,
   vazio,
   desabilitado,
-}: Base<T> & { opcoes: { valor: string; rotulo: string }[]; vazio?: string; desabilitado?: boolean }) {
+  digitavel,
+  placeholder,
+}: Base<T> & { opcoes: { valor: string; rotulo: string }[]; vazio?: string; desabilitado?: boolean; digitavel?: boolean }) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
   return (
     <Moldura id={id} rotulo={rotulo} ajuda={ajuda} erro={fieldState.error?.message}>
-      <select
+      <Combobox
         id={id}
-        {...field}
-        value={field.value ?? ""}
-        disabled={somenteLeitura || desabilitado}
+        valor={field.value ?? ""}
+        aoMudar={field.onChange}
+        aoSair={field.onBlur}
+        opcoes={vazio !== undefined ? [{ valor: "", rotulo: vazio }, ...opcoes] : opcoes}
+        digitavel={digitavel}
+        placeholder={placeholder}
+        desabilitado={somenteLeitura || desabilitado}
         aria-invalid={fieldState.invalid || undefined}
-        className="h-10 w-full rounded-padrao border border-borda-forte bg-fundo px-2 text-sm text-texto disabled:opacity-60"
-      >
-        {vazio !== undefined && <option value="">{vazio}</option>}
-        {opcoes.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.rotulo}
-          </option>
-        ))}
-      </select>
+        aria-describedby={fieldState.error ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
+      />
     </Moldura>
   );
 }
 
-export function CampoMarcacao<T extends FieldValues>({ controle, nome, rotulo, ajuda }: Base<T>) {
+/**
+ * Chave liga/desliga para uma opção do cadastro (ex.: "Revendedora"): um bloco clicável com o título, uma linha de
+ * explicação e o interruptor à direita; ligado, ganha a cor de destaque.
+ */
+export function CampoInterruptor<T extends FieldValues>({ controle, nome, rotulo, ajuda }: Base<T>) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field } = useController({ control: controle, name: nome });
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium">
-        <input id={id} type="checkbox" checked={Boolean(field.value)} onChange={(e) => field.onChange(e.target.checked)} onBlur={field.onBlur} disabled={somenteLeitura} className="size-4" />
-        {rotulo}
-      </label>
-      {ajuda && <p className="ml-6 text-xs text-suave">{ajuda}</p>}
-    </div>
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-center justify-between gap-4 rounded-padrao border border-borda bg-fundo px-4 py-3 transition-colors hover:border-borda-forte has-[:checked]:border-primaria/40 has-[:checked]:bg-[color-mix(in_oklab,var(--primaria)_6%,transparent)] has-[:disabled]:cursor-default has-[:disabled]:opacity-60"
+    >
+      <span className="min-w-0">
+        <span id={`${id}-rotulo`} className="block text-sm font-medium">
+          {rotulo}
+        </span>
+        {ajuda && (
+          <span id={`${id}-ajuda`} className="block text-xs text-suave">
+            {ajuda}
+          </span>
+        )}
+      </span>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        checked={Boolean(field.value)}
+        onChange={(e) => field.onChange(e.target.checked)}
+        onBlur={field.onBlur}
+        disabled={somenteLeitura}
+        aria-labelledby={`${id}-rotulo`}
+        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden="true"
+        className="relative h-6 w-11 shrink-0 rounded-full bg-borda-forte transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-cartao after:shadow-sm after:transition-transform peer-checked:bg-primaria peer-checked:after:translate-x-5 peer-focus-visible:shadow-[0_0_0_2px_var(--cartao),0_0_0_4px_var(--foco)]"
+      />
+    </label>
   );
 }

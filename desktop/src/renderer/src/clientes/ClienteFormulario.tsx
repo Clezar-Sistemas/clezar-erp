@@ -2,31 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Carregando, EstadoErro } from "@/components/Estados";
-import { useConfirmar } from "@/components/Confirmacao";
-import { useNotificar } from "@/components/Toasts";
-import { IconeCadastros, IconeContato, IconeNota, IconePino } from "@/components/icones";
+import { IconeCadastros, IconeLapis, IconeNota, IconePino } from "@/components/icones";
 import { MapaDoEndereco } from "@/components/MapaDoEndereco";
-import { CampoMarcacao, CampoMascarado, CampoSelecao, CampoTexto } from "@/form/campos";
+import { CampoInterruptor, CampoMascarado, CampoSelecao, CampoTexto } from "@/form/campos";
 import { SecaoDoFormulario } from "@/form/SecaoDoFormulario";
 import { FormularioPadrao } from "@/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/lib/erros";
 import { mascararCep, mascararDocumento, mascararTelefone, soDigitos, UFS } from "@/lib/documentos";
 import { useSomenteLeitura } from "@/form/contexto";
-import { useNavegacao, useTituloDaAba } from "@/lib/navegacao";
-import { alterarSituacao, atualizarCliente, criarCliente, obterCliente, paraPedido, type ClienteCompleto, type ValoresDoCliente } from "./api";
+import { useNavegacao } from "@/lib/navegacao";
+import { cn } from "@/lib/utils";
+import { atualizarCliente, criarCliente, obterCliente, paraPedido, type ClienteCompleto, type ValoresDoCliente } from "./api";
 import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "./esquema";
 
 const LISTA = "cadastros/clientes";
 
 /** Cadastro, consulta (somente leitura) e edição de cliente. */
-export function ClienteFormulario({ id, editar }: { id?: string; editar?: boolean }) {
-  const { navegar } = useNavegacao();
-  const notificar = useNotificar();
-  const confirmar = useConfirmar();
+export function ClienteFormulario({ id, editar, duplicar }: { id?: string; editar?: boolean; duplicar?: boolean }) {
+  const { navegar, fechar } = useNavegacao();
   const [cliente, setCliente] = useState<ClienteCompleto | null>(null);
   const [erro, setErro] = useState<ErroDeTela | null>(null);
   const [tentativa, setTentativa] = useState(0);
-  useTituloDaAba(cliente ? (editar ? `Editar ${cliente.nome}` : cliente.nome) : null);
 
   useEffect(() => {
     if (!id) return;
@@ -48,63 +44,48 @@ export function ClienteFormulario({ id, editar }: { id?: string; editar?: boolea
   if (id && erro) return <EstadoErro erro={erro} aoTentarNovamente={() => setTentativa((t) => t + 1)} />;
   if (id && !cliente) return <Carregando rotulo="Carregando cliente" linhas={6} />;
 
-  const somenteLeitura = Boolean(id) && !editar;
+  const somenteLeitura = Boolean(id) && !editar && !duplicar;
+  // Cópia: sai um cadastro novo com os dados do original (menos o documento, que é único na empresa).
+  const atualizando = Boolean(id) && !duplicar;
 
-  async function mudarSituacao() {
-    if (!cliente) return;
-    const desativar = cliente.ativo;
-    if (desativar) {
-      const sim = await confirmar({
-        titulo: "Desativar cliente?",
-        mensagem: `${cliente.nome} deixa de aparecer nas buscas de venda, ficha e encomenda. O histórico é mantido e você pode reativar depois.`,
-        confirmar: "Desativar",
-        perigo: true,
-      });
-      if (!sim) return;
-    }
-    if (await alterarSituacao(cliente.id, !desativar)) {
-      notificar({ tipo: "sucesso", texto: desativar ? "Cliente desativado." : "Cliente reativado." });
-      setTentativa((t) => t + 1);
-    } else {
-      notificar({ tipo: "erro", texto: "Não foi possível alterar a situação do cliente." });
-    }
-  }
-
-  const titulo = !id ? "Novo cliente" : somenteLeitura ? cliente!.nome : `Editar ${cliente!.nome}`;
+  const titulo = !id ? "Novo cliente" : duplicar ? `Novo cliente (cópia de ${cliente!.nome})` : somenteLeitura ? cliente!.nome : `Editar ${cliente!.nome}`;
 
   return (
     <FormularioPadrao
       // Recria o formulário quando o cadastro muda no servidor (nova versão), para não editar dado velho.
-      key={cliente ? `${cliente.id}:${cliente.versao}:${somenteLeitura}` : "novo"}
+      key={cliente ? `${cliente.id}:${cliente.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
       titulo="Dados do cliente"
-      rotuloSalvar={id ? "Salvar alterações" : "Cadastrar cliente"}
+      rotuloSalvar={atualizando ? "Salvar alterações" : "Cadastrar cliente"}
       schema={esquemaDoCliente}
-      valoresIniciais={cliente ? deClienteParaValores(cliente) : VALORES_EM_BRANCO}
+      valoresIniciais={cliente ? (duplicar ? { ...deClienteParaValores(cliente), documento: "" } : deClienteParaValores(cliente)) : VALORES_EM_BRANCO}
       somenteLeitura={somenteLeitura}
-      // Cancelar sai da tela (a navegação pergunta antes se houver alterações): do cadastro novo volta à lista; da edição, à consulta.
-      aoCancelar={() => void navegar(id ? `${LISTA}/${id}` : LISTA)}
+      // Editar e duplicar: salvar sem mudar nada também vale (duplicar é só querer a cópia).
+      voltar={somenteLeitura ? () => void fechar() : undefined}
+      salvarSemAlteracoes={atualizando || Boolean(duplicar)}
+      // Cancelar fecha a aba e volta para a de origem (a navegação pergunta antes se houver alterações).
+      aoCancelar={() => void fechar()}
       acoes={
         somenteLeitura && cliente ? (
-          <>
-            <Button onClick={() => void navegar(`${LISTA}/${cliente.id}/editar`)}>Editar</Button>
-            <Button variante={cliente.ativo ? "contorno" : "primaria"} onClick={() => void mudarSituacao()}>
-              {cliente.ativo ? "Desativar" : "Reativar"}
-            </Button>
-          </>
+          <Button className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${LISTA}/${cliente.id}/editar`)}>
+            <IconeLapis />
+            Editar
+          </Button>
         ) : undefined
       }
       cabecalho={
-        <div className="mb-2">
-          <h1 className="text-xl font-semibold">{titulo}</h1>
-          {cliente && !cliente.ativo && <p className="text-sm text-alerta">Cliente desativado: não aparece nas buscas de venda.</p>}
-        </div>
+        <>
+          {/* O nome do registro não aparece na tela (a aba já diz "Cadastro de cliente"), mas leitores de tela o anunciam. */}
+          <h1 className="sr-only">{titulo}</h1>
+          {cliente && !cliente.ativo && <p className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">Cliente desativado: não aparece nas buscas de venda.</p>}
+        </>
       }
       aoSalvar={async (valores) => {
-        const pedido = paraPedido(valores, cliente?.versao ?? null);
-        const resultado = id ? await atualizarCliente(id, pedido) : await criarCliente(pedido);
+        const pedido = paraPedido(valores, atualizando ? (cliente?.versao ?? null) : null);
+        const resultado = atualizando && id ? await atualizarCliente(id, pedido) : await criarCliente(pedido);
         if (resultado.ok && resultado.cliente) {
-          // Acabou de salvar: vai para a consulta do cadastro sem perguntar se quer descartar alterações.
-          void navegar(`${LISTA}/${resultado.cliente.id}`, { forcar: true });
+          // Acabou de salvar, sem perguntar se quer descartar alterações: fecha a aba e volta para a de origem
+          // (se ela não puder fechar, como a primeira aba, vai para a consulta do cadastro).
+          void fechar({ forcar: true }).then((fechou) => !fechou && navegar(`${LISTA}/${resultado.cliente!.id}`, { forcar: true }));
         }
         return resultado;
       }}
@@ -115,65 +96,60 @@ export function ClienteFormulario({ id, editar }: { id?: string; editar?: boolea
 }
 
 function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDoCliente> }) {
-  const revendedora = form.watch("ehRevendedora");
   const statusDoCep = useBuscaDeCep(form);
+  const uf = form.watch("uf");
+  const cidades = useCidades(uf);
 
-  // Revendedora compra a preço de atacado: o campo acompanha e fica travado.
+  // Trocar a UF à mão limpa a cidade (ela era de outro estado). Preenchimento pelo CEP não passa por aqui.
   useEffect(() => {
-    if (revendedora && form.getValues("tipoDePreco") !== "Atacado") form.setValue("tipoDePreco", "Atacado", { shouldDirty: true });
-  }, [revendedora, form]);
+    const assinatura = form.watch((_, { name, type }) => {
+      if (name === "uf" && type === "change") form.setValue("cidade", "", { shouldDirty: true });
+    });
+    return () => assinatura.unsubscribe();
+  }, [form]);
 
   return (
     <>
-      <SecaoDoFormulario icone={<IconeCadastros />} titulo="Dados principais" descricao="Identificação e perfil comercial do cliente.">
-        <div className="sm:col-span-2">
+      <SecaoDoFormulario icone={<IconeCadastros />} titulo="Dados pessoais" className="lg:grid-cols-3">
+        <div className="sm:col-span-2 lg:col-span-3">
           <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />
         </div>
-        <CampoSelecao
-          controle={form.control}
-          nome="tipoDePreco"
-          rotulo="Preço praticado"
-          opcoes={[{ valor: "Varejo", rotulo: "Varejo" }, { valor: "Atacado", rotulo: "Atacado" }]}
-          desabilitado={revendedora}
-          ajuda={revendedora ? "Revendedora usa preço de atacado." : undefined}
-        />
-        <CampoMarcacao controle={form.control} nome="ehRevendedora" rotulo="É revendedora" ajuda="Leva mercadoria em ficha (consignação) e acerta depois pelo preço de atacado." />
-      </SecaoDoFormulario>
-
-      <SecaoDoFormulario icone={<IconeContato />} titulo="Contato e documento" descricao="Dados usados para comunicação e identificação fiscal.">
-        <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" ajuda="Com DDD." mascara={mascararTelefone} />
-        <CampoTexto controle={form.control} nome="email" rotulo="E-mail" tipo="email" />
-        <CampoMascarado controle={form.control} nome="documento" rotulo="CPF ou CNPJ" ajuda="Opcional. Deve ser único na empresa." mascara={mascararDocumento} />
-      </SecaoDoFormulario>
-
-      <SecaoDoFormulario icone={<IconePino />} titulo="Endereço" descricao="Onde entregar e cobrar. O CEP preenche o restante." className="sm:grid-cols-6">
-        <div className="sm:col-span-2">
-          <CampoMascarado controle={form.control} nome="cep" rotulo="CEP" mascara={mascararCep} />
+        <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" placeholder="(00) 00000-0000" mascara={mascararTelefone} />
+        <CampoTexto controle={form.control} nome="email" rotulo="E-mail" placeholder="nome@exemplo.com" tipo="email" />
+        <CampoMascarado controle={form.control} nome="documento" rotulo="CPF ou CNPJ" placeholder="Opcional" mascara={mascararDocumento} />
+        <div className="sm:col-span-2 lg:col-span-3">
+          <CampoInterruptor controle={form.control} nome="ehRevendedora" rotulo="Revendedora" ajuda="Leva mercadoria em ficha (consignação) e acerta depois." />
         </div>
-        <div className="sm:col-span-4">
+      </SecaoDoFormulario>
+
+      <SecaoDoFormulario icone={<IconePino />} titulo="Endereço" className="sm:grid-cols-12">
+        <div className="sm:col-span-3">
+          <CampoMascarado controle={form.control} nome="cep" rotulo="CEP" placeholder="00000-000" mascara={mascararCep} />
+        </div>
+        <div className="sm:col-span-7">
           <CampoTexto controle={form.control} nome="logradouro" rotulo="Rua" />
         </div>
         <div className="sm:col-span-2">
           <CampoTexto controle={form.control} nome="numero" rotulo="Número" />
         </div>
-        <div className="sm:col-span-4">
+        <div className="sm:col-span-5">
           <CampoTexto controle={form.control} nome="complemento" rotulo="Complemento" />
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-7">
           <CampoTexto controle={form.control} nome="bairro" rotulo="Bairro" />
         </div>
         <div className="sm:col-span-3">
-          <CampoTexto controle={form.control} nome="cidade" rotulo="Cidade" />
+          <CampoSelecao controle={form.control} nome="uf" rotulo="UF" vazio="—" digitavel opcoes={UFS.map((u) => ({ valor: u, rotulo: u }))} />
         </div>
-        <div className="sm:col-span-1">
-          <CampoSelecao controle={form.control} nome="uf" rotulo="UF" vazio="—" opcoes={UFS.map((u) => ({ valor: u, rotulo: u }))} />
+        <div className="sm:col-span-9">
+          <CampoSelecao controle={form.control} nome="cidade" rotulo="Cidade" digitavel placeholder={uf ? "Digite para filtrar" : "Escolha a UF ou digite a cidade"} opcoes={cidades.map((c) => ({ valor: c, rotulo: c }))} />
         </div>
-        <div className="sm:col-span-6">
+        <div className="sm:col-span-12">
           <LocalizacaoDoEndereco form={form} statusDoCep={statusDoCep} />
         </div>
       </SecaoDoFormulario>
 
-      <SecaoDoFormulario icone={<IconeNota />} titulo="Observações" descricao="Anotações internas sobre o cliente.">
+      <SecaoDoFormulario icone={<IconeNota />} titulo="Observações">
         <div className="sm:col-span-2">
           <CampoTexto controle={form.control} nome="observacao" rotulo="Observações" />
         </div>
@@ -182,7 +158,37 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDoCliente> }) {
   );
 }
 
+/** Pausa depois da última digitação antes de localizar o endereço no mapa. */
+const ATRASO_DO_MAPA_MS = 900;
+
 const enderecoNaPonte = () => window.clezar?.endereco;
+
+const cidadesJaCarregadas = new Map<string, string[]>();
+
+/** Cidades da UF para a lista do campo Cidade. Sem UF, sem ponte ou com falha, a lista fica vazia e a cidade segue digitável. */
+function useCidades(uf: string): string[] {
+  const [cidades, setCidades] = useState<string[]>(() => cidadesJaCarregadas.get(uf) ?? []);
+  useEffect(() => {
+    const ponte = enderecoNaPonte();
+    const guardadas = cidadesJaCarregadas.get(uf);
+    if (guardadas) return setCidades(guardadas);
+    setCidades([]);
+    if (!ponte || uf.length !== 2) return;
+    let vigente = true;
+    ponte
+      .cidades(uf)
+      .then((r) => {
+        if (!r.ok) return;
+        cidadesJaCarregadas.set(uf, r.cidades);
+        if (vigente) setCidades(r.cidades);
+      })
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [uf]);
+  return cidades;
+}
 
 type StatusDaBusca = { tipo: "ocioso" } | { tipo: "buscando" } | { tipo: "ok" } | { tipo: "erro"; mensagem: string };
 
@@ -234,6 +240,7 @@ function useBuscaDeCep(form: UseFormReturn<ValoresDoCliente>): StatusDaBusca {
 function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<ValoresDoCliente>; statusDoCep: StatusDaBusca }) {
   const somenteLeitura = useSomenteLeitura();
   const [busca, setBusca] = useState<StatusDaBusca>({ tipo: "ocioso" });
+  const [oculto, setOculto] = useState(false);
   const cidade = form.watch("cidade");
   const logradouro = form.watch("logradouro");
   const bairro = form.watch("bairro");
@@ -242,48 +249,127 @@ function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<Valo
   const temPosicao = form.watch("latitude") !== "" && form.watch("longitude") !== "" && Number.isFinite(latitude) && Number.isFinite(longitude);
   const mensagem = busca.tipo === "buscando" || busca.tipo === "erro" ? busca : statusDoCep;
 
-  async function localizar() {
+  const pedido = useRef(0);
+
+  const enderecoAtual = [logradouro, form.watch("numero"), bairro, cidade, form.watch("uf")].map((t) => t.trim()).join("|");
+  const enderecoNoMomento = useRef(enderecoAtual);
+  enderecoNoMomento.current = enderecoAtual;
+  const enderecoDoCadastro = useRef(enderecoAtual);
+
+  /**
+   * Grava a posição no formulário. Quando é o mapa se achando sozinho para o endereço como veio do cadastro
+   * (ou na consulta), isso não é uma alteração da pessoa: vira o valor salvo e o formulário não fica "sujo".
+   */
+  function gravarPosicao(lat: string, lon: string, automatico: boolean) {
+    if (automatico && (somenteLeitura || enderecoNoMomento.current === enderecoDoCadastro.current)) {
+      // resetField muda o valor salvo; o setValue sem "dirty" faz o mapa (que observa os campos) atualizar.
+      form.resetField("latitude", { defaultValue: lat });
+      form.resetField("longitude", { defaultValue: lon });
+      form.setValue("latitude", lat);
+      form.setValue("longitude", lon);
+    } else {
+      form.setValue("latitude", lat, { shouldDirty: true });
+      form.setValue("longitude", lon, { shouldDirty: true });
+    }
+  }
+
+  /** `automatico`: o endereço mudou. Se o mapa não achar, a posição antiga (de outro endereço) é descartada. */
+  async function localizar(automatico = false) {
     const ponte = enderecoNaPonte();
     if (!ponte) return setBusca({ tipo: "erro", mensagem: "A localização no mapa não está disponível." });
+    const meu = ++pedido.current;
     setBusca({ tipo: "buscando" });
+    const descartarPosicao = () => {
+      if (automatico) gravarPosicao("", "", true);
+    };
     try {
       const v = form.getValues();
       const r = await ponte.localizar({ logradouro: v.logradouro, numero: v.numero, bairro: v.bairro, cidade: v.cidade, uf: v.uf });
-      if (!r.ok) return setBusca({ tipo: "erro", mensagem: r.erro });
-      form.setValue("latitude", r.latitude.toFixed(6), { shouldDirty: true });
-      form.setValue("longitude", r.longitude.toFixed(6), { shouldDirty: true });
+      if (meu !== pedido.current) return; // o endereço mudou de novo: vale a resposta do último pedido
+      if (!r.ok) {
+        descartarPosicao();
+        return setBusca({ tipo: "erro", mensagem: r.erro });
+      }
+      gravarPosicao(r.latitude.toFixed(6), r.longitude.toFixed(6), automatico);
       setBusca({ tipo: "ok" });
+      setOculto(false);
     } catch {
+      if (meu !== pedido.current) return;
+      descartarPosicao();
       setBusca({ tipo: "erro", mensagem: "Não foi possível consultar o mapa agora. Tente de novo em instantes." });
     }
   }
 
   function remover() {
+    pedido.current++;
     form.setValue("latitude", "", { shouldDirty: true });
     form.setValue("longitude", "", { shouldDirty: true });
     setBusca({ tipo: "ocioso" });
   }
 
-  const motivoSemEndereco = !cidade.trim() || (!logradouro.trim() && !bairro.trim()) ? "Informe a cidade e a rua (ou o bairro) para localizar no mapa." : undefined;
+  const motivoSemEndereco = !cidade.trim() || (!logradouro.trim() && !bairro.trim()) ? "Preencha a rua (ou o bairro) e a cidade: o mapa aparece sozinho." : undefined;
+
+  // O mapa acompanha o endereço: uma pausa depois da última digitação, localiza sozinho. Endereço que já tem posição
+  // salva não é consultado ao abrir (sem posição, a consulta e a edição a buscam sozinhas); "Remover localização" também não volta sozinha até o endereço mudar.
+  const ultimoEndereco = useRef(temPosicao ? enderecoAtual : null);
+  const emTela = useRef({ localizar, temPosicao, remover, motivoSemEndereco });
+  emTela.current = { localizar, temPosicao, remover, motivoSemEndereco };
+  useEffect(() => {
+    if (enderecoAtual === ultimoEndereco.current) return;
+    if (emTela.current.motivoSemEndereco) {
+      ultimoEndereco.current = enderecoAtual;
+      if (emTela.current.temPosicao && !somenteLeitura) emTela.current.remover();
+      return;
+    }
+    const espera = setTimeout(() => {
+      ultimoEndereco.current = enderecoAtual;
+      void emTela.current.localizar(true);
+    }, ATRASO_DO_MAPA_MS);
+    return () => clearTimeout(espera);
+  }, [enderecoAtual]);
 
   return (
     <div className="flex flex-col gap-3">
-      {!somenteLeitura && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variante="contorno" tamanho="pequeno" motivoDesabilitado={busca.tipo === "buscando" ? "Localizando..." : motivoSemEndereco} onClick={() => void localizar()}>
-            {temPosicao ? "Localizar de novo" : "Localizar no mapa"}
-          </Button>
-          {temPosicao && (
-            <Button type="button" variante="fantasma" tamanho="pequeno" onClick={remover}>
-              Remover localização
-            </Button>
+      {temPosicao ? (
+        <>
+          {oculto ? (
+            <button type="button" className="flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-borda bg-fundo px-4 text-sm text-suave hover:text-texto" onClick={() => setOculto(false)}>
+              <span>Mapa oculto</span>
+              <span className="font-medium">Mostrar mapa</span>
+            </button>
+          ) : (
+            <MapaDoEndereco
+              latitude={latitude}
+              longitude={longitude}
+              aoOcultar={() => setOculto(true)}
+              aoLocalizarDeNovo={somenteLeitura ? undefined : { aoClicar: () => void localizar(), indisponivelPorque: busca.tipo === "buscando" ? "Localizando..." : motivoSemEndereco }}
+            />
           )}
-          <p role="status" className={mensagem.tipo === "erro" ? "text-sm text-perigo" : "text-sm text-suave"}>
-            {statusDoCep.tipo === "buscando" && busca.tipo !== "buscando" ? "Buscando o CEP..." : mensagem.tipo === "buscando" ? "Localizando..." : mensagem.tipo === "erro" ? mensagem.mensagem : ""}
-          </p>
-        </div>
+        </>
+      ) : (
+        // O quadro do mapa já está na tela, vazio; clicar nele localiza o endereço.
+        <button
+          type="button"
+          disabled={somenteLeitura}
+          aria-disabled={motivoSemEndereco ? true : undefined}
+          title={motivoSemEndereco}
+          onClick={() => !motivoSemEndereco && void localizar()}
+          className={cn(
+            "group flex h-48 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-borda-forte bg-fundo px-4 text-center transition-colors",
+            !somenteLeitura && !motivoSemEndereco && "cursor-pointer hover:border-primaria/40 hover:bg-[color-mix(in_oklab,var(--primaria)_6%,transparent)]",
+            (somenteLeitura || motivoSemEndereco) && "cursor-default",
+          )}
+        >
+          <span aria-hidden="true" className={cn("inline-flex size-12 items-center justify-center rounded-full bg-fundo-suave text-suave transition-colors", !somenteLeitura && !motivoSemEndereco && "group-hover:bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] group-hover:text-primaria")}>
+            <IconePino />
+          </span>
+          <span className="font-medium">{busca.tipo === "buscando" ? "Localizando..." : somenteLeitura ? "Sem localização cadastrada" : "Localizar endereço no mapa"}</span>
+          {!somenteLeitura && busca.tipo !== "buscando" && <span className="text-sm text-suave">{motivoSemEndereco ?? "Clique para localizar."}</span>}
+        </button>
       )}
-      {temPosicao && <MapaDoEndereco latitude={latitude} longitude={longitude} />}
+      <p role="status" className={mensagem.tipo === "erro" ? "text-sm text-perigo" : "text-sm text-suave"}>
+        {statusDoCep.tipo === "buscando" && busca.tipo !== "buscando" ? "Buscando o CEP..." : mensagem.tipo === "buscando" ? "Localizando..." : mensagem.tipo === "erro" ? mensagem.mensagem : ""}
+      </p>
     </div>
   );
 }

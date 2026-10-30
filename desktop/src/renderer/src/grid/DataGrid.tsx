@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/campos";
-import { Dialogo } from "@/components/Dialogo";
-import { IconeBusca, IconeColunas, IconeDireita, IconeEsquerda, IconeFiltro, IconeMais, IconeOlho, IconeSeta, IconeSetaCima } from "@/components/icones";
+import { Popover } from "@/components/Popover";
+import { AcaoDaLinha, AcoesDaLinha } from "@/components/AcoesDaLinha";
+import { MenuDeAcoes, type ItemDoMenu } from "@/components/MenuDeAcoes";
+import { IconeBusca, IconeColunas, IconeDireita, IconeEsquerda, IconeFiltro, IconeMais, IconeOlho, IconeTresPontos, IconeAgrupar, IconeArrastar, IconeLixeira, IconeRestaurar, IconeSalvar, IconeSeta, IconeSetaCima } from "@/components/icones";
 import { Carregando, EstadoErro, EstadoVazio } from "@/components/Estados";
+import { useAbaAtiva } from "@/lib/navegacao";
 import { classificarFalha, type ErroDeTela } from "@/lib/erros";
 import { cn } from "@/lib/utils";
 import {
@@ -14,6 +17,12 @@ import {
   colunasVisiveis,
   configInicial,
   definirFiltro,
+  definirLargura,
+  larguraDaColuna,
+  LARGURA_MAXIMA,
+  LARGURA_MINIMA,
+  ordenarComAgrupamento,
+  textoDoGrupo,
   gravarVisoes,
   irParaPagina,
   lerVisoes,
@@ -35,11 +44,32 @@ import {
   type Visao,
 } from "./logica";
 
+/** Move o item `id` para a posição `para` da lista (arrastar e soltar). */
+function reordenar(lista: string[], id: string, para: number): string[] {
+  const sem = lista.filter((x) => x !== id);
+  sem.splice(para, 0, id);
+  return sem;
+}
+
 /** Lance esta exceção em `carregar` quando já souber o que mostrar (por exemplo, a resposta HTTP classificada). */
 export class ErroDeCarregamento extends Error {
   constructor(public readonly erro: ErroDeTela) {
     super(erro.titulo);
   }
+}
+
+/** Ação de uma linha. As principais viram botões na primeira coluna; as demais ficam no menu "mais opções". Todas entram no menu do botão direito. */
+export interface AcaoDaGrid {
+  id: string;
+  rotulo: string;
+  icone: ReactNode;
+  aoClicar: () => void;
+  /** Nome nos menus (botão direito e três pontos): curto, sem o nome do registro. Sem ele, vale `rotulo`. */
+  rotuloDoMenu?: string;
+  /** Vai só para o menu "mais opções" (três pontos), sem botão na linha. */
+  secundaria?: boolean;
+  tom?: "perigo" | "info" | "alerta" | "sucesso" | "amarelo";
+  indisponivelPorque?: string;
 }
 
 interface Props<T> {
@@ -50,6 +80,8 @@ interface Props<T> {
   carregar: (params: ParamsGrid, sinal: AbortSignal) => Promise<PaginaGrid<T>>;
   idDaLinha: (linha: T) => string;
   aoAbrir?: (linha: T) => void;
+  /** Ações da linha: primeira coluna da grid e menu do botão direito. `recarregar` atualiza a página atual. */
+  acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
   mensagemVazia?: string;
   atrasoDaBuscaMs?: number;
   /** Filtros aplicados na primeira vez (por exemplo, só clientes ativos). O usuário pode mudar e salvar em uma visão. */
@@ -62,7 +94,7 @@ interface Props<T> {
  * Grid padrão: busca em tempo real, filtros por coluna, ordenação, paginação no servidor, colunas
  * configuráveis e visões salvas. O servidor decide o que devolver; aqui só cuidamos de pedir e exibir.
  */
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -70,10 +102,15 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<ErroDeTela | null>(null);
   const [visoes, setVisoes] = useState<Visao[]>(() => lerVisoes(chave));
-  const [menu, setMenu] = useState<"colunas" | "visoes" | null>(null);
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [colunaArrastada, setColunaArrastada] = useState<string | null>(null);
+  const [alvoDoArrasto, setAlvoDoArrasto] = useState<string | null>(null);
+  const [recolhidos, setRecolhidos] = useState<Set<string>>(() => new Set());
+  const [menu, setMenu] = useState<"colunas" | "visoes" | "agrupar" | null>(null);
   const [nomeDaVisao, setNomeDaVisao] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [filtrosAbertos, setFiltrosAbertos] = useState(true);
+  const [menuDaLinha, setMenuDaLinha] = useState<{ x: number; y: number; itens: ItemDoMenu[]; origem: string; aoLado: boolean } | null>(null);
   const idBusca = useId();
   const corpo = useRef<HTMLTableSectionElement>(null);
 
@@ -91,7 +128,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     setCarregando(true);
     setErro(null);
     carregarRef
-      .current(params, controle.signal)
+      .current({ ...params, ordenar: ordenarComAgrupamento(params.ordenar, config.agrupar) }, controle.signal)
       .then((resultado) => {
         if (controle.signal.aborted) return;
         setPagina(resultado);
@@ -103,13 +140,63 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         setCarregando(false);
       });
     return () => controle.abort();
-  }, [params, tentativa]);
+  }, [params, tentativa, config.agrupar]);
 
   const visiveis = useMemo(() => colunasVisiveis(colunas, config), [colunas, config]);
+  const colunaDoGrupo = config.agrupar ? colunas.find((c) => c.id === config.agrupar && c.agrupavel) : undefined;
+  const colunasAgrupaveis = colunas.filter((c) => c.agrupavel && c.ordenavel);
+
+  function agruparPor(id: string | null) {
+    setConfig((c) => ({ ...c, agrupar: id }));
+    setRecolhidos(new Set());
+    setParams((p) => ({ ...p, pagina: 1 }));
+    setMenu(null);
+  }
+
+  /** Cada título de grupo da página abre e fecha sozinho: guarda quais estão recolhidos. */
+  function alternarGrupo(texto: string) {
+    setRecolhidos((atuais) => {
+      const novo = new Set(atuais);
+      if (!novo.delete(texto)) novo.add(texto);
+      return novo;
+    });
+  }
+  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? 136 : 0);
+  const comecarRedimensao = (coluna: ColunaGrid<T>, inicioX: number) => {
+    const larguraInicial = larguraDaColuna(coluna, config);
+    const mover = (e: PointerEvent) => setConfig((c) => definirLargura(c, coluna.id, larguraInicial + (e.clientX - inicioX)));
+    const soltar = () => {
+      window.removeEventListener("pointermove", mover);
+      window.removeEventListener("pointerup", soltar);
+    };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+  };
+
   const total = pagina?.total ?? 0;
   const paginas = totalDePaginas(total, params.tamanho);
 
   const mudarParams = useCallback((novo: (p: ParamsGrid) => ParamsGrid) => setParams(novo), []);
+
+  const recarregar = useCallback(() => setTentativa((t) => t + 1), []);
+  // A aba da lista fica viva atrás das outras: ao voltar a ela (ex.: depois de salvar um cadastro), mostra o que mudou.
+  const abaAtiva = useAbaAtiva();
+  const eraAtiva = useRef(abaAtiva);
+  useEffect(() => {
+    if (abaAtiva && !eraAtiva.current) recarregar();
+    eraAtiva.current = abaAtiva;
+  }, [abaAtiva, recarregar]);
+
+  const fecharMenuDaLinha = useCallback(() => setMenuDaLinha(null), []);
+
+  /**
+   * `aoLado`: menu dos três pontos, aberto ao lado do botão e centrado nele. Sem isso (botão direito), abre no cursor,
+   * só com os nomes curtos, sem ícones.
+   */
+  function abrirMenuDaLinha(x: number, y: number, acoesDoMenu: AcaoDaGrid[], origem: string, aoLado = false) {
+    const itens = acoesDoMenu.map((a) => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: aoLado ? a.icone : undefined, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque }));
+    setMenuDaLinha({ x, y, itens, origem, aoLado });
+  }
 
   function configAtual(): ConfigGrid {
     return { ...config, ordenar: params.ordenar, filtros: params.filtros, tamanho: params.tamanho };
@@ -142,7 +229,32 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
-    <section aria-label={titulo} className="flex h-full min-h-0 flex-col overflow-hidden">
+    <section aria-label={titulo} className="relative flex h-full min-h-0 flex-col overflow-hidden">
+      {colunaArrastada && (
+        // Ponto de soltar: aparece só durante o arrasto de um título de coluna, sobre a barra de cima; soltar agrupa por ela.
+        <div
+          role="region"
+          aria-label="Soltar para agrupar"
+          onDragOver={(e) => {
+            if (colunas.find((c) => c.id === colunaArrastada)?.agrupavel) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (colunas.find((c) => c.id === colunaArrastada)?.agrupavel) agruparPor(colunaArrastada);
+            setColunaArrastada(null);
+            setAlvoDoArrasto(null);
+          }}
+          className={cn(
+            "absolute inset-x-3 top-1 z-20 flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed text-sm font-medium",
+            colunas.find((c) => c.id === colunaArrastada)?.agrupavel ? "border-primaria/50 bg-cartao text-primaria shadow-md" : "border-borda-forte bg-cartao text-suave",
+          )}
+        >
+          <IconeAgrupar width={18} height={18} />
+          {colunas.find((c) => c.id === colunaArrastada)?.agrupavel
+            ? `Solte aqui para agrupar por ${colunas.find((c) => c.id === colunaArrastada)!.titulo}`
+            : `Não dá para agrupar por ${colunas.find((c) => c.id === colunaArrastada)?.titulo ?? "esta coluna"}`}
+        </div>
+      )}
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
         <button
           type="button"
@@ -179,26 +291,207 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           <IconeBusca className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            className="inline-flex size-9 items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90"
-            aria-label="Visões"
-            title="Visões salvas"
-            onClick={() => setMenu("visoes")}
+          {colunasAgrupaveis.length > 0 && (
+            <Popover
+              aberto={menu === "agrupar"}
+              aoFechar={() => setMenu(null)}
+              titulo="Agrupar por"
+              gatilho={
+                <button
+                  type="button"
+                  className={cn(
+                    "inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce",
+                    colunaDoGrupo && "bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] text-primaria",
+                  )}
+                  aria-label="Agrupar"
+                  aria-expanded={menu === "agrupar"}
+                  title={colunaDoGrupo ? `Agrupado por ${colunaDoGrupo.titulo}` : "Agrupar linhas"}
+                  onClick={() => setMenu((m) => (m === "agrupar" ? null : "agrupar"))}
+                >
+                  <IconeAgrupar width={18} height={18} />
+                </button>
+              }
+            >
+              <ul className="flex flex-col" role="radiogroup" aria-label="Agrupar por">
+                {[{ id: null as string | null, titulo: "Sem agrupamento" }, ...colunasAgrupaveis].map((opcao) => (
+                  <li key={opcao.id ?? "nenhum"} className="border-b border-borda last:border-b-0">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={(colunaDoGrupo?.id ?? null) === opcao.id}
+                      className="flex w-full cursor-pointer items-center gap-3 py-2.5 text-left text-sm"
+                      onClick={() => agruparPor(opcao.id)}
+                    >
+                      <span aria-hidden="true" className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-borda-forte", (colunaDoGrupo?.id ?? null) === opcao.id && "border-marca bg-marca")}>
+                        {(colunaDoGrupo?.id ?? null) === opcao.id && <span className="size-2 rounded-full bg-primaria-texto" />}
+                      </span>
+                      {opcao.titulo}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Popover>
+          )}
+          <Popover
+            aberto={menu === "visoes"}
+            aoFechar={() => setMenu(null)}
+            titulo="Visualizações salvas"
+            gatilho={
+              <button
+                type="button"
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce"
+                aria-label="Visualizações"
+                aria-expanded={menu === "visoes"}
+                title="Visualizações salvas"
+                onClick={() => setMenu((m) => (m === "visoes" ? null : "visoes"))}
+              >
+                <IconeOlho width={18} height={18} />
+              </button>
+            }
+            rodape={
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  salvarVisaoAtual();
+                }}
+              >
+                <Input aria-label="Nome da visualização" placeholder="Nome da visualização" value={nomeDaVisao} onChange={(e) => setNomeDaVisao(e.target.value)} />
+                <Button type="submit" aria-label="Salvar visualização" className="shrink-0 px-3" motivoDesabilitado={nomeDaVisao.trim() ? undefined : "Dê um nome à visualização."} dica="fim">
+                  <IconeSalvar width={18} height={18} />
+                </Button>
+              </form>
+            }
           >
-            <IconeOlho width={18} height={18} />
-          </button>
-          <button
-            type="button"
-            className="inline-flex size-9 items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90"
-            aria-label="Colunas"
-            title="Colunas"
-            onClick={() => setMenu("colunas")}
+            {visoes.length === 0 ? (
+              <p className="py-2 text-sm text-suave">Nenhuma visualização salva.</p>
+            ) : (
+              <ul className="flex flex-col">
+                {visoes.map((visao) => (
+                  <li key={visao.nome} className="flex items-center gap-1 border-b border-borda last:border-b-0">
+                    <button type="button" className="min-w-0 flex-1 cursor-pointer truncate rounded-padrao px-1 py-2.5 text-left text-sm hover:text-primaria" onClick={() => aplicarVisao(visao)}>
+                      {visao.nome}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Excluir a visualização ${visao.nome}`}
+                      title="Excluir"
+                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-suave hover:text-perigo"
+                      onClick={() => {
+                        const restantes = removerVisao(visoes, visao.nome);
+                        setVisoes(restantes);
+                        gravarVisoes(chave, restantes);
+                      }}
+                    >
+                      <IconeLixeira width={16} height={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Popover>
+
+          <Popover
+            aberto={menu === "colunas"}
+            aoFechar={() => setMenu(null)}
+            titulo="Configurar colunas"
+            gatilho={
+              <button
+                type="button"
+                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce"
+                aria-label="Colunas"
+                aria-expanded={menu === "colunas"}
+                title="Colunas"
+                onClick={() => setMenu((m) => (m === "colunas" ? null : "colunas"))}
+              >
+                <IconeColunas width={18} height={18} />
+              </button>
+            }
+            rodape={
+              <div className="flex gap-2">
+                <Button
+                  variante="contorno"
+                  className="flex-1 gap-2 px-2 [&_svg]:size-4"
+                  onClick={() => {
+                    const padrao = configInicial(colunas);
+                    setConfig((c) => ({ ...c, ordemColunas: padrao.ordemColunas, ocultas: padrao.ocultas, larguras: {} }));
+                  }}
+                >
+                  <IconeRestaurar />
+                  Restaurar padrão
+                </Button>
+                <Button className="flex-1 gap-2 px-2 [&_svg]:size-4" onClick={() => setMenu(null)}>
+                  <IconeSalvar />
+                  Concluir
+                </Button>
+              </div>
+            }
           >
-            <IconeColunas width={18} height={18} />
-          </button>
+            <ul className="flex flex-col">
+              {ordemTodas.map((id, indice) => {
+                const coluna = colunas.find((c) => c.id === id)!;
+                return (
+                  <li
+                    key={id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      setArrastando(id);
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (arrastando && arrastando !== id) setConfig((c) => ({ ...c, ordemColunas: reordenar(ordemTodas, arrastando, indice) }));
+                      setArrastando(null);
+                    }}
+                    onDragEnd={() => setArrastando(null)}
+                    className={cn("flex items-center gap-2 border-b border-borda last:border-b-0", arrastando === id && "opacity-40")}
+                  >
+                    <button
+                      type="button"
+                      aria-label={`Mover ${coluna.titulo} (setas para cima e para baixo)`}
+                      title="Arraste para mudar a ordem"
+                      className="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-padrao text-suave hover:text-texto active:cursor-grabbing"
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setConfig((c) => ({ ...c, ordemColunas: moverColuna(ordemTodas, id, e.key === "ArrowUp" ? -1 : 1) }));
+                        }
+                      }}
+                    >
+                      <IconeArrastar />
+                    </button>
+                    <label className="flex flex-1 cursor-pointer items-center gap-3 py-2.5 text-sm">
+                      <input type="checkbox" className="peer sr-only" checked={!config.ocultas.includes(id)} onChange={() => setConfig((c) => ({ ...c, ocultas: alternarColuna(c.ocultas, id, ordemTodas) }))} />
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-borda-forte text-transparent transition-colors peer-checked:border-marca peer-checked:bg-marca peer-checked:text-primaria-texto peer-focus-visible:shadow-[0_0_0_2px_var(--cartao),0_0_0_4px_var(--foco)]"
+                      >
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m5 12.5 4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                      {coluna.titulo}
+                    </label>
+                    <CampoLargura titulo={coluna.titulo} valor={larguraDaColuna(coluna, config)} aoMudar={(px) => setConfig((c) => definirLargura(c, id, px))} />
+                  </li>
+                );
+              })}
+            </ul>
+          </Popover>
         </div>
       </div>
+
+      {colunaDoGrupo && (
+        <div className="flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-suave">
+          Agrupado por
+          <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] py-0.5 pl-3 pr-1 text-sm font-medium text-primaria">
+            {colunaDoGrupo.titulo}
+            <button type="button" aria-label="Remover agrupamento" title="Remover agrupamento" className="inline-flex size-5 cursor-pointer items-center justify-center rounded-full hover:bg-realce" onClick={() => agruparPor(null)}>
+              ×
+            </button>
+          </span>
+        </div>
+      )}
 
       {filtrosAbertos && (filtraveis.length > 0 || temFiltroAtivo(params, filtrosIniciais)) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pb-3 pt-1">
@@ -263,10 +556,15 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <EstadoVazio titulo={mensagemVazia} />
           )
         ) : (
-          <table className="w-full border-collapse text-sm">
+          <table className="border-collapse text-sm" style={{ tableLayout: "fixed", width: "100%", minWidth: larguraTotal }}>
             <caption className="sr-only">{titulo}</caption>
             <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
+                {acoes && (
+                  <th scope="col" style={{ width: 136 }} className="h-11 select-none whitespace-nowrap px-3 font-semibold">
+                    Ações
+                  </th>
+                )}
                 {visiveis.map((coluna) => {
                   const posicao = params.ordenar.findIndex((o) => o.coluna === coluna.id);
                   const ordem = posicao >= 0 ? params.ordenar[posicao]!.direcao : null;
@@ -275,8 +573,40 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                     <th
                       key={coluna.id}
                       scope="col"
+                      // O nome da coluna é só o título (a alça de redimensionar, dentro dela, tem nome próprio).
+                      aria-label={coluna.titulo}
                       aria-sort={ordem === "asc" ? "ascending" : ordem === "desc" ? "descending" : coluna.ordenavel ? "none" : undefined}
-                      className={cn("h-11 select-none px-3 font-semibold", coluna.alinharDireita && "text-right")}
+                      style={{ width: larguraDaColuna(coluna, config) }}
+                      draggable
+                      title="Arraste para mudar a coluna de lugar ou para o quadro de agrupar"
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", coluna.id);
+                        setColunaArrastada(coluna.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (!colunaArrastada || colunaArrastada === coluna.id) return;
+                        e.preventDefault();
+                        setAlvoDoArrasto(coluna.id);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (colunaArrastada && colunaArrastada !== coluna.id) setConfig((c) => ({ ...c, ordemColunas: reordenar(ordemTodas, colunaArrastada, ordemTodas.indexOf(coluna.id)) }));
+                        setColunaArrastada(null);
+                        setAlvoDoArrasto(null);
+                      }}
+                      onDragEnd={() => {
+                        setColunaArrastada(null);
+                        setAlvoDoArrasto(null);
+                      }}
+                      className={cn(
+                        // O "|" entre as colunas é a própria alça de redimensionar (no fim do título): fica fino e cinza, e ao
+                        // passar o mouse ele mesmo engrossa e ganha cor, sem criar outro traço ao lado.
+                        "relative h-11 select-none overflow-hidden whitespace-nowrap px-3 font-semibold",
+                        coluna.alinharDireita && "text-right",
+                        colunaArrastada === coluna.id && "opacity-40",
+                        alvoDoArrasto === coluna.id && "shadow-[inset_3px_0_0_var(--primaria)]",
+                      )}
                     >
                       {coluna.ordenavel ? (
                         <button
@@ -304,27 +634,108 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                       ) : (
                         coluna.titulo
                       )}
+                      <span
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Largura de ${coluna.titulo}: arraste, use as setas ou clique duas vezes para voltar ao padrão`}
+                        tabIndex={0}
+                        title="Arraste para mudar a largura. Duplo clique volta ao padrão."
+                        className="absolute inset-y-0 right-0 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none after:absolute after:inset-y-3 after:right-0 after:w-px after:bg-borda-forte after:transition-colors hover:after:w-0.5 hover:after:bg-primaria focus-visible:after:w-0.5 focus-visible:after:bg-primaria"
+                        draggable={false}
+                        onDragStart={(e) => {
+                          // Pegar a borda é redimensionar, nunca arrastar a coluna.
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          comecarRedimensao(coluna, e.clientX);
+                        }}
+                        onDoubleClick={() => setConfig((c) => definirLargura(c, coluna.id, undefined))}
+                        onKeyDown={(e) => {
+                          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                            e.preventDefault();
+                            setConfig((c) => definirLargura(c, coluna.id, larguraDaColuna(coluna, c) + (e.key === "ArrowRight" ? 10 : -10)));
+                          }
+                        }}
+                      />
                     </th>
                   );
                 })}
               </tr>
             </thead>
             <tbody ref={corpo}>
-              {pagina?.itens.map((linha) => (
+              {pagina?.itens.flatMap((linha, i, todos) => {
+                const grupo = colunaDoGrupo ? textoDoGrupo(colunaDoGrupo, linha) : null;
+                const abreGrupo = colunaDoGrupo !== undefined && (i === 0 || textoDoGrupo(colunaDoGrupo, todos[i - 1]!) !== grupo);
+                const recolhido = grupo !== null && recolhidos.has(grupo);
+                let tituloDoGrupo = null;
+                if (abreGrupo && colunaDoGrupo && grupo !== null) {
+                  let quantas = 0;
+                  while (i + quantas < todos.length && textoDoGrupo(colunaDoGrupo, todos[i + quantas]!) === grupo) quantas++;
+                  tituloDoGrupo = (
+                    <tr key={`grupo:${i}`} className="border-t border-borda bg-fundo-suave">
+                      <td colSpan={visiveis.length + (acoes ? 1 : 0)} className="px-3 py-0">
+                        <button type="button" aria-expanded={!recolhido} className="flex h-10 w-full cursor-pointer items-center gap-2 text-left text-sm" onClick={() => alternarGrupo(grupo)}>
+                          <IconeSeta className={cn("shrink-0 text-suave transition-transform", recolhido && "-rotate-90")} />
+                          <span className="text-suave">{colunaDoGrupo.titulo}:</span>
+                          <span className="font-semibold">{grupo || "—"}</span>
+                          <span className="rounded-full bg-realce px-2 py-0.5 text-xs text-suave">{quantas}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                }
+                const daLinha = acoes?.(linha, recarregar) ?? [];
+                const principais = daLinha.filter((a) => !a.secundaria);
+                const secundarias = daLinha.filter((a) => a.secundaria);
+                const linhaEl = (
                 <tr
                   key={idDaLinha(linha)}
                   tabIndex={aoAbrir ? 0 : undefined}
                   onDoubleClick={() => aoAbrir?.(linha)}
                   onKeyDown={(e) => aoTeclarNaLinha(e, linha)}
+                  onContextMenu={
+                    daLinha.length > 0
+                      ? (e: MouseEvent) => {
+                          e.preventDefault();
+                          abrirMenuDaLinha(e.clientX, e.clientY, daLinha, `contexto:${idDaLinha(linha)}`);
+                        }
+                      : undefined
+                  }
                   className="h-12 border-t border-borda hover:bg-realce focus-visible:bg-realce"
                 >
+                  {acoes && (
+                    <td className="px-3">
+                      <AcoesDaLinha>
+                        {principais.map((a) => (
+                          <AcaoDaLinha key={a.id} icone={a.icone} rotulo={a.rotulo} aoClicar={a.aoClicar} tom={a.tom} indisponivelPorque={a.indisponivelPorque} />
+                        ))}
+                        {secundarias.length > 0 && (
+                          <AcaoDaLinha
+                            icone={<IconeTresPontos />}
+                            rotulo="Mais opções"
+                            gatilhoDeMenu
+                            // Abre ao lado do botão, com ele no meio da borda esquerda da caixa; clicar de novo com o menu aberto fecha.
+                            aoClicar={(botao) =>
+                              menuDaLinha?.origem === `mais:${idDaLinha(linha)}`
+                                ? setMenuDaLinha(null)
+                                : abrirMenuDaLinha(botao.right + 6, botao.top + botao.height / 2, secundarias, `mais:${idDaLinha(linha)}`, true)
+                            }
+                          />
+                        )}
+                      </AcoesDaLinha>
+                    </td>
+                  )}
                   {visiveis.map((coluna) => (
-                    <td key={coluna.id} className={cn("px-3", coluna.alinharDireita && "text-right tabular-nums")}>
+                    <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {coluna.celula(linha)}
                     </td>
                   ))}
                 </tr>
-              ))}
+                );
+                return [tituloDoGrupo, recolhido ? null : linhaEl];
+              })}
             </tbody>
           </table>
         )}
@@ -377,76 +788,36 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         </div>
       </div>
 
-      <Dialogo aberto={menu === "colunas"} aoFechar={() => setMenu(null)} titulo="Colunas">
-        <ul className="flex flex-col gap-1">
-          {ordemTodas.map((id, indice) => {
-            const coluna = colunas.find((c) => c.id === id)!;
-            return (
-              <li key={id} className="flex items-center gap-2">
-                <label className="flex flex-1 items-center gap-2 text-sm">
-                  <input type="checkbox" checked={!config.ocultas.includes(id)} onChange={() => setConfig((c) => ({ ...c, ocultas: alternarColuna(c.ocultas, id, ordemTodas) }))} />
-                  {coluna.titulo}
-                </label>
-                <Button variante="fantasma" tamanho="pequeno" aria-label={`Mover ${coluna.titulo} para cima`} motivoDesabilitado={indice === 0 ? "Já é a primeira coluna." : undefined} onClick={() => setConfig((c) => ({ ...c, ordemColunas: moverColuna(ordemTodas, id, -1) }))}>
-                  ↑
-                </Button>
-                <Button variante="fantasma" tamanho="pequeno" aria-label={`Mover ${coluna.titulo} para baixo`} motivoDesabilitado={indice === ordemTodas.length - 1 ? "Já é a última coluna." : undefined} onClick={() => setConfig((c) => ({ ...c, ordemColunas: moverColuna(ordemTodas, id, 1) }))}>
-                  ↓
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-6 flex justify-end">
-          <Button onClick={() => setMenu(null)}>Concluir</Button>
-        </div>
-      </Dialogo>
-
-      <Dialogo aberto={menu === "visoes"} aoFechar={() => setMenu(null)} titulo="Visões salvas">
-        {visoes.length === 0 ? (
-          <p className="text-sm text-suave">Nenhuma visão salva. Ajuste colunas, filtros e ordem e salve abaixo.</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {visoes.map((visao) => (
-              <li key={visao.nome} className="flex items-center gap-2">
-                <Button variante="contorno" className="flex-1 justify-start" onClick={() => aplicarVisao(visao)}>
-                  {visao.nome}
-                </Button>
-                <Button
-                  variante="fantasma"
-                  tamanho="pequeno"
-                  aria-label={`Excluir a visão ${visao.nome}`}
-                  onClick={() => {
-                    const restantes = removerVisao(visoes, visao.nome);
-                    setVisoes(restantes);
-                    gravarVisoes(chave, restantes);
-                  }}
-                >
-                  Excluir
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form
-          className="mt-4 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            salvarVisaoAtual();
-          }}
-        >
-          <Input aria-label="Nome da visão" placeholder="Nome da nova visão" value={nomeDaVisao} onChange={(e) => setNomeDaVisao(e.target.value)} />
-          <Button type="submit" motivoDesabilitado={nomeDaVisao.trim() ? undefined : "Dê um nome à visão."}>
-            Salvar
-          </Button>
-        </form>
-        <div className="mt-6 flex justify-end">
-          <Button variante="contorno" onClick={() => setMenu(null)}>
-            Fechar
-          </Button>
-        </div>
-      </Dialogo>
+      {menuDaLinha && <MenuDeAcoes x={menuDaLinha.x} y={menuDaLinha.y} itens={menuDaLinha.itens} aoFechar={fecharMenuDaLinha} rotulo="Ações da linha" centrarEmY={menuDaLinha.aoLado} />}
     </section>
+  );
+}
+
+/** Largura da coluna em px: digitar vale ao sair do campo ou com Enter (digitando "1" a caminho de "120" não pode virar 60 no meio). */
+function CampoLargura({ titulo, valor, aoMudar }: { titulo: string; valor: number; aoMudar: (px: number) => void }) {
+  const [texto, setTexto] = useState(String(valor));
+  useEffect(() => setTexto(String(valor)), [valor]);
+  const confirmar = () => {
+    const px = Number(texto);
+    if (Number.isFinite(px) && texto.trim() !== "") aoMudar(px);
+    else setTexto(String(valor));
+  };
+  return (
+    <span className="flex shrink-0 items-center gap-1 text-xs text-suave">
+      <input
+        type="number"
+        inputMode="numeric"
+        min={LARGURA_MINIMA}
+        max={LARGURA_MAXIMA}
+        aria-label={`Largura de ${titulo} em pixels`}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={confirmar}
+        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), confirmar())}
+        className="h-8 w-16 rounded-full border border-borda bg-fundo-suave px-2 text-center text-sm tabular-nums text-suave focus-visible:border-foco focus-visible:text-texto focus-visible:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+      />
+      px
+    </span>
   );
 }
 

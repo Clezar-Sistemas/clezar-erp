@@ -1,4 +1,4 @@
-import { DataGrid } from "@/grid/DataGrid";
+import { DataGrid, type AcaoDaGrid } from "@/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/grid/logica";
 import { useNavegacao } from "@/lib/navegacao";
 
@@ -14,8 +14,10 @@ interface Props<T> {
   colunas: ColunaGrid<T>[];
   carregar: (params: ParamsGrid, sinal: AbortSignal) => Promise<PaginaGrid<T>>;
   idDaLinha: (linha: T) => string;
-  /** Rota aberta (em outra aba) com duplo clique ou Enter na linha. Sem ela, a linha não abre nada. */
+  /** Rota aberta (em outra aba) com duplo clique ou Enter na linha (nos cadastros, a edição). Sem ela, a linha não abre nada. */
   rotaDaLinha?: (linha: T) => string;
+  /** Ações da linha (botões na primeira coluna, "mais opções" e menu do botão direito). `recarregar` atualiza a lista. */
+  acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
   /** Botão "+": abre a rota em outra aba. Consultas costumam omitir (quem cria é uma operação, como "Nova venda"). */
   novo?: { rotulo: string; rota: string };
   /** Filtros aplicados na primeira vez (ex.: só os ativos). O usuário pode mudar. */
@@ -37,7 +39,7 @@ function chaveDoNome(nome: string): string {
  * visões salvas e colunas, tabela com ordenação e paginação no servidor. Uma tela nova é só configuração:
  * nome, colunas (com seus filtros), como carregar e quais rotas abrir.
  */
-export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, novo, filtrosIniciais, mensagemVazia }: Props<T>) {
+export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, acoes, novo, filtrosIniciais, mensagemVazia }: Props<T>) {
   const { abrir } = useNavegacao();
 
   return (
@@ -49,6 +51,7 @@ export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, r
         colunas={colunas}
         carregar={carregar}
         idDaLinha={idDaLinha}
+        acoes={acoes}
         aoAbrir={rotaDaLinha ? (linha) => void abrir(rotaDaLinha(linha)) : undefined}
         novo={novo ? { rotulo: novo.rotulo, aoClicar: () => void abrir(novo.rota) } : undefined}
         filtrosIniciais={filtrosIniciais}

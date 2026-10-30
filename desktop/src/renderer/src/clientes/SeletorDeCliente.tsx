@@ -21,7 +21,7 @@ const buscarNaApi: Buscar = async (termo) => {
 };
 
 function resumoDe(c: ClienteCompleto): ClienteResumo {
-  return { id: c.id, nome: c.nome, tipoDePreco: c.tipoDePreco, ehRevendedora: c.ehRevendedora, documento: c.documento, telefone: c.telefone, cidade: c.cidade, uf: c.uf, ativo: c.ativo };
+  return { id: c.id, nome: c.nome, ehRevendedora: c.ehRevendedora, documento: c.documento, telefone: c.telefone, cidade: c.cidade, uf: c.uf, ativo: c.ativo };
 }
 
 interface Props {
@@ -214,7 +214,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
 }
 
 function descricaoDe(c: ClienteResumo): string {
-  return [c.ehRevendedora ? "Revendedora" : c.tipoDePreco === "Atacado" ? "Atacado" : null, c.telefone ? formatarTelefone(c.telefone) : null, c.documento ? formatarDocumento(c.documento) : null, c.cidade]
+  return [c.ehRevendedora ? "Revendedora" : null, c.telefone ? formatarTelefone(c.telefone) : null, c.documento ? formatarDocumento(c.documento) : null, c.cidade]
     .filter(Boolean)
     .join(" · ");
 }
@@ -240,7 +240,7 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
     if (telefone.trim() !== "" && !telefoneValido(telefone)) return setErro("Telefone inválido. Informe o DDD e o número.");
     setSalvando(true);
     setErro(null);
-    const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone), ehRevendedora: revendedora, tipoDePreco: revendedora ? "Atacado" : "Varejo" }, null));
+    const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone), ehRevendedora: revendedora }, null));
     setSalvando(false);
     if (resultado.ok && resultado.cliente) aoCriar(resumoDe(resultado.cliente));
     else setErro(!resultado.ok ? (Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível cadastrar.") : "Não foi possível cadastrar.");

@@ -4,10 +4,8 @@ import type { ClienteCompleto, ValoresDoCliente } from "./api";
 
 const opcional = (texto: string, valido: (t: string) => boolean) => texto.trim() === "" || valido(texto);
 
-export const esquemaDoCliente = z
-  .object({
+export const esquemaDoCliente = z.object({
     nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(200, "Nome muito longo."),
-    tipoDePreco: z.enum(["Varejo", "Atacado"]),
     ehRevendedora: z.boolean(),
     documento: z.string().refine((t) => opcional(t, cpfOuCnpjValido), "CPF ou CNPJ inválido."),
     telefone: z.string().refine((t) => opcional(t, telefoneValido), "Telefone inválido. Informe o DDD e o número."),
@@ -22,12 +20,10 @@ export const esquemaDoCliente = z
     latitude: z.string().refine((t) => t === "" || (Number.isFinite(Number(t)) && Math.abs(Number(t)) <= 90), "Latitude inválida."),
     longitude: z.string().refine((t) => t === "" || (Number.isFinite(Number(t)) && Math.abs(Number(t)) <= 180), "Longitude inválida."),
     observacao: z.string().max(1000, "Máximo de 1000 caracteres."),
-  })
-  .refine((v) => !v.ehRevendedora || v.tipoDePreco === "Atacado", { path: ["tipoDePreco"], message: "Revendedora usa preço de atacado." });
+});
 
 export const VALORES_EM_BRANCO: ValoresDoCliente = {
   nome: "",
-  tipoDePreco: "Varejo",
   ehRevendedora: false,
   documento: "",
   telefone: "",
@@ -48,7 +44,6 @@ export const VALORES_EM_BRANCO: ValoresDoCliente = {
 export function deClienteParaValores(c: ClienteCompleto): ValoresDoCliente {
   return {
     nome: c.nome,
-    tipoDePreco: c.tipoDePreco,
     ehRevendedora: c.ehRevendedora,
     documento: formatarDocumento(c.documento),
     telefone: formatarTelefone(c.telefone ?? ""),

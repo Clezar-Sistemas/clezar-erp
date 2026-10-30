@@ -21,6 +21,8 @@ interface Navegacao {
   navegar(rota: string, opcoes?: { forcar?: boolean }): Promise<boolean>;
   /** Abre a rota em outra aba (ou volta para a aba que já a mostra). */
   abrir(rota: string): Promise<boolean>;
+  /** Fecha a aba desta tela e volta para a aba de onde ela foi aberta. `forcar` pula a pergunta de "descartar alterações" (o que estava pendente acabou de ser salvo). */
+  fechar(opcoes?: { forcar?: boolean }): Promise<boolean>;
 }
 
 interface Abas {
@@ -205,14 +207,22 @@ export function useAbas(): Abas {
  * (isso mantém leves os quadros em que as animações de aba e de módulo começam).
  */
 export function PainelDaAba({ abaId, children }: { abaId: string; children: ReactNode }) {
-  const { abas, ativaId, abrir } = useAbas();
+  const { abas, ativaId, abrir, fechar } = useAbas();
   const navegarNaAba = useContext(NavegarContexto);
   if (!navegarNaAba) throw new Error("PainelDaAba fora de NavegacaoProvider");
   const rota = abas.find((a) => a.id === abaId)?.rota ?? "";
   const ativa = ativaId === abaId;
   const tela = useMemo(() => ({ id: abaId, ativa }), [abaId, ativa]);
   const navegar = useCallback((destino: string, opcoes?: { forcar?: boolean }) => navegarNaAba(abaId, destino, opcoes), [navegarNaAba, abaId]);
-  const navegacao = useMemo(() => ({ rota, navegar, abrir }), [rota, navegar, abrir]);
+  const bloqueio = useContext(BloqueioContexto);
+  const fecharEsta = useCallback(
+    (opcoes?: { forcar?: boolean }) => {
+      if (opcoes?.forcar) bloqueio?.definir(abaId, null);
+      return fechar(abaId);
+    },
+    [bloqueio, fechar, abaId],
+  );
+  const navegacao = useMemo(() => ({ rota, navegar, abrir, fechar: fecharEsta }), [rota, navegar, abrir, fecharEsta]);
   return (
     <AbaDaTelaContexto.Provider value={tela}>
       <NavegacaoDaAbaContexto.Provider value={navegacao}>{children}</NavegacaoDaAbaContexto.Provider>

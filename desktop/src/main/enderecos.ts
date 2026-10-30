@@ -4,7 +4,7 @@
  * pediu na tela: um CEP, ou um endereço para localizar. Nada é consultado enquanto se digita.
  */
 
-import type { EnderecoParaLocalizar, ResultadoCep, ResultadoLocalizacao } from "@shared/tipos";
+import type { EnderecoParaLocalizar, ResultadoCep, ResultadoCidades, ResultadoLocalizacao } from "@shared/tipos";
 
 type Buscar = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -36,6 +36,25 @@ export async function consultarCep(entrada: unknown, buscar: Buscar = fetch): Pr
     };
   } catch {
     return { ok: false, erro: "Não foi possível consultar o CEP agora. Preencha o endereço manualmente." };
+  }
+}
+
+const cidadesPorUf = new Map<string, string[]>();
+
+/** Municípios da UF no IBGE. A lista quase não muda: fica guardada até fechar o programa. */
+export async function listarCidades(entrada: unknown, buscar: Buscar = fetch, guardadas = cidadesPorUf): Promise<ResultadoCidades> {
+  const uf = typeof entrada === "string" ? entrada.trim().toUpperCase() : "";
+  if (!/^[A-Z]{2}$/.test(uf)) return { ok: false, erro: "Informe a UF." };
+  const guardada = guardadas.get(uf);
+  if (guardada) return { ok: true, cidades: guardada };
+  try {
+    const dados = await buscarJson(buscar, `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);
+    const cidades = (Array.isArray(dados) ? dados : []).map((d) => limpo((d as Record<string, unknown>)["nome"])).filter(Boolean);
+    if (cidades.length === 0) return { ok: false, erro: "Nenhuma cidade encontrada para essa UF." };
+    guardadas.set(uf, cidades);
+    return { ok: true, cidades };
+  } catch {
+    return { ok: false, erro: "Não foi possível carregar as cidades agora. Digite o nome da cidade." };
   }
 }
 

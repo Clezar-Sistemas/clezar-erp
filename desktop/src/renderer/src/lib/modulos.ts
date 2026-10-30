@@ -108,19 +108,17 @@ export function moduloAtivo(m: Modulo, rota: string): boolean {
   return moduloDaRota(rota)?.id === m.id;
 }
 
-const RECURSOS: Record<string, { plural: string; singular: string }> = {
-  "cadastros/clientes": { plural: "Clientes", singular: "cliente" },
+const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
+  "cadastros/clientes": { plural: "Clientes", cadastro: "Cadastro de cliente" },
 };
 
-/** Título de aba para uma rota: "Vendas", "Clientes", "Novo cliente", "Cliente", "Editar cliente". */
+/** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */
 export function tituloDaRota(rota: string): string {
   const raiz = Object.keys(RECURSOS).find((r) => rota === r || rota.startsWith(`${r}/`));
   if (raiz) {
-    const { plural, singular } = RECURSOS[raiz]!;
-    const resto = rota.slice(raiz.length).split("/").filter(Boolean);
-    if (resto.length === 0) return plural;
-    if (resto[0] === "novo") return `Novo ${singular}`;
-    return resto[1] === "editar" ? `Editar ${singular}` : singular[0]!.toUpperCase() + singular.slice(1);
+    const { plural, cadastro } = RECURSOS[raiz]!;
+    // A lista tem o nome do cadastro; novo, consulta, edição e cópia dividem a aba "Cadastro de ...", sem o nome do registro.
+    return rota === raiz ? plural : cadastro;
   }
   for (const m of MODULOS) {
     if (m.id === rota) return m.rotulo;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { consultarCep, Localizador } from "../src/main/enderecos";
+import { consultarCep, listarCidades, Localizador } from "../src/main/enderecos";
 
 const resposta = (corpo: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => corpo }) as unknown as Response;
 
@@ -80,5 +80,24 @@ describe("localização no mapa (OpenStreetMap)", () => {
 
     const fora = async () => { throw new Error("sem rede"); };
     expect(await new Localizador(fora, "1", semEspera.agora, semEspera.dormir).localizar(endereco)).toMatchObject({ ok: false, erro: expect.stringContaining("Não foi possível consultar o mapa") });
+  });
+});
+
+describe("cidades da UF (IBGE)", () => {
+  it("devolve os municípios, guarda a lista e só aceita UF com duas letras", async () => {
+    const buscar = vi.fn(async () => resposta([{ nome: "Criciúma" }, { nome: "Içara" }]));
+    const guardadas = new Map<string, string[]>();
+    expect(await listarCidades("sc", buscar, guardadas)).toEqual({ ok: true, cidades: ["Criciúma", "Içara"] });
+    await listarCidades("SC", buscar, guardadas);
+    expect(buscar).toHaveBeenCalledTimes(1);
+    expect((buscar.mock.calls as unknown as string[][])[0]![0]).toBe("https://servicodados.ibge.gov.br/api/v1/localidades/estados/SC/municipios?orderBy=nome");
+    expect(await listarCidades("../x", buscar, guardadas)).toMatchObject({ ok: false });
+  });
+
+  it("falha de rede vira mensagem, sem exceção", async () => {
+    const buscar = vi.fn(async () => {
+      throw new Error("fora do ar");
+    });
+    expect(await listarCidades("SC", buscar, new Map())).toMatchObject({ ok: false });
   });
 });

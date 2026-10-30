@@ -15,6 +15,15 @@ export interface ColunaGrid<T> {
   /** Visível na primeira vez; o usuário pode mudar e salvar em uma visão. */
   visivelPadrao?: boolean;
   alinharDireita?: boolean;
+  /** Largura inicial, em px (o usuário pode arrastar a borda do cabeçalho ou digitar no painel de colunas). Padrão: 160. */
+  larguraPadrao?: number;
+  /**
+   * Dá para agrupar as linhas por esta coluna. Precisa ser `ordenavel`: o servidor ordena pela coluna do grupo primeiro,
+   * e a tela abre um título a cada valor novo.
+   */
+  agrupavel?: boolean;
+  /** Texto do grupo de uma linha. Sem ele, vale o texto da célula (se for texto ou número). */
+  grupo?: (linha: T) => string;
 }
 
 export type Direcao = "asc" | "desc";
@@ -49,6 +58,10 @@ export interface ConfigGrid {
   ordenar: OrdemDaColuna[];
   filtros: Record<string, string>;
   tamanho: number;
+  /** Coluna pela qual as linhas ficam agrupadas. Visões antigas não têm. */
+  agrupar?: string | null;
+  /** Largura de cada coluna que o usuário mudou, em px. Visões antigas não têm. */
+  larguras?: Record<string, number>;
 }
 
 export interface Visao {
@@ -70,6 +83,46 @@ export function configInicial<T>(colunas: ColunaGrid<T>[]): ConfigGrid {
     filtros: {},
     tamanho: 25,
   };
+}
+
+export const LARGURA_PADRAO = 160;
+export const LARGURA_MINIMA = 60;
+export const LARGURA_MAXIMA = 800;
+
+export function larguraDaColuna<T>(coluna: ColunaGrid<T>, config: ConfigGrid): number {
+  return config.larguras?.[coluna.id] ?? coluna.larguraPadrao ?? LARGURA_PADRAO;
+}
+
+/** Guarda a largura (dentro dos limites). `undefined` volta à largura padrão da coluna. */
+export function definirLargura(config: ConfigGrid, id: string, px: number | undefined): ConfigGrid {
+  const larguras = { ...config.larguras };
+  if (px === undefined || !Number.isFinite(px)) delete larguras[id];
+  else larguras[id] = Math.round(Math.min(LARGURA_MAXIMA, Math.max(LARGURA_MINIMA, px)));
+  return { ...config, larguras };
+}
+
+/** A ordenação que vai ao servidor: a coluna do grupo vai na frente (mantendo a direção que o usuário escolheu para ela). */
+export function ordenarComAgrupamento(ordenar: OrdemDaColuna[], agrupar: string | null | undefined): OrdemDaColuna[] {
+  if (!agrupar) return ordenar;
+  const cabeca = ordenar.find((o) => o.coluna === agrupar) ?? { coluna: agrupar, direcao: "asc" as const };
+  return [cabeca, ...ordenar.filter((o) => o.coluna !== agrupar)].slice(0, MAXIMO_DE_ORDENACOES);
+}
+
+/** O texto do grupo a que a linha pertence ("" se a célula não é texto nem número e a coluna não diz o texto). */
+export function textoDoGrupo<T>(coluna: ColunaGrid<T>, linha: T): string {
+  if (coluna.grupo) return coluna.grupo(linha);
+  const celula = coluna.celula(linha);
+  return typeof celula === "string" || typeof celula === "number" ? String(celula) : "";
+}
+
+/** Larguras vindas do armazenamento: só números de colunas conhecidas, dentro dos limites. */
+export function normalizarLarguras(valor: unknown): Record<string, number> {
+  if (!valor || typeof valor !== "object") return {};
+  const saida: Record<string, number> = {};
+  for (const [id, px] of Object.entries(valor)) {
+    if (typeof px === "number" && Number.isFinite(px)) saida[id] = Math.round(Math.min(LARGURA_MAXIMA, Math.max(LARGURA_MINIMA, px)));
+  }
+  return saida;
 }
 
 export function alterarBusca(params: ParamsGrid, busca: string): ParamsGrid {
@@ -193,7 +246,7 @@ export function lerVisoes(chave: string): Visao[] {
     return Array.isArray(dados)
       ? (dados as Visao[])
           .filter((v) => typeof v?.nome === "string" && typeof v?.config === "object")
-          .map((v) => ({ ...v, config: { ...v.config, ordenar: normalizarOrdem(v.config.ordenar) } }))
+          .map((v) => ({ ...v, config: { ...v.config, ordenar: normalizarOrdem(v.config.ordenar), agrupar: typeof v.config.agrupar === "string" ? v.config.agrupar : null, larguras: normalizarLarguras(v.config.larguras) } }))
       : [];
   } catch {
     return [];

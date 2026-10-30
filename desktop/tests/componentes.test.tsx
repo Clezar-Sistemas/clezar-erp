@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -18,6 +18,8 @@ import { CampoMoeda } from "../src/renderer/src/entradas/CampoMoeda";
 import { CampoQuantidadePorTamanho } from "../src/renderer/src/entradas/CampoQuantidadePorTamanho";
 import { CampoTexto, CampoValor } from "../src/renderer/src/form/campos";
 import { FormularioPadrao } from "../src/renderer/src/form/FormularioPadrao";
+import { MapaDoEndereco } from "../src/renderer/src/components/MapaDoEndereco";
+import { Combobox } from "../src/renderer/src/components/ui/combobox";
 import { DataGrid, ErroDeCarregamento } from "../src/renderer/src/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "../src/renderer/src/grid/logica";
 import { AtalhosProvider } from "../src/renderer/src/lib/atalhos";
@@ -232,7 +234,7 @@ describe("DataGrid", () => {
     expect(await screen.findByText("Nenhum cliente cadastrado.")).toBeInTheDocument();
   });
 
-  it("colunas ocultas por padrão podem ser mostradas, e a visão salva é reaplicada depois", async () => {
+  it("colunas ocultas por padrão podem ser mostradas, e a visualização salva é reaplicada depois", async () => {
     const carregar = async (): Promise<PaginaGrid<Linha>> => ({ itens: linhas(1), total: 1 });
     const { unmount } = render(<DataGrid chave="t8" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
     await screen.findByText("Pessoa 0");
@@ -243,18 +245,53 @@ describe("DataGrid", () => {
     await userEvent.click(screen.getByRole("button", { name: "Concluir" }));
     expect(screen.getByRole("columnheader", { name: "Extra" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Visões" }));
-    await userEvent.type(screen.getByLabelText("Nome da visão"), "Com extra");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Visualizações" }));
+    await userEvent.type(screen.getByLabelText("Nome da visualização"), "Com extra");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar visualização" }));
     expect(screen.getByRole("button", { name: "Com extra" })).toBeInTheDocument();
     unmount();
 
     render(<DataGrid chave="t8" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
     await screen.findByText("Pessoa 0");
     expect(screen.queryByRole("columnheader", { name: "Extra" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Visões" }));
+    await userEvent.click(screen.getByRole("button", { name: "Visualizações" }));
     await userEvent.click(screen.getByRole("button", { name: "Com extra" }));
     expect(await screen.findByRole("columnheader", { name: "Extra" })).toBeInTheDocument();
+  });
+
+  it("colunas e visualizações abrem um painel (sem modal): clicar de novo no botão fecha, Esc e clique fora também", async () => {
+    render(<DataGrid chave="painel" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(1), total: 1 })} idDaLinha={(l) => l.id} />);
+    await screen.findByText("Pessoa 0");
+
+    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    expect(screen.getByRole("group", { name: "Configurar colunas" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    expect(screen.queryByRole("group", { name: "Configurar colunas" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Visualizações" }));
+    expect(screen.getByText("Nenhuma visualização salva.")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText("Nenhuma visualização salva.")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await userEvent.click(screen.getByText("Pessoa 0"));
+    expect(screen.queryByRole("group", { name: "Configurar colunas" })).not.toBeInTheDocument();
+  });
+
+  it("colunas: setas movem a coluna pela alça e Restaurar padrão desfaz", async () => {
+    render(<DataGrid chave="ordem-colunas" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(1), total: 1 })} idDaLinha={(l) => l.id} />);
+    await screen.findByText("Pessoa 0");
+    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Extra" }));
+    const antes = screen.getAllByRole("columnheader").map((c) => c.textContent);
+    expect(antes).toHaveLength(2);
+    const alca = screen.getAllByRole("button", { name: /^Mover / })[0]!;
+    alca.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).not.toEqual(antes);
+    await userEvent.click(screen.getByRole("button", { name: "Restaurar padrão" }));
+    expect(screen.getAllByRole("columnheader")).toHaveLength(1); // volta à ordem e à visibilidade de origem (Extra oculta)
   });
 
   it("Enter abre a linha e as setas movem o foco", async () => {
@@ -267,6 +304,229 @@ describe("DataGrid", () => {
     expect(screen.getByText("Pessoa 1").closest("tr")).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(aoAbrir).toHaveBeenCalledWith({ id: "Pessoa1", nome: "Pessoa 1" });
+  });
+});
+
+describe("MapaDoEndereco", () => {
+  it("tem zoom pelos botões (com limite), crédito, ocultar e link para o OpenStreetMap", async () => {
+    const aoOcultar = vi.fn();
+    render(<MapaDoEndereco latitude={-28.67} longitude={-49.37} aoOcultar={aoOcultar} />);
+    const tileAntes = document.querySelector("img")!.getAttribute("src")!;
+    expect(tileAntes).toContain("/16/");
+    await userEvent.click(screen.getByRole("button", { name: "Aproximar" }));
+    expect(document.querySelector("img")!.getAttribute("src")).toContain("/17/");
+    await userEvent.click(screen.getByRole("button", { name: "Afastar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Afastar" }));
+    expect(document.querySelector("img")!.getAttribute("src")).toContain("/15/");
+
+    expect(screen.getByText(/Mapa © colaboradores do OpenStreetMap/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Abrir no OpenStreetMap/ })).toHaveAttribute("href", expect.stringContaining("https://www.openstreetmap.org/"));
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar mapa" }));
+    expect(aoOcultar).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Combobox", () => {
+  const CIDADES = ["Criciúma", "Içara", "Florianópolis"].map((c) => ({ valor: c, rotulo: c }));
+
+  function Montado({ aoMudar }: { aoMudar: (v: string) => void }) {
+    const [valor, setValor] = useState("");
+    return <Combobox id="c" valor={valor} aoMudar={(v) => { setValor(v); aoMudar(v); }} opcoes={CIDADES} digitavel />;
+  }
+
+  it("ao focar mostra todas as opções; digitar filtra sem diferenciar acento; clicar escolhe", async () => {
+    const aoMudar = vi.fn();
+    render(<Montado aoMudar={aoMudar} />);
+    await userEvent.click(screen.getByRole("combobox"));
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+
+    await userEvent.type(screen.getByRole("combobox"), "icara");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Içara"]);
+
+    await userEvent.click(screen.getByRole("option", { name: "Içara" }));
+    expect(aoMudar).toHaveBeenLastCalledWith("Içara");
+    expect(screen.getByRole("combobox")).toHaveValue("Içara");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("setas e Enter escolhem; Esc fecha", async () => {
+    const aoMudar = vi.fn();
+    render(<Montado aoMudar={aoMudar} />);
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(aoMudar).toHaveBeenLastCalledWith("Içara");
+    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+});
+
+describe("DataGrid · agrupar e redimensionar", () => {
+  interface Pessoa {
+    id: string;
+    nome: string;
+    cidade: string;
+  }
+  const PESSOAS: Pessoa[] = [
+    { id: "1", nome: "Ana", cidade: "Criciúma" },
+    { id: "2", nome: "Bia", cidade: "Criciúma" },
+    { id: "3", nome: "Caio", cidade: "Içara" },
+  ];
+  const COLS: ColunaGrid<Pessoa>[] = [
+    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true },
+    { id: "cidade", titulo: "Cidade", celula: (p) => p.cidade, ordenavel: true, agrupavel: true },
+  ];
+
+  function montar() {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Pessoa>> => ({ itens: PESSOAS, total: 3 }));
+    render(<DataGrid chave={`agrupar-${Math.random()}`} titulo="Pessoas" colunas={COLS} carregar={carregar} idDaLinha={(p) => p.id} />);
+    return carregar;
+  }
+
+  it("agrupar por uma coluna pede ao servidor a ordem pelo grupo, abre um título por valor e dá para recolher", async () => {
+    const carregar = montar();
+    await screen.findByText("Ana");
+    expect(screen.queryByRole("button", { name: /^Cidade:/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Agrupar" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Cidade" }));
+
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ ordenar: [{ coluna: "cidade", direcao: "asc" }] }), expect.anything()));
+    const grupo = await screen.findByRole("button", { name: /Cidade:\s*Criciúma\s*2/ });
+    expect(screen.getByRole("button", { name: /Cidade:\s*Içara\s*1/ })).toBeInTheDocument();
+
+    await userEvent.click(grupo);
+    expect(screen.queryByText("Ana")).not.toBeInTheDocument();
+    expect(screen.getByText("Caio")).toBeInTheDocument();
+    await userEvent.click(grupo);
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Agrupar" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Sem agrupamento" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Cidade:/ })).not.toBeInTheDocument());
+  });
+
+  it("arrastar o título de uma coluna: troca de lugar com outra e, no quadro de agrupar, agrupa", async () => {
+    const carregar = montar();
+    await screen.findByText("Ana");
+    const dados = { setData: vi.fn(), effectAllowed: "" };
+    const nome = screen.getByRole("columnheader", { name: "Nome" });
+    const cidade = screen.getByRole("columnheader", { name: "Cidade" });
+    expect(screen.getAllByRole("columnheader").map((c) => c.getAttribute("aria-label"))).toEqual(["Nome", "Cidade"]);
+
+    // Reordenar: solta "Cidade" sobre "Nome".
+    fireEvent.dragStart(cidade, { dataTransfer: dados });
+    fireEvent.dragOver(nome, { dataTransfer: dados });
+    fireEvent.drop(nome, { dataTransfer: dados });
+    expect(screen.getAllByRole("columnheader").map((c) => c.getAttribute("aria-label"))).toEqual(["Cidade", "Nome"]);
+
+    // Agrupar: durante o arrasto aparece o quadro; soltar nele agrupa pela coluna.
+    expect(screen.queryByRole("region", { name: "Soltar para agrupar" })).not.toBeInTheDocument();
+    fireEvent.dragStart(screen.getByRole("columnheader", { name: "Cidade" }), { dataTransfer: dados });
+    const quadro = screen.getByRole("region", { name: "Soltar para agrupar" });
+    expect(quadro).toHaveTextContent("Solte aqui para agrupar por Cidade");
+    fireEvent.drop(quadro, { dataTransfer: dados });
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ ordenar: [{ coluna: "cidade", direcao: "asc" }] }), expect.anything()));
+    expect(screen.queryByRole("region", { name: "Soltar para agrupar" })).not.toBeInTheDocument();
+    expect(screen.getByText("Agrupado por")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remover agrupamento" }));
+    await waitFor(() => expect(screen.queryByText("Agrupado por")).not.toBeInTheDocument());
+  });
+
+  it("coluna que não agrupa mostra o aviso no quadro e soltar nele não agrupa", async () => {
+    const carregar = montar();
+    await screen.findByText("Ana");
+    const dados = { setData: vi.fn(), effectAllowed: "" };
+    fireEvent.dragStart(screen.getByRole("columnheader", { name: "Nome" }), { dataTransfer: dados });
+    const quadro = screen.getByRole("region", { name: "Soltar para agrupar" });
+    expect(quadro).toHaveTextContent("Não dá para agrupar por Nome");
+    const chamadas = carregar.mock.calls.length;
+    fireEvent.drop(quadro, { dataTransfer: dados });
+    expect(carregar.mock.calls.length).toBe(chamadas);
+  });
+
+  it("redimensionar: setas na alça, valor digitado no painel de colunas e duplo clique voltam/alteram a largura", async () => {
+    montar();
+    await screen.findByText("Ana");
+    const cabecalho = () => screen.getByRole("columnheader", { name: "Nome" });
+    expect(cabecalho()).toHaveStyle({ width: "160px" });
+
+    const alca = within(cabecalho()).getByRole("separator");
+    alca.focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(cabecalho()).toHaveStyle({ width: "180px" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    const campo = screen.getByRole("spinbutton", { name: "Largura de Nome em pixels" });
+    expect(campo).toHaveValue(180);
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "240{Enter}");
+    expect(cabecalho()).toHaveStyle({ width: "240px" });
+
+    await userEvent.dblClick(within(cabecalho()).getByRole("separator"));
+    expect(cabecalho()).toHaveStyle({ width: "160px" });
+  });
+});
+
+describe("DataGrid · ações da linha", () => {
+  function montar() {
+    const ver = vi.fn();
+    const duplicar = vi.fn();
+    const acoes = (l: { id: string; nome: string }) => [
+      { id: "ver", rotulo: `Ver ${l.nome}`, rotuloDoMenu: "Ver", icone: <i data-testid="icone" />, aoClicar: () => ver(l.id) },
+      { id: "dup", rotulo: "Duplicar", icone: <i />, secundaria: true, aoClicar: () => duplicar(l.id) },
+    ];
+    render(<DataGrid chave="acoes" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(2), total: 2 })} idDaLinha={(l) => l.id} acoes={acoes} />);
+    return { ver, duplicar };
+  }
+
+  it("mostra os botões na primeira coluna e o menu de três pontos com as secundárias", async () => {
+    const { ver, duplicar } = montar();
+    await screen.findByText("Pessoa 0");
+    expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("Ações");
+    await userEvent.click(screen.getByRole("button", { name: "Ver Pessoa 0" }));
+    expect(ver).toHaveBeenCalledWith("Pessoa0");
+    await userEvent.click(screen.getAllByRole("button", { name: "Mais opções" })[0]!);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicar" }));
+    expect(duplicar).toHaveBeenCalledWith("Pessoa0");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("clicar nos três pontos com o menu aberto fecha; clicar no de outra linha troca o menu", async () => {
+    montar();
+    await screen.findByText("Pessoa 0");
+    const pontos = screen.getAllByRole("button", { name: "Mais opções" });
+    await userEvent.click(pontos[0]!);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await userEvent.click(pontos[0]!);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    await userEvent.click(pontos[0]!);
+    await userEvent.click(pontos[1]!);
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+  });
+
+  it("botão direito em outra linha move o menu em vez de fechá-lo", async () => {
+    montar();
+    const l0 = (await screen.findByText("Pessoa 0")).closest("tr")!;
+    const l1 = screen.getByText("Pessoa 1").closest("tr")!;
+    fireEvent.contextMenu(l0);
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+    fireEvent.mouseDown(l1, { button: 2 });
+    fireEvent.contextMenu(l1);
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Ver" }));
+  });
+
+  it("botão direito na linha abre o menu com todas as ações", async () => {
+    montar();
+    const linha = (await screen.findByText("Pessoa 1")).closest("tr")!;
+    fireEvent.contextMenu(linha);
+    // No menu do botão direito: nomes curtos (sem o do registro) e sem ícones.
+    expect(await screen.findByRole("menuitem", { name: "Ver" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Duplicar" })).toBeInTheDocument();
+    expect(within(screen.getByRole("menu")).queryByTestId("icone")).not.toBeInTheDocument();
   });
 });
 
@@ -445,7 +705,26 @@ describe("Toasts", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Deu certo.");
 
     await userEvent.click(screen.getAllByRole("button", { name: "Fechar aviso" })[0]!);
-    expect(screen.queryByText("Falhou.")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Falhou.")).not.toBeInTheDocument()); // some depois da animação de saída
+  });
+
+  it("some sozinho depois do tempo e tem a barra de tempo restante", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        <ToastProvider>
+          <Disparador />
+        </ToastProvider>,
+      );
+      await userEvent.click(screen.getByText("ok"));
+      expect(document.querySelector(".aviso-barra")).toBeInTheDocument();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4500);
+      });
+      expect(screen.queryByText("Deu certo.")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -534,9 +813,10 @@ describe("Abas de navegação", () => {
 
   function Painel() {
     const { abas, ativaId, ativar, fechar, irParaModulo } = useAbas();
-    const { abrir, navegar } = useNavegacao();
+    const { abrir, navegar, fechar: fecharEsta } = useNavegacao();
     return (
       <>
+        <button onClick={() => void fecharEsta({ forcar: true })}>fechar esta e voltar</button>
         <output data-testid="abas">{abas.map((a) => a.rota).join(",")}</output>
         <output data-testid="ativa">{abas.find((a) => a.id === ativaId)?.rota}</output>
         <button onClick={() => void abrir("a")}>abrir a</button>
@@ -570,6 +850,15 @@ describe("Abas de navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "abrir b" }));
     await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,a,b");
+    expect(screen.getByTestId("ativa")).toHaveTextContent("a");
+  });
+
+  it("fechar a aba da tela volta para a aba de onde ela foi aberta", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "abrir a" }));
+    await userEvent.click(screen.getByRole("button", { name: "abrir b" })); // b foi aberta a partir de a
+    await userEvent.click(screen.getByRole("button", { name: "fechar esta e voltar" }));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,a$/);
     expect(screen.getByTestId("ativa")).toHaveTextContent("a");
   });
 
