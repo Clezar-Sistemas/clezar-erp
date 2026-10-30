@@ -54,8 +54,8 @@ interface Props<T> {
   atrasoDaBuscaMs?: number;
   /** Filtros aplicados na primeira vez (por exemplo, só clientes ativos). O usuário pode mudar e salvar em uma visão. */
   filtrosIniciais?: Record<string, string>;
-  /** Botão redondo de criar registro, na barra da grid (abre o cadastro; `dica` mostra o atalho). */
-  novo?: { rotulo: string; aoClicar: () => void; dica?: string };
+  /** Botão redondo de criar registro, na barra da grid (abre o cadastro). */
+  novo?: { rotulo: string; aoClicar: () => void };
 }
 
 /**
@@ -160,7 +160,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             type="button"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primaria text-primaria-texto hover:brightness-110 active:scale-90"
             aria-label={novo.rotulo}
-            title={novo.dica ? `${novo.rotulo} (${novo.dica})` : novo.rotulo}
+            title={novo.rotulo}
             onClick={novo.aoClicar}
           >
             <IconeMais width={16} height={16} />

@@ -12,7 +12,7 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`telas/ExemploPadroes.tsx`
 ## Layout e teclado
 
 - `Layout`: empresa ativa sempre visível, usuário, troca de empresa, menu de módulos, "Pular para o conteúdo".
-- Atalhos (`useAtalho`): `mod` é ⌘ no macOS e Ctrl no Windows. Globais: `mod+B` menu, `mod+1..9` módulos, `F1` ou `mod+/` ajuda de atalhos (lista gerada dos atalhos registrados). Em formulários: `mod+S` salva.
+- Atalhos de teclado (`useAtalho`, em `lib/atalhos.tsx`): **por enquanto o único é Ctrl/⌘+K, que abre a busca global.** Os demais (menu, módulos, abas, novo, salvar, cancelar, ajuda) foram removidos de propósito; a infraestrutura continua pronta para quando voltarmos a definir atalhos. O Esc que fecha a busca, a lista de clientes e o menu do usuário é comportamento do componente, não atalho.
 - Módulo ainda não desenvolvido aparece desabilitado com o motivo.
 
 ## Abas
@@ -23,7 +23,7 @@ Cada tela aberta é uma aba (`NavegacaoProvider` em `lib/navegacao.tsx`). **A pr
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
 - `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `lib/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
 - Aba nova se expande da largura zero (260 ms) e aba fechada encolhe até sumir (200 ms), como no sono-leve (`BarraDeAbas`). Fechar a aba ativa volta para a aba de onde ela foi aberta; fechar uma aba de fundo não muda a ativa.
-- Limite de 8 abas. Atalhos de teclado só valem na aba ativa (`useAtalho` já cuida disso). Fechar a aba: Cmd/Ctrl+Shift+X; trocar: Cmd/Ctrl+Shift+setas.
+- Limite de 8 abas.
 
 ## Módulos, cores e tela do módulo
 Cada módulo (Vendas, Encomendas, Fichas, Compras, Estoque, Financeiro, Fiscal) tem uma cor própria, usada na aba aberta (borda e título), no item do menu, nos botões e no foco dentro dele. Os tokens ficam em `styles.css` (`[data-modulo="x"] { --modulo }`, claro e escuro) e o contraste é testado em `tests/tokens.test.ts`. Dentro de `[data-modulo]`, `--primaria` passa a ser a cor do módulo, então os componentes não precisam saber de qual módulo são.
@@ -36,9 +36,9 @@ Busca em tempo real (uma consulta por pausa), filtros por coluna, ordenação (c
 
 ## Formulário (`FormularioPadrao`)
 
-Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; `mod+S` salva; sair com alterações não salvas pergunta antes.
+Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; sair com alterações não salvas pergunta antes.
 
-**Layout padrão:** barra no topo (estado "Não salvo" / "Sem alterações", ações extras, **Cancelar (Esc)** e o botão principal com o atalho) e, embaixo, o conteúdo em blocos `SecaoDoFormulario` (ícone, título, descrição e uma grade de campos; use `className="sm:grid-cols-6"` e `sm:col-span-*` nos campos para larguras diferentes).
+**Layout padrão:** barra no topo (estado "Não salvo" / "Sem alterações", ações extras, **Cancelar** e o botão principal) e, embaixo, o conteúdo em blocos `SecaoDoFormulario` (ícone, título, descrição e uma grade de campos; use `className="sm:grid-cols-6"` e `sm:col-span-*` nos campos para larguras diferentes).
 - `rotuloSalvar` dá o texto do botão ("Cadastrar cliente", "Salvar alterações").
 - `aoCancelar` define o que Cancelar faz (sair da tela; a navegação pergunta antes se houver alterações). Sem ele, o botão vira "Descartar" e só desfaz as alterações.
 - `acoes` põe botões na barra (na consulta: "Editar", "Desativar"). `cabecalho` é o bloco acima das seções (título do registro, avisos).
@@ -54,7 +54,7 @@ Em um cadastro com endereço, use os campos CEP, Rua, Número, Complemento, Bair
 
 ## Busca global
 
-A lupa no topo (ou Ctrl/⌘+K) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `lib/busca.ts`). Ela se alimenta sozinha de `lib/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
+A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `lib/busca.ts`). Ela se alimenta sozinha de `lib/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
 
 ## Ações indisponíveis
 
@@ -104,12 +104,12 @@ Toda listagem do sistema é **um componente só**, `components/TelaDeListagem.ts
   carregar={carregarProdutos}                       // carregarDoServidor(...) ou o que for
   idDaLinha={(p) => p.id}
   rotaDaLinha={(p) => `estoque/produtos/${p.id}`}   // duplo clique / Enter abre em outra aba
-  novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}   // botão + e Ctrl/⌘+N
+  novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}   // botão +
   filtrosIniciais={{ ativo: "true" }}
 />
 ```
 
-- **Cadastro** = com `novo` (botão + e atalho). **Consulta** = sem `novo`: quem cria o registro é uma operação ("Nova venda"), não a lista.
+- **Cadastro** = com `novo` (botão +). **Consulta** = sem `novo`: quem cria o registro é uma operação ("Nova venda"), não a lista.
 - **Filtros** (`filtro` de cada coluna): `texto`; `selecao` (lista fechada); `periodo` (duas datas, enviado como `coluna=de..ate`, cada ponta opcional); `alternancia` (botões que ligam e desligam um valor, como "Atrasadas" e "Próximas do prazo"; `tom` pinta de alerta ou perigo).
 - **Células prontas:** `Selo` (situação: neutro, sucesso, alerta, perigo ou destaque na cor do módulo; sempre com texto) e `AcoesDaLinha` + `AcaoDaLinha` (ícones no fim da linha; o clique não abre a linha, e ação indisponível explica o motivo). Moeda: `formatarCentavos`; data: `formatarData`.
 - A tela fica por conta do componente: barra de filtros recolhível, busca, visões salvas, colunas, ordenação e paginação no servidor, estados de carregando, erro e vazio.

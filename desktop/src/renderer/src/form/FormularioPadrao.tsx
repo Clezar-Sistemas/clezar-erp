@@ -5,7 +5,6 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { useConfirmar } from "@/components/Confirmacao";
 import { useNotificar } from "@/components/Toasts";
-import { ehMac, rotuloDeTeclas, useAtalho } from "@/lib/atalhos";
 import { useBloqueioDeNavegacao } from "@/lib/navegacao";
 import { SomenteLeituraProvider } from "./contexto";
 
@@ -23,7 +22,7 @@ interface Props<T extends FieldValues> {
   /** Texto do botão principal ("Cadastrar cliente", "Salvar alterações"). Por padrão, "Salvar". */
   rotuloSalvar?: string;
   /**
-   * O que "Cancelar (Esc)" faz: sai da tela (se há alterações, a navegação pergunta antes de descartar).
+   * O que "Cancelar" faz: sai da tela (se há alterações, a navegação pergunta antes de descartar).
    * Sem isto, o botão vira "Descartar" e só desfaz as alterações.
    */
   aoCancelar?: () => void;
@@ -36,7 +35,7 @@ interface Props<T extends FieldValues> {
 
 /**
  * Formulário padrão: validação com Zod (mensagens em português), erros do servidor nos campos, salvar com
- * Ctrl/Cmd+S, ações indisponíveis explicadas e confirmação ao sair com alterações não salvas.
+ * ações indisponíveis explicadas e confirmação ao sair com alterações não salvas.
  */
 export function FormularioPadrao<T extends FieldValues>({ titulo, schema, valoresIniciais, aoSalvar, somenteLeitura = false, rotuloSalvar = "Salvar", aoCancelar, acoes, cabecalho, children }: Props<T>) {
   const form = useForm<T>({ resolver: zodResolver(schema as never) as never, defaultValues: valoresIniciais, mode: "onBlur" });
@@ -84,20 +83,13 @@ export function FormularioPadrao<T extends FieldValues>({ titulo, schema, valore
     }
   }
 
-  useAtalho(somenteLeitura ? null : { teclas: "mod+s", descricao: "Salvar", acao: () => void salvar(), emCampos: true });
-
   const motivoSalvar = salvando ? "Salvando..." : !isDirty ? "Nenhuma alteração para salvar." : undefined;
-  const mac = ehMac();
 
   return (
     <SomenteLeituraProvider value={somenteLeitura}>
       <form
         className="flex min-h-full flex-col bg-cartao"
         onSubmit={(e) => void salvar(e)}
-        // Esc cancela quando o foco está no formulário (os diálogos têm o próprio Esc e ficam fora dele).
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && !somenteLeitura && !e.defaultPrevented) void (aoCancelar ? aoCancelar() : descartar());
-        }}
         noValidate
         aria-label={titulo}
         aria-busy={salvando}
@@ -122,13 +114,9 @@ export function FormularioPadrao<T extends FieldValues>({ titulo, schema, valore
                 onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
               >
                 {aoCancelar ? "Cancelar" : "Descartar"}
-                {aoCancelar && <kbd aria-hidden="true" className="ml-1.5 text-xs text-suave">(Esc)</kbd>}
               </Button>
               <Button type="submit" dica="fim" motivoDesabilitado={motivoSalvar}>
                 {salvando ? "Salvando..." : rotuloSalvar}
-                <kbd aria-hidden="true" className="ml-1.5 text-xs opacity-80">
-                  ({rotuloDeTeclas("mod+s", mac)})
-                </kbd>
               </Button>
             </>
           )}

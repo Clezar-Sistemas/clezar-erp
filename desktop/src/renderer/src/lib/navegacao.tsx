@@ -29,8 +29,6 @@ interface Abas {
   ativar(id: string): void;
   abrir(rota: string): Promise<boolean>;
   fechar(id: string): Promise<boolean>;
-  /** Vai para a aba seguinte (ou anterior) à ativa. */
-  circular(passo: 1 | -1): void;
   /** Troca o módulo: a primeira aba (sempre a do módulo atual) passa a mostrar a tela dele; as demais continuam abertas. */
   irParaModulo(rota: string): Promise<boolean>;
 }
@@ -168,13 +166,7 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
     [confirmarDescarte],
   );
 
-  const circular = useCallback((passo: 1 | -1) => {
-    const { abas: lista, ativaId: ativa } = atual.current;
-    const indice = lista.findIndex((a) => a.id === ativa);
-    setAtivaId(lista[(indice + passo + lista.length) % lista.length]!.id);
-  }, []);
-
-  const valor = useMemo<Abas>(() => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, circular, irParaModulo }), [abas, ativaId, abrir, fechar, circular, irParaModulo]);
+  const valor = useMemo<Abas>(() => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, irParaModulo }), [abas, ativaId, abrir, fechar, irParaModulo]);
   const bloqueio = useMemo(
     () => ({ definir: (abaId: string, m: string | null) => void (m ? bloqueios.current.set(abaId, m) : bloqueios.current.delete(abaId)) }),
     [],

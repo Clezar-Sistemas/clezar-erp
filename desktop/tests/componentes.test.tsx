@@ -295,7 +295,7 @@ describe("FormularioPadrao", () => {
     expect(screen.getByRole("button", { name: "Salvar" })).toHaveAccessibleDescription("Nenhuma alteração para salvar.");
   });
 
-  it("valida em português e só salva com dados válidos; Ctrl+S também salva", async () => {
+  it("valida em português e só salva com dados válidos", async () => {
     const aoSalvar = vi.fn(async () => ({ ok: true as const }));
     render(
       <Provedores>
@@ -311,7 +311,7 @@ describe("FormularioPadrao", () => {
 
     await userEvent.type(screen.getByLabelText("Nome"), "na");
     await userEvent.type(screen.getByLabelText("Preço"), "1990");
-    await userEvent.keyboard("{Control>}s{/Control}");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalledWith({ nome: "Ana", preco: 1990 }));
     expect(await screen.findByText("Alterações salvas.")).toBeInTheDocument();
@@ -332,7 +332,7 @@ describe("FormularioPadrao", () => {
     expect(screen.getByLabelText("Nome")).toHaveValue("Duplicado");
   });
 
-  it("modo somente leitura: campos desabilitados, sem Salvar e Ctrl+S não faz nada", async () => {
+  it("modo somente leitura: campos desabilitados e sem Salvar", async () => {
     const aoSalvar = vi.fn(async () => ({ ok: true as const }));
     render(
       <Provedores>
@@ -343,8 +343,6 @@ describe("FormularioPadrao", () => {
     expect(screen.getByLabelText("Nome")).toBeDisabled();
     expect(screen.getByLabelText("Preço")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
-
-    await userEvent.keyboard("{Control>}s{/Control}");
     expect(aoSalvar).not.toHaveBeenCalled();
   });
 
@@ -483,23 +481,31 @@ describe("Layout", () => {
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
   });
 
-  it("Ctrl+B mostra os nomes do menu e F1 abre a lista de atalhos", async () => {
+  it("o botão do topo mostra e oculta os nomes do menu, que ficam no lugar", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
     expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true"); // só ícones: os nomes ficam invisíveis, no lugar
 
-    await userEvent.keyboard("{Control>}b{/Control}");
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar ou ocultar os nomes do menu" }));
     expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "false");
-
-    await userEvent.keyboard("{F1}");
-    const ajuda = await screen.findByRole("heading", { name: "Atalhos de teclado" });
-    expect(within(ajuda.closest("dialog")!).getByText("Mostrar ou ocultar os nomes do menu")).toBeInTheDocument();
   });
 
-  it("Ctrl+1 navega e atalho de módulo indisponível não faz nada", async () => {
+  it("por enquanto o único atalho de teclado é o Ctrl/⌘+K da busca: os demais não fazem nada", async () => {
     render(<Montado />);
-    await userEvent.keyboard("{Control>}5{/Control}"); // Compras: indisponível
+    const menu = screen.getByRole("navigation", { name: "Módulos" });
+    const antes = document.body.innerHTML;
+
+    for (const combinacao of ["{Control>}b{/Control}", "{Control>}1{/Control}", "{Control>}2{/Control}", "{Control>}n{/Control}", "{Control>}s{/Control}", "{Control>}/{/Control}", "{F1}", "{Control>}{Shift>}x{/Shift}{/Control}", "{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}"]) {
+      await userEvent.keyboard(combinacao);
+    }
+
+    expect(document.body.innerHTML).toBe(antes); // nada mudou na tela
+    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(await screen.findByRole("combobox")).toBeInTheDocument(); // o da busca continua
   });
 
   it("Trocar empresa só aparece com mais de uma e chama o callback", async () => {
@@ -684,19 +690,18 @@ describe("Tela de listagem padrão", () => {
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/novo");
   });
 
-  it("Ctrl+N e o duplo clique na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
+  it("o botão + e o duplo clique na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
     montar();
     await userEvent.dblClick(await screen.findByText("Pijama longo"));
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2");
-    await userEvent.keyboard("{Control>}n{/Control}");
+    await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
     expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,estoque\/produtos\/novo$/);
   });
 
-  it("consulta (sem novo): não tem o botão + nem o atalho, e a mensagem vazia é a de consulta", async () => {
+  it("consulta (sem novo): não tem o botão +", async () => {
     montar({ novo: undefined });
     await screen.findByText("Pijama curto");
     expect(screen.queryByRole("button", { name: "Novo produto" })).not.toBeInTheDocument();
-    await userEvent.keyboard("{Control>}n{/Control}");
     expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio$/);
   });
 

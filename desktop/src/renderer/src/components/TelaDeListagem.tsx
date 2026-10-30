@@ -1,6 +1,5 @@
 import { DataGrid } from "@/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/grid/logica";
-import { useAtalho } from "@/lib/atalhos";
 import { useNavegacao } from "@/lib/navegacao";
 
 interface Props<T> {
@@ -17,7 +16,7 @@ interface Props<T> {
   idDaLinha: (linha: T) => string;
   /** Rota aberta (em outra aba) com duplo clique ou Enter na linha. Sem ela, a linha não abre nada. */
   rotaDaLinha?: (linha: T) => string;
-  /** Botão "+" e Ctrl/⌘+N: abre a rota em outra aba. Consultas costumam omitir (quem cria é uma operação, como "Nova venda"). */
+  /** Botão "+": abre a rota em outra aba. Consultas costumam omitir (quem cria é uma operação, como "Nova venda"). */
   novo?: { rotulo: string; rota: string };
   /** Filtros aplicados na primeira vez (ex.: só os ativos). O usuário pode mudar. */
   filtrosIniciais?: Record<string, string>;
@@ -40,7 +39,6 @@ function chaveDoNome(nome: string): string {
  */
 export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, novo, filtrosIniciais, mensagemVazia }: Props<T>) {
   const { abrir } = useNavegacao();
-  useAtalho(novo ? { teclas: "mod+n", descricao: novo.rotulo, acao: () => void abrir(novo.rota) } : null);
 
   return (
     <>
@@ -52,7 +50,7 @@ export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, r
         carregar={carregar}
         idDaLinha={idDaLinha}
         aoAbrir={rotaDaLinha ? (linha) => void abrir(rotaDaLinha(linha)) : undefined}
-        novo={novo ? { rotulo: novo.rotulo, aoClicar: () => void abrir(novo.rota), dica: "Ctrl/⌘+N" } : undefined}
+        novo={novo ? { rotulo: novo.rotulo, aoClicar: () => void abrir(novo.rota) } : undefined}
         filtrosIniciais={filtrosIniciais}
         mensagemVazia={mensagemVazia ?? (novo ? "Nada cadastrado ainda. Use o botão + para começar." : "Nada encontrado.")}
       />
