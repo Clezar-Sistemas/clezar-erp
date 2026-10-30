@@ -1,12 +1,12 @@
-using ClezarERP.Domain.Comum;
+using ClezarERP.Domain.Entities.Comum;
 
-namespace ClezarERP.Domain.Pessoas;
+namespace ClezarERP.Domain.Entities.Pessoas;
 
 /// <summary>
-/// Fornecedor da empresa: de quem se compra (mercadoria, insumos). Não é um <see cref="Cliente"/> nem um <see cref="Revendedor"/>.
+/// Cliente da empresa (quem compra). Quem leva mercadoria em ficha é <see cref="Revendedor"/>, outro cadastro.
 /// Documento, telefone e CEP são guardados só com dígitos.
 /// </summary>
-public class Fornecedor : EntidadeTenant
+public class Cliente : EntidadeTenant
 {
     public string Nome { get; set; } = "";
 
@@ -38,6 +38,6 @@ public class Fornecedor : EntidadeTenant
 
     public string? Observacao { get; set; }
 
-    /// <summary>Fornecedor com histórico não é excluído: é desativado e some das buscas do PDV.</summary>
+    /// <summary>Cliente com histórico não é excluído: é desativado e some das buscas do PDV.</summary>
     public bool Ativo { get; set; } = true;
 }

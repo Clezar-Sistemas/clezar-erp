@@ -1,4 +1,4 @@
-namespace ClezarERP.Domain.Identidade;
+namespace ClezarERP.Domain.Entities.Identidade;
 
 public class UsuarioEmpresa
 {

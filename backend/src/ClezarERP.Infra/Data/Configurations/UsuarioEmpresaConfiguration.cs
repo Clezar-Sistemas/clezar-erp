@@ -1,4 +1,4 @@
-using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Entities.Identidade;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

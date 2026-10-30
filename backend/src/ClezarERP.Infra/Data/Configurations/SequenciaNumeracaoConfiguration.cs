@@ -1,4 +1,4 @@
-using ClezarERP.Domain.Numeracao;
+using ClezarERP.Domain.Entities.Comum;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

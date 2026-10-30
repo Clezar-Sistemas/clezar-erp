@@ -1,6 +1,6 @@
-using ClezarERP.Domain.Comum;
+using ClezarERP.Domain.Entities.Comum;
 
-namespace ClezarERP.Domain.Identidade;
+namespace ClezarERP.Domain.Entities.Identidade;
 
 /// <summary>Refresh token com rotação. Só o hash do token é guardado.</summary>
 public class RefreshToken : EntidadeBase

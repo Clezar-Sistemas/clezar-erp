@@ -1,4 +1,4 @@
-namespace ClezarERP.Domain.Comum;
+namespace ClezarERP.Domain.Entities.Comum;
 
 /// <summary>Resposta guardada para uma chave de idempotência, por usuário. Sem <see cref="StatusCode"/> = ainda em andamento.</summary>
 public class IdempotencyRecord : EntidadeBase

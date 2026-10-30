@@ -1,6 +1,6 @@
-using ClezarERP.Domain.Comum;
+using ClezarERP.Domain.Entities.Comum;
 
-namespace ClezarERP.Domain.Numeracao;
+namespace ClezarERP.Domain.Entities.Comum;
 
 /// <summary>Último número usado por empresa e tipo de documento. Só é alterada pelo serviço de numeração.</summary>
 public class SequenciaNumeracao : EntidadeTenant

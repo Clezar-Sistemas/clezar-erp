@@ -1,6 +1,6 @@
 using ClezarERP.Api.Infraestrutura.Desenvolvimento;
 using ClezarERP.Domain.Documentos;
-using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Infra.Data;
 using ClezarERP.Tests.Infra;
 using Microsoft.AspNetCore.Identity;

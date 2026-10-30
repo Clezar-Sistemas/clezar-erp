@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using ClezarERP.Application.Comum.Abstractions;
-using ClezarERP.Domain.Comum;
+using ClezarERP.Domain.Entities.Comum;
 using ClezarERP.Infra.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;

@@ -1,6 +1,6 @@
-using ClezarERP.Domain.Comum;
+using ClezarERP.Domain.Entities.Comum;
 
-namespace ClezarERP.Domain.Identidade;
+namespace ClezarERP.Domain.Entities.Identidade;
 
 public class Empresa : EntidadeBase
 {

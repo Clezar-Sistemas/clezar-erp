@@ -1,7 +1,7 @@
 using ClezarERP.Application.Identidade.Administracao;
 using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Application.Comum.Listagem;
-using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using Microsoft.AspNetCore.Identity;

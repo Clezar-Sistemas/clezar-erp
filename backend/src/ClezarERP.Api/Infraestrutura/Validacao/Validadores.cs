@@ -4,7 +4,7 @@ using ClezarERP.Application.Pessoas.Fornecedores;
 using ClezarERP.Application.Pessoas.Revendedores;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Domain.Documentos;
-using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Entities.Identidade;
 using FluentValidation;
 
 namespace ClezarERP.Api.Infraestrutura.Validacao;

@@ -1,7 +1,7 @@
 using ClezarERP.Application.Pessoas.Fornecedores;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Domain.Documentos;
-using ClezarERP.Domain.Pessoas;
+using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using Microsoft.EntityFrameworkCore;

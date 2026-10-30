@@ -12,7 +12,7 @@ using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Application.Pessoas.Clientes;
 using ClezarERP.Application.Pessoas.Fornecedores;
 using ClezarERP.Application.Pessoas.Revendedores;
-using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Infra.Services.Identidade;
 using ClezarERP.Infra.Services.Pessoas;
 using ClezarERP.Infra.Data;

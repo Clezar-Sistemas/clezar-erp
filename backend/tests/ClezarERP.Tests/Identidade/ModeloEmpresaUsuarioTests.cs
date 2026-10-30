@@ -1,4 +1,4 @@
-using ClezarERP.Domain.Identidade;
+using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Tests.Infra;
 using Microsoft.EntityFrameworkCore;
 

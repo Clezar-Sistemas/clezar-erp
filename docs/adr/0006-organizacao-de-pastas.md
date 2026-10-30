@@ -39,14 +39,25 @@ Infra/
 ├── Tenancy/           RLS e interceptor de conexão
 └── Data/              DbContext, Configurations, Migrations
 ```
-Nos demais projetos o agrupamento continua por assunto (`Pessoas/`, `Identidade/`, `Comum/`, `Numeracao/`), com namespace igual à pasta (`ClezarERP.Domain.Pessoas`).
+No **Domain**, as entidades ficam em `Entities/`, separadas por assunto; o que não é entidade fica ao lado:
+```
+Domain/
+├── Entities/
+│   ├── Pessoas/       Cliente, Fornecedor, Revendedor
+│   ├── Identidade/    Usuario, Empresa, UsuarioEmpresa, RefreshToken
+│   └── Comum/         EntidadeBase, AuditLog, IdempotencyRecord, SequenciaNumeracao
+├── Numeracao/         Referencia, TipoDeNumeracao
+├── Documentos/        validação de CPF/CNPJ
+└── Excecoes/
+```
+No Application, o agrupamento é por assunto (`Pessoas/`, `Identidade/`, `Comum/`). O namespace é sempre igual à pasta (`ClezarERP.Domain.Entities.Pessoas`).
 
 Exceções, de propósito:
 - `Infra/Data` fica junto: é o EF Core inteiro num lugar só.
 - `Api/Controllers` fica plano (convenção do ASP.NET); o que não é controller vai em `Api/Infraestrutura/*` (erros, segurança, validação, observabilidade, idempotência, tenancy HTTP, semeador de desenvolvimento).
 - Testes espelham a estrutura (`Pessoas/`, `Identidade/`, `Comum/`, `Plataforma/`); `Infra/` guarda só os helpers de teste.
 
-Módulo novo (ex.: Produtos): uma pasta `Produtos` em Domain, Application e `Infra/Services`.
+Módulo novo (ex.: Produtos): uma pasta `Produtos` em `Domain/Entities`, `Application` e `Infra/Services`.
 
 ## Consequências
 Mexer em um assunto toca poucas pastas. Em troca, uma entidade usada por vários assuntos precisa de `using` de mais de um namespace, e o que serve a todos tem de ser decidido (`Comum`/`shared`) em vez de largado onde calhar.

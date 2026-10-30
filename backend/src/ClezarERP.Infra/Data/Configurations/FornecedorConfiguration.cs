@@ -1,4 +1,4 @@
-using ClezarERP.Domain.Pessoas;
+using ClezarERP.Domain.Entities.Pessoas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

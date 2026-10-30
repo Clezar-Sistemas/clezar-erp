@@ -1,4 +1,4 @@
-namespace ClezarERP.Domain.Comum;
+namespace ClezarERP.Domain.Entities.Comum;
 
 /// <summary>Registro imutável de uma alteração. <see cref="EmpresaId"/> é nulo para operações de sistema (sem empresa na sessão).</summary>
 public class AuditLog : EntidadeBase

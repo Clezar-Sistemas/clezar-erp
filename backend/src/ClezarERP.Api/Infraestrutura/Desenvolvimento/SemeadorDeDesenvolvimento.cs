@@ -1,8 +1,8 @@
 using System.Globalization;
 using Bogus;
 using ClezarERP.Application.Comum.Abstractions;
-using ClezarERP.Domain.Identidade;
-using ClezarERP.Domain.Pessoas;
+using ClezarERP.Domain.Entities.Identidade;
+using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Infra.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

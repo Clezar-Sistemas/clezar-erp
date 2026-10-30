@@ -1,4 +1,4 @@
-namespace ClezarERP.Domain.Comum;
+namespace ClezarERP.Domain.Entities.Comum;
 
 public abstract class EntidadeBase
 {
