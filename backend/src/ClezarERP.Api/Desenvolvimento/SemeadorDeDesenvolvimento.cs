@@ -114,7 +114,6 @@ public static partial class SemeadorDeDesenvolvimento
             clientes.Add(new Cliente
             {
                 Nome = faker.Name.FullName(),
-                TipoDePreco = revendedora ? TipoDePreco.Atacado : TipoDePreco.Varejo,
                 EhRevendedora = revendedora,
                 Documento = documento,
                 Telefone = "41" + faker.Random.Int(900_000_000, 999_999_999).ToString(CultureInfo.InvariantCulture),

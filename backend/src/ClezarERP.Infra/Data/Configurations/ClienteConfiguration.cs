@@ -16,11 +16,9 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
             t.HasCheckConstraint(
                 "ck_clientes_localizacao",
                 "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
-            t.HasCheckConstraint("ck_clientes_revendedora_atacado", "NOT eh_revendedora OR tipo_de_preco = 'Atacado'");
         });
 
         builder.Property(c => c.Nome).HasMaxLength(200).IsRequired();
-        builder.Property(c => c.TipoDePreco).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.Documento).HasMaxLength(14);
         builder.Property(c => c.Telefone).HasMaxLength(11);
         builder.Property(c => c.Email).HasMaxLength(200);

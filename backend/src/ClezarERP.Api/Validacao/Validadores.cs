@@ -94,10 +94,6 @@ internal sealed class ClienteRequestValidator : AbstractValidator<ClienteRequest
     public ClienteRequestValidator()
     {
         RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 200);
-        RuleFor(x => x.TipoDePreco).IsInEnum();
-        RuleFor(x => x.TipoDePreco).Equal(TipoDePreco.Atacado)
-            .When(x => x.EhRevendedora)
-            .WithMessage("Revendedora usa preço de atacado.");
         RuleFor(x => x.Documento).Must(Documentos.CpfOuCnpjValido)
             .When(x => !string.IsNullOrWhiteSpace(x.Documento))
             .WithMessage("CPF ou CNPJ inválido.");

@@ -117,7 +117,6 @@ public sealed class SemeadorDeDesenvolvimentoTests : IAsyncLifetime
         Assert.All(documentos, d => Assert.True(Documentos.CpfValido(d), d));
         Assert.Equal(documentos.Count, documentos.Distinct().Count());
         Assert.Equal(primeiros.Select(c => c.Nome), segundos.Select(c => c.Nome));
-        Assert.All(primeiros.Where(c => c.EhRevendedora), c => Assert.Equal(TipoDePreco.Atacado, c.TipoDePreco));
         await Task.CompletedTask;
     }
 

@@ -48,13 +48,6 @@ public sealed class ClienteModeloTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Revendedora_precisa_ser_de_atacado_no_banco()
-    {
-        await Assert.ThrowsAsync<DbUpdateException>(() => GravarAsync(ajustar: c => { c.EhRevendedora = true; c.TipoDePreco = TipoDePreco.Varejo; }));
-        await GravarAsync(ajustar: c => { c.EhRevendedora = true; c.TipoDePreco = TipoDePreco.Atacado; });
-    }
-
-    [Fact]
     public async Task Uma_empresa_nao_enxerga_os_clientes_da_outra()
     {
         var a = await GravarAsync(ajustar: c => c.Nome = "Cliente da A");
@@ -108,10 +101,9 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static Uri U(string caminho) => new(caminho, UriKind.Relative);
 
-    private static object Dados(string nome = "Ana Souza", string? documento = null, string? telefone = null, bool revendedora = false, string tipo = "Varejo", uint? versao = null, string? uf = "pr", string? email = "ANA@Exemplo.com", double? latitude = null, double? longitude = null) => new
+    private static object Dados(string nome = "Ana Souza", string? documento = null, string? telefone = null, bool revendedora = false, uint? versao = null, string? uf = "pr", string? email = "ANA@Exemplo.com", double? latitude = null, double? longitude = null) => new
     {
         nome,
-        tipoDePreco = revendedora ? "Atacado" : tipo,
         ehRevendedora = revendedora,
         documento,
         telefone,
@@ -204,7 +196,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var dados = new Dictionary<string, object?>
         {
-            ["nome"] = "Ana", ["tipoDePreco"] = "Varejo", ["ehRevendedora"] = false, [campo] = valor,
+            ["nome"] = "Ana", ["ehRevendedora"] = false, [campo] = valor,
         };
 
         var r = await _ana.PostAsJsonAsync(U("/api/clientes"), dados);
@@ -213,17 +205,6 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains(mensagem, texto, StringComparison.Ordinal);
         Assert.Contains(campo, texto, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task Revendedora_com_preco_de_varejo_e_recusada()
-    {
-        var dados = new { nome = "Revenda", tipoDePreco = "Varejo", ehRevendedora = true };
-
-        var r = await _ana.PostAsJsonAsync(U("/api/clientes"), dados);
-
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.Contains("Revendedora usa preço de atacado.", await r.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -289,35 +270,54 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Filtros_de_revendedora_e_preco()
+    public async Task Filtro_de_revendedora()
     {
         var marca = $"Rev{Guid.NewGuid():N}"[..8];
         await CriarAsync(_ana, Dados($"{marca} A", revendedora: true));
-        await CriarAsync(_ana, Dados($"{marca} B", tipo: "Atacado"));
+        await CriarAsync(_ana, Dados($"{marca} B"));
         await CriarAsync(_ana, Dados($"{marca} C"));
 
         Assert.Equal([$"{marca} A"], await NomesAsync(_ana, $"busca={marca}&filtro=ehRevendedora:true"));
-        Assert.Equal([$"{marca} A", $"{marca} B"], await NomesAsync(_ana, $"busca={marca}&filtro=tipoDePreco:Atacado&ordenar=nome"));
+        Assert.Equal([$"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&filtro=ehRevendedora:false&ordenar=nome"));
+    }
+
+    [Fact]
+    public async Task Sem_ordem_pedida_vem_primeiro_o_que_mudou_por_ultimo_e_quem_nunca_mudou_entra_pelo_cadastro()
+    {
+        var marca = $"Rec{Guid.NewGuid():N}"[..8];
+        var primeiro = await CriarAsync(_ana, Dados($"{marca} 1"));
+        var segundo = await CriarAsync(_ana, Dados($"{marca} 2"));
+        await CriarAsync(_ana, Dados($"{marca} 3"));
+
+        // Sem alterações: o mais novo primeiro.
+        Assert.Equal([$"{marca} 3", $"{marca} 2", $"{marca} 1"], await NomesAsync(_ana, $"busca={marca}"));
+
+        // Alterar de verdade o mais antigo o leva para o topo (salvar sem mudar nada não conta como alteração).
+        var id = primeiro.GetProperty("id").GetGuid();
+        var versao = (uint)primeiro.GetProperty("versao").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados($"{marca} 1", telefone: "41999998888", versao: versao))).StatusCode);
+        Assert.Equal([$"{marca} 1", $"{marca} 3", $"{marca} 2"], await NomesAsync(_ana, $"busca={marca}"));
+        Assert.NotEqual(Guid.Empty, segundo.GetProperty("id").GetGuid());
     }
 
     [Fact]
     public async Task Todas_as_colunas_da_lista_ordenam_sozinhas_ou_combinadas()
     {
         var marca = $"Ord{Guid.NewGuid():N}"[..8];
-        await CriarAsync(_ana, Dados($"{marca} B", documento: "52998224725", tipo: "Atacado"));
+        await CriarAsync(_ana, Dados($"{marca} B", documento: "52998224725"));
         await CriarAsync(_ana, Dados($"{marca} A", revendedora: true));
         await CriarAsync(_ana, Dados($"{marca} C"));
 
-        string[] colunas = ["nome", "documento", "telefone", "cidade", "tipoDePreco", "ehRevendedora", "ativo", "criadoEm"];
+        string[] colunas = ["nome", "documento", "telefone", "cidade", "ehRevendedora", "ativo", "criadoEm", "atualizadoEm"];
         foreach (var coluna in colunas)
         {
             Assert.Equal(3, (await NomesAsync(_ana, $"busca={marca}&ordenar={coluna}")).Count);
             Assert.Equal(3, (await NomesAsync(_ana, $"busca={marca}&ordenar={coluna}:desc")).Count);
         }
 
-        // Revendedoras e preço: duas colunas, cada uma no seu sentido, e o nome desempata.
-        Assert.Equal([$"{marca} B", $"{marca} A", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=tipoDePreco:asc,nome:desc"));
-        Assert.Equal([$"{marca} A", $"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=ehRevendedora:desc,tipoDePreco:asc,nome:asc"));
+        // Duas colunas, cada uma no seu sentido, e o nome desempata: revendedoras primeiro.
+        Assert.Equal([$"{marca} A", $"{marca} C", $"{marca} B"], await NomesAsync(_ana, $"busca={marca}&ordenar=ehRevendedora:desc,nome:desc"));
+        Assert.Equal([$"{marca} A", $"{marca} B", $"{marca} C"], await NomesAsync(_ana, $"busca={marca}&ordenar=ehRevendedora:desc,nome:asc"));
     }
 
     [Fact]

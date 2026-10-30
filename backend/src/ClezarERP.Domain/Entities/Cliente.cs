@@ -1,20 +1,12 @@
 namespace ClezarERP.Domain.Entities;
 
-public enum TipoDePreco
-{
-    Varejo,
-    Atacado,
-}
-
 /// <summary>
-/// Cliente da empresa. Revendedora (consignação por ficha) também é cliente, marcada como tal e com preço de atacado.
+/// Cliente da empresa. Revendedora (consignação por ficha) também é cliente, marcada como tal.
 /// Documento, telefone e CEP são guardados só com dígitos.
 /// </summary>
 public class Cliente : EntidadeTenant
 {
     public string Nome { get; set; } = "";
-
-    public TipoDePreco TipoDePreco { get; set; } = TipoDePreco.Varejo;
 
     public bool EhRevendedora { get; set; }
 

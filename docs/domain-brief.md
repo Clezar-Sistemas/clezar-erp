@@ -19,7 +19,7 @@ Confecção de pijamas, duas empresas independentes (mãe e filho), mesmo proces
 |---|---|
 | **Empresa** | Config: permitir venda sem estoque, avisar venda sem estoque, destacar tamanhos sem estoque, dias de alerta de encomenda (padrão 3), prefixos de numeração (VEN, ENC, FIC, CR, CP), mensagens de WhatsApp de encomenda parcial/concluída |
 | **Usuario / UsuarioEmpresa** | N:N com empresas; admin global; troca de senha obrigatória no 1º acesso; atalhos de teclado salvos por usuário |
-| **Cliente** | Tipo Varejo/Atacado, CPF, endereço com lat/long, saldo de crédito. **Revendedora de ficha é um Cliente** |
+| **Cliente** | CPF, endereço com lat/long, saldo de crédito. **Revendedora de ficha é um Cliente** |
 | **Produto** | Referência/SKU, marca, tipo, subtipo, categoria, coleção, composição, preço varejo/atacado, modalidade aberto/fechado, imagens (URLs HTTPS), **saldos e preços por tamanho** |
 | **MovimentacaoEstoque** | Tipo (entrada, saída, devolução, ajuste, descarte), origem (venda, ficha, acerto, cancelamentos, ajuste manual), saldo anterior/posterior, usuário |
 | **Venda / ItemVenda / PagamentoVenda** | Origem balcão/encomenda/ficha, desconto por item e total, múltiplos pagamentos, status gerada/cancelada |

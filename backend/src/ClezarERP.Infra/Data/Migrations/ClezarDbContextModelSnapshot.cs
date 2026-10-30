@@ -178,12 +178,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("character varying(11)")
                         .HasColumnName("telefone");
 
-                    b.Property<string>("TipoDePreco")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("tipo_de_preco");
-
                     b.Property<string>("Uf")
                         .HasMaxLength(2)
                         .HasColumnType("character varying(2)")
@@ -213,8 +207,6 @@ namespace ClezarERP.Infra.Data.Migrations
                             t.HasCheckConstraint("ck_clientes_documento", "documento IS NULL OR documento ~ '^([0-9]{11}|[0-9]{14})$'");
 
                             t.HasCheckConstraint("ck_clientes_localizacao", "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
-
-                            t.HasCheckConstraint("ck_clientes_revendedora_atacado", "NOT eh_revendedora OR tipo_de_preco = 'Atacado'");
 
                             t.HasCheckConstraint("ck_clientes_telefone", "telefone IS NULL OR telefone ~ '^[0-9]{10,11}$'");
                         });

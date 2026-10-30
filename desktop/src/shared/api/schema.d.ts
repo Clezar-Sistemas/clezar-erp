@@ -719,7 +719,6 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
-            tipoDePreco: components["schemas"]["TipoDePreco"];
             ehRevendedora: boolean;
             documento: null | string;
             telefone: null | string;
@@ -742,7 +741,6 @@ export interface components {
         };
         ClienteRequest: {
             nome: string;
-            tipoDePreco: components["schemas"]["TipoDePreco"];
             ehRevendedora: boolean;
             documento: null | string;
             telefone: null | string;
@@ -766,7 +764,6 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
-            tipoDePreco: components["schemas"]["TipoDePreco"];
             ehRevendedora: boolean;
             documento: null | string;
             telefone: null | string;
@@ -833,8 +830,6 @@ export interface components {
             empresaAtivaId: null | string;
             empresas: components["schemas"]["EmpresaResumo"][];
         };
-        /** @enum {unknown} */
-        TipoDePreco: "Varejo" | "Atacado";
         TrocarEmpresaRequest: {
             /** Format: uuid */
             empresaId: string;

@@ -1004,7 +1004,6 @@
         "required": [
           "id",
           "nome",
-          "tipoDePreco",
           "ehRevendedora",
           "documento",
           "telefone",
@@ -1030,9 +1029,6 @@
           },
           "nome": {
             "type": "string"
-          },
-          "tipoDePreco": {
-            "$ref": "#/components/schemas/TipoDePreco"
           },
           "ehRevendedora": {
             "type": "boolean"
@@ -1137,7 +1133,6 @@
       "ClienteRequest": {
         "required": [
           "nome",
-          "tipoDePreco",
           "ehRevendedora",
           "documento",
           "telefone",
@@ -1158,9 +1153,6 @@
         "properties": {
           "nome": {
             "type": "string"
-          },
-          "tipoDePreco": {
-            "$ref": "#/components/schemas/TipoDePreco"
           },
           "ehRevendedora": {
             "type": "boolean"
@@ -1264,7 +1256,6 @@
         "required": [
           "id",
           "nome",
-          "tipoDePreco",
           "ehRevendedora",
           "documento",
           "telefone",
@@ -1280,9 +1271,6 @@
           },
           "nome": {
             "type": "string"
-          },
-          "tipoDePreco": {
-            "$ref": "#/components/schemas/TipoDePreco"
           },
           "ehRevendedora": {
             "type": "boolean"
@@ -1550,12 +1538,6 @@
             }
           }
         }
-      },
-      "TipoDePreco": {
-        "enum": [
-          "Varejo",
-          "Atacado"
-        ]
       },
       "TrocarEmpresaRequest": {
         "required": [

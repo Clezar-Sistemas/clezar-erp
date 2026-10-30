@@ -14,18 +14,20 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
     private static readonly MapaDeListagem<Cliente> Mapa = new MapaDeListagem<Cliente>(c => c.Id)
         .Busca(c => c.Nome, c => c.Email, c => c.Cidade)
         .BuscaDigitos(c => c.Documento, c => c.Telefone)
-        .Ordenavel("nome", c => c.Nome, padrao: true)
+        // Sem ordem pedida: da data mais recente para a mais antiga, valendo a de alteração quando há e a de cadastro quando
+        // não há. AtualizadoEm nasce igual ao cadastro e só muda ao alterar, então ordenar por ele já faz isso:
+        // Ex.: alterado dia 25, cadastrado dia 20, alterado dia 15 (cadastrado dia 10), cadastrado dia 10, cadastrado dia 1.
+        .Ordenavel("atualizadoEm", c => c.AtualizadoEm, padrao: true, direcaoPadrao: DirecaoDeOrdem.Desc)
+        .Ordenavel("nome", c => c.Nome)
         .Ordenavel("documento", c => c.Documento)
         .Ordenavel("telefone", c => c.Telefone)
         .Ordenavel("cidade", c => c.Cidade)
-        .Ordenavel("tipoDePreco", c => c.TipoDePreco)
         .Ordenavel("ehRevendedora", c => c.EhRevendedora)
         .Ordenavel("ativo", c => c.Ativo)
         .Ordenavel("criadoEm", c => c.CriadoEm)
         .FiltroTexto("nome", c => c.Nome)
         .FiltroTexto("cidade", c => c.Cidade)
         .FiltroIgual("uf", c => c.Uf, t => (true, t.Trim().ToUpperInvariant()))
-        .FiltroIgual("tipoDePreco", c => c.TipoDePreco, t => Enum.TryParse<TipoDePreco>(t, ignoreCase: true, out var v) ? (true, v) : (false, default))
         .FiltroIgual("ehRevendedora", c => c.EhRevendedora, Booleano)
         .FiltroIgual("ativo", c => c.Ativo, Booleano);
 
@@ -35,7 +37,7 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
         db.Clientes.AsNoTracking().ListarAsync(
             Mapa,
             parametros,
-            c => new ClienteResumoDto(c.Id, c.Nome, c.TipoDePreco, c.EhRevendedora, c.Documento, c.Telefone, c.Cidade, c.Uf, c.Ativo),
+            c => new ClienteResumoDto(c.Id, c.Nome, c.EhRevendedora, c.Documento, c.Telefone, c.Cidade, c.Uf, c.Ativo),
             ct);
 
     public async Task<ResultadoCliente<ClienteDto>> ObterAsync(Guid id, CancellationToken ct)
@@ -115,7 +117,6 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
     private static void Aplicar(Cliente cliente, ClienteRequest d)
     {
         cliente.Nome = d.Nome.Trim();
-        cliente.TipoDePreco = d.TipoDePreco;
         cliente.EhRevendedora = d.EhRevendedora;
         cliente.Documento = Digitos(d.Documento);
         cliente.Telefone = Digitos(d.Telefone);
@@ -137,6 +138,6 @@ public sealed class ClienteService(ClezarDbContext db) : IClienteService
     private static string? Digitos(string? valor) => Documentos.SoDigitos(valor) is { Length: > 0 } d ? d : null;
 
     private static ClienteDto Mapear(Cliente c) => new(
-        c.Id, c.Nome, c.TipoDePreco, c.EhRevendedora, c.Documento, c.Telefone, c.Email, c.Cep, c.Logradouro, c.Numero,
+        c.Id, c.Nome, c.EhRevendedora, c.Documento, c.Telefone, c.Email, c.Cep, c.Logradouro, c.Numero,
         c.Complemento, c.Bairro, c.Cidade, c.Uf, c.Latitude, c.Longitude, c.Observacao, c.Ativo, c.Version);
 }
