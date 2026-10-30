@@ -37,7 +37,8 @@ export function Button({ className, variante, tamanho, motivoDesabilitado, dica 
 
   if (!motivoDesabilitado) {
     return (
-      <button className={cn(variantes({ variante, tamanho }), className)} onClick={onClick} {...props}>
+      // Dentro de um <form>, botão sem tipo envia o formulário. Quem quer enviar declara type="submit".
+      <button type="button" className={cn(variantes({ variante, tamanho }), className)} onClick={onClick} {...props}>
         {children}
       </button>
     );

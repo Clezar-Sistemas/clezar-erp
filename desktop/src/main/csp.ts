@@ -1,6 +1,7 @@
 /**
  * Content-Security-Policy do renderer. O renderer não faz nenhuma chamada de rede própria:
- * toda requisição à API passa pelo processo principal (connect-src 'none').
+ * toda requisição à API passa pelo processo principal (connect-src 'none'). A única exceção são as imagens
+ * do mapa do endereço (<img>, sem script), vindas do servidor de tiles do OpenStreetMap.
  */
 export function csp(desenvolvimento: boolean): string {
   const diretivas = desenvolvimento
@@ -9,14 +10,14 @@ export function csp(desenvolvimento: boolean): string {
         "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline'",
         "connect-src 'self' ws://localhost:* http://localhost:*",
-        "img-src 'self' data:",
+        "img-src 'self' data: https://tile.openstreetmap.org",
       ]
     : [
         "default-src 'self'",
         "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "connect-src 'none'",
-        "img-src 'self' data:",
+        "img-src 'self' data: https://tile.openstreetmap.org",
         "font-src 'self'",
       ];
   // frame-ancestors só vale em cabeçalho HTTP (o build de produção usa <meta>), por isso fica só no desenvolvimento.

@@ -21,6 +21,10 @@ const bridge: ClezarBridge = {
   api: {
     requisitar: (req) => ipcRenderer.invoke("api:requisitar", req),
   },
+  endereco: {
+    consultarCep: (cep) => ipcRenderer.invoke("endereco:cep", cep),
+    localizar: (endereco) => ipcRenderer.invoke("endereco:localizar", endereco),
+  },
   atualizacao: {
     estado: () => ipcRenderer.invoke("atualizacao:estado"),
     instalar: () => ipcRenderer.invoke("atualizacao:instalar"),

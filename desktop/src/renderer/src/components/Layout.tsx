@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialogo } from "@/components/Dialogo";
 import { BarraDeAbas } from "@/components/BarraDeAbas";
-import { IconeSeta, IconeMenu } from "@/components/icones";
+import { BuscaGlobal } from "@/components/BuscaGlobal";
+import { IconeBusca, IconeSeta, IconeMenu } from "@/components/icones";
 import { IconeDoModulo } from "@/components/iconesDeModulo";
 import { Marca, Mascote } from "@/components/Mascote";
 import { ToggleTema } from "@/components/ToggleTema";
@@ -35,10 +36,11 @@ function Avatar({ nome, className }: { nome: string; className?: string }) {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { abas, ativaId, ativar, fechar, circular, irParaModulo: trocarModulo } = useAbas();
+  const { abas, ativaId, ativar, abrir, fechar, circular, irParaModulo: trocarModulo } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [ajudaAberta, setAjudaAberta] = useState(false);
+  const [buscaAberta, setBuscaAberta] = useState(false);
   const [usuarioAberto, setUsuarioAberto] = useState(false);
   const principal = useRef<HTMLElement>(null);
   const areaDoUsuario = useRef<HTMLDivElement>(null);
@@ -51,6 +53,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   useAtalho({ teclas: "mod+shift+x", descricao: "Fechar a aba atual", acao: () => void fechar(ativaId), emCampos: true });
   useAtalho({ teclas: "mod+shift+arrowright", descricao: "Ir para a próxima aba", acao: () => circular(1), emCampos: false });
   useAtalho({ teclas: "mod+shift+arrowleft", descricao: "Ir para a aba anterior", acao: () => circular(-1), emCampos: false });
+  useAtalho({ teclas: "mod+k", descricao: "Pesquisar módulos e operações", acao: () => setBuscaAberta(true), emCampos: true });
   useAtalho({ teclas: "f1", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
   useAtalho({ teclas: "mod+/", descricao: "Ver os atalhos de teclado", acao: () => setAjudaAberta(true), emCampos: true });
   for (const [indice, modulo] of modulos.slice(0, 9).entries()) {
@@ -100,7 +103,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <header className={cn("arrastavel flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
+      <header className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
         <button
           type="button"
           className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
@@ -114,6 +117,16 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           <Mascote estado="acordada" className="size-8" />
           <Marca className="text-lg" />
         </div>
+
+        <button
+          type="button"
+          className="absolute left-1/2 top-2.5 inline-flex size-9 -translate-x-1/2 items-center justify-center rounded-full text-suave hover:bg-realce hover:text-texto"
+          aria-label="Pesquisar módulos e operações"
+          title={`Pesquisar (${rotuloDeTeclas("mod+k", mac)})`}
+          onClick={() => setBuscaAberta(true)}
+        >
+          <IconeBusca width={20} height={20} />
+        </button>
 
         <div className="ml-auto flex items-center gap-1">
           {estado.empresas.length > 1 ? (
@@ -220,6 +233,12 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </div>
       </div>
 
+      <BuscaGlobal
+        aberta={buscaAberta}
+        aoFechar={() => setBuscaAberta(false)}
+        modulos={modulos}
+        aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
+      />
       <AjudaDeAtalhos aberta={ajudaAberta} aoFechar={() => setAjudaAberta(false)} />
     </div>
   );

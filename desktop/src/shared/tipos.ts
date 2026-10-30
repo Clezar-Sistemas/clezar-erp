@@ -46,11 +46,28 @@ export interface ClezarBridge {
   api: {
     requisitar(requisicao: RequisicaoApi): Promise<RespostaApi>;
   };
+  /** Consulta de endereço (ViaCEP e OpenStreetMap), feita pelo processo principal. */
+  endereco: {
+    consultarCep(cep: string): Promise<ResultadoCep>;
+    localizar(endereco: EnderecoParaLocalizar): Promise<ResultadoLocalizacao>;
+  };
   atualizacao: {
     estado(): Promise<EstadoAtualizacao>;
     instalar(): Promise<void>;
     aoMudar(ouvinte: (estado: EstadoAtualizacao) => void): () => void;
   };
+}
+
+export type ResultadoCep = { ok: true; logradouro: string; bairro: string; cidade: string; uf: string } | { ok: false; erro: string };
+
+export type ResultadoLocalizacao = { ok: true; latitude: number; longitude: number } | { ok: false; erro: string };
+
+export interface EnderecoParaLocalizar {
+  logradouro: string;
+  numero: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
 }
 
 export type EstadoAtualizacao =

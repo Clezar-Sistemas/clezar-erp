@@ -35,7 +35,25 @@ Busca em tempo real (uma consulta por pausa), filtros por coluna, ordenação (c
 
 ## Formulário (`FormularioPadrao`)
 
-Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; `mod+S` salva; sair com alterações pede confirmação; `somenteLeitura` desabilita tudo e mostra o aviso. Campos: `CampoTexto`, `CampoValor` (moeda), `CampoQuantidades` (por tamanho).
+Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; `mod+S` salva; sair com alterações não salvas pergunta antes.
+
+**Layout padrão:** barra no topo (estado "Não salvo" / "Sem alterações", ações extras, **Cancelar (Esc)** e o botão principal com o atalho) e, embaixo, o conteúdo em blocos `SecaoDoFormulario` (ícone, título, descrição e uma grade de campos; use `className="sm:grid-cols-6"` e `sm:col-span-*` nos campos para larguras diferentes).
+- `rotuloSalvar` dá o texto do botão ("Cadastrar cliente", "Salvar alterações").
+- `aoCancelar` define o que Cancelar faz (sair da tela; a navegação pergunta antes se houver alterações). Sem ele, o botão vira "Descartar" e só desfaz as alterações.
+- `acoes` põe botões na barra (na consulta: "Editar", "Desativar"). `cabecalho` é o bloco acima das seções (título do registro, avisos).
+- `Button` é `type="button"` por padrão; só o botão de salvar é `submit`. Isso importa porque as ações da barra ficam dentro do `<form>`.
+
+### Endereço com CEP e mapa
+
+Em um cadastro com endereço, use os campos CEP, Rua, Número, Complemento, Bairro, Cidade, UF e `latitude`/`longitude` (texto no formulário, número na API; veja `clientes/ClienteFormulario.tsx`).
+- **CEP (ViaCEP):** ao completar 8 dígitos, preenche rua, bairro, cidade e UF e leva o foco ao número. Não consulta cadastro que já existe ao abrir; mudar o CEP limpa a posição no mapa.
+- **Mapa (OpenStreetMap):** o botão "Localizar no mapa" busca a posição pelo endereço (Nominatim) e mostra o mapa com um alfinete (`MapaDoEndereco`, sem biblioteca: 15 imagens de tile ao redor do ponto). Só consulta quando a pessoa clica, nunca ao digitar.
+- **Como é feito com segurança:** o renderer não acessa a internet (CSP `connect-src 'none'`). As consultas passam pelo processo principal (`main/enderecos.ts`), só para `viacep.com.br` e `nominatim.openstreetmap.org`, com os dados validados e cortados, prazo de 8 s e no máximo 1 consulta por segundo ao Nominatim (política de uso). A única origem de fora liberada na CSP é `img-src https://tile.openstreetmap.org`, só para as imagens do mapa.
+- **API:** `latitude` e `longitude` são opcionais e vêm juntas (ou nenhuma), com limites de -90 a 90 e de -180 a 180 (validação e constraint no banco).
+
+## Busca global
+
+A lupa no topo (ou Ctrl/⌘+K) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `lib/busca.ts`). Ela se alimenta sozinha de `lib/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
 
 ## Ações indisponíveis
 

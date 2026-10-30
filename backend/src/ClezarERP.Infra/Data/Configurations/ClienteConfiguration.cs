@@ -13,6 +13,9 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
             t.HasCheckConstraint("ck_clientes_documento", "documento IS NULL OR documento ~ '^([0-9]{11}|[0-9]{14})$'");
             t.HasCheckConstraint("ck_clientes_telefone", "telefone IS NULL OR telefone ~ '^[0-9]{10,11}$'");
             t.HasCheckConstraint("ck_clientes_cep", "cep IS NULL OR cep ~ '^[0-9]{8}$'");
+            t.HasCheckConstraint(
+                "ck_clientes_localizacao",
+                "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
             t.HasCheckConstraint("ck_clientes_revendedora_atacado", "NOT eh_revendedora OR tipo_de_preco = 'Atacado'");
         });
 

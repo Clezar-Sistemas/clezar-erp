@@ -39,6 +39,7 @@ export async function alterarSituacao(id: string, ativo: boolean): Promise<boole
 export function paraPedido(v: ValoresDoCliente, versao: number | string | null): PedidoDeCliente {
   const texto = (t: string) => (t.trim() === "" ? null : t.trim());
   const digitos = (t: string) => (soDigitos(t) === "" ? null : soDigitos(t));
+  const numero = (t: string) => (t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : null);
   return {
     nome: v.nome.trim(),
     tipoDePreco: v.ehRevendedora ? "Atacado" : v.tipoDePreco,
@@ -53,6 +54,8 @@ export function paraPedido(v: ValoresDoCliente, versao: number | string | null):
     bairro: texto(v.bairro),
     cidade: texto(v.cidade),
     uf: texto(v.uf),
+    latitude: numero(v.latitude),
+    longitude: numero(v.longitude),
     observacao: texto(v.observacao),
     versao,
   };
@@ -72,5 +75,8 @@ export interface ValoresDoCliente {
   bairro: string;
   cidade: string;
   uf: string;
+  /** Posição no mapa, como texto ("" = sem localização); vai para a API como número. */
+  latitude: string;
+  longitude: string;
   observacao: string;
 }

@@ -119,5 +119,9 @@ internal sealed class ClienteRequestValidator : AbstractValidator<ClienteRequest
         RuleFor(x => x.Bairro).MaximumLength(100);
         RuleFor(x => x.Cidade).MaximumLength(100);
         RuleFor(x => x.Observacao).MaximumLength(1000);
+        RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).When(x => x.Latitude is not null).WithMessage("Latitude deve ficar entre -90 e 90.");
+        RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).When(x => x.Longitude is not null).WithMessage("Longitude deve ficar entre -180 e 180.");
+        RuleFor(x => x.Longitude).NotNull().When(x => x.Latitude is not null).WithMessage("Informe a longitude junto com a latitude.");
+        RuleFor(x => x.Latitude).NotNull().When(x => x.Longitude is not null).WithMessage("Informe a latitude junto com a longitude.");
     }
 }

@@ -18,5 +18,5 @@ export function RotasDeCadastro({ raiz, lista, formulario }: Props) {
   const [primeiro, segundo] = rota.slice(raiz.length).split("/").filter(Boolean);
 
   if (primeiro === undefined) return <>{lista}</>;
-  return <div className="p-6">{primeiro === "novo" ? formulario({}) : formulario({ id: primeiro, editar: segundo === "editar" })}</div>;
+  return <>{primeiro === "novo" ? formulario({}) : formulario({ id: primeiro, editar: segundo === "editar" })}</>;
 }

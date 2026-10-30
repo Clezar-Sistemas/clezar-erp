@@ -11,6 +11,15 @@ describe("csp", () => {
     expect(politica).toContain("base-uri 'none'");
     expect(politica).toContain("form-action 'none'");
   });
+
+  it("a única origem de fora é o servidor de imagens do mapa (img-src), nunca para script nem conexão", () => {
+    for (const desenvolvimento of [false, true]) {
+      const politica = csp(desenvolvimento);
+      expect(politica).toContain("img-src 'self' data: https://tile.openstreetmap.org");
+      expect(politica).not.toMatch(/(script|connect|default)-src[^;]*tile\.openstreetmap\.org/);
+      expect(politica).not.toMatch(/https?:\/\/\*|\*\.|img-src[^;]*\*/);
+    }
+  });
 });
 
 describe("navegação e remetente", () => {

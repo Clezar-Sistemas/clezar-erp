@@ -108,7 +108,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static Uri U(string caminho) => new(caminho, UriKind.Relative);
 
-    private static object Dados(string nome = "Ana Souza", string? documento = null, string? telefone = null, bool revendedora = false, string tipo = "Varejo", uint? versao = null, string? uf = "pr", string? email = "ANA@Exemplo.com") => new
+    private static object Dados(string nome = "Ana Souza", string? documento = null, string? telefone = null, bool revendedora = false, string tipo = "Varejo", uint? versao = null, string? uf = "pr", string? email = "ANA@Exemplo.com", double? latitude = null, double? longitude = null) => new
     {
         nome,
         tipoDePreco = revendedora ? "Atacado" : tipo,
@@ -123,6 +123,8 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         bairro = "Centro",
         cidade = "Curitiba",
         uf,
+        latitude,
+        longitude,
         observacao = (string?)null,
         versao,
     };
@@ -140,6 +142,39 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var pagina = await cliente.GetFromJsonAsync<JsonElement>(U($"/api/clientes?{consulta}"));
         return [.. pagina.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("nome").GetString()!)];
+    }
+
+    [Fact]
+    public async Task Guarda_a_posicao_no_mapa_devolve_na_consulta_e_permite_limpar()
+    {
+        var criado = await CriarAsync(_ana, Dados($"Mapa {Guid.NewGuid():N}"[..14], latitude: -25.4284, longitude: -49.2733));
+        var id = criado.GetProperty("id").GetGuid();
+        Assert.Equal(-25.4284, criado.GetProperty("latitude").GetDouble());
+        Assert.Equal(-49.2733, criado.GetProperty("longitude").GetDouble());
+
+        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/clientes/{id}"));
+        Assert.Equal(-49.2733, lido.GetProperty("longitude").GetDouble());
+
+        // Limpar a localização: os dois voltam a nulo.
+        var limpo = await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados(lido.GetProperty("nome").GetString()!, versao: lido.GetProperty("versao").GetUInt32()));
+        Assert.Equal(HttpStatusCode.OK, limpo.StatusCode);
+        var corpo = await CorpoAsync(limpo);
+        Assert.Equal(JsonValueKind.Null, corpo.GetProperty("latitude").ValueKind);
+        Assert.Equal(JsonValueKind.Null, corpo.GetProperty("longitude").ValueKind);
+    }
+
+    [Theory]
+    [InlineData(-25.4, null)]
+    [InlineData(null, -49.2)]
+    [InlineData(91.0, -49.2)]
+    [InlineData(-25.4, 181.0)]
+    public async Task Posicao_incompleta_ou_fora_do_mundo_e_recusada_com_o_campo(double? latitude, double? longitude)
+    {
+        var r = await _ana.PostAsJsonAsync(U("/api/clientes"), Dados("Posição ruim", latitude: latitude, longitude: longitude));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var erros = (await CorpoAsync(r)).GetProperty("errors");
+        Assert.True(erros.TryGetProperty("Latitude", out _) || erros.TryGetProperty("Longitude", out _) || erros.TryGetProperty("latitude", out _) || erros.TryGetProperty("longitude", out _), erros.ToString());
     }
 
     [Fact]

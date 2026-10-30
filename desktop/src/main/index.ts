@@ -7,6 +7,7 @@ import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
+import { consultarCep, Localizador } from "./enderecos";
 import { normalizarServidor } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
 
@@ -47,6 +48,7 @@ const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "
 });
 
 let sessao: GerenteDeSessao;
+const localizador = new Localizador(fetch, app.getVersion());
 
 function criarSessao(): GerenteDeSessao {
   return new GerenteDeSessao({
@@ -103,6 +105,8 @@ function registrarCanais(): void {
   canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
   canal("sessao:sair", () => sessao.sair());
   canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
+  canal("endereco:cep", (cep: unknown) => consultarCep(cep));
+  canal("endereco:localizar", (endereco: unknown) => localizador.localizar((endereco ?? {}) as Record<string, unknown>));
   canal("atualizacao:estado", () => atualizacao.estado());
   canal("atualizacao:instalar", () => atualizacao.instalar());
 }

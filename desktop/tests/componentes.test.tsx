@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Button } from "../src/renderer/src/components/ui/button";
 import { ConfirmacaoProvider } from "../src/renderer/src/components/Confirmacao";
+import { BuscaGlobal } from "../src/renderer/src/components/BuscaGlobal";
 import { Layout } from "../src/renderer/src/components/Layout";
+import { entradasDeBusca, pesquisar } from "../src/renderer/src/lib/busca";
+import { MODULOS } from "../src/renderer/src/lib/modulos";
 import { TelaDeListagem } from "../src/renderer/src/components/TelaDeListagem";
 import { AcaoDaLinha } from "../src/renderer/src/components/AcoesDaLinha";
 import { Selo } from "../src/renderer/src/components/ui/selo";
@@ -807,5 +810,69 @@ describe("Grid: lista recusada pelo servidor", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Limpar ordenação e filtros" }));
     expect(await screen.findByText("Ana")).toBeInTheDocument();
+  });
+});
+
+describe("Busca global (lupa do topo)", () => {
+  const entradas = entradasDeBusca(MODULOS);
+
+  it("acha módulos e telas ignorando acento e maiúsculas, com as palavras em qualquer ordem entre título e trilha", () => {
+    expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true });
+    expect(pesquisar(entradas, "operacoes").map((e) => e.titulo)).toContain("Nova venda");
+    expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes"]);
+    expect(pesquisar(entradas, "consultar").map((e) => e.titulo)).toEqual(expect.arrayContaining(["Consultar vendas", "Consultar encomendas"]));
+    expect(pesquisar(entradas, "xyzxyz")).toEqual([]);
+  });
+
+  it("tela disponível vem antes das que estão em breve, e começar pelo termo conta mais", () => {
+    const r = pesquisar(entradas, "cli");
+    expect(r[0]).toMatchObject({ titulo: "Clientes", disponivel: true });
+    const doVendas = pesquisar(entradas, "vendas").map((e) => e.titulo);
+    expect(doVendas.indexOf("Vendas")).toBeLessThan(doVendas.indexOf("Consultar vendas"));
+  });
+
+  function montar() {
+    const aoEscolher = vi.fn();
+    const aoFechar = vi.fn();
+    render(<BuscaGlobal aberta aoFechar={aoFechar} modulos={MODULOS} aoEscolher={aoEscolher} />);
+    return { aoEscolher, aoFechar, campo: screen.getByRole("combobox", { name: "" }) };
+  }
+
+  it("Enter abre a primeira tela disponível encontrada e fecha a busca", async () => {
+    const { aoEscolher, aoFechar } = montar();
+    await userEvent.type(screen.getByRole("combobox"), "clientes{Enter}");
+    expect(aoEscolher).toHaveBeenCalledWith(expect.objectContaining({ rota: "cadastros/clientes", ehModulo: false }));
+    expect(aoFechar).toHaveBeenCalled();
+  });
+
+  it("tela em breve aparece esmaecida e não abre; as setas pulam entre as disponíveis", async () => {
+    const { aoEscolher } = montar();
+    await userEvent.type(screen.getByRole("combobox"), "nova venda{Enter}");
+    expect(aoEscolher).not.toHaveBeenCalled();
+    expect(screen.getByRole("option", { name: /Nova venda/ })).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.clear(screen.getByRole("combobox"));
+    await userEvent.type(screen.getByRole("combobox"), "inicio");
+    expect(screen.getAllByRole("option", { selected: true })).toHaveLength(1);
+    await userEvent.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+    expect(aoEscolher).toHaveBeenCalledWith(expect.objectContaining({ rota: "inicio", ehModulo: true }));
+  });
+
+  it("sem resultado explica o que foi pesquisado", async () => {
+    montar();
+    await userEvent.type(screen.getByRole("combobox"), "zzzz");
+    expect(screen.getByText(/Nada encontrado para “zzzz”/)).toBeInTheDocument();
+  });
+
+  it("Ctrl+K abre a busca pelo teclado e a lupa do topo também", async () => {
+    render(
+      <Provedores>
+        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
+          <p>conteúdo</p>
+        </Layout>
+      </Provedores>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Pesquisar módulos e operações" }));
+    expect(await screen.findByRole("combobox")).toBeVisible();
   });
 });

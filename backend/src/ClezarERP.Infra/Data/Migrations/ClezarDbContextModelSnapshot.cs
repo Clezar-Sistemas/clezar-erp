@@ -144,10 +144,18 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
                     b.Property<string>("Logradouro")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("logradouro");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -203,6 +211,8 @@ namespace ClezarERP.Infra.Data.Migrations
                             t.HasCheckConstraint("ck_clientes_cep", "cep IS NULL OR cep ~ '^[0-9]{8}$'");
 
                             t.HasCheckConstraint("ck_clientes_documento", "documento IS NULL OR documento ~ '^([0-9]{11}|[0-9]{14})$'");
+
+                            t.HasCheckConstraint("ck_clientes_localizacao", "(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)");
 
                             t.HasCheckConstraint("ck_clientes_revendedora_atacado", "NOT eh_revendedora OR tipo_de_preco = 'Atacado'");
 
