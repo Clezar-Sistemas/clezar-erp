@@ -53,6 +53,41 @@
       "problemMatcher": []
     },
     {
+      "label": "liberar-api",
+      "detail": "Encerra API e `dotnet watch` antigos desta pasta que ficaram segurando a porta 8080 (ver scripts/liberar-api.sh).",
+      "type": "shell",
+      "command": "scripts/liberar-api.sh",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "api-hot-reload-preparar",
+      "detail": "Libera a 8080, sobe o banco e aplica as migrations antes do F5 da API (hot reload).",
+      "dependsOn": [
+        "liberar-api",
+        "banco-pronto"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "api-debugger-preparar",
+      "detail": "Libera a 8080 e compila a API antes do F5 da API (debugger).",
+      "dependsOn": [
+        "liberar-api",
+        "build-api"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": "$msCompile"
+    },
+    {
       "label": "build-api",
       "type": "process",
       "command": "dotnet",

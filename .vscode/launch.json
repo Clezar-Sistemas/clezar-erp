@@ -7,13 +7,14 @@
       "request": "launch",
       "command": "dotnet watch run --project backend/src/ClezarERP.Api --launch-profile http",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "banco-pronto"
+      "preLaunchTask": "api-hot-reload-preparar",
+      "postDebugTask": "liberar-api"
     },
     {
       "name": "API (debugger)",
       "type": "coreclr",
       "request": "launch",
-      "preLaunchTask": "build-api",
+      "preLaunchTask": "api-debugger-preparar",
       "program": "${workspaceFolder}/backend/src/ClezarERP.Api/bin/Debug/net10.0/ClezarERP.Api.dll",
       "cwd": "${workspaceFolder}/backend/src/ClezarERP.Api",
       "launchSettingsFilePath": "${workspaceFolder}/backend/src/ClezarERP.Api/Properties/launchSettings.json",

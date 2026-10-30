@@ -31,6 +31,7 @@ Pré-requisitos: .NET 10 SDK, Node 22+, Docker (só para o Postgres) e as extens
 2. Em **Executar e Depurar** (⇧⌘D), escolha **Tudo: API (hot reload) + Desktop** e aperte **F5**.
 
 Só isso. O F5 executa, nesta ordem:
+0. `liberar-api`: encerra API e `dotnet watch` antigos desta pasta que ficaram segurando a porta 8080 (parar a depuração do hot reload pode deixá-los órfãos). Ao parar, o mesmo script roda de novo. Para rodar na mão: `scripts/liberar-api.sh` (com `--simular` mostra o que encerraria). Não toca em programas de outras pastas.
 1. `banco-local`: `docker compose -f infra/compose.dev.yaml up -d --wait`, só o Postgres (porta 5434), com o mesmo init de papéis da produção: dono do schema `clezar_owner` e API conectando como `clezar_app` (sem superusuário, então o isolamento entre empresas funciona).
 2. `preparar-banco`: `dotnet run --project backend/src/ClezarERP.Api -- --migrar --semear`, com a conexão do dono. Aplica as migrations e semeia os dados de exemplo. É idempotente: o que já existe não é duplicado, e empresa que já tem clientes não recebe mais.
 3. A API (com hot reload) e o app Electron (com `npm install` antes, se faltar).
