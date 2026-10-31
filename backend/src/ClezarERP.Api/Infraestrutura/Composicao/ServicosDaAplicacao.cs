@@ -1,0 +1,118 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using ClezarERP.Api.Infraestrutura.Erros;
+using ClezarERP.Api.Infraestrutura.Seguranca;
+using ClezarERP.Api.Infraestrutura.Tenancy;
+using ClezarERP.Api.Infraestrutura.Validacao;
+using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Application.Identidade.Administracao;
+using ClezarERP.Application.Identidade.Auth;
+using ClezarERP.Application.Pessoas.Clientes;
+using ClezarERP.Application.Pessoas.Fornecedores;
+using ClezarERP.Application.Pessoas.Revendedores;
+using ClezarERP.Domain.Entities.Identidade;
+using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Services.Comum;
+using ClezarERP.Infra.Services.Identidade;
+using ClezarERP.Infra.Services.Pessoas;
+using ClezarERP.Infra.Tenancy;
+using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+
+namespace ClezarERP.Api.Infraestrutura.Composicao;
+
+/// <summary>
+/// O que o <c>Program.cs</c> liga, agrupado por assunto: cada método registra uma parte da aplicação, e um cadastro
+/// novo só mexe em <see cref="AddServicosDeNegocio"/>.
+/// </summary>
+internal static class ServicosDaAplicacao
+{
+    public static IServiceCollection AddPersistencia(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHttpContextAccessor();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ITenantContext, HttpTenantContext>();
+        services.AddScoped<TenantConnectionInterceptor>();
+        services.AddDbContext<ClezarDbContext>((provedor, options) =>
+            options.UseNpgsql(
+                configuration.GetConnectionString("Default"),
+                npgsql => npgsql.MigrationsAssembly(typeof(ClezarDbContext).Assembly.FullName))
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(provedor.GetRequiredService<TenantConnectionInterceptor>()));
+
+        return services;
+    }
+
+    public static IServiceCollection AddServicosDeNegocio(this IServiceCollection services)
+    {
+        services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+        services.AddSingleton<IEmissorDeToken, EmissorDeTokenJwt>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<INumeracao, NumeracaoService>();
+        services.AddScoped<IClienteService, ClienteService>();
+        services.AddScoped<IRevendedorService, RevendedorService>();
+        services.AddScoped<IFornecedorService, FornecedorService>();
+        services.AddScoped<IAdministracaoService, AdministracaoService>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddSeguranca(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.Secao)
+            .Validate(o => Encoding.UTF8.GetByteCount(o.Key) >= 32, "Jwt:Key precisa ter ao menos 32 bytes.")
+            .ValidateOnStart();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
+            {
+                bearer.MapInboundClaims = false;
+                bearer.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwt.Value.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwt.Value.Audience,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Value.Key)),
+                    ClockSkew = TimeSpan.Zero,
+                };
+            });
+        services.AddAuthorization(options => options.Configurar());
+
+        var limiteAuth = configuration.GetValue("RateLimit:Auth:PorMinuto", 10);
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(PoliticasDeSeguranca.LimiteAuth, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limiteAuth, Window = TimeSpan.FromMinutes(1) }));
+        });
+
+        return services;
+    }
+
+    public static IServiceCollection AddApi(this IServiceCollection services)
+    {
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
+            ctx.ProblemDetails.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? ctx.HttpContext.TraceIdentifier);
+        services.AddExceptionHandler<TratadorDeExcecoes>();
+        services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
+        // O gerador de OpenAPI lê estas opções (e o MVC, as de AddJsonOptions abaixo): enums como texto nos dois.
+        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+        services.AddControllers(options => options.Filters.Add<FiltroDeValidacao>())
+            // Enums trafegam como texto ("Atacado"), legíveis e estáveis no contrato.
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+        services.AddOpenApi();
+        services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["ready"]);
+
+        return services;
+    }
+}
