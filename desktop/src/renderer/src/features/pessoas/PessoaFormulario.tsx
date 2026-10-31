@@ -12,9 +12,9 @@ import { mascararCep, mascararDocumento, mascararTelefone, soDigitos, UFS } from
 import { useSomenteLeitura } from "@/shared/form/contexto";
 import { useNavegacao } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
-import { paraPedido, type ValoresDoCliente } from "@/features/pessoas/clientes/api";
-import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "@/features/pessoas/clientes/esquema";
+import { dePessoaParaValores, esquemaDePessoa, paraPedido, VALORES_EM_BRANCO, type ValoresDePessoa } from "@/features/pessoas/valores";
 import type { CadastroDePessoa, PessoaCompleta } from "./cadastro";
+import { enderecoNaPonte, useBuscaDeCep, useCidades, type StatusDaBusca } from "./enderecoDoFormulario";
 
 /** Cadastro, consulta (somente leitura) e edição de uma pessoa (cliente ou revendedor, ver `CadastroDePessoa`). */
 export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro: CadastroDePessoa; id?: string; editar?: boolean; duplicar?: boolean }) {
@@ -57,8 +57,8 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
       key={registro ? `${registro.id}:${registro.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
       titulo={`Dados do ${cadastro.singular}`}
       rotuloSalvar={atualizando ? "Salvar alterações" : cadastro.cadastrar}
-      schema={esquemaDoCliente}
-      valoresIniciais={registro ? (duplicar ? { ...deClienteParaValores(registro), documento: "" } : deClienteParaValores(registro)) : VALORES_EM_BRANCO}
+      schema={esquemaDePessoa}
+      valoresIniciais={registro ? (duplicar ? { ...dePessoaParaValores(registro), documento: "" } : dePessoaParaValores(registro)) : VALORES_EM_BRANCO}
       somenteLeitura={somenteLeitura}
       // Editar e duplicar: salvar sem mudar nada também vale (duplicar é só querer a cópia).
       voltar={somenteLeitura ? () => void fechar() : undefined}
@@ -96,7 +96,7 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
   );
 }
 
-function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDoCliente> }) {
+function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDePessoa> }) {
   const statusDoCep = useBuscaDeCep(form);
   const uf = form.watch("uf");
   const cidades = useCidades(uf);
@@ -159,83 +159,8 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDoCliente> }) {
 /** Pausa depois da última digitação antes de localizar o endereço no mapa. */
 const ATRASO_DO_MAPA_MS = 900;
 
-const enderecoNaPonte = () => window.clezar?.endereco;
-
-const cidadesJaCarregadas = new Map<string, string[]>();
-
-/** Cidades da UF para a lista do campo Cidade. Sem UF, sem ponte ou com falha, a lista fica vazia e a cidade segue digitável. */
-function useCidades(uf: string): string[] {
-  const [cidades, setCidades] = useState<string[]>(() => cidadesJaCarregadas.get(uf) ?? []);
-  useEffect(() => {
-    const ponte = enderecoNaPonte();
-    const guardadas = cidadesJaCarregadas.get(uf);
-    if (guardadas) return setCidades(guardadas);
-    setCidades([]);
-    if (!ponte || uf.length !== 2) return;
-    let vigente = true;
-    ponte
-      .cidades(uf)
-      .then((r) => {
-        if (!r.ok) return;
-        cidadesJaCarregadas.set(uf, r.cidades);
-        if (vigente) setCidades(r.cidades);
-      })
-      .catch(() => undefined);
-    return () => {
-      vigente = false;
-    };
-  }, [uf]);
-  return cidades;
-}
-
-type StatusDaBusca = { tipo: "ocioso" } | { tipo: "buscando" } | { tipo: "ok" } | { tipo: "erro"; mensagem: string };
-
-/**
- * Ao completar os 8 dígitos do CEP, consulta o ViaCEP e preenche rua, bairro, cidade e UF; o foco vai para o
- * número. Cadastro que já existe não é consultado ao abrir, e mudar o CEP limpa a posição no mapa (ela era de outro endereço).
- */
-function useBuscaDeCep(form: UseFormReturn<ValoresDoCliente>): StatusDaBusca {
-  const somenteLeitura = useSomenteLeitura();
-  const [status, setStatus] = useState<StatusDaBusca>({ tipo: "ocioso" });
-  const digitos = soDigitos(form.watch("cep"));
-  const ultimoConsultado = useRef(soDigitos(form.getValues("cep")));
-
-  useEffect(() => {
-    if (somenteLeitura || digitos.length !== 8 || digitos === ultimoConsultado.current) return;
-    ultimoConsultado.current = digitos;
-    let vigente = true;
-    form.setValue("latitude", "", { shouldDirty: true });
-    form.setValue("longitude", "", { shouldDirty: true });
-    const ponte = enderecoNaPonte();
-    if (!ponte) {
-      setStatus({ tipo: "erro", mensagem: "A consulta de CEP não está disponível. Preencha o endereço manualmente." });
-      return;
-    }
-    setStatus({ tipo: "buscando" });
-    ponte
-      .consultarCep(digitos)
-      .then((r) => {
-        if (!vigente) return;
-        if (!r.ok) return setStatus({ tipo: "erro", mensagem: r.erro });
-        const opcoes = { shouldDirty: true, shouldValidate: true } as const;
-        if (r.logradouro) form.setValue("logradouro", r.logradouro, opcoes);
-        if (r.bairro) form.setValue("bairro", r.bairro, opcoes);
-        if (r.cidade) form.setValue("cidade", r.cidade, opcoes);
-        if (r.uf) form.setValue("uf", r.uf, opcoes);
-        setStatus({ tipo: "ok" });
-        form.setFocus("numero");
-      })
-      .catch(() => vigente && setStatus({ tipo: "erro", mensagem: "Não foi possível consultar o CEP agora. Preencha o endereço manualmente." }));
-    return () => {
-      vigente = false;
-    };
-  }, [digitos, somenteLeitura, form]);
-
-  return status;
-}
-
 /** Botão "Localizar no mapa" (OpenStreetMap), o mapa com o alfinete e a mensagem da busca de CEP. */
-function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<ValoresDoCliente>; statusDoCep: StatusDaBusca }) {
+function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<ValoresDePessoa>; statusDoCep: StatusDaBusca }) {
   const somenteLeitura = useSomenteLeitura();
   const [busca, setBusca] = useState<StatusDaBusca>({ tipo: "ocioso" });
   const [oculto, setOculto] = useState(false);
