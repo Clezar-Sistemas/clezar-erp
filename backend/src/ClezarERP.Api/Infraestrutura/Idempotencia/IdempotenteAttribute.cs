@@ -3,10 +3,8 @@ using System.Text;
 using System.Text.Json;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Domain.Entities.Comum;
-using ClezarERP.Infra.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Api.Infraestrutura.Idempotencia;
 
@@ -17,7 +15,7 @@ namespace ClezarERP.Api.Infraestrutura.Idempotencia;
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class IdempotenteAttribute() : TypeFilterAttribute(typeof(FiltroDeIdempotencia));
 
-public sealed class FiltroDeIdempotencia(ClezarDbContext db, ITenantContext tenant) : IAsyncResourceFilter
+public sealed class FiltroDeIdempotencia(IRegistroDeIdempotencia registros, ITenantContext tenant) : IAsyncResourceFilter
 {
     public const string Cabecalho = "Idempotency-Key";
 
@@ -43,8 +41,7 @@ public sealed class FiltroDeIdempotencia(ClezarDbContext db, ITenantContext tena
         }
 
         var hash = await CalcularHashAsync(http.Request, http.RequestAborted);
-        var existente = await db.IdempotencyRecords.AsNoTracking()
-            .SingleOrDefaultAsync(r => r.UsuarioId == usuarioId && r.Chave == chave, http.RequestAborted);
+        var existente = await registros.BuscarAsync(usuarioId, chave, http.RequestAborted);
 
         if (existente is not null)
         {
@@ -52,13 +49,8 @@ public sealed class FiltroDeIdempotencia(ClezarDbContext db, ITenantContext tena
             return;
         }
 
-        var registro = new IdempotencyRecord { UsuarioId = usuarioId, EmpresaId = tenant.EmpresaId, Chave = chave, HashRequisicao = hash };
-        db.IdempotencyRecords.Add(registro);
-        try
-        {
-            await db.SaveChangesAsync(http.RequestAborted);
-        }
-        catch (DbUpdateException)
+        var registro = await registros.ReservarAsync(usuarioId, tenant.EmpresaId, chave, hash, http.RequestAborted);
+        if (registro is null)
         {
             // Outra requisição com a mesma chave ganhou a corrida.
             context.Result = Problema(StatusCodes.Status409Conflict, "Requisição com esta chave ainda está em andamento.");
@@ -70,17 +62,13 @@ public sealed class FiltroDeIdempotencia(ClezarDbContext db, ITenantContext tena
         if (executado.Exception is not null || StatusDe(executado.Result) >= 500)
         {
             // Falha do servidor não é "resposta definitiva": libera a chave para nova tentativa.
-            db.ChangeTracker.Clear();
-            await db.IdempotencyRecords.Where(r => r.Id == registro.Id).ExecuteDeleteAsync(CancellationToken.None);
+            await registros.LiberarAsync(registro.Id);
             return;
         }
 
         var status = StatusDe(executado.Result);
         var corpo = executado.Result is ObjectResult { Value: { } valor } ? JsonSerializer.Serialize(valor, valor.GetType(), JsonWeb) : null;
-        await db.IdempotencyRecords.Where(r => r.Id == registro.Id)
-            .ExecuteUpdateAsync(
-                s => s.SetProperty(r => r.StatusCode, status).SetProperty(r => r.Corpo, corpo),
-                CancellationToken.None);
+        await registros.ConcluirAsync(registro.Id, status, corpo);
     }
 
     private static int StatusDe(IActionResult? resultado) => resultado switch

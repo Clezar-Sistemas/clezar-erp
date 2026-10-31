@@ -1,5 +1,3 @@
-using System.Globalization;
-using Bogus;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Domain.Entities.Pessoas;
@@ -45,6 +43,9 @@ public sealed class UsuarioDeSemente
 /// </summary>
 public static partial class SemeadorDeDesenvolvimento
 {
+    /// <summary>O que se gera por empresa, nesta ordem. Um cadastro novo entra aqui.</summary>
+    private static readonly ISementePorEmpresa[] Sementes = [new SementeDeClientes(), new SementeDeRevendedores(), new SementeDeFornecedores()];
+
     public static async Task SemearAsync(string conexaoDoDono, OpcoesDeSemente opcoes, ILogger log, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(opcoes);
@@ -75,43 +76,20 @@ public static partial class SemeadorDeDesenvolvimento
 
         await semEmpresa.SaveChangesAsync(ct);
 
-        foreach (var (nomeDaEmpresa, quantidade) in opcoes.ClientesPorEmpresa)
+        foreach (var semente in Sementes)
         {
-            var empresa = empresas[nomeDaEmpresa];
-            await using var daEmpresa = Contexto(conexaoDoDono, empresa.Id);
-            if (await daEmpresa.Clientes.AnyAsync(ct))
+            foreach (var (nomeDaEmpresa, quantidade) in semente.QuantidadesDe(opcoes))
             {
-                continue;
+                var empresa = empresas[nomeDaEmpresa];
+                await using var daEmpresa = Contexto(conexaoDoDono, empresa.Id);
+                if (await semente.JaTemAsync(daEmpresa, ct))
+                {
+                    continue;
+                }
+
+                semente.Adicionar(daEmpresa, quantidade);
+                await daEmpresa.SaveChangesAsync(ct);
             }
-
-            daEmpresa.Clientes.AddRange(ClientesDeExemplo(quantidade));
-            await daEmpresa.SaveChangesAsync(ct);
-        }
-
-        foreach (var (nomeDaEmpresa, quantidade) in opcoes.RevendedoresPorEmpresa)
-        {
-            var empresa = empresas[nomeDaEmpresa];
-            await using var daEmpresa = Contexto(conexaoDoDono, empresa.Id);
-            if (await daEmpresa.Revendedores.AnyAsync(ct))
-            {
-                continue;
-            }
-
-            daEmpresa.Revendedores.AddRange(RevendedoresDeExemplo(quantidade));
-            await daEmpresa.SaveChangesAsync(ct);
-        }
-
-        foreach (var (nomeDaEmpresa, quantidade) in opcoes.FornecedoresPorEmpresa)
-        {
-            var empresa = empresas[nomeDaEmpresa];
-            await using var daEmpresa = Contexto(conexaoDoDono, empresa.Id);
-            if (await daEmpresa.Fornecedores.AnyAsync(ct))
-            {
-                continue;
-            }
-
-            daEmpresa.Fornecedores.AddRange(FornecedoresDeExemplo(quantidade));
-            await daEmpresa.SaveChangesAsync(ct);
         }
 
         Mensagens.Semeado(log, opcoes.Empresas.Count, opcoes.Usuarios.Count);
@@ -125,135 +103,12 @@ public static partial class SemeadorDeDesenvolvimento
                 .Options,
             new ContextoFixo(empresa));
 
-    /// <summary>Clientes plausíveis (nomes, telefones e cidades brasileiros), sempre os mesmos para a mesma quantidade.</summary>
-    public static List<Cliente> ClientesDeExemplo(int quantidade)
-    {
-        var faker = new Faker("pt_BR") { Random = new Randomizer(2026) };
-        var cpfs = new HashSet<string>();
-        var clientes = new List<Cliente>(quantidade);
-        for (var i = 0; i < quantidade; i++)
-        {
-            string? documento = null;
-            if (i % 3 != 0)
-            {
-                do
-                {
-                    documento = CpfValido(faker.Random.Int(100_000_000, 999_999_999));
-                }
-                while (!cpfs.Add(documento));
-            }
+    // Para os testes e quem precisar dos mesmos dados de exemplo fora do semeador.
+    public static List<Cliente> ClientesDeExemplo(int quantidade) => new SementeDeClientes().Gerar(quantidade);
 
-            clientes.Add(new Cliente
-            {
-                Nome = faker.Name.FullName(),
-                Documento = documento,
-                Telefone = "41" + faker.Random.Int(900_000_000, 999_999_999).ToString(CultureInfo.InvariantCulture),
-                Cidade = faker.Address.City(),
-                Uf = faker.Address.StateAbbr(),
-            });
-        }
+    public static List<Revendedor> RevendedoresDeExemplo(int quantidade) => new SementeDeRevendedores().Gerar(quantidade);
 
-        return clientes;
-    }
-
-    /// <summary>Revendedores plausíveis, sempre os mesmos para a mesma quantidade (com outra sequência de nomes que os clientes).</summary>
-    public static List<Revendedor> RevendedoresDeExemplo(int quantidade)
-    {
-        var faker = new Faker("pt_BR") { Random = new Randomizer(2027) };
-        var cpfs = new HashSet<string>();
-        var revendedores = new List<Revendedor>(quantidade);
-        for (var i = 0; i < quantidade; i++)
-        {
-            string documento;
-            do
-            {
-                documento = CpfValido(faker.Random.Int(100_000_000, 999_999_999));
-            }
-            while (!cpfs.Add(documento));
-
-            revendedores.Add(new Revendedor
-            {
-                Nome = faker.Name.FullName(),
-                Documento = documento,
-                Telefone = "41" + faker.Random.Int(900_000_000, 999_999_999).ToString(CultureInfo.InvariantCulture),
-                Cidade = faker.Address.City(),
-                Uf = faker.Address.StateAbbr(),
-            });
-        }
-
-        return revendedores;
-    }
-
-    /// <summary>Fornecedores plausíveis, sempre os mesmos para a mesma quantidade (com outra sequência de nomes).</summary>
-    public static List<Fornecedor> FornecedoresDeExemplo(int quantidade)
-    {
-        var faker = new Faker("pt_BR") { Random = new Randomizer(2028) };
-        var cpfs = new HashSet<string>();
-        var fornecedores = new List<Fornecedor>(quantidade);
-        for (var i = 0; i < quantidade; i++)
-        {
-            string documento;
-            do
-            {
-                documento = CnpjValido(faker.Random.Int(10_000_000, 99_999_999));
-            }
-            while (!cpfs.Add(documento));
-
-            fornecedores.Add(new Fornecedor
-            {
-                Nome = faker.Company.CompanyName(),
-                Documento = documento,
-                Telefone = "41" + faker.Random.Int(900_000_000, 999_999_999).ToString(CultureInfo.InvariantCulture),
-                Cidade = faker.Address.City(),
-                Uf = faker.Address.StateAbbr(),
-            });
-        }
-
-        return fornecedores;
-    }
-
-    /// <summary>CNPJ de matriz (filial 0001) com os dois dígitos verificadores corretos, a partir dos oito primeiros dígitos.</summary>
-    public static string CnpjValido(int oito)
-    {
-        var cnpj = oito.ToString("D8", CultureInfo.InvariantCulture) + "0001";
-        cnpj += Digito(cnpj);
-        return cnpj + Digito(cnpj);
-
-        static char Digito(string numero)
-        {
-            // Pesos de 2 a 9 da direita para a esquerda, recomeçando em 2.
-            var soma = 0;
-            var peso = 2;
-            for (var i = numero.Length - 1; i >= 0; i--)
-            {
-                soma += (numero[i] - '0') * peso;
-                peso = peso == 9 ? 2 : peso + 1;
-            }
-
-            var resto = soma % 11;
-            return (char)('0' + (resto < 2 ? 0 : 11 - resto));
-        }
-    }
-
-    /// <summary>CPF com os dois dígitos verificadores corretos, a partir dos nove primeiros dígitos.</summary>
-    public static string CpfValido(int nove)
-    {
-        var cpf = nove.ToString(CultureInfo.InvariantCulture);
-        cpf += Digito(cpf);
-        return cpf + Digito(cpf);
-
-        static char Digito(string numero)
-        {
-            var soma = 0;
-            for (var i = 0; i < numero.Length; i++)
-            {
-                soma += (numero[i] - '0') * (numero.Length + 1 - i);
-            }
-
-            var resto = soma * 10 % 11;
-            return (char)('0' + (resto == 10 ? 0 : resto));
-        }
-    }
+    public static List<Fornecedor> FornecedoresDeExemplo(int quantidade) => new SementeDeFornecedores().Gerar(quantidade);
 
     private sealed class ContextoFixo(Guid? empresa) : ITenantContext
     {

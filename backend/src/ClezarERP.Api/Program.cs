@@ -2,6 +2,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using ClezarERP.Api.Infraestrutura.Desenvolvimento;
 using ClezarERP.Api.Infraestrutura.Erros;
+using ClezarERP.Api.Infraestrutura.Idempotencia;
 using ClezarERP.Api.Infraestrutura.Observabilidade;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Api.Infraestrutura.Validacao;
@@ -67,6 +68,7 @@ builder.Services.AddDbContext<ClezarDbContext>((services, options) =>
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INumeracao, NumeracaoService>();
+builder.Services.AddScoped<IRegistroDeIdempotencia, RegistroDeIdempotenciaEf>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IRevendedorService, RevendedorService>();
 builder.Services.AddScoped<IFornecedorService, FornecedorService>();
