@@ -1,11 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   useForm,
   type DefaultValues,
@@ -19,12 +13,8 @@ import { IconeEsquerda, IconeFechar, IconeSalvar } from "@/shared/ui/icones";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useBloqueioDeNavegacao } from "@/app/navegacao";
-import { cn } from "@/shared/lib/utils";
-import {
-  SecoesContexto,
-  SomenteLeituraProvider,
-  type SecaoRegistrada,
-} from "./contexto";
+import { SecoesContexto, SomenteLeituraProvider } from "./contexto";
+import { useSecoesDoFormulario } from "./useSecoesDoFormulario";
 
 z.config(z.locales.ptBR());
 
@@ -85,59 +75,7 @@ export function FormularioPadrao<T extends FieldValues>({
   const notificar = useNotificar();
   const { isDirty } = form.formState;
   const emAndamento = useRef(false);
-  const [secoes, setSecoes] = useState<SecaoRegistrada[]>([]);
-  const [secaoAtual, setSecaoAtual] = useState<string | null>(null);
-  // Depois de clicar num atalho, a seção clicada fica marcada até a pessoa rolar por conta própria
-  // (a rolagem suave passa por outras seções, e as últimas seções nem chegam ao topo da tela).
-  const fixadaPeloClique = useRef(false);
-
-  const registrarSecao = useCallback((secao: SecaoRegistrada) => {
-    setSecoes((lista) =>
-      lista.some((s) => s.id === secao.id)
-        ? lista.map((s) => (s.id === secao.id ? secao : s))
-        : [...lista, secao],
-    );
-    return () => setSecoes((lista) => lista.filter((s) => s.id !== secao.id));
-  }, []);
-
-  // Destaca no atalho a seção que está na parte de cima da tela.
-  useEffect(() => {
-    if (secoes.length < 2 || typeof IntersectionObserver === "undefined")
-      return;
-    const soltar = () => {
-      fixadaPeloClique.current = false;
-    };
-    const eventos = ["wheel", "touchmove", "keydown"] as const;
-    for (const e of eventos) window.addEventListener(e, soltar, { passive: true, capture: true });
-    const visiveis = new Set<string>();
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        for (const e of entradas)
-          e.isIntersecting
-            ? visiveis.add(e.target.id)
-            : visiveis.delete(e.target.id);
-        const primeira = secoes.find((s) => visiveis.has(s.id));
-        if (primeira && !fixadaPeloClique.current) setSecaoAtual(primeira.id);
-      },
-      { rootMargin: "-90px 0px -55% 0px" },
-    );
-    for (const s of secoes) {
-      const el = document.getElementById(s.id);
-      if (el) observador.observe(el);
-    }
-    return () => {
-      observador.disconnect();
-      for (const e of eventos) window.removeEventListener(e, soltar, { capture: true });
-    };
-  }, [secoes]);
-
-  function irParaSecao(id: string) {
-    fixadaPeloClique.current = true;
-    setSecaoAtual(id);
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  const { secoes, secaoAtual, registrarSecao, irParaSecao } = useSecoesDoFormulario();
 
   useBloqueioDeNavegacao(isDirty && !somenteLeitura);
 
