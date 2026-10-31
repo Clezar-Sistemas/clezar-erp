@@ -70,7 +70,8 @@ builder.Services.AddScoped<INumeracao, NumeracaoService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IRevendedorService, RevendedorService>();
 builder.Services.AddScoped<IFornecedorService, FornecedorService>();
-builder.Services.AddScoped<IAdministracaoService, AdministracaoService>();
+builder.Services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
+builder.Services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
