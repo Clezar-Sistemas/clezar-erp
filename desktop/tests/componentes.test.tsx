@@ -749,14 +749,12 @@ describe("Layout", () => {
     );
   }
 
-  it("mostra empresa, usuário e módulos; os não desenvolvidos explicam o motivo", () => {
+  it("mostra empresa, usuário e módulos; todos abrem, mesmo sem nenhuma tela dentro", () => {
     render(<Montado />);
 
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Conta de Ana Teste" })).toBeInTheDocument();
-    const estoque = screen.getByRole("button", { name: /Estoque/ });
-    expect(estoque).toHaveAttribute("aria-disabled", "true");
-    expect(estoque).toHaveAccessibleDescription("Este módulo ainda não foi desenvolvido.");
+    expect(screen.getByRole("button", { name: /Estoque/ })).not.toHaveAttribute("aria-disabled"); // sem telas ainda, mas abre
     expect(screen.getByRole("button", { name: /Compras/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de fornecedores
     expect(screen.getByRole("button", { name: /Fichas/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de revendedores
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
@@ -977,8 +975,8 @@ describe("Tela de listagem padrão", () => {
           colunas={colunas}
           carregar={carregar}
           idDaLinha={(p) => p.id}
-          rotaDaLinha={(p) => `estoque/produtos/${p.id}`}
-          novo={{ rotulo: "Novo produto", rota: "estoque/produtos/novo" }}
+          rotaDaLinha={(p) => `cadastros/clientes/${p.id}`}
+          novo={{ rotulo: "Novo produto", rota: "cadastros/clientes/novo" }}
           {...extras}
         />
       </Provedores>,
@@ -991,15 +989,15 @@ describe("Tela de listagem padrão", () => {
     expect(screen.getByRole("heading", { name: "Produtos" })).toBeInTheDocument();
     await screen.findByText("Pijama curto");
     await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
-    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/novo");
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,cadastros/clientes/novo");
   });
 
   it("o botão + e o duplo clique na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
     montar();
     await userEvent.dblClick(await screen.findByText("Pijama longo"));
-    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,estoque/produtos/p2");
+    expect(screen.getByTestId("abas")).toHaveTextContent("inicio,cadastros/clientes/p2");
     await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
-    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,estoque\/produtos\/novo$/);
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/novo$/);
   });
 
   it("consulta (sem novo): não tem o botão +", async () => {
@@ -1127,17 +1125,20 @@ describe("Busca global (lupa do topo)", () => {
 
   it("acha módulos e telas ignorando acento e maiúsculas, com as palavras em qualquer ordem entre título e trilha", () => {
     expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true, trilha: "Vendas · Abrir módulo", moduloId: "vendas" });
-    expect(pesquisar(entradas, "operacoes").map((e) => e.titulo)).toContain("Nova venda");
+    expect(pesquisar(entradas, "cadastros fichas").map((e) => e.titulo)).toEqual(["Revendedores"]);
     expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes"]);
-    expect(pesquisar(entradas, "consultar").map((e) => e.titulo)).toEqual(expect.arrayContaining(["Consultar vendas", "Consultar encomendas"]));
+    expect(pesquisar(entradas, "fornecedores").map((e) => e.trilha)).toEqual(["Compras · Cadastros"]);
     expect(pesquisar(entradas, "xyzxyz")).toEqual([]);
   });
 
   it("tela disponível vem antes das que estão em breve, e começar pelo termo conta mais", () => {
     const r = pesquisar(entradas, "cli");
     expect(r[0]).toMatchObject({ titulo: "Clientes", disponivel: true });
-    const doVendas = pesquisar(entradas, "vendas").map((e) => e.titulo);
-    expect(doVendas.indexOf("Vendas")).toBeLessThan(doVendas.indexOf("Consultar vendas"));
+    const itens: typeof entradas = [
+      { rota: "x/consulta", titulo: "Consulta de teste", trilha: "X · Registros", moduloId: "x", disponivel: false, ehModulo: false },
+      { rota: "x/cadastro", titulo: "Cadastro de teste", trilha: "X · Cadastros", moduloId: "x", disponivel: true, ehModulo: false },
+    ];
+    expect(pesquisar(itens, "teste").map((e) => e.titulo)).toEqual(["Cadastro de teste", "Consulta de teste"]);
   });
 
   function montar() {
@@ -1155,10 +1156,15 @@ describe("Busca global (lupa do topo)", () => {
   });
 
   it("tela em breve aparece esmaecida e não abre; as setas pulam entre as disponíveis", async () => {
-    const { aoEscolher } = montar();
-    await userEvent.type(screen.getByRole("combobox"), "nova venda{Enter}");
+    const aoEscolher = vi.fn();
+    const modulos: typeof MODULOS = [
+      ...MODULOS,
+      { id: "teste", rotulo: "Teste", disponivel: true, frentes: { operacoes: [{ id: "teste/nova", rotulo: "Nova coisa", disponivel: false }] } },
+    ];
+    render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={() => undefined} modulos={modulos} aoEscolher={aoEscolher} />);
+    await userEvent.type(screen.getByRole("combobox"), "nova coisa{Enter}");
     expect(aoEscolher).not.toHaveBeenCalled();
-    expect(screen.getByRole("option", { name: /Nova venda/ })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("option", { name: /Nova coisa/ })).toHaveAttribute("aria-disabled", "true");
 
     await userEvent.clear(screen.getByRole("combobox"));
     await userEvent.type(screen.getByRole("combobox"), "inicio");
@@ -1196,14 +1202,14 @@ describe("Busca global (lupa do topo)", () => {
   it("os resultados trazem o ícone e a cor do módulo, e o texto digitado não some quando o topo se atualiza", async () => {
     const aoFechar = vi.fn();
     const { rerender } = render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={() => undefined} />);
-    await userEvent.type(screen.getByRole("combobox"), "nova venda");
-    const opcao = screen.getByRole("option", { name: /Nova venda/ });
-    expect(opcao).toHaveAttribute("data-modulo", "vendas");
+    await userEvent.type(screen.getByRole("combobox"), "revendedores");
+    const opcao = screen.getByRole("option", { name: /Revendedores/ });
+    expect(opcao).toHaveAttribute("data-modulo", "fichas");
     expect(opcao.querySelector("svg")).not.toBeNull();
-    expect(within(opcao).getByText(/Vendas · Operações/)).toBeInTheDocument();
+    expect(within(opcao).getByText(/Fichas · Cadastros/)).toBeInTheDocument();
 
     rerender(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={() => aoFechar()} modulos={MODULOS} aoEscolher={() => undefined} />);
-    expect(screen.getByRole("combobox")).toHaveValue("nova venda");
+    expect(screen.getByRole("combobox")).toHaveValue("revendedores");
   });
 
   it("a lupa do topo abre a busca e Ctrl+K também", async () => {
