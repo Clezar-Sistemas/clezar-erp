@@ -4,13 +4,11 @@ import { Input } from "@/shared/ui/campos";
 import { Popover } from "@/shared/ui/Popover";
 import { AcaoDaLinha, AcoesDaLinha } from "@/shared/ui/AcoesDaLinha";
 import { MenuDeAcoes, type ItemDoMenu } from "@/shared/ui/MenuDeAcoes";
-import { IconeBusca, IconeColunas, IconeDireita, IconeEsquerda, IconeFiltro, IconeMais, IconeOlho, IconeTresPontos, IconeAgrupar, IconeArrastar, IconeLixeira, IconeRestaurar, IconeSalvar, IconeSeta, IconeSetaCima } from "@/shared/ui/icones";
+import { IconeBusca, IconeColunas, IconeFiltro, IconeMais, IconeOlho, IconeTresPontos, IconeAgrupar, IconeArrastar, IconeLixeira, IconeRestaurar, IconeSalvar, IconeSeta, IconeSetaCima } from "@/shared/ui/icones";
 import { Carregando, EstadoErro, EstadoVazio } from "@/shared/ui/Estados";
 import { useAbaAtiva } from "@/app/navegacao";
-import { classificarFalha, type ErroDeTela } from "@/shared/lib/erros";
 import { cn } from "@/shared/lib/utils";
 import {
-  TAMANHOS_DE_PAGINA,
   alterarBusca,
   alternarColuna,
   alternarOrdenacao,
@@ -19,30 +17,28 @@ import {
   definirFiltro,
   definirLargura,
   larguraDaColuna,
-  LARGURA_MAXIMA,
-  LARGURA_MINIMA,
-  ordenarComAgrupamento,
   textoDoGrupo,
   gravarVisoes,
-  irParaPagina,
   lerVisoes,
   limparFiltros,
-  mudarTamanho,
   moverColuna,
   ordemCompleta,
   paramsIniciais,
-  periodoDe,
   removerVisao,
   salvarVisao,
   temFiltroAtivo,
   totalDePaginas,
-  valorDePeriodo,
   type ColunaGrid,
   type ConfigGrid,
   type PaginaGrid,
   type ParamsGrid,
   type Visao,
 } from "./logica";
+import { CampoLargura, FiltroDaColuna } from "./FiltrosDaGrid";
+import { RodapeDaGrid } from "./RodapeDaGrid";
+import { useCargaDaGrid } from "./useCargaDaGrid";
+
+export { ErroDeCarregamento } from "./useCargaDaGrid";
 
 /** Move o item `id` para a posição `para` da lista (arrastar e soltar). */
 function reordenar(lista: string[], id: string, para: number): string[] {
@@ -51,12 +47,6 @@ function reordenar(lista: string[], id: string, para: number): string[] {
   return sem;
 }
 
-/** Lance esta exceção em `carregar` quando já souber o que mostrar (por exemplo, a resposta HTTP classificada). */
-export class ErroDeCarregamento extends Error {
-  constructor(public readonly erro: ErroDeTela) {
-    super(erro.titulo);
-  }
-}
 
 /** Ação de uma linha. As principais viram botões na primeira coluna; as demais ficam no menu "mais opções". Todas entram no menu do botão direito. */
 export interface AcaoDaGrid {
@@ -98,9 +88,6 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
-  const [pagina, setPagina] = useState<PaginaGrid<T> | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<ErroDeTela | null>(null);
   const [visoes, setVisoes] = useState<Visao[]>(() => lerVisoes(chave));
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [colunaArrastada, setColunaArrastada] = useState<string | null>(null);
@@ -108,7 +95,6 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [recolhidos, setRecolhidos] = useState<Set<string>>(() => new Set());
   const [menu, setMenu] = useState<"colunas" | "visoes" | "agrupar" | null>(null);
   const [nomeDaVisao, setNomeDaVisao] = useState("");
-  const [tentativa, setTentativa] = useState(0);
   const [filtrosAbertos, setFiltrosAbertos] = useState(true);
   const [menuDaLinha, setMenuDaLinha] = useState<{ x: number; y: number; itens: ItemDoMenu[]; origem: string; aoLado: boolean } | null>(null);
   const idBusca = useId();
@@ -120,27 +106,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     return () => clearTimeout(espera);
   }, [buscaDigitada, atrasoDaBuscaMs]);
 
-  // Carrega quando os parâmetros mudam. Resposta de pedido antigo nunca sobrescreve a do pedido atual.
-  const carregarRef = useRef(carregar);
-  carregarRef.current = carregar;
-  useEffect(() => {
-    const controle = new AbortController();
-    setCarregando(true);
-    setErro(null);
-    carregarRef
-      .current({ ...params, ordenar: ordenarComAgrupamento(params.ordenar, config.agrupar) }, controle.signal)
-      .then((resultado) => {
-        if (controle.signal.aborted) return;
-        setPagina(resultado);
-        setCarregando(false);
-      })
-      .catch((falha: unknown) => {
-        if (controle.signal.aborted) return;
-        setErro(falha instanceof ErroDeCarregamento ? falha.erro : classificarFalha(falha));
-        setCarregando(false);
-      });
-    return () => controle.abort();
-  }, [params, tentativa, config.agrupar]);
+  const { pagina, carregando, erro, recarregar } = useCargaDaGrid(carregar, params, config.agrupar ?? null);
 
   const visiveis = useMemo(() => colunasVisiveis(colunas, config), [colunas, config]);
   const colunaDoGrupo = config.agrupar ? colunas.find((c) => c.id === config.agrupar && c.agrupavel) : undefined;
@@ -178,7 +144,6 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
 
   const mudarParams = useCallback((novo: (p: ParamsGrid) => ParamsGrid) => setParams(novo), []);
 
-  const recarregar = useCallback(() => setTentativa((t) => t + 1), []);
   // A aba da lista fica viva atrás das outras: ao voltar a ela (ex.: depois de salvar um cadastro), mostra o que mudou.
   const abaAtiva = useAbaAtiva();
   const eraAtiva = useRef(abaAtiva);
@@ -517,7 +482,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         {erro ? (
           <EstadoErro
             erro={erro}
-            aoTentarNovamente={() => setTentativa((t) => t + 1)}
+            aoTentarNovamente={recarregar}
             acao={
               // Pedido recusado (ordenação ou filtro que o servidor não aceita): tentar de novo repetiria o erro, então oferece a saída.
               erro.tipo === "validacao" ? (
@@ -741,159 +706,9 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-borda px-3 py-1.5 text-xs text-suave">
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2">
-            Itens por página
-            <select
-              className="h-8 rounded-padrao border border-borda-forte bg-fundo px-2 text-texto"
-              value={params.tamanho}
-              onChange={(e) => mudarParams((p) => mudarTamanho(p, Number(e.target.value)))}
-            >
-              {TAMANHOS_DE_PAGINA.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span aria-live="polite">{pagina ? (total === 0 ? "0 itens" : `${(params.pagina - 1) * params.tamanho + 1}-${Math.min(params.pagina * params.tamanho, total)} de ${total} ${total === 1 ? "item" : "itens"}`) : ""}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-texto">{pagina ? `Página ${Math.min(params.pagina, paginas)} de ${paginas}` : ""}</span>
-          <Button
-            variante="contorno"
-            tamanho="pequeno"
-            dica="fim"
-            lado="acima"
-            className="gap-1"
-            motivoDesabilitado={params.pagina <= 1 ? "Você já está na primeira página." : undefined}
-            onClick={() => mudarParams((p) => irParaPagina(p, p.pagina - 1, total))}
-          >
-            <IconeEsquerda />
-            Voltar
-          </Button>
-          <Button
-            variante="contorno"
-            tamanho="pequeno"
-            dica="fim"
-            lado="acima"
-            className="gap-1"
-            motivoDesabilitado={params.pagina >= paginas ? "Você já está na última página." : undefined}
-            onClick={() => mudarParams((p) => irParaPagina(p, p.pagina + 1, total))}
-          >
-            Avançar
-            <IconeDireita />
-          </Button>
-        </div>
-      </div>
+      <RodapeDaGrid params={params} pagina={pagina} total={total} paginas={paginas} mudarParams={mudarParams} />
 
       {menuDaLinha && <MenuDeAcoes x={menuDaLinha.x} y={menuDaLinha.y} itens={menuDaLinha.itens} aoFechar={fecharMenuDaLinha} rotulo="Ações da linha" centrarEmY={menuDaLinha.aoLado} />}
     </section>
-  );
-}
-
-/** Largura da coluna em px: digitar vale ao sair do campo ou com Enter (digitando "1" a caminho de "120" não pode virar 60 no meio). */
-function CampoLargura({ titulo, valor, aoMudar }: { titulo: string; valor: number; aoMudar: (px: number) => void }) {
-  const [texto, setTexto] = useState(String(valor));
-  useEffect(() => setTexto(String(valor)), [valor]);
-  const confirmar = () => {
-    const px = Number(texto);
-    if (Number.isFinite(px) && texto.trim() !== "") aoMudar(px);
-    else setTexto(String(valor));
-  };
-  return (
-    <span className="flex shrink-0 items-center gap-1 text-xs text-suave">
-      <input
-        type="number"
-        inputMode="numeric"
-        min={LARGURA_MINIMA}
-        max={LARGURA_MAXIMA}
-        aria-label={`Largura de ${titulo} em pixels`}
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        onBlur={confirmar}
-        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), confirmar())}
-        className="h-8 w-16 rounded-full border border-borda bg-fundo-suave px-2 text-center text-sm tabular-nums text-suave focus-visible:border-foco focus-visible:text-texto focus-visible:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-      />
-      px
-    </span>
-  );
-}
-
-function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGrid<T>; valor: string; aoMudar: (valor: string) => void }) {
-  const id = useId();
-  const [digitado, setDigitado] = useState(valor);
-
-  // Filtro de texto também espera uma pausa; quando o valor muda por fora (ex.: "Limpar filtros"), acompanha.
-  useEffect(() => setDigitado(valor), [valor]);
-  useEffect(() => {
-    if (digitado === valor) return;
-    const espera = setTimeout(() => aoMudar(digitado), 300);
-    return () => clearTimeout(espera);
-  }, [digitado, valor, aoMudar]);
-
-  if (!coluna.filtro) return null;
-  const pilula = "h-8 rounded-full border-transparent bg-fundo-suave px-3 text-xs shadow-none";
-
-  if (coluna.filtro.tipo === "alternancia") {
-    return (
-      <div role="group" aria-label={coluna.titulo} className="flex items-center gap-1.5 text-xs">
-        <span className="shrink-0 text-suave">{coluna.titulo}</span>
-        {coluna.filtro.opcoes.map((o) => {
-          const ligado = valor === o.valor;
-          return (
-            <button
-              key={o.valor}
-              type="button"
-              aria-pressed={ligado}
-              className={cn(
-                "h-8 rounded-full px-3 text-xs font-medium",
-                ligado
-                  ? o.tom === "perigo"
-                    ? "bg-perigo-suave text-perigo ring-1 ring-perigo"
-                    : o.tom === "alerta"
-                      ? "bg-alerta-suave text-alerta ring-1 ring-alerta"
-                      : "bg-fundo-suave text-texto ring-1 ring-borda-forte"
-                  : "bg-fundo-suave text-suave hover:text-texto",
-              )}
-              onClick={() => aoMudar(ligado ? "" : o.valor)}
-            >
-              {o.rotulo}
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
-
-  if (coluna.filtro.tipo === "periodo") {
-    const { de, ate } = periodoDe(valor);
-    return (
-      <div role="group" aria-label={coluna.titulo} className="flex items-center gap-1.5 text-xs">
-        <span className="shrink-0 text-suave">{coluna.titulo}</span>
-        <Input type="date" aria-label={`${coluna.titulo}: de`} value={de} max={ate || undefined} onChange={(e) => aoMudar(valorDePeriodo(e.target.value, ate))} className={cn(pilula, "w-36")} />
-        <span className="text-suave">até</span>
-        <Input type="date" aria-label={`${coluna.titulo}: até`} value={ate} min={de || undefined} onChange={(e) => aoMudar(valorDePeriodo(de, e.target.value))} className={cn(pilula, "w-36")} />
-      </div>
-    );
-  }
-
-  return (
-    <label className="flex items-center gap-1.5 text-xs" htmlFor={id}>
-      <span className="shrink-0 text-suave">{coluna.titulo}</span>
-      {coluna.filtro.tipo === "selecao" ? (
-        <select id={id} className={cn("rounded-full border px-3 text-xs text-texto", pilula, "h-8 w-auto")} value={valor} onChange={(e) => aoMudar(e.target.value)}>
-          <option value="">Todos</option>
-          {coluna.filtro.opcoes.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.rotulo}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <Input id={id} value={digitado} onChange={(e) => setDigitado(e.target.value)} className={cn(pilula, "w-36")} />
-      )}
-    </label>
   );
 }
