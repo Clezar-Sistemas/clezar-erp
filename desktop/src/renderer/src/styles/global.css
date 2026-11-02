@@ -169,6 +169,8 @@ dialog::backdrop {
   --primaria-texto: var(--modulo-texto);
   --primaria-tinta: var(--modulo-tinta, var(--modulo));
   --foco: var(--modulo-tinta, var(--modulo));
+  /* Ícone do menu lateral: traço sem texto, então pode ser mais vivo que a tinta (que precisa de contraste de texto). */
+  --modulo-icone: var(--modulo-tinta, var(--modulo));
 }
 
 /* O Início não é um módulo, mas se comporta como um: a cor dele é neutra (a mesma da primária padrão). */
@@ -228,16 +230,18 @@ dialog::backdrop {
   --modulo: oklch(0.76 0.12 250);
 }
 
-/* Compras é amarelo vivo. Amarelo vivo não tem contraste como texto sobre branco, então: o texto sobre ele é escuro e o
-   "tinta" (texto, aba ativa, foco) é um dourado mais fechado. */
+/* Compras é amarelo vivo. O texto sobre o botão é escuro. A "tinta" (rótulos, aba ativa, foco) é um âmbar vivo de
+   propósito: amarelo não alcança 4.5 de contraste sobre branco sem virar mostarda, então Compras tem exceção no teste
+   (CONTRASTE_MINIMO_DA_TINTA em tests/tokens.test.ts). */
 [data-modulo="compras"] {
-  --modulo: oklch(0.86 0.18 92);
-  --modulo-texto: oklch(0.25 0.04 85);
-  --modulo-tinta: oklch(0.5 0.12 80);
+  --modulo: oklch(0.88 0.2 98);
+  --modulo-texto: oklch(0.25 0.04 90);
+  --modulo-tinta: oklch(0.68 0.17 78);
+  --modulo-icone: oklch(0.76 0.17 80);
 }
 
 :root[data-tema="escuro"] [data-modulo="compras"] {
-  --modulo: oklch(0.88 0.18 95);
+  --modulo: oklch(0.9 0.2 100);
   --modulo-texto: oklch(0.22 0.04 85);
   --modulo-tinta: oklch(0.88 0.18 95);
 }

@@ -6,10 +6,12 @@ import { IconeSeta, IconeMenu } from "@/shared/ui/icones";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
 import { ToggleTema } from "@/app/ToggleTema";
-import { ehMac, rotuloDeTeclas, useAtalho } from "@/app/atalhos";
-import { moduloAtivo, moduloDaRota, modulosVisiveis, rotaDoModulo, type Modulo } from "@/app/modulos";
+import { ehMac, useAtalho } from "@/app/atalhos";
+import { moduloAtivo, modulosVisiveis, rotaDoModulo, type Modulo } from "@/app/modulos";
 import { useAbas } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
+import { Avatar } from "@/app/Avatar";
+import { MenuDoUsuario } from "@/app/MenuDoUsuario";
 import type { EstadoSessao } from "@comum/tipos";
 
 interface Props {
@@ -20,28 +22,12 @@ interface Props {
   children: ReactNode;
 }
 
-function iniciais(nome: string): string {
-  const partes = nome.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  if (partes.length === 0) return "?";
-  return ((partes[0]![0] ?? "") + (partes.length > 1 ? (partes[partes.length - 1]![0] ?? "") : "")).toUpperCase();
-}
-
-function Avatar({ nome, className }: { nome: string; className?: string }) {
-  return (
-    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fundo-suave text-xs font-semibold text-texto", className)}>
-      {iniciais(nome)}
-    </span>
-  );
-}
-
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
   const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
-  const [usuarioAberto, setUsuarioAberto] = useState(false);
   const principal = useRef<HTMLElement>(null);
-  const areaDoUsuario = useRef<HTMLDivElement>(null);
   const modulos = modulosVisiveis(desenvolvimento);
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
@@ -57,21 +43,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
 
   // Ao trocar de aba ou de tela, o foco vai para o conteúdo (teclado e leitores de tela).
   useEffect(() => principal.current?.focus(), [rota, ativaId]);
-
-  // O menu do usuário fecha com Esc ou clicando fora.
-  useEffect(() => {
-    if (!usuarioAberto) return;
-    const fora = (e: MouseEvent) => {
-      if (!areaDoUsuario.current?.contains(e.target as Node)) setUsuarioAberto(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setUsuarioAberto(false);
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [usuarioAberto]);
 
   return (
     <div className="flex h-full flex-col bg-moldura">
@@ -129,37 +100,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
             </span>
           )}
           <ToggleTema />
-          <div ref={areaDoUsuario} className="relative">
-            <button
-              type="button"
-              className="rounded-full hover:ring-2 hover:ring-borda"
-              aria-label={`Conta de ${nomeDoUsuario}`}
-              aria-haspopup="menu"
-              aria-expanded={usuarioAberto}
-              onClick={() => setUsuarioAberto((a) => !a)}
-            >
-              <Avatar nome={nomeDoUsuario} className="size-9" />
-            </button>
-            {usuarioAberto && (
-              <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-60 rounded-padrao border border-borda bg-cartao p-2 shadow-cartao">
-                <div className="px-2 py-1.5">
-                  <p className="truncate text-sm font-medium">{nomeDoUsuario}</p>
-                  <p className="truncate text-xs text-suave">{estado.usuarioLogin}</p>
-                </div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="mt-1 w-full rounded-padrao px-2 py-2 text-left text-sm hover:bg-realce"
-                  onClick={() => {
-                    setUsuarioAberto(false);
-                    aoSair();
-                  }}
-                >
-                  Sair
-                </button>
-              </div>
-            )}
-          </div>
+          <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} aoSair={aoSair} />
         </div>
       </header>
 
@@ -178,8 +119,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     className={cn(
                       // Mesma altura e mesmo recuo à esquerda nos dois modos (18 px centra o ícone de 20 px em 56 px).
                       "h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap rounded-l-none rounded-r-full pl-[18px] pr-3 transition-[background-color,color] duration-200 ease-out",
-                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-tinta",
-                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-tinta" : "text-suave",
+                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-tinta hover:[&>span:first-child]:text-[var(--modulo-icone)]",
+                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-tinta [&>span:first-child]:text-[var(--modulo-icone)]" : "text-suave",
                     )}
                     aria-label={modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}

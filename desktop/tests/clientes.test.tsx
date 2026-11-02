@@ -5,7 +5,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ClienteCompleto, ClienteResumo } from "@/features/pessoas/clientes/api";
 import { SeletorDeCliente } from "@/features/pessoas/clientes/SeletorDeCliente";
-import { deClienteParaValores, esquemaDoCliente, VALORES_EM_BRANCO } from "@/features/pessoas/clientes/esquema";
+import { dePessoaParaValores, esquemaDePessoa, VALORES_EM_BRANCO } from "@/features/pessoas/valores";
 import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
@@ -35,7 +35,7 @@ const { CADASTRO_DE_CLIENTES } = await import("@/features/pessoas/clientes/cadas
 function ClienteFormulario(props: { id?: string; editar?: boolean; duplicar?: boolean }) {
   return <PessoaFormulario cadastro={CADASTRO_DE_CLIENTES} {...props} />;
 }
-const { paraPedido } = await import("@/features/pessoas/clientes/api");
+const { paraPedido } = await import("@/features/pessoas/valores");
 
 function resumo(nome: string, extra: Partial<ClienteResumo> = {}): ClienteResumo {
   return { id: `id-${nome}`, nome, documento: null, telefone: null, cidade: null, uf: null, ativo: true, ...extra };
@@ -64,8 +64,8 @@ describe("esquema do cliente e conversões", () => {
   const ok = { ...VALORES_EM_BRANCO, nome: "Ana" };
 
   it("aceita o mínimo (só o nome) e rejeita dados ruins com mensagens em português", () => {
-    expect(esquemaDoCliente.safeParse(ok).success).toBe(true);
-    const mensagens = (v: object) => esquemaDoCliente.safeParse({ ...ok, ...v }).error?.issues.map((i) => i.message) ?? [];
+    expect(esquemaDePessoa.safeParse(ok).success).toBe(true);
+    const mensagens = (v: object) => esquemaDePessoa.safeParse({ ...ok, ...v }).error?.issues.map((i) => i.message) ?? [];
     expect(mensagens({ nome: "A" })).toContain("Informe o nome (mínimo 2 letras).");
     expect(mensagens({ documento: "111.111.111-11" })).toContain("CPF ou CNPJ inválido.");
     expect(mensagens({ documento: "529.982.247-25" })).toEqual([]);
@@ -83,7 +83,7 @@ describe("esquema do cliente e conversões", () => {
   });
 
   it("converte cadastro → formulário com máscaras", () => {
-    expect(deClienteParaValores(completo())).toMatchObject({ documento: "529.982.247-25", telefone: "(41) 99999-8888", cep: "80010-000", complemento: "", uf: "PR" });
+    expect(dePessoaParaValores(completo())).toMatchObject({ documento: "529.982.247-25", telefone: "(41) 99999-8888", cep: "80010-000", complemento: "", uf: "PR" });
   });
 });
 

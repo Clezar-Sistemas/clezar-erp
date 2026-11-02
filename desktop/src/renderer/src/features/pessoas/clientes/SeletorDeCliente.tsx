@@ -5,8 +5,8 @@ import { Dialogo } from "@/shared/ui/Dialogo";
 import { clienteApi } from "@/shared/lib/api";
 import { formatarDocumento, formatarTelefone, mascararTelefone, soDigitos, telefoneValido } from "@/shared/lib/documentos";
 import { cn } from "@/shared/lib/utils";
-import { criarCliente, paraPedido, type ClienteCompleto, type ClienteResumo } from "./api";
-import { VALORES_EM_BRANCO } from "./esquema";
+import { paraPedido, VALORES_EM_BRANCO } from "@/features/pessoas/valores";
+import { criarCliente, type ClienteCompleto, type ClienteResumo } from "./api";
 
 type Buscar = (termo: string, sinal: AbortSignal) => Promise<ClienteResumo[]>;
 type Criar = typeof criarCliente;

@@ -2,12 +2,11 @@ import { clienteApi } from "@/shared/lib/api";
 import { carregarDoServidor } from "@/shared/grid/servidor";
 import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
-import { soDigitos } from "@/shared/lib/documentos";
-import type { components } from "@comum/api/schema";
+import type { PedidoDePessoa, PessoaCompleta, PessoaResumo } from "@/features/pessoas/cadastro";
 
-export type ClienteResumo = components["schemas"]["ClienteResumoDto"];
-export type ClienteCompleto = components["schemas"]["ClienteDto"];
-export type PedidoDeCliente = components["schemas"]["ClienteRequest"];
+export type ClienteResumo = PessoaResumo;
+export type ClienteCompleto = PessoaCompleta;
+export type PedidoDeCliente = PedidoDePessoa;
 
 export const carregarClientes = carregarDoServidor<ClienteResumo>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
 
@@ -33,46 +32,4 @@ export async function alterarSituacao(id: string, ativo: boolean): Promise<boole
   const caminho = ativo ? "/api/clientes/{id}/reativar" : "/api/clientes/{id}/desativar";
   const { response } = await clienteApi().POST(caminho, { params: { path: { id } } });
   return response.ok;
-}
-
-/** Valores do formulário (texto) → pedido da API: vazio vira null e documento, telefone e CEP vão só com dígitos. */
-export function paraPedido(v: ValoresDoCliente, versao: number | string | null): PedidoDeCliente {
-  const texto = (t: string) => (t.trim() === "" ? null : t.trim());
-  const digitos = (t: string) => (soDigitos(t) === "" ? null : soDigitos(t));
-  const numero = (t: string) => (t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : null);
-  return {
-    nome: v.nome.trim(),
-    documento: digitos(v.documento),
-    telefone: digitos(v.telefone),
-    email: texto(v.email),
-    cep: digitos(v.cep),
-    logradouro: texto(v.logradouro),
-    numero: texto(v.numero),
-    complemento: texto(v.complemento),
-    bairro: texto(v.bairro),
-    cidade: texto(v.cidade),
-    uf: texto(v.uf),
-    latitude: numero(v.latitude),
-    longitude: numero(v.longitude),
-    observacao: texto(v.observacao),
-    versao,
-  };
-}
-
-export interface ValoresDoCliente {
-  nome: string;
-  documento: string;
-  telefone: string;
-  email: string;
-  cep: string;
-  logradouro: string;
-  numero: string;
-  complemento: string;
-  bairro: string;
-  cidade: string;
-  uf: string;
-  /** Posição no mapa, como texto ("" = sem localização); vai para a API como número. */
-  latitude: string;
-  longitude: string;
-  observacao: string;
 }

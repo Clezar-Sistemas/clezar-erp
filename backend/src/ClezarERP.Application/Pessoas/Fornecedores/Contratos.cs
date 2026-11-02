@@ -1,4 +1,3 @@
-using ClezarERP.Application.Comum.Listagem;
 
 namespace ClezarERP.Application.Pessoas.Fornecedores;
 
@@ -29,7 +28,7 @@ public sealed record FornecedorDto(
     double? Longitude,
     string? Observacao,
     bool Ativo,
-    uint Versao);
+    uint Versao) : IPessoaDto;
 
 /// <summary>Dados editáveis. <c>Versao</c> é obrigatória na atualização (controle de edição concorrente).</summary>
 public sealed record FornecedorRequest(
@@ -47,35 +46,6 @@ public sealed record FornecedorRequest(
     double? Latitude,
     double? Longitude,
     string? Observacao,
-    uint? Versao);
+    uint? Versao) : IPessoaRequest;
 
-public enum FalhaFornecedor
-{
-    NaoEncontrado,
-    DocumentoEmUso,
-}
-
-public sealed record ResultadoFornecedor<T>(T? Valor, FalhaFornecedor? Falha)
-{
-    public bool Sucesso => Falha is null;
-}
-
-public static class ResultadoFornecedor
-{
-    public static ResultadoFornecedor<T> Ok<T>(T valor) => new(valor, null);
-
-    public static ResultadoFornecedor<T> Erro<T>(FalhaFornecedor falha) => new(default, falha);
-}
-
-public interface IFornecedorService
-{
-    Task<PaginaDeResultado<FornecedorResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
-
-    Task<ResultadoFornecedor<FornecedorDto>> ObterAsync(Guid id, CancellationToken ct);
-
-    Task<ResultadoFornecedor<FornecedorDto>> CriarAsync(FornecedorRequest dados, CancellationToken ct);
-
-    Task<ResultadoFornecedor<FornecedorDto>> AtualizarAsync(Guid id, FornecedorRequest dados, CancellationToken ct);
-
-    Task<ResultadoFornecedor<FornecedorDto>> AlterarSituacaoAsync(Guid id, bool ativo, CancellationToken ct);
-}
+public interface IFornecedorService : IPessoaService<FornecedorDto, FornecedorResumoDto, FornecedorRequest>;

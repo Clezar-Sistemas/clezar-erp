@@ -1,4 +1,3 @@
-using ClezarERP.Application.Comum.Listagem;
 
 namespace ClezarERP.Application.Pessoas.Clientes;
 
@@ -29,7 +28,7 @@ public sealed record ClienteDto(
     double? Longitude,
     string? Observacao,
     bool Ativo,
-    uint Versao);
+    uint Versao) : IPessoaDto;
 
 /// <summary>Dados editáveis. <c>Versao</c> é obrigatória na atualização (controle de edição concorrente).</summary>
 public sealed record ClienteRequest(
@@ -47,35 +46,6 @@ public sealed record ClienteRequest(
     double? Latitude,
     double? Longitude,
     string? Observacao,
-    uint? Versao);
+    uint? Versao) : IPessoaRequest;
 
-public enum FalhaCliente
-{
-    NaoEncontrado,
-    DocumentoEmUso,
-}
-
-public sealed record ResultadoCliente<T>(T? Valor, FalhaCliente? Falha)
-{
-    public bool Sucesso => Falha is null;
-}
-
-public static class ResultadoCliente
-{
-    public static ResultadoCliente<T> Ok<T>(T valor) => new(valor, null);
-
-    public static ResultadoCliente<T> Erro<T>(FalhaCliente falha) => new(default, falha);
-}
-
-public interface IClienteService
-{
-    Task<PaginaDeResultado<ClienteResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
-
-    Task<ResultadoCliente<ClienteDto>> ObterAsync(Guid id, CancellationToken ct);
-
-    Task<ResultadoCliente<ClienteDto>> CriarAsync(ClienteRequest dados, CancellationToken ct);
-
-    Task<ResultadoCliente<ClienteDto>> AtualizarAsync(Guid id, ClienteRequest dados, CancellationToken ct);
-
-    Task<ResultadoCliente<ClienteDto>> AlterarSituacaoAsync(Guid id, bool ativo, CancellationToken ct);
-}
+public interface IClienteService : IPessoaService<ClienteDto, ClienteResumoDto, ClienteRequest>;

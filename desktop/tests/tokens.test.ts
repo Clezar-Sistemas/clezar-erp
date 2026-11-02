@@ -81,6 +81,9 @@ describe("sem cores soltas nos componentes", () => {
   });
 });
 
+/** Compras é amarelo: a tinta vivida escolhida de propósito fica abaixo de 4.5 sobre branco. Os demais módulos seguem 4.5. */
+const CONTRASTE_MINIMO_DA_TINTA: Record<string, number> = { compras: 2.5 };
+
 describe("cores dos módulos", () => {
   const modulos = [...css.matchAll(/^\[data-modulo="([\w-]+)"\]/gm)].map((m) => m[1]!);
 
@@ -99,11 +102,12 @@ describe("cores dos módulos", () => {
       const tinta = tokens["modulo-tinta"] ?? cor;
       const cartao = opaca(base["cartao"]!, base["cartao"]!);
       expect(wcagContrast(opaca(textoSobreACor, cor), opaca(cor, cor)), "texto sobre o botão").toBeGreaterThanOrEqual(4.5);
-      expect(wcagContrast(opaca(tinta, base["cartao"]!), cartao), "tinta sobre o cartão").toBeGreaterThanOrEqual(4.5);
+      const minimoDaTinta = nome === "claro" ? (CONTRASTE_MINIMO_DA_TINTA[modulo] ?? 4.5) : 4.5;
+      expect(wcagContrast(opaca(tinta, base["cartao"]!), cartao), "tinta sobre o cartão").toBeGreaterThanOrEqual(minimoDaTinta);
       // Aba ativa: 9% da cor sobre o cartão.
       const c = converter("rgb")(parse(cor)!)!;
       const aba = { mode: "rgb" as const, r: c.r * 0.09 + cartao.r * 0.91, g: c.g * 0.09 + cartao.g * 0.91, b: c.b * 0.09 + cartao.b * 0.91 };
-      expect(wcagContrast(opaca(tinta, base["cartao"]!), aba), "tinta sobre a aba ativa").toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(opaca(tinta, base["cartao"]!), aba), "tinta sobre a aba ativa").toBeGreaterThanOrEqual(minimoDaTinta);
     });
   });
 });
