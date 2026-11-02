@@ -56,7 +56,8 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IRevendedorService, RevendedorService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
-        services.AddScoped<IAdministracaoService, AdministracaoService>();
+        services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
+        services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 
         return services;
     }

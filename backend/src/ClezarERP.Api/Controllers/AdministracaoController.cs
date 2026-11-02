@@ -25,37 +25,37 @@ public sealed record RedefinirSenhaRequest(string SenhaTemporaria);
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = PoliticasDeSeguranca.Administrador)]
-public sealed class AdministracaoController(IAdministracaoService admin) : ControllerBase
+public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsuariosAdminService usuarios) : ControllerBase
 {
     [HttpGet("empresas")]
     public async Task<PaginaDeResultado<EmpresaDto>> ListarEmpresas([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
-        await admin.ListarEmpresasAsync(consulta.ParaParametros(), ct);
+        await empresas.ListarAsync(consulta.ParaParametros(), ct);
 
     [HttpPost("empresas")]
     [Idempotente]
     public async Task<ActionResult<EmpresaDto>> CriarEmpresa(EmpresaRequest request, CancellationToken ct) =>
-        Ok(await admin.CriarEmpresaAsync(request.Nome, ct));
+        Ok(await empresas.CriarAsync(request.Nome, ct));
 
     [HttpPut("empresas/{id:guid}")]
     public async Task<ActionResult<EmpresaDto>> AtualizarEmpresa(Guid id, EmpresaRequest request, CancellationToken ct) =>
-        Responder(await admin.AtualizarEmpresaAsync(id, request.Nome, request.Ativa, ct));
+        Responder(await empresas.AtualizarAsync(id, request.Nome, request.Ativa, ct));
 
     [HttpGet("usuarios")]
     public async Task<PaginaDeResultado<UsuarioDto>> ListarUsuarios([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
-        await admin.ListarUsuariosAsync(consulta.ParaParametros(), ct);
+        await usuarios.ListarAsync(consulta.ParaParametros(), ct);
 
     [HttpPost("usuarios")]
     [Idempotente]
     public async Task<ActionResult<UsuarioDto>> CriarUsuario(CriarUsuarioRequest request, CancellationToken ct) =>
-        Responder(await admin.CriarUsuarioAsync(request.Nome, request.Login, request.SenhaTemporaria, request.EmpresaIds, ct));
+        Responder(await usuarios.CriarAsync(request.Nome, request.Login, request.SenhaTemporaria, request.EmpresaIds, ct));
 
     [HttpPut("usuarios/{id:guid}")]
     public async Task<ActionResult<UsuarioDto>> AtualizarUsuario(Guid id, AtualizarUsuarioRequest request, CancellationToken ct) =>
-        Responder(await admin.AtualizarUsuarioAsync(id, request.Nome, request.Ativo, request.EmpresaIds, ct));
+        Responder(await usuarios.AtualizarAsync(id, request.Nome, request.Ativo, request.EmpresaIds, ct));
 
     [HttpPost("usuarios/{id:guid}/senha-temporaria")]
     public async Task<ActionResult<UsuarioDto>> RedefinirSenha(Guid id, RedefinirSenhaRequest request, CancellationToken ct) =>
-        Responder(await admin.RedefinirSenhaAsync(id, request.SenhaTemporaria, ct));
+        Responder(await usuarios.RedefinirSenhaAsync(id, request.SenhaTemporaria, ct));
 
     private ActionResult<T> Responder<T>(ResultadoAdmin<T> resultado) =>
         resultado.Sucesso

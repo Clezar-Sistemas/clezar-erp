@@ -26,20 +26,25 @@ public static class ResultadoAdmin
     public static ResultadoAdmin<T> Erro<T>(FalhaAdmin falha) => new(default, falha);
 }
 
-public interface IAdministracaoService
+/// <summary>Cadastro de empresas, feito pelo administrador global.</summary>
+public interface IEmpresasAdminService
 {
-    Task<PaginaDeResultado<EmpresaDto>> ListarEmpresasAsync(ParametrosDeListagem parametros, CancellationToken ct);
+    Task<PaginaDeResultado<EmpresaDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
-    Task<EmpresaDto> CriarEmpresaAsync(string nome, CancellationToken ct);
+    Task<EmpresaDto> CriarAsync(string nome, CancellationToken ct);
 
-    Task<ResultadoAdmin<EmpresaDto>> AtualizarEmpresaAsync(Guid id, string nome, bool ativa, CancellationToken ct);
+    Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, string nome, bool ativa, CancellationToken ct);
+}
 
-    Task<PaginaDeResultado<UsuarioDto>> ListarUsuariosAsync(ParametrosDeListagem parametros, CancellationToken ct);
+/// <summary>Usuários e acessos, geridos pelo administrador global.</summary>
+public interface IUsuariosAdminService
+{
+    Task<PaginaDeResultado<UsuarioDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
-    Task<ResultadoAdmin<UsuarioDto>> CriarUsuarioAsync(
+    Task<ResultadoAdmin<UsuarioDto>> CriarAsync(
         string nome, string login, string senhaTemporaria, IReadOnlyCollection<Guid> empresaIds, CancellationToken ct);
 
-    Task<ResultadoAdmin<UsuarioDto>> AtualizarUsuarioAsync(
+    Task<ResultadoAdmin<UsuarioDto>> AtualizarAsync(
         Guid id, string nome, bool ativo, IReadOnlyCollection<Guid> empresaIds, CancellationToken ct);
 
     Task<ResultadoAdmin<UsuarioDto>> RedefinirSenhaAsync(Guid id, string senhaTemporaria, CancellationToken ct);
