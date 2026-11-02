@@ -1,67 +1,24 @@
 # ClezarERP
 
-ERP multiempresa para confecção de pijamas. Backend ASP.NET Core 10 + PostgreSQL no mini PC; cliente desktop em Electron (Windows e macOS).
+Sistema de gestão (ERP) para confecção de pijamas. Substitui o controle em papel por um só lugar para vender, controlar estoque, atender encomendas e acompanhar o dinheiro.
 
-```
-backend/   solução .NET (Api, Application, Domain, Infra, Tests)
-desktop/   app Electron + React
-docs/      domain brief e decisões
-```
+Feito para pequenas confecções (MEI e Simples Nacional), com poucos usuários por empresa. Uma mesma instalação atende mais de uma empresa, cada uma com seus próprios dados, sem misturar nada.
 
-Como as pastas são organizadas (por assunto: Pessoas, Identidade, Comum...) e onde cada coisa vai: [docs/adr/0006-organizacao-de-pastas.md](docs/adr/0006-organizacao-de-pastas.md).
+## O que o sistema cobre
 
-Contexto funcional: [docs/domain-brief.md](docs/domain-brief.md).
+- **Cadastros:** clientes, revendedores e fornecedores.
+- **Produtos e estoque:** saldo e preço por tamanho, com histórico de toda entrada e saída. Cada empresa decide se aceita vender sem saldo.
+- **Vendas:** balcão, WhatsApp, encomendas e fichas, com vários pagamentos (cartão, dinheiro e PIX) e desconto.
+- **Encomendas:** acompanha o que foi pedido, fabricado e entregue, com alerta de prazo.
+- **Fichas de revendedor (consignação):** controla o que foi levado, vendido e devolvido, com acerto parcial ou total.
+- **Financeiro:** contas a receber e a pagar, taxa de cartão por parcela e conciliação com o extrato do banco.
 
-## Rodar o backend
+Parte disso ainda está em construção. O escopo funcional completo está em [docs/domain-brief.md](docs/domain-brief.md).
 
-Pré-requisito: .NET 10 SDK.
+## Como se usa
 
-```bash
-cd backend
-dotnet build
-dotnet test
-dotnet run --project src/ClezarERP.Api
-```
+Aplicativo de computador para Windows e macOS, que conversa com um servidor na própria empresa. Um app para iPhone está nos planos.
 
-Health check: `GET /health`.
+## Para quem desenvolve
 
-## Desenvolvimento local (F5 no VS Code)
-
-Pré-requisitos: .NET 10 SDK, Node 22+, Docker (só para o Postgres) e as extensões recomendadas do projeto (C# Dev Kit). O VS Code oferece instalá-las ao abrir a pasta.
-
-1. Abra a pasta na raiz do repositório e deixe o Docker rodando.
-2. Em **Executar e Depurar** (⇧⌘D), escolha **Tudo: API (hot reload) + Desktop** e aperte **F5**.
-
-Só isso. O F5 executa, nesta ordem:
-0. `liberar-api`: encerra API e `dotnet watch` antigos desta pasta que ficaram segurando a porta 8080 (parar a depuração do hot reload pode deixá-los órfãos). Ao parar, o mesmo script roda de novo. Para rodar na mão: `scripts/liberar-api.sh` (com `--simular` mostra o que encerraria). Não toca em programas de outras pastas.
-1. `banco-local`: `docker compose -f infra/compose.dev.yaml up -d --wait`, só o Postgres (porta 5434), com o mesmo init de papéis da produção: dono do schema `clezar_owner` e API conectando como `clezar_app` (sem superusuário, então o isolamento entre empresas funciona).
-2. `preparar-banco`: `dotnet run --project backend/src/ClezarERP.Api -- --migrar --semear`, com a conexão do dono. Aplica as migrations e semeia os dados de exemplo. É idempotente: o que já existe não é duplicado, e empresa que já tem clientes não recebe mais.
-3. A API (com hot reload) e o app Electron (com `npm install` antes, se faltar).
-
-Os dados de exemplo **não estão no código**: ficam na seção `Semente` de `backend/src/ClezarERP.Api/appsettings.Development.json` (empresas, usuários com login, senha e empresas, e quantos clientes gerar por empresa). Os clientes são gerados com Bogus (nomes, telefones e cidades brasileiros, CPFs válidos, sempre os mesmos). O `--semear` só roda em `Development`.
-
-O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVIDOR=http://localhost:8080` para o Electron. Entre com `ana.dev` / `Dev-Senha-5678` (duas empresas: a **Empresa Dev A** tem 25 clientes e a **Empresa Dev B** começa vazia, útil para conferir o isolamento), `bia.dev` (só Empresa Dev B, mesma senha) ou `admin` / `admin` (administrador global, nas duas empresas).
-
-**Configurações de execução** (`.vscode/launch.json`):
-
-| Configuração | Para quê |
-|---|---|
-| **API (hot reload)** | `dotnet watch`: salvou um `.cs`, a API se atualiza sozinha. |
-| **API (debugger)** | Debugger do .NET com breakpoints (sem hot reload). |
-| **Desktop (Electron, hot reload)** | O app com recarga automática; breakpoints no processo principal. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento. |
-| **Tudo: API (hot reload) + Desktop** | As duas juntas, com hot reload. |
-| **Tudo: API (debugger) + Desktop** | As duas juntas, com debugger na API. |
-
-**Bom saber**
-- Mudou o modelo do banco? Gere a migration; ela é aplicada no próximo F5 (passo `preparar-banco`).
-- Quer outros usuários ou mais clientes de exemplo? Edite `Semente` em `appsettings.Development.json`. Usuário que já existe não é alterado: para recomeçar do zero, `docker compose -f infra/compose.dev.yaml down -v`.
-- As configurações só de desenvolvimento (conexão do banco, chave JWT de dev, limite de login) ficam em `appsettings.Development.json`, que só vale com `ASPNETCORE_ENVIRONMENT=Development`. As senhas do compose de desenvolvimento valem só para a sua máquina.
-- Tinha o container antigo `clezar-dev-db` (porta 5433, de versões anteriores deste passo a passo)? Pode remover: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
-
-## Fluxo de trabalho
-
-Toda mudança entra por branch + PR com CI verde. A proteção de branch do GitHub não está disponível no plano Free para repositório privado, então um hook local bloqueia push direto na `main`. Ative uma vez por clone:
-
-```bash
-sh scripts/setup-hooks.sh
-```
+Como rodar, testar e contribuir: [README.dev.md](README.dev.md).
