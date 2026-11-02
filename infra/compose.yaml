@@ -22,21 +22,49 @@ services:
       retries: 5
     networks: [interna]
 
+  # Aplica as migrations com o dono do schema e termina. A API só sobe depois que ela conclui com sucesso.
+  migrar:
+    build:
+      context: ../backend
+    command: ["--migrar"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_owner;Password=${DB_OWNER_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
+    networks: [interna]
+
   api:
     build:
       context: ../backend
     restart: unless-stopped
     depends_on:
-      db:
-        condition: service_healthy
+      migrar:
+        condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_app;Password=${DB_APP_PASSWORD}
+      Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
+      # Cria o primeiro administrador global se ainda não existir; a senha obriga troca no primeiro login.
+      Bootstrap__Login: ${BOOTSTRAP_LOGIN:-}
+      Bootstrap__Senha: ${BOOTSTRAP_SENHA:-}
+      Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
+      # Feed de auto-update do desktop: copie os instaladores gerados no release para infra/updates/.
+      Updates__Directory: /updates
+    volumes:
+      - ./updates:/updates:ro
     # Só no loopback do host: o acesso externo é feito pelo Tailscale Serve (ver ADR 0001).
     ports:
       - "127.0.0.1:8080:8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 5s
       retries: 5

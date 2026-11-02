@@ -1,4 +1,4 @@
-using ClezarERP.Application.Abstractions;
+using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +15,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     private const string SenhaApp = "app-teste";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16-alpine").Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16-alpine").WithCommand("-c", "max_connections=300").Build();
 
     public string ConnectionString => _container.GetConnectionString();
 
@@ -28,22 +28,40 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        await using var context = CriarContexto();
-        await context.Database.MigrateAsync();
 
-        await context.Database.ExecuteSqlRawAsync($"""
-            CREATE ROLE {RowLevelSecurity.PapelDaAplicacao} LOGIN PASSWORD '{SenhaApp}' NOSUPERUSER NOBYPASSRLS;
-            GRANT USAGE ON SCHEMA public TO {RowLevelSecurity.PapelDaAplicacao};
-            CREATE TABLE anotacoes (
-                id uuid PRIMARY KEY,
-                empresa_id uuid NOT NULL,
-                texto text NOT NULL,
-                criado_em timestamptz NOT NULL,
-                atualizado_em timestamptz NOT NULL
-            );
-            {RowLevelSecurity.Aplicar("anotacoes")}
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {RowLevelSecurity.PapelDaAplicacao};
-            """);
+        // Mesma ordem de produção: papel e privilégios padrão existem antes das migrations,
+        // que então ajustam o que for específico (ex.: auditoria imutável).
+        await using (var contexto = CriarContexto())
+        {
+            await contexto.Database.ExecuteSqlRawAsync($"""
+                CREATE ROLE {RowLevelSecurity.PapelDaAplicacao} LOGIN PASSWORD '{SenhaApp}' NOSUPERUSER NOBYPASSRLS;
+                GRANT USAGE ON SCHEMA public TO {RowLevelSecurity.PapelDaAplicacao};
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public
+                    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {RowLevelSecurity.PapelDaAplicacao};
+                """);
+            await contexto.Database.MigrateAsync();
+            await contexto.Database.ExecuteSqlRawAsync($"""
+                CREATE TABLE anotacoes (
+                    id uuid PRIMARY KEY,
+                    empresa_id uuid NOT NULL,
+                    texto text NOT NULL,
+                    categoria text NULL,
+                    prioridade int NOT NULL DEFAULT 0,
+                    criado_em timestamptz NOT NULL,
+                    atualizado_em timestamptz NOT NULL
+                );
+                {RowLevelSecurity.Aplicar("anotacoes")}
+                CREATE TABLE pedidos (
+                    id uuid PRIMARY KEY,
+                    empresa_id uuid NOT NULL,
+                    numero bigint NOT NULL,
+                    criado_em timestamptz NOT NULL,
+                    atualizado_em timestamptz NOT NULL
+                );
+                CREATE UNIQUE INDEX ix_pedidos_empresa_id_numero ON pedidos (empresa_id, numero);
+                {RowLevelSecurity.Aplicar("pedidos")}
+                """);
+        }
     }
 
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();

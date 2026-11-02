@@ -5,5 +5,6 @@
 - [0003 Autenticação JWT](0003-autenticacao-jwt.md)
 - [0004 Electron](0004-electron.md)
 - [0005 Fiscal atrás de interface](0005-fiscal.md)
+- [0006 Organização de pastas](0006-organizacao-de-pastas.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

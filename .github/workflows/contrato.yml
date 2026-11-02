@@ -1,0 +1,26 @@
+name: contrato
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cliente-typescript:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Cliente gerado precisa bater com o contrato versionado
+        run: |
+          npm run gerar:api
+          git diff --exit-code -- src/comum/api/schema.d.ts
+      - run: npm run typecheck

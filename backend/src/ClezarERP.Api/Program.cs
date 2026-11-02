@@ -1,36 +1,49 @@
-using ClezarERP.Api.Tenancy;
-using ClezarERP.Application.Abstractions;
+using ClezarERP.Api.Infraestrutura.Composicao;
+using ClezarERP.Api.Infraestrutura.Observabilidade;
+using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Infra.Data;
-using ClezarERP.Infra.Tenancy;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
-builder.Services.AddScoped<TenantConnectionInterceptor>();
-builder.Services.AddDbContext<ClezarDbContext>((services, options) =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("Default"),
-        npgsql => npgsql.MigrationsAssembly(typeof(ClezarDbContext).Assembly.FullName))
-        .UseSnakeCaseNamingConvention()
-        .AddInterceptors(services.GetRequiredService<TenantConnectionInterceptor>()));
-
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+builder.Host.UseLogDaAplicacao();
+builder.Services
+    .AddPersistencia(builder.Configuration)
+    .AddServicosDeNegocio()
+    .AddSeguranca(builder.Configuration)
+    .AddApi();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+if (await ComandosDeManutencao.ExecutarAsync(app, args))
 {
-    app.MapOpenApi();
+    return;
 }
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+}
+
+app.UseMiddleware<CorrelacaoMiddleware>();
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAtualizacoesDoDesktop();
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<IdentidadeNoLogMiddleware>();
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+// Liveness: o processo responde. Readiness: depende do banco. /health é alias de liveness.
+var semChecagens = new HealthCheckOptions { Predicate = _ => false };
+app.MapHealthChecks("/health", semChecagens).AllowAnonymous();
+app.MapHealthChecks("/health/live", semChecagens).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = r => r.Tags.Contains("ready") }).AllowAnonymous();
+
+await BootstrapAdministrador.ExecutarAsync(app.Services, app.Configuration, app.Logger);
 
 app.Run();
 

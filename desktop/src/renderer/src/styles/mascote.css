@@ -1,0 +1,25 @@
+/* Mascote coruja: animações (dormindo/acordada, hover, Zzz). Gerado a partir da página de referência. */
+.mascote-host .m-corpo{transform-origin:256px 462px;animation:m-respirar 3.8s ease-in-out infinite}
+  .mascote-host .m-pompom{transform-origin:460px 226px;animation:m-balanco 4.5s ease-in-out infinite}
+  .mascote-host .m-abertos{opacity:0;transform-origin:256px 240px;transition:opacity .15s}
+  .mascote-host .m-fechados{opacity:1;transition:opacity .15s}
+  .mascote-host .m-z{opacity:0;transform-origin:486px 150px;animation:m-zzz 3.6s ease-out infinite}
+  .mascote-host .m-z2{animation-delay:1.2s}.mascote-host .m-z3{animation-delay:2.4s}
+  .mascote-host[data-estado="acordada"] .m-abertos,.mascote-host[data-estado="dormindo"]:hover .m-abertos{opacity:1;animation:m-piscar 4.2s infinite}
+  .mascote-host[data-estado="acordada"] .m-fechados,.mascote-host[data-estado="dormindo"]:hover .m-fechados{opacity:0}
+  .mascote-host[data-estado="acordada"] .m-zzz,.mascote-host[data-estado="dormindo"]:hover .m-zzz{display:none}
+  .mascote-host[data-estado="dormindo"]:hover .m-corpo{animation:m-acordar .6s ease-out,m-respirar 3.8s ease-in-out .6s infinite}
+  .mascote-host[data-estado="dormindo"]:hover .m-pompom,.mascote-host[data-estado="acordada"]:hover .m-pompom{animation:m-balanco-rapido .55s ease-in-out infinite alternate}
+  .mascote-host[data-estado="acordada"]:hover .m-corpo{animation:m-pular .6s ease-out}
+  @keyframes m-respirar{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.028)}}
+  @keyframes m-balanco{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+  @keyframes m-balanco-rapido{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+  @keyframes m-zzz{0%{opacity:0;transform:translate(0,0) scale(.55)}15%{opacity:1}100%{opacity:0;transform:translate(26px,-130px) scale(1.15)}}
+  @keyframes m-piscar{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+  @keyframes m-acordar{0%{transform:scale(1,1)}25%{transform:scale(1.05,.93)}55%{transform:translateY(-22px) scale(.97,1.06)}80%{transform:translateY(0) scale(1.03,.97)}100%{transform:scale(1,1)}}
+  @keyframes m-pular{0%{transform:scale(1,1)}25%{transform:scale(1.04,.95)}55%{transform:translateY(-16px) scale(.98,1.04)}100%{transform:scale(1,1)}}
+    .mascote-host .m-flutuar{animation:m-flutuar 3.2s ease-in-out infinite}
+  .mascote-host .m-feixe{animation:m-feixe 1.6s ease-in-out infinite}
+  @keyframes m-flutuar{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes m-feixe{0%,100%{opacity:.15}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.mascote-host *{animation:none!important}.mascote-host .m-zzz{display:none}}

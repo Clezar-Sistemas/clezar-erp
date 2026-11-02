@@ -1,0 +1,125 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "banco-local",
+      "detail": "Sobe o Postgres do desenvolvimento (infra/compose.dev.yaml) e espera ficar saudável.",
+      "type": "shell",
+      "command": "docker compose -f infra/compose.dev.yaml up -d --wait",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "preparar-banco",
+      "detail": "Aplica as migrations e semeia os dados de exemplo (seção Semente do appsettings.Development.json). Idempotente.",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/backend/src/ClezarERP.Api",
+        "--no-launch-profile",
+        "--",
+        "--migrar",
+        "--semear"
+      ],
+      "options": {
+        "env": {
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "ConnectionStrings__Default": "Host=localhost;Port=5434;Database=clezar;Username=clezar_owner;Password=dev"
+        }
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": false
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "banco-pronto",
+      "dependsOn": [
+        "banco-local",
+        "preparar-banco"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "liberar-api",
+      "detail": "Encerra API e `dotnet watch` antigos desta pasta que ficaram segurando a porta 8080 (ver scripts/liberar-api.sh).",
+      "type": "shell",
+      "command": "scripts/liberar-api.sh",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "api-hot-reload-preparar",
+      "detail": "Libera a 8080, sobe o banco e aplica as migrations antes do F5 da API (hot reload).",
+      "dependsOn": [
+        "liberar-api",
+        "banco-pronto"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "api-debugger-preparar",
+      "detail": "Libera a 8080 e compila a API antes do F5 da API (debugger).",
+      "dependsOn": [
+        "liberar-api",
+        "build-api"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build-api",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/backend/src/ClezarERP.Api/ClezarERP.Api.csproj",
+        "--nologo",
+        "-v",
+        "q"
+      ],
+      "group": "build",
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "desktop-instalar",
+      "detail": "npm install do app, só se ainda não foi feito.",
+      "type": "shell",
+      "command": "[ -d node_modules ] || npm install",
+      "options": {
+        "cwd": "${workspaceFolder}/desktop"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+appId: br.com.clezar.erp
+productName: ClezarERP
+directories:
+  output: dist
+  # build/icon.png (512 px) vira o .icns do macOS e o .ico do Windows automaticamente.
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+npmRebuild: false
+
+# O endereço real do feed de atualização é o servidor configurado pelo usuário (<servidor>/updates),
+# definido em tempo de execução. Este valor só gera o latest.yml com o formato certo.
+publish:
+  provider: generic
+  url: https://configurado-em-tempo-de-execucao.invalid/updates
+
+mac:
+  category: public.app-category.business
+  # Sem Apple Developer Program não há assinatura de desenvolvedor nem notarização, mas a assinatura ad-hoc ("-")
+  # é obrigatória no Apple Silicon: sem ela o macOS mata o binário (os fuses alteram o executável).
+  # A atualização no macOS é manual.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+
+# Reduz a superfície de ataque do binário do Electron.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true

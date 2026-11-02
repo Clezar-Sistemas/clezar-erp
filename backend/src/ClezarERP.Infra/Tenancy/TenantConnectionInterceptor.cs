@@ -1,5 +1,5 @@
 using System.Data.Common;
-using ClezarERP.Application.Abstractions;
+using ClezarERP.Application.Comum.Abstractions;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace ClezarERP.Infra.Tenancy;
