@@ -12,7 +12,8 @@ export type PessoaResumo = components["schemas"]["ClienteResumoDto"];
 export type PedidoDePessoa = components["schemas"]["ClienteRequest"];
 export type ResultadoPessoa = ResultadoDoSalvar & { registro?: PessoaCompleta };
 
-export interface CadastroDePessoa {
+/** Os nomes e as frases do cadastro: o que muda de um cadastro de pessoa para outro na tela. */
+export interface TextosDoCadastro {
   /** "cliente" */
   singular: string;
   /** "Clientes": nome da lista e da chave das visualizações salvas. */
@@ -27,13 +28,28 @@ export interface CadastroDePessoa {
   avisoDesativado: string;
   /** Pergunta ao inativar pela lista. */
   mensagemInativar(nome: string): string;
+}
+
+/** Onde as telas do cadastro ficam na navegação. */
+export interface RotasDoCadastro {
   /** A raiz das rotas da tela em que se está ("cadastros/clientes", "encomendas/clientes"...). */
   raiz(rota: string): string;
   /** A rota é de uma tela deste cadastro (lista, novo, consulta, edição, cópia)? */
   ehRota(rota: string): boolean;
+}
+
+/** O que só lê: quem apenas lista ou busca pessoas (um seletor, por exemplo) depende só disto. */
+export interface LeituraDoCadastro {
   carregar(params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<PessoaResumo>>;
   obter(id: string): Promise<{ registro?: PessoaCompleta; status: number }>;
+}
+
+/** O que grava. */
+export interface GravacaoDoCadastro {
   criar(pedido: PedidoDePessoa): Promise<ResultadoPessoa>;
   atualizar(id: string, pedido: PedidoDePessoa): Promise<ResultadoPessoa>;
   alterarSituacao(id: string, ativo: boolean): Promise<boolean>;
 }
+
+/** Tudo que a tela de um cadastro de pessoa precisa. Cada cadastro entrega um destes. */
+export interface CadastroDePessoa extends TextosDoCadastro, RotasDoCadastro, LeituraDoCadastro, GravacaoDoCadastro {}
