@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
 using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Domain.Entities.Identidade;
@@ -6,9 +5,7 @@ using ClezarERP.Infra.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
-using ClaimsApp = ClezarERP.Application.Comum.Abstractions.ClaimsDoSistema;
 
 namespace ClezarERP.Infra.Services.Identidade;
 
@@ -16,14 +13,13 @@ public sealed class AuthService(
     ClezarDbContext db,
     IPasswordHasher<Usuario> hasher,
     IOptions<JwtOptions> opcoes,
+    IEmissorDeToken emissor,
     TimeProvider relogio) : IAuthService
 {
-    private const int FalhasParaBloquear = 5;
-
     private static readonly Usuario UsuarioFalso = new();
 
     // Hash calculado uma vez, para gastar o mesmo tempo quando o usuário não existe.
-    private readonly string _hashFalso = new PasswordHasher<Usuario>().HashPassword(UsuarioFalso, Guid.NewGuid().ToString("N"));
+    private readonly string _hashFalso = hasher.HashPassword(UsuarioFalso, Guid.NewGuid().ToString("N"));
 
     private JwtOptions Jwt => opcoes.Value;
 
@@ -46,13 +42,7 @@ public sealed class AuthService(
         {
             if (!bloqueado && usuario.Ativo)
             {
-                usuario.TentativasFalhas++;
-                if (usuario.TentativasFalhas >= FalhasParaBloquear)
-                {
-                    var minutos = Math.Min(Math.Pow(2, usuario.TentativasFalhas - FalhasParaBloquear), 60);
-                    usuario.BloqueadoAte = agora.AddMinutes(minutos);
-                }
-
+                BloqueioDeLogin.RegistrarFalha(usuario, agora);
                 await db.SaveChangesAsync(ct);
             }
 
@@ -178,7 +168,7 @@ public sealed class AuthService(
         await db.SaveChangesAsync(ct);
 
         return new SessaoAutenticada(
-            GerarAccessToken(usuario, empresaAtiva, agora),
+            emissor.Emitir(usuario, empresaAtiva, agora),
             refresh,
             Jwt.AccessMinutos * 60,
             usuario.DeveTrocarSenha,
@@ -186,36 +176,6 @@ public sealed class AuthService(
             usuario.Login,
             empresaAtiva,
             empresas);
-    }
-
-    private string GerarAccessToken(Usuario usuario, Guid? empresaId, DateTime agora)
-    {
-        var claims = new List<Claim>
-        {
-            new(ClaimsApp.UsuarioId, usuario.Id.ToString()),
-            new(ClaimsApp.Administrador, usuario.AdministradorGlobal ? "true" : "false"),
-        };
-        if (usuario.DeveTrocarSenha)
-        {
-            claims.Add(new Claim(ClaimsApp.TrocarSenha, "true"));
-        }
-
-        if (empresaId is { } empresa)
-        {
-            claims.Add(new Claim(ClaimsApp.EmpresaId, empresa.ToString()));
-        }
-
-        var descritor = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(claims),
-            Issuer = Jwt.Issuer,
-            Audience = Jwt.Audience,
-            NotBefore = agora,
-            Expires = agora.AddMinutes(Jwt.AccessMinutos),
-            SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(Jwt.Key)), SecurityAlgorithms.HmacSha256),
-        };
-        return new JsonWebTokenHandler().CreateToken(descritor);
     }
 
     private async Task RevogarFamiliaAsync(Guid familiaId, DateTime agora, CancellationToken ct)
