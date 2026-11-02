@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using ClezarERP.Api.Infraestrutura.Erros;
+using ClezarERP.Api.Infraestrutura.Idempotencia;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Api.Infraestrutura.Tenancy;
 using ClezarERP.Api.Infraestrutura.Validacao;
@@ -53,6 +54,7 @@ internal static class ServicosDaAplicacao
         services.AddSingleton<IEmissorDeToken, EmissorDeTokenJwt>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<INumeracao, NumeracaoService>();
+        services.AddScoped<IRegistroDeIdempotencia, RegistroDeIdempotenciaEf>();
         services.AddScoped<IClienteService, ClienteService>();
         services.AddScoped<IRevendedorService, RevendedorService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
