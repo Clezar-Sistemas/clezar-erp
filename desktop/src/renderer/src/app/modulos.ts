@@ -22,71 +22,36 @@ export interface Modulo {
   rotulo: string;
   /** Telas do módulo, agrupadas nas quatro frentes. A tela do módulo (rota = id) lista todas. */
   frentes?: Partial<Record<IdDaFrente, ItemDeModulo[]>>;
-  /** Módulo sem nenhuma tela pronta aparece no menu desabilitado, com o motivo. */
+  /** Falso deixa o módulo no menu desabilitado, com o motivo. */
   disponivel: boolean;
   /** Só aparece no ambiente de desenvolvimento (telas-modelo). */
   somenteDesenvolvimento?: boolean;
 }
 
-const pronto = (modulo: Pick<Modulo, "frentes">) => Object.values(modulo.frentes ?? {}).some((itens) => itens.some((i) => i.disponivel));
-
+/** Todo módulo abre, mesmo sem nenhuma tela dentro: a tela do módulo mostra só o que existe. */
 function modulo(id: string, rotulo: string, frentes: Modulo["frentes"]): Modulo {
-  return { id, rotulo, frentes, disponivel: pronto({ frentes }) };
+  return { id, rotulo, frentes, disponivel: true };
 }
 
 export const MODULOS: Modulo[] = [
   { id: "inicio", rotulo: "Início", disponivel: true },
   modulo("vendas", "Vendas", {
     cadastros: [{ id: "cadastros/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
-    operacoes: [
-      { id: "vendas/nova", rotulo: "Nova venda", disponivel: false, icone: "mais" },
-      { id: "vendas/faturar-encomendas", rotulo: "Faturar encomendas", disponivel: false, icone: "caixa" },
-      { id: "vendas/faturar-fichas", rotulo: "Faturar fichas", disponivel: false, icone: "prancheta" },
-    ],
-    registros: [{ id: "vendas/consultar", rotulo: "Consultar vendas", disponivel: false, icone: "documento" }],
   }),
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
     cadastros: [{ id: "encomendas/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
-    operacoes: [{ id: "encomendas/nova", rotulo: "Nova encomenda", disponivel: false, icone: "mais" }],
-    registros: [{ id: "encomendas/consultar", rotulo: "Consultar encomendas", disponivel: false, icone: "documento" }],
   }),
   modulo("fichas", "Fichas", {
     // Ficha é de revendedor, não de cliente.
     cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
-    operacoes: [
-      { id: "fichas/nova", rotulo: "Nova ficha", disponivel: false, icone: "mais" },
-      { id: "fichas/acerto", rotulo: "Acerto de ficha", disponivel: false, icone: "prancheta" },
-    ],
-    registros: [{ id: "fichas/consultar", rotulo: "Consultar fichas", disponivel: false, icone: "documento" }],
   }),
   modulo("compras", "Compras", {
     cadastros: [{ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true, icone: "pessoas" }],
-    operacoes: [{ id: "compras/nova", rotulo: "Nova compra", disponivel: false, icone: "mais" }],
-    registros: [{ id: "compras/consultar", rotulo: "Consultar compras", disponivel: false, icone: "documento" }],
   }),
-  modulo("estoque", "Estoque", {
-    cadastros: [
-      { id: "estoque/produtos", rotulo: "Produtos", disponivel: false, icone: "caixa" },
-      { id: "estoque/grades", rotulo: "Grades de tamanho", disponivel: false, icone: "caixa" },
-    ],
-    operacoes: [{ id: "estoque/ajuste", rotulo: "Ajuste de estoque", disponivel: false, icone: "prancheta" }],
-    registros: [{ id: "estoque/movimentacoes", rotulo: "Movimentações", disponivel: false, icone: "documento" }],
-  }),
-  modulo("financeiro", "Financeiro", {
-    cadastros: [
-      { id: "financeiro/formas-de-pagamento", rotulo: "Formas de pagamento", disponivel: false },
-      { id: "financeiro/taxas-de-cartao", rotulo: "Taxas de cartão", disponivel: false },
-    ],
-    registros: [
-      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: false, icone: "documento" },
-      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: false, icone: "documento" },
-    ],
-  }),
-  modulo("fiscal", "Fiscal", {
-    operacoes: [{ id: "fiscal/emitir", rotulo: "Emitir nota", disponivel: false, icone: "mais" }],
-    registros: [{ id: "fiscal/notas", rotulo: "Notas emitidas", disponivel: false, icone: "documento" }],
-  }),
+  modulo("estoque", "Estoque", {}),
+  modulo("financeiro", "Financeiro", {}),
+  modulo("fiscal", "Fiscal", {}),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
 ];
 
