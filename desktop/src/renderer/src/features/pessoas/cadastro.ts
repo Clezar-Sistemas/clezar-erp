@@ -1,14 +1,15 @@
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
-import type { ClienteCompleto, ClienteResumo, PedidoDeCliente } from "@/features/pessoas/clientes/api";
+import type { components } from "@comum/api/schema";
 
 /**
  * Cliente e revendedor têm os mesmos dados (nome, documento, contato, endereço com mapa, observação, situação) e a
  * mesma tela. O que muda é o nome, os textos e o servidor que guarda. Cada cadastro entrega um `CadastroDePessoa`.
  */
-export type PessoaCompleta = ClienteCompleto;
-export type PessoaResumo = ClienteResumo;
-export type PedidoDePessoa = PedidoDeCliente;
+// Os três contratos (cliente, revendedor, fornecedor) têm o mesmo formato; o do cliente serve de molde para o tipo comum.
+export type PessoaCompleta = components["schemas"]["ClienteDto"];
+export type PessoaResumo = components["schemas"]["ClienteResumoDto"];
+export type PedidoDePessoa = components["schemas"]["ClienteRequest"];
 export type ResultadoPessoa = ResultadoDoSalvar & { registro?: PessoaCompleta };
 
 export interface CadastroDePessoa {
