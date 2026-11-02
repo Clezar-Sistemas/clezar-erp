@@ -178,8 +178,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     className={cn(
                       // Mesma altura e mesmo recuo à esquerda nos dois modos (18 px centra o ícone de 20 px em 56 px).
                       "h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap rounded-l-none rounded-r-full pl-[18px] pr-3 transition-[background-color,color] duration-200 ease-out",
-                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-tinta",
-                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-tinta" : "text-suave",
+                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-tinta hover:[&>span:first-child]:text-[var(--modulo-icone)]",
+                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-tinta [&>span:first-child]:text-[var(--modulo-icone)]" : "text-suave",
                     )}
                     aria-label={modulo.rotulo}
                     title={menuExpandido ? undefined : modulo.rotulo}
