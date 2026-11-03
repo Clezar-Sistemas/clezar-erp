@@ -16,10 +16,11 @@ const desenvolvimento = !app.isPackaged;
 app.setName("ClezarERP");
 
 /**
- * Ícone do app. No instalador (macOS e Windows) o electron-builder gera os ícones a partir de build/icon.png;
- * em desenvolvimento ele não está no pacote, então vem direto da pasta do projeto (Dock e janela).
+ * Ícone do app. No instalador (macOS e Windows) o electron-builder gera os ícones a partir de build/icon.png (no macOS,
+ * de build/icon-mac.png, que tem margem transparente como o Dock espera); em desenvolvimento eles não estão no pacote,
+ * então vêm direto da pasta do projeto (Dock e janela).
  */
-const arquivoDoIcone = join(app.getAppPath(), "build", "icon.png");
+const arquivoDoIcone = join(app.getAppPath(), "build", process.platform === "darwin" ? "icon-mac.png" : "icon.png");
 const iconeDeDesenvolvimento = desenvolvimento && existsSync(arquivoDoIcone) ? nativeImage.createFromPath(arquivoDoIcone) : undefined;
 
 if (!app.requestSingleInstanceLock()) {
