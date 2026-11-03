@@ -17,8 +17,7 @@
       "@comum/*": [
         "./src/comum/*"
       ]
-    },
-    "baseUrl": "."
+    }
   },
   "include": [
     "src/main",

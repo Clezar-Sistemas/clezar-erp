@@ -9,8 +9,7 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "@comum/*": ["./src/comum/*"], "@/*": ["./src/renderer/src/*"] },
-    "baseUrl": "."
+    "paths": { "@comum/*": ["./src/comum/*"], "@/*": ["./src/renderer/src/*"] }
   },
   "include": ["src/renderer", "src/comum", "src/preload/tipos.d.ts"]
 }
