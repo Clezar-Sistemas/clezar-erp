@@ -31,7 +31,7 @@ Health check: `GET /health`.
 
 Pré-requisitos: .NET 10 SDK, Node 22+, Docker (só para o Postgres) e as extensões recomendadas do projeto (C# Dev Kit). O VS Code oferece instalá-las ao abrir a pasta.
 
-1. Abra a pasta na raiz do repositório e deixe o Docker rodando.
+1. Abra a pasta na raiz do repositório (se o Docker estiver fechado, a task `banco-local` abre o Docker Desktop e espera ele ficar pronto).
 2. Em **Executar e Depurar** (⇧⌘D), escolha **Tudo: API (hot reload) + Desktop** e aperte **F5**.
 
 Só isso. O F5 executa, nesta ordem:

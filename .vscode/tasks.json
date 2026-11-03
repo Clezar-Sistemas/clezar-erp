@@ -2,8 +2,24 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "iniciar-docker",
+      "detail": "Abre o Docker Desktop se ele não estiver rodando e espera o daemon ficar pronto (ver scripts/iniciar-docker.sh).",
+      "type": "shell",
+      "command": "scripts/iniciar-docker.sh",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "banco-local",
       "detail": "Sobe o Postgres do desenvolvimento (infra/compose.dev.yaml) e espera ficar saudável.",
+      "dependsOn": "iniciar-docker",
       "type": "shell",
       "command": "docker compose -f infra/compose.dev.yaml up -d --wait",
       "options": {
