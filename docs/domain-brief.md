@@ -121,7 +121,7 @@ Confecção de pijamas, duas empresas independentes (mãe e filho), mesmo proces
 1. ~~**Revendedora = Cliente?**~~ Decidido: **não**. Revendedor é cadastro próprio (módulo Fichas); Cliente não tem marca de revendedora. Falta definir o que é só do revendedor (comissão, prazo de acerto...).
 2. **Conciliação OFX:** necessária no MVP do Financeiro ou entra depois? É um item caro.
 3. **Crédito do cliente** (`Cliente.Credito`): como é gerado e usado? Não encontrei documentação.
-4. **Modalidade do produto (aberto/fechado):** o que significa na prática? Parece ser grade fechada vs. aberta; confirmar.
-5. **Preço por tamanho:** os pijamas realmente têm preço diferente por tamanho?
+4. ~~**Modalidade do produto (aberto/fechado)**~~ Decidido: é atributo do pijama (camisa aberta/abotoada vs. fechada), flag descritiva no Produto. Ver [ADR 0007](adr/0007-catalogo-de-produtos.md).
+5. ~~**Preço por tamanho**~~ Decidido: preço no Produto; por tamanho só se a operação pedir. Ver ADR 0007.
 6. **Edição de venda** existe no legado (`Edição de venda`). Manter, ou só cancelar e refazer?
 7. **Dados do papel:** haverá carga inicial de clientes, produtos e saldos? Se sim, entra na epic de Cadastros.

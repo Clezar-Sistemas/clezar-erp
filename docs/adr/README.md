@@ -6,5 +6,7 @@
 - [0004 Electron](0004-electron.md)
 - [0005 Fiscal atrás de interface](0005-fiscal.md)
 - [0006 Organização de pastas](0006-organizacao-de-pastas.md)
+- [0007 Catálogo de produtos](0007-catalogo-de-produtos.md)
+- [0008 Armazenamento de imagens](0008-armazenamento-de-imagens.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).
