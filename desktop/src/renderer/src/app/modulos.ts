@@ -51,6 +51,7 @@ export const MODULOS: Modulo[] = [
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
+      { id: "estoque/categorias", rotulo: "Categorias", disponivel: true, icone: "prancheta" },
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "prancheta" },
       { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "prancheta" },
     ],
@@ -87,6 +88,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "encomendas/clientes": { plural: "Clientes", cadastro: "Cadastro de cliente" },
   "fichas/revendedores": { plural: "Revendedores", cadastro: "Cadastro de revendedor" },
   "compras/fornecedores": { plural: "Fornecedores", cadastro: "Cadastro de fornecedor" },
+  "estoque/categorias": { plural: "Categorias", cadastro: "Cadastro de categoria" },
   "estoque/marcas": { plural: "Marcas", cadastro: "Cadastro de marca" },
   "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
 };

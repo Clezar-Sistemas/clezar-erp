@@ -28,6 +28,9 @@ public sealed class OpcoesDeSemente
 
     /// <summary>Quantas coleções gerar por empresa (nome da empresa → quantidade, até 6). Só gera se a empresa ainda não tiver nenhuma.</summary>
     public Dictionary<string, int> ColecoesPorEmpresa { get; set; } = [];
+
+    /// <summary>Quantas categorias gerar por empresa (nome da empresa → quantidade, até 11, em árvore). Só gera se a empresa ainda não tiver nenhuma.</summary>
+    public Dictionary<string, int> CategoriasPorEmpresa { get; set; } = [];
 }
 
 public sealed class UsuarioDeSemente
@@ -50,7 +53,7 @@ public sealed class UsuarioDeSemente
 public static partial class SemeadorDeDesenvolvimento
 {
     /// <summary>O que se gera por empresa, nesta ordem. Um cadastro novo entra aqui.</summary>
-    private static readonly ISementePorEmpresa[] Sementes = [new SementeDeClientes(), new SementeDeRevendedores(), new SementeDeFornecedores(), new SementeDeMarcas(), new SementeDeColecoes()];
+    private static readonly ISementePorEmpresa[] Sementes = [new SementeDeClientes(), new SementeDeRevendedores(), new SementeDeFornecedores(), new SementeDeMarcas(), new SementeDeColecoes(), new SementeDeCategorias()];
 
     public static async Task SemearAsync(string conexaoDoDono, OpcoesDeSemente opcoes, ILogger log, CancellationToken ct = default)
     {

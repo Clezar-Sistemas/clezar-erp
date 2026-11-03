@@ -161,3 +161,28 @@ public sealed class SementeDeColecoes : SementeDeCadastroComNome<Colecao>
 
     public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.ColecoesPorEmpresa;
 }
+
+public sealed class SementeDeCategorias : SementeDeEntidade<Categoria>
+{
+    /// <summary>Nome e posição do pai na própria lista (nulo é raiz). O pai sempre vem antes dos filhos.</summary>
+    private static readonly (string Nome, int? Pai)[] Arvore =
+    [
+        ("Feminino", null), ("Masculino", null), ("Infantil", null),
+        ("Adulto", 0), ("Curto", 3), ("Longo", 3),
+        ("Adulto", 1), ("Curto", 6), ("Longo", 6),
+        ("Menina", 2), ("Menino", 2),
+    ];
+
+    public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.CategoriasPorEmpresa;
+
+    public override List<Categoria> Gerar(int quantidade)
+    {
+        var categorias = new List<Categoria>();
+        foreach (var (nome, pai) in Arvore.Take(quantidade))
+        {
+            categorias.Add(new Categoria { Nome = nome, ParentId = pai is { } i ? categorias[i].Id : null });
+        }
+
+        return categorias;
+    }
+}

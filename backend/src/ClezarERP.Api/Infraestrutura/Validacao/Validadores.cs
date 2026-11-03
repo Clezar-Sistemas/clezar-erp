@@ -1,5 +1,6 @@
 using ClezarERP.Api.Controllers;
 using ClezarERP.Application.Comum.Cadastros;
+using ClezarERP.Application.Estoque.Categorias;
 using ClezarERP.Application.Estoque.Colecoes;
 using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Pessoas;
@@ -136,6 +137,11 @@ internal abstract class CadastroComNomeRequestValidator<TRequest> : AbstractVali
 {
     protected CadastroComNomeRequestValidator() =>
         RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
+}
+
+internal sealed class CategoriaRequestValidator : AbstractValidator<CategoriaRequest>
+{
+    public CategoriaRequestValidator() => RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
 }
 
 internal sealed class MarcaRequestValidator : CadastroComNomeRequestValidator<MarcaRequest>;
