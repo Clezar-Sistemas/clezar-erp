@@ -7,6 +7,9 @@ import { AtalhosProvider } from "@/app/atalhos";
 import { moduloDaRota } from "@/app/modulos";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
+import { CadastroComNomeRotas } from "@/features/estoque/CadastroComNomeRotas";
+import { CADASTRO_DE_COLECOES } from "@/features/estoque/colecoes/cadastro";
+import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
 import { CADASTRO_DE_CLIENTES } from "@/features/pessoas/clientes/cadastro";
 import { CADASTRO_DE_FORNECEDORES } from "@/features/pessoas/fornecedores/cadastro";
 import { PessoasRotas } from "@/features/pessoas/PessoasRotas";
@@ -19,6 +22,9 @@ const DESENVOLVIMENTO = import.meta.env.DEV;
 
 /** Telas de cadastro de pessoa (a mesma tela, com os textos e a API de cada cadastro). */
 const CADASTROS_DE_PESSOA = [CADASTRO_DE_CLIENTES, CADASTRO_DE_REVENDEDORES, CADASTRO_DE_FORNECEDORES];
+
+/** Telas de cadastro com nome (a mesma tela, com os textos e a API de cada cadastro). */
+const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES];
 
 export function App() {
   return (
@@ -95,6 +101,8 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   const modulo = moduloDaRota(rota);
   const cadastro = CADASTROS_DE_PESSOA.find((c) => c.ehRota(rota));
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
+  const cadastroComNome = CADASTROS_COM_NOME.find((c) => c.ehRota(rota));
+  if (cadastroComNome) return <CadastroComNomeRotas cadastro={cadastroComNome} />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">

@@ -49,7 +49,12 @@ export const MODULOS: Modulo[] = [
   modulo("compras", "Compras", {
     cadastros: [{ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true, icone: "pessoas" }],
   }),
-  modulo("estoque", "Estoque", {}),
+  modulo("estoque", "Estoque", {
+    cadastros: [
+      { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "prancheta" },
+      { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "prancheta" },
+    ],
+  }),
   modulo("financeiro", "Financeiro", {}),
   modulo("fiscal", "Fiscal", {}),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
@@ -82,6 +87,8 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "encomendas/clientes": { plural: "Clientes", cadastro: "Cadastro de cliente" },
   "fichas/revendedores": { plural: "Revendedores", cadastro: "Cadastro de revendedor" },
   "compras/fornecedores": { plural: "Fornecedores", cadastro: "Cadastro de fornecedor" },
+  "estoque/marcas": { plural: "Marcas", cadastro: "Cadastro de marca" },
+  "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */

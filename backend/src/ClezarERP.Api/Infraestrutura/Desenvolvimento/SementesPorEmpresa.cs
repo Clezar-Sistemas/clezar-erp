@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bogus;
 using ClezarERP.Domain.Entities.Comum;
+using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Infra.Data;
 using Microsoft.EntityFrameworkCore;
@@ -136,4 +137,27 @@ public sealed class SementeDeFornecedores : SementeDeEntidade<Fornecedor>
 
         return fornecedores;
     }
+}
+
+/// <summary>Cadastro com nome de exemplo: as primeiras <c>quantidade</c> da lista de nomes (no máximo os que ela tem).</summary>
+public abstract class SementeDeCadastroComNome<TCadastro> : SementeDeEntidade<TCadastro>
+    where TCadastro : CadastroComNome, new()
+{
+    protected abstract IReadOnlyList<string> Nomes { get; }
+
+    public override List<TCadastro> Gerar(int quantidade) => [.. Nomes.Take(quantidade).Select(nome => new TCadastro { Nome = nome })];
+}
+
+public sealed class SementeDeMarcas : SementeDeCadastroComNome<Marca>
+{
+    protected override IReadOnlyList<string> Nomes { get; } = ["Sono Leve", "Dorme Bem", "Lua Cheia", "Nuvem", "Soneca", "Aconchego"];
+
+    public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.MarcasPorEmpresa;
+}
+
+public sealed class SementeDeColecoes : SementeDeCadastroComNome<Colecao>
+{
+    protected override IReadOnlyList<string> Nomes { get; } = ["Verão 2026", "Outono 2026", "Inverno 2026", "Primavera 2026", "Dia das Mães", "Natal"];
+
+    public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.ColecoesPorEmpresa;
 }
