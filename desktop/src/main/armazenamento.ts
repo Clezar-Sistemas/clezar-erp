@@ -4,8 +4,9 @@ import { dirname } from "node:path";
 /** Criptografia do sistema (Keychain no macOS, DPAPI no Windows). Injetada para ser testável. */
 export interface Cofre {
   disponivel(): boolean;
-  cifrar(texto: string): Buffer;
-  decifrar(dados: Buffer): string;
+  cifrar(texto: string): Promise<Buffer>;
+  /** `recifrar`: a chave do sistema mudou e o dado deve ser regravado com a atual. */
+  decifrar(dados: Buffer): Promise<{ texto: string; recifrar: boolean }>;
 }
 
 function gravarAtomico(arquivo: string, conteudo: string | Buffer): void {
@@ -38,27 +39,38 @@ export class ConfigLocal {
 
 /** Refresh token guardado cifrado em disco. Sem cofre do sistema, nada é gravado (a sessão fica só em memória). */
 export class RefreshTokenGuardado {
+  /** Gravações em fila: uma só por vez e na ordem pedida, já que a cifragem é assíncrona. */
+  private fila: Promise<void> = Promise.resolve();
+
   constructor(
     private readonly arquivo: string,
     private readonly cofre: Cofre,
   ) {}
 
-  ler(): string | null {
+  async ler(): Promise<string | null> {
     if (!this.cofre.disponivel() || !existsSync(this.arquivo)) return null;
     try {
-      return this.cofre.decifrar(readFileSync(this.arquivo));
+      const { texto, recifrar } = await this.cofre.decifrar(readFileSync(this.arquivo));
+      if (recifrar) await this.gravar(texto);
+      return texto;
     } catch {
       return null;
     }
   }
 
-  gravar(token: string | null): void {
+  gravar(token: string | null): Promise<void> {
+    const gravacao = this.fila.then(() => this.gravarAgora(token));
+    this.fila = gravacao.catch(() => undefined);
+    return gravacao;
+  }
+
+  private async gravarAgora(token: string | null): Promise<void> {
     if (token === null) {
       if (existsSync(this.arquivo)) writeFileSync(this.arquivo, "");
       return;
     }
     if (this.cofre.disponivel()) {
-      gravarAtomico(this.arquivo, this.cofre.cifrar(token));
+      gravarAtomico(this.arquivo, await this.cofre.cifrar(token));
     }
   }
 }

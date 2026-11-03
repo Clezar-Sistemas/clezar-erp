@@ -3,7 +3,7 @@ import type { EstadoSessao, RequisicaoApi, RespostaApi, ResultadoAcao, SessaoAut
 export interface DependenciasSessao {
   fetch: typeof fetch;
   servidor(): string | null;
-  refreshGuardado: { ler(): string | null; gravar(token: string | null): void };
+  refreshGuardado: { ler(): Promise<string | null>; gravar(token: string | null): Promise<void> };
   agora(): number;
   emitir(estado: EstadoSessao): void;
 }
@@ -30,13 +30,11 @@ const SEM_SESSAO: Omit<EstadoSessao, "servidor"> = {
 export class GerenteDeSessao {
   private accessToken: string | null = null;
   private expiraEm = 0;
-  private refreshToken: string | null;
+  private refreshToken: string | null = null;
   private dados: Omit<EstadoSessao, "servidor"> = SEM_SESSAO;
   private renovacao: Promise<boolean> | null = null;
 
-  constructor(private readonly dep: DependenciasSessao) {
-    this.refreshToken = dep.refreshGuardado.ler();
-  }
+  constructor(private readonly dep: DependenciasSessao) {}
 
   estado(): EstadoSessao {
     return { servidor: this.dep.servidor(), ...this.dados };
@@ -44,6 +42,7 @@ export class GerenteDeSessao {
 
   /** Ao abrir o app: tenta continuar a sessão anterior pelo refresh token guardado. */
   async restaurar(): Promise<void> {
+    this.refreshToken = await this.dep.refreshGuardado.ler();
     if (this.refreshToken && this.dep.servidor()) {
       await this.renovar();
     }
@@ -177,7 +176,7 @@ export class GerenteDeSessao {
     this.accessToken = sessao.accessToken;
     this.expiraEm = this.dep.agora() + Number(sessao.expiraEmSegundos) * 1000;
     this.refreshToken = sessao.refreshToken;
-    this.dep.refreshGuardado.gravar(sessao.refreshToken);
+    this.guardar(sessao.refreshToken);
     this.dados = {
       autenticado: true,
       usuarioNome: sessao.usuarioNome,
@@ -189,11 +188,16 @@ export class GerenteDeSessao {
     this.dep.emitir(this.estado());
   }
 
+  /** Falha ao gravar não derruba a sessão: ela segue válida em memória. */
+  private guardar(token: string | null): void {
+    this.dep.refreshGuardado.gravar(token).catch(() => undefined);
+  }
+
   private limpar(): void {
     this.accessToken = null;
     this.expiraEm = 0;
     this.refreshToken = null;
-    this.dep.refreshGuardado.gravar(null);
+    this.guardar(null);
     this.dados = SEM_SESSAO;
     this.dep.emitir(this.estado());
   }

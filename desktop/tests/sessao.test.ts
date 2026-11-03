@@ -35,7 +35,7 @@ function montar(rotas: Rota, inicial: string | null = null) {
       return r;
     }) as typeof fetch,
     servidor: () => "https://erp.local",
-    refreshGuardado: { ler: () => guardado, gravar: (t) => (guardado = t) },
+    refreshGuardado: { ler: async () => guardado, gravar: async (t) => void (guardado = t) },
     agora: () => agora,
     emitir,
   };

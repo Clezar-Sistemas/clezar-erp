@@ -43,8 +43,11 @@ const config = new ConfigLocal(
 let cofreDisponivel = false;
 const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.bin"), {
   disponivel: () => cofreDisponivel,
-  cifrar: (texto) => safeStorage.encryptString(texto),
-  decifrar: (dados) => safeStorage.decryptString(dados),
+  cifrar: (texto) => safeStorage.encryptStringAsync(texto),
+  decifrar: async (dados) => {
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(dados);
+    return { texto: result, recifrar: shouldReEncrypt };
+  },
 });
 
 let sessao: GerenteDeSessao;
