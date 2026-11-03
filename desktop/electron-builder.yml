@@ -2,7 +2,7 @@ appId: br.com.clezar.erp
 productName: ClezarERP
 directories:
   output: dist
-  # build/icon.png (512 px) vira o .icns do macOS e o .ico do Windows automaticamente.
+  # build/icon.png (512 px) vira o .ico do Windows; no macOS vale build/icon-mac.png (mesmo desenho com margem, ver mac.icon).
   buildResources: build
 files:
   - out/**/*
@@ -18,6 +18,8 @@ publish:
 
 mac:
   category: public.app-category.business
+  # O macOS não recorta o ícone: o desenho precisa trazer ~10% de margem transparente, senão aparece maior que os demais no Dock.
+  icon: build/icon-mac.png
   # Sem Apple Developer Program não há assinatura de desenvolvedor nem notarização, mas a assinatura ad-hoc ("-")
   # é obrigatória no Apple Silicon: sem ela o macOS mata o binário (os fuses alteram o executável).
   # A atualização no macOS é manual.
