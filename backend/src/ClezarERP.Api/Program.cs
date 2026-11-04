@@ -11,6 +11,7 @@ builder.Host.UseLogDaAplicacao();
 builder.Services
     .AddPersistencia(builder.Configuration)
     .AddServicosDeNegocio()
+    .AddArmazenamentoDeImagens(builder.Configuration)
     .AddSeguranca(builder.Configuration)
     .AddApi();
 
@@ -31,6 +32,7 @@ app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAtualizacoesDoDesktop();
+app.UseArmazenamentoLocal();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

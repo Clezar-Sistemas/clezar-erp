@@ -44,6 +44,39 @@ public sealed class ArvoreDeCategorias
 
     public bool TemFilhasAtivas(Guid id) => _filhas[id].Any(f => f.Ativo);
 
+    /// <summary>
+    /// As achadas no lugar delas na árvore: elas mesmas, todas as categorias acima de cada uma e tudo que está abaixo (só o que
+    /// <paramref name="abaixoPode"/> aceitar; uma categoria recusada leva junto as que estão abaixo dela). É o que uma busca mostra
+    /// para a pessoa ver "Curto" dentro de "Feminino › Adulto", e não solto.
+    /// </summary>
+    public HashSet<Guid> NoContexto(IEnumerable<Guid> achadas, Func<Categoria, bool>? abaixoPode = null)
+    {
+        ArgumentNullException.ThrowIfNull(achadas);
+        var achadasSet = achadas.ToHashSet();
+        var resultado = new HashSet<Guid>();
+
+        foreach (var id in achadasSet)
+        {
+            foreach (var acima in Ancestrais(id))
+            {
+                resultado.Add(acima.Id);
+            }
+        }
+
+        // Em ordem de árvore o pai vem antes dos filhos: uma passada só junta toda a descendência.
+        var abaixo = new HashSet<Guid>(achadasSet);
+        foreach (var categoria in EmOrdemDeArvore())
+        {
+            if (categoria.ParentId is { } pai && abaixo.Contains(pai) && (abaixoPode?.Invoke(categoria) ?? true))
+            {
+                abaixo.Add(categoria.Id);
+                resultado.Add(categoria.Id);
+            }
+        }
+
+        return resultado;
+    }
+
     /// <summary>Todas, cada categoria seguida das suas filhas (irmãs em ordem alfabética): a ordem em que a árvore se lê.</summary>
     public IReadOnlyList<Categoria> EmOrdemDeArvore()
     {

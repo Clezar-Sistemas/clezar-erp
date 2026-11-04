@@ -2,8 +2,11 @@ using ClezarERP.Application.Comum.Listagem;
 
 namespace ClezarERP.Application.Estoque.Categorias;
 
-/// <summary>Linha da listagem e dos seletores. <c>Nivel</c> é 1 para a raiz.</summary>
-public sealed record CategoriaResumoDto(Guid Id, string Nome, string Caminho, int Nivel, Guid? ParentId, bool Ativo);
+/// <summary>
+/// Linha da listagem e dos seletores. <c>Nivel</c> é 1 para a raiz. <c>Encontrada</c> é falsa só na listagem filtrada, para as
+/// categorias que vêm apenas para mostrar o lugar das achadas na árvore (as de cima e as de baixo): a tela as esmaece.
+/// </summary>
+public sealed record CategoriaResumoDto(Guid Id, string Nome, string Caminho, int Nivel, Guid? ParentId, bool Ativo, bool Encontrada);
 
 public sealed record CategoriaDto(Guid Id, string Nome, Guid? ParentId, string Caminho, bool Ativo, uint Versao);
 
@@ -32,7 +35,11 @@ public sealed record ResultadoDeCategoria(CategoriaDto? Valor, FalhaDeCategoria?
 
 public interface ICategoriaService
 {
-    /// <summary>Listagem paginada. Sem ordem pedida, vem na ordem da árvore; colunas: caminho, nome e ativo.</summary>
+    /// <summary>
+    /// Listagem paginada. Sem ordem pedida (ou só por caminho), vem na ordem da árvore e, quando há busca ou filtro, cada categoria
+    /// achada vem com as de cima e as de baixo dela (<c>Encontrada</c> é falsa nessas). Ordenar por nome ou situação devolve só as
+    /// achadas, sem contexto. Colunas de ordem: caminho, nome e ativo.
+    /// </summary>
     Task<PaginaDeResultado<CategoriaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
     /// <summary>Todas as categorias da empresa, sem paginar, na ordem da árvore (para seletores).</summary>

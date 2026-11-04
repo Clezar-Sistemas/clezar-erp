@@ -29,8 +29,17 @@ public sealed class OpcoesDeSemente
     /// <summary>Quantas coleções gerar por empresa (nome da empresa → quantidade, até 6). Só gera se a empresa ainda não tiver nenhuma.</summary>
     public Dictionary<string, int> ColecoesPorEmpresa { get; set; } = [];
 
+    /// <summary>Quantas composições gerar por empresa (nome da empresa → quantidade, até 5). Só gera se a empresa ainda não tiver nenhuma.</summary>
+    public Dictionary<string, int> ComposicoesPorEmpresa { get; set; } = [];
+
     /// <summary>Quantas categorias gerar por empresa (nome da empresa → quantidade, até 11, em árvore). Só gera se a empresa ainda não tiver nenhuma.</summary>
     public Dictionary<string, int> CategoriasPorEmpresa { get; set; } = [];
+
+    /// <summary>Quantas grades gerar por empresa (nome da empresa → quantidade, até 2: Adulto e Infantil). Só gera se a empresa ainda não tiver nenhuma.</summary>
+    public Dictionary<string, int> GradesPorEmpresa { get; set; } = [];
+
+    /// <summary>Quantos produtos gerar por empresa (nome da empresa → quantidade), usando as marcas, categorias, coleções e grades já semeadas. Só gera se a empresa ainda não tiver nenhum.</summary>
+    public Dictionary<string, int> ProdutosPorEmpresa { get; set; } = [];
 }
 
 public sealed class UsuarioDeSemente
@@ -53,7 +62,7 @@ public sealed class UsuarioDeSemente
 public static partial class SemeadorDeDesenvolvimento
 {
     /// <summary>O que se gera por empresa, nesta ordem. Um cadastro novo entra aqui.</summary>
-    private static readonly ISementePorEmpresa[] Sementes = [new SementeDeClientes(), new SementeDeRevendedores(), new SementeDeFornecedores(), new SementeDeMarcas(), new SementeDeColecoes(), new SementeDeCategorias()];
+    private static readonly ISementePorEmpresa[] Sementes = [new SementeDeClientes(), new SementeDeRevendedores(), new SementeDeFornecedores(), new SementeDeMarcas(), new SementeDeColecoes(), new SementeDeComposicoes(), new SementeDeCategorias(), new SementeDeGrades(), new SementeDeProdutos()];
 
     public static async Task SemearAsync(string conexaoDoDono, OpcoesDeSemente opcoes, ILogger log, CancellationToken ct = default)
     {

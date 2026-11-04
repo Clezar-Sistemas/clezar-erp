@@ -181,8 +181,9 @@ public sealed class CategoriasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(["Antiga", "Coleção", "Coleção › Inverno", "Coleção › Verão"], await CaminhosAsync(_ana));
         Assert.Equal(["Coleção", "Coleção › Inverno", "Coleção › Verão"], await CaminhosAsync(_ana, "busca=colecao"));
         Assert.Equal(["Antiga"], await CaminhosAsync(_ana, "filtro=ativo:false"));
-        Assert.Equal(["Coleção › Inverno"], await CaminhosAsync(_ana, "filtro=nome:INVERNO"));
-        Assert.Equal(["Coleção › Inverno", "Coleção › Verão"], await CaminhosAsync(_ana, "filtro=caminho:cole%C3%A7%C3%A3o %E2%80%BA"));
+        // Achada no lugar dela: com a categoria de cima.
+        Assert.Equal(["Coleção", "Coleção › Inverno"], await CaminhosAsync(_ana, "filtro=nome:INVERNO"));
+        Assert.Equal(["Coleção", "Coleção › Inverno", "Coleção › Verão"], await CaminhosAsync(_ana, "filtro=caminho:cole%C3%A7%C3%A3o %E2%80%BA"));
         Assert.Equal(["Coleção › Verão", "Coleção › Inverno", "Coleção", "Antiga"], await CaminhosAsync(_ana, "ordenar=nome:desc"));
 
         var pagina = await _ana.GetFromJsonAsync<JsonElement>(U("/api/categorias?pagina=2&tamanho=3"));
@@ -191,6 +192,82 @@ public sealed class CategoriasTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, (await _ana.GetAsync(U("/api/categorias?filtro=cor:azul"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _ana.GetAsync(U("/api/categorias?ordenar=cor"))).StatusCode);
+    }
+
+    private static async Task<List<(string Caminho, bool Encontrada)>> LinhasAsync(HttpClient cliente, string consulta)
+    {
+        var pagina = await cliente.GetFromJsonAsync<JsonElement>(U($"/api/categorias?{consulta}"));
+        return [.. pagina.GetProperty("itens").EnumerateArray().Select(i => (i.GetProperty("caminho").GetString()!, i.GetProperty("encontrada").GetBoolean()))];
+    }
+
+    private async Task<(JsonElement Feminino, JsonElement Masculino)> DuasArvoresAsync()
+    {
+        var feminino = await CriarAsync(_ana, "Feminino");
+        var masculino = await CriarAsync(_ana, "Masculino");
+        foreach (var raiz in new[] { feminino, masculino })
+        {
+            var adulto = await CriarAsync(_ana, "Adulto", raiz);
+            await CriarAsync(_ana, "Curto", adulto);
+            await CriarAsync(_ana, "Longo", adulto);
+        }
+
+        await CriarAsync(_ana, "Infantil");
+        return (feminino, masculino);
+    }
+
+    [Fact]
+    public async Task Buscar_traz_cada_achada_no_lugar_dela_na_arvore_com_as_de_cima_esmaecidas()
+    {
+        await DuasArvoresAsync();
+
+        // "curto" existe nas duas árvores: cada uma vem inteira até ele, e só ele é "encontrada".
+        Assert.Equal(
+            [
+                ("Feminino", false), ("Feminino › Adulto", false), ("Feminino › Adulto › Curto", true),
+                ("Masculino", false), ("Masculino › Adulto", false), ("Masculino › Adulto › Curto", true),
+            ],
+            await LinhasAsync(_ana, "busca=curto"));
+
+        // Sem busca, todas são "encontradas" (nada é só contexto).
+        Assert.All(await LinhasAsync(_ana, ""), l => Assert.True(l.Encontrada));
+    }
+
+    [Fact]
+    public async Task Filtrar_pelo_nome_traz_tambem_o_que_esta_abaixo_das_achadas_e_respeita_a_situacao_pedida()
+    {
+        var (feminino, _) = await DuasArvoresAsync();
+        var longoDaFeminino = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/categorias/arvore"))).EnumerateArray().Single(c => c.GetProperty("caminho").GetString() == "Feminino › Adulto › Longo");
+        (await _ana.PostAsync(U($"/api/categorias/{longoDaFeminino.GetProperty("id").GetGuid()}/desativar"), null)).EnsureSuccessStatusCode();
+
+        // Achada: só os dois "Adulto". Vêm as de cima (Feminino e Masculino) e as de baixo (Curto e Longo), esmaecidas.
+        var todas = await LinhasAsync(_ana, "filtro=nome:adulto");
+        Assert.Equal(
+            [
+                ("Feminino", false), ("Feminino › Adulto", true), ("Feminino › Adulto › Curto", false), ("Feminino › Adulto › Longo", false),
+                ("Masculino", false), ("Masculino › Adulto", true), ("Masculino › Adulto › Curto", false), ("Masculino › Adulto › Longo", false),
+            ],
+            todas);
+
+        // Só as ativas: o "Longo" desativado não aparece nem como contexto.
+        Assert.DoesNotContain(await LinhasAsync(_ana, "filtro=nome:adulto&filtro=ativo:true"), l => l.Caminho == "Feminino › Adulto › Longo");
+        Assert.Contains(await LinhasAsync(_ana, "filtro=nome:adulto&filtro=ativo:true"), l => l.Caminho == "Feminino › Adulto › Curto");
+
+        // Achar só o desativado também mostra onde ele está.
+        Assert.Equal(
+            [("Feminino", false), ("Feminino › Adulto", false), ("Feminino › Adulto › Longo", true)],
+            await LinhasAsync(_ana, "filtro=ativo:false"));
+        Assert.True(feminino.GetProperty("ativo").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Ordenar_por_outra_coluna_desfaz_a_arvore_e_traz_so_as_achadas()
+    {
+        await DuasArvoresAsync();
+
+        var linhas = await LinhasAsync(_ana, "busca=curto&ordenar=nome:asc");
+
+        Assert.Equal(["Feminino › Adulto › Curto", "Masculino › Adulto › Curto"], linhas.Select(l => l.Caminho));
+        Assert.All(linhas, l => Assert.True(l.Encontrada));
     }
 
     [Fact]

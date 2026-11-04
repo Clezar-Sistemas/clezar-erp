@@ -2,6 +2,12 @@ using ClezarERP.Api.Controllers;
 using ClezarERP.Application.Comum.Cadastros;
 using ClezarERP.Application.Estoque.Categorias;
 using ClezarERP.Application.Estoque.Colecoes;
+using ClezarERP.Application.Estoque.Composicoes;
+using ClezarERP.Application.Estoque.Grades;
+using ClezarERP.Application.Estoque.Imagens;
+using ClezarERP.Application.Estoque.Movimentacoes;
+using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Pessoas;
 using ClezarERP.Application.Pessoas.Clientes;
@@ -144,9 +150,79 @@ internal sealed class CategoriaRequestValidator : AbstractValidator<CategoriaReq
     public CategoriaRequestValidator() => RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
 }
 
+internal sealed class GradeRequestValidator : AbstractValidator<GradeRequest>
+{
+    public const int MaximoDeTamanhos = 30;
+
+    public GradeRequestValidator()
+    {
+        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
+        RuleFor(x => x.Tamanhos).NotNull().Must(t => t is { Count: >= 1 and <= MaximoDeTamanhos })
+            .WithMessage($"Informe de 1 a {MaximoDeTamanhos} tamanhos.");
+        RuleFor(x => x.Tamanhos)
+            .Must(t => t.Where(x => x is not null).Select(x => (x.Nome ?? "").Trim().ToUpperInvariant()).Distinct().Count() == t.Count)
+            .When(x => x.Tamanhos is not null)
+            .WithMessage("Há tamanhos repetidos na grade.");
+        RuleForEach(x => x.Tamanhos).NotNull().ChildRules(t => t.RuleFor(x => x.Nome)
+            .NotEmpty().WithMessage("Informe o tamanho.")
+            .MaximumLength(20).WithMessage("Máximo de 20 caracteres."));
+    }
+}
+
+internal sealed class ProdutoRequestValidator : AbstractValidator<ProdutoRequest>
+{
+    private const decimal ValorMaximo = 9_999_999_999.99m;
+
+    public ProdutoRequestValidator()
+    {
+        RuleFor(x => x.Referencia).NotEmpty().WithMessage("Informe a referência.").MaximumLength(30).WithMessage("Máximo de 30 caracteres.");
+        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 150);
+        RuleFor(x => x.MarcaId).NotEmpty().WithMessage("Informe a marca.");
+        RuleFor(x => x.GradeId).NotEmpty().WithMessage("Informe a grade.");
+        RuleFor(x => x.PrecoVarejo).InclusiveBetween(0, ValorMaximo).WithMessage("Informe um valor de zero em diante.");
+        RuleFor(x => x.PrecoAtacado).InclusiveBetween(0, ValorMaximo).WithMessage("Informe um valor de zero em diante.");
+        RuleFor(x => x.Custo).InclusiveBetween(0, ValorMaximo).When(x => x.Custo is not null).WithMessage("Informe um valor de zero em diante.");
+        RuleFor(x => x.EstoqueInicial).Must(e => e!.Count <= 60).When(x => x.EstoqueInicial is not null).WithMessage("Informe no máximo 60 tamanhos.");
+        RuleForEach(x => x.EstoqueInicial).NotNull().ChildRules(e =>
+        {
+            e.RuleFor(x => x.Tamanho).NotEmpty().WithMessage("Informe o tamanho.");
+            e.RuleFor(x => x.Quantidade).InclusiveBetween(0, MovimentarRequestValidator.QuantidadeMaxima).WithMessage("Informe uma quantidade de zero em diante.");
+        });
+    }
+}
+
+internal sealed class ImagemRequestValidator : AbstractValidator<ImagemRequest>
+{
+    public ImagemRequestValidator() => RuleFor(x => x.DadosBase64).NotEmpty().WithMessage("Envie a foto.");
+}
+
+internal sealed class MovimentarRequestValidator : AbstractValidator<MovimentarRequest>
+{
+    public const int QuantidadeMaxima = 1_000_000;
+
+    public MovimentarRequestValidator()
+    {
+        RuleFor(x => x.ProdutoId).NotEmpty().WithMessage("Informe o produto.");
+        RuleFor(x => x.Tipo).Must(t => t is TipoDeMovimentacao.Entrada or TipoDeMovimentacao.Saida or TipoDeMovimentacao.Ajuste)
+            .WithMessage("Escolha entrada, saída ou ajuste.");
+        RuleFor(x => x.Observacao).MaximumLength(200).WithMessage("Máximo de 200 caracteres.");
+        RuleFor(x => x.Observacao).NotEmpty().When(x => x.Tipo == TipoDeMovimentacao.Ajuste).WithMessage("Explique o motivo do ajuste.");
+        RuleFor(x => x.Itens).NotNull().Must(i => i is { Count: >= 1 and <= 60 }).WithMessage("Informe de 1 a 60 tamanhos.");
+        RuleFor(x => x.Itens).Must(i => i.Where(x => x is not null).Select(x => x.SkuId).Distinct().Count() == i.Count)
+            .When(x => x.Itens is not null).WithMessage("Há tamanho repetido.");
+        RuleForEach(x => x.Itens).NotNull().ChildRules(i => i.RuleFor(x => x.Quantidade)
+            .InclusiveBetween(-QuantidadeMaxima, QuantidadeMaxima).NotEqual(0).WithMessage("Informe uma quantidade diferente de zero."));
+        RuleFor(x => x.Itens).Must(i => i.All(x => x.Quantidade > 0))
+            .When(x => x.Itens is not null && x.Tipo is TipoDeMovimentacao.Entrada or TipoDeMovimentacao.Saida)
+            .WithMessage("Em entrada e saída a quantidade é positiva.");
+    }
+}
+
 internal sealed class MarcaRequestValidator : CadastroComNomeRequestValidator<MarcaRequest>;
 
 internal sealed class ColecaoRequestValidator : CadastroComNomeRequestValidator<ColecaoRequest>;
+
+internal sealed class ComposicaoRequestValidator : CadastroComNomeRequestValidator<ComposicaoRequest>;
 
 internal sealed class ClienteRequestValidator : PessoaRequestValidator<ClienteRequest>;
 

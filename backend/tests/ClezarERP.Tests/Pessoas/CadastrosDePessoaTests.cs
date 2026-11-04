@@ -130,8 +130,8 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
         await CriarAsync(_ana, rota, Dados($"{marca} 2"));
         var id = primeiro.GetProperty("id").GetGuid();
 
-        // Ordem padrão: o mais novo primeiro (nada foi alterado ainda).
-        Assert.Equal([$"{marca} 2", $"{marca} 1"], await NomesAsync(_ana, rota, $"busca={marca}"));
+        // Ordem padrão: alfabética (só o cliente lista pelo que mudou por último).
+        Assert.Equal([$"{marca} 1", $"{marca} 2"], await NomesAsync(_ana, rota, $"busca={marca}"));
 
         (await _ana.PostAsync(U($"/api/{rota}/{id}/desativar"), null)).EnsureSuccessStatusCode();
         Assert.Equal([$"{marca} 2"], await NomesAsync(_ana, rota, $"busca={marca}&filtro=ativo:true"));

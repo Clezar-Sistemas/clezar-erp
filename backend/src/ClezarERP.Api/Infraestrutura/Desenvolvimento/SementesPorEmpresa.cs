@@ -4,6 +4,7 @@ using ClezarERP.Domain.Entities.Comum;
 using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Services.Estoque;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Api.Infraestrutura.Desenvolvimento;
@@ -162,6 +163,13 @@ public sealed class SementeDeColecoes : SementeDeCadastroComNome<Colecao>
     public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.ColecoesPorEmpresa;
 }
 
+public sealed class SementeDeComposicoes : SementeDeCadastroComNome<ClezarERP.Domain.Entities.Estoque.Composicao>
+{
+    protected override IReadOnlyList<string> Nomes { get; } = ["100% algodão", "96% algodão, 4% elastano", "100% viscose", "50% algodão, 50% poliéster", "Moletom flanelado"];
+
+    public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.ComposicoesPorEmpresa;
+}
+
 public sealed class SementeDeCategorias : SementeDeEntidade<Categoria>
 {
     /// <summary>Nome e posição do pai na própria lista (nulo é raiz). O pai sempre vem antes dos filhos.</summary>
@@ -184,5 +192,83 @@ public sealed class SementeDeCategorias : SementeDeEntidade<Categoria>
         }
 
         return categorias;
+    }
+}
+
+public sealed class SementeDeGrades : SementeDeEntidade<Grade>
+{
+    private static readonly (string Nome, string[] Tamanhos)[] Padrao =
+    [
+        ("Adulto", ["P", "M", "G", "GG"]),
+        ("Infantil", ["2", "4", "6", "8", "10", "12"]),
+    ];
+
+    public override IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.GradesPorEmpresa;
+
+    public override List<Grade> Gerar(int quantidade) =>
+        [.. Padrao.Take(quantidade).Select(g => new Grade { Nome = g.Nome, Tamanhos = [.. g.Tamanhos.Select((nome, ordem) => new Tamanho { Nome = nome, Ordem = ordem })] })];
+}
+
+/// <summary>
+/// Produtos de exemplo, espalhados pelas marcas, categorias, coleções e grades que a empresa já tem (por isso entra depois
+/// delas na lista de sementes). Cada um já nasce com os SKUs da grade.
+/// </summary>
+public sealed class SementeDeProdutos : ISementePorEmpresa
+{
+    private static readonly string[] Modelos = ["Pijama longo", "Pijama curto", "Pijama americano", "Camisola", "Short-doll", "Pijama de moletom"];
+
+    private static readonly string[] Estampas = ["Listrado", "Xadrez", "Floral", "Poá", "Liso", "Estrelas", "Ursinhos", "Frutas"];
+
+    public IReadOnlyDictionary<string, int> QuantidadesDe(OpcoesDeSemente opcoes) => opcoes.ProdutosPorEmpresa;
+
+    public Task<bool> JaTemAsync(ClezarDbContext banco, CancellationToken ct) => banco.Produtos.AnyAsync(ct);
+
+    public void Adicionar(ClezarDbContext banco, int quantidade)
+    {
+        ArgumentNullException.ThrowIfNull(banco);
+        var marcas = banco.Marcas.AsNoTracking().OrderBy(m => m.Nome).ToList();
+        var grades = banco.Grades.AsNoTracking().Include(g => g.Tamanhos).OrderBy(g => g.Nome).ToList();
+        var categorias = banco.Categorias.AsNoTracking().OrderBy(c => c.Nome).ToList();
+        var colecoes = banco.Colecoes.AsNoTracking().OrderBy(c => c.Nome).ToList();
+        var composicoes = banco.Composicoes.AsNoTracking().OrderBy(c => c.Nome).ToList();
+        if (marcas.Count == 0 || grades.Count == 0)
+        {
+            // Produto precisa de marca e de grade: sem elas não há o que semear.
+            return;
+        }
+
+        var faker = new Faker("pt_BR") { Random = new Randomizer(2026) };
+        for (var i = 0; i < quantidade; i++)
+        {
+            var grade = grades[i % grades.Count];
+            var varejo = faker.Random.Int(59, 199) + 0.90m;
+            var produto = new Produto
+            {
+                Referencia = $"R{1001 + i}",
+                Nome = $"{Modelos[i % Modelos.Length]} {Estampas[i % Estampas.Length].ToLowerInvariant()}",
+                MarcaId = marcas[i % marcas.Count].Id,
+                CategoriaId = categorias.Count > 0 && i % 4 != 3 ? categorias[faker.Random.Int(0, categorias.Count - 1)].Id : null,
+                ColecaoId = colecoes.Count > 0 && i % 3 != 2 ? colecoes[i % colecoes.Count].Id : null,
+                ComposicaoId = composicoes.Count > 0 && i % 5 != 4 ? composicoes[i % composicoes.Count].Id : null,
+                Fechado = i % 3 == 0,
+                GradeId = grade.Id,
+                PrecoVarejo = varejo,
+                PrecoAtacado = Math.Round(varejo * 0.7m, 2),
+                Custo = i % 5 == 0 ? null : Math.Round(varejo * 0.4m, 2),
+            };
+            banco.Produtos.Add(produto);
+            foreach (var tamanho in grade.Tamanhos)
+            {
+                var sku = new Sku { ProdutoId = produto.Id, TamanhoId = tamanho.Id };
+                banco.Skus.Add(sku);
+
+                // Estoque inicial de exemplo (alguns tamanhos ficam zerados, para ver os dois casos).
+                var pecas = faker.Random.Int(-8, 30);
+                if (pecas > 0)
+                {
+                    RegistroDeMovimento.Aplicar(banco, null, sku.Id, TipoDeMovimentacao.EstoqueInicial, pecas, null);
+                }
+            }
+        }
     }
 }
