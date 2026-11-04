@@ -15,6 +15,9 @@ out/
 .DS_Store
 .idea/
 
+# Instaladores gerados por scripts/gerar-instaladores.sh (não versionar binários)
+/executaveis/
+
 # Instaladores copiados para o auto-update (não versionar binários)
 infra/updates/*
 !infra/updates/.gitkeep

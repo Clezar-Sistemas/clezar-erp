@@ -38,10 +38,10 @@ Busca em tempo real (uma consulta por pausa), filtros por coluna, ordenação (c
 
 Zod (mensagens em português) + react-hook-form. Erros do servidor (400) vão para o campo certo (`errosPorCampo`). Salvar fica indisponível sem alterações, com o motivo; sair com alterações não salvas pergunta antes.
 
-**Layout padrão:** barra no topo (estado "Não salvo" / "Sem alterações", ações extras, **Cancelar** e o botão principal) e, embaixo, o conteúdo em blocos `SecaoDoFormulario` (ícone, título, descrição e uma grade de campos; use `className="sm:grid-cols-6"` e `sm:col-span-*` nos campos para larguras diferentes).
+**Layout padrão:** barra no topo (estado "Não salvo" / "Sem alterações", ações extras, **Cancelar** e o botão principal) e, embaixo, o conteúdo em partes `SecaoDoFormulario`, **sem cartões nem caixas**: ícone e título sobre uma linha fina que corta a tela, e a grade de campos solta embaixo (a linha é a separação entre partes; as seções viram abas centralizadas no topo e acompanham a rolagem; cada seção **recolhe e expande** por uma seta no fim da linha (de início só a primeira vem aberta; a aba do topo, além de ir até a seção, abre; salvar com erro numa seção recolhida a abre; recolhida, ela segue montada, então nada digitado se perde); campo obrigatório leva `obrigatorio`, com asterisco vermelho; **valores em reais** usam `CampoValor` (digita-se `100` ou `100,50`; ao entrar no campo o texto fica selecionado, e o formulário guarda centavos inteiros); use `className="sm:grid-cols-6"` e `sm:col-span-*` nos campos para larguras diferentes).
 - `rotuloSalvar` dá o texto do botão ("Cadastrar cliente", "Salvar alterações").
 - `aoCancelar` define o que Cancelar faz (sair da tela; a navegação pergunta antes se houver alterações). Sem ele, o botão vira "Descartar" e só desfaz as alterações.
-- `acoes` põe botões na barra (na consulta: "Editar", "Desativar"). `cabecalho` é o bloco acima das seções (título do registro, avisos).
+- As ações ficam no **rodapé** da tela, centralizadas e presas à base quando o formulário é longo: Cancelar e Salvar (e, na consulta, o que vier em `acoes`, como "Editar"). A barra de cima fica só com o ícone de voltar, as seções e o estado ("Não salvo", "Somente leitura"). `acoes` põe botões no rodapé, antes de Cancelar e Salvar. `cabecalho` é o bloco acima das seções (título do registro, avisos).
 - `Button` é `type="button"` por padrão; só o botão de salvar é `submit`. Isso importa porque as ações da barra ficam dentro do `<form>`.
 
 ### Endereço com CEP e mapa
@@ -58,7 +58,7 @@ A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) a
 
 ## Ações indisponíveis
 
-`<Button motivoDesabilitado="...">`: continua visível e focável (`aria-disabled`), não dispara e explica o motivo em tooltip, lido por leitores de tela. Nunca esconda uma ação do fluxo; desabilite e explique.
+`<Button motivoDesabilitado="...">`: continua visível e focável (`aria-disabled`), não dispara e explica o motivo em tooltip, lido por leitores de tela. Nunca esconda uma ação do fluxo; desabilite e explique. 
 
 ## Entradas especializadas
 
@@ -68,6 +68,10 @@ A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) a
 ## Estados e avisos
 
 `EstadoVazio`, `EstadoErro` (rede, sessão expirada, sem permissão, não encontrado, conflito, validação, servidor com código de rastreio, via `classificarResposta`), `Carregando` e avisos (`useNotificar`: erro interrompe leitores de tela, os demais esperam). Confirmações: `useConfirmar()`.
+
+**Padrão: pouco texto de apoio.** Texto explicativo fixo na tela só quando todo mundo precisa dele. Se ajuda uma vez ou só quem tem dúvida, vira um **"i" com tooltip** (`DicaDeAjuda`; em campo, a prop `ajuda` já faz isso, ao lado do rótulo). Se é óbvio ("as fotos sobem quando você cadastrar"), **não se escreve**. O placeholder e o rótulo bem escolhidos substituem a maioria dos textos de apoio.
+
+**Padrão: aviso ao usuário é toast.** Quando o sistema barra ou corrige algo na hora (um tamanho repetido que não entra, um registro que não pôde ser alterado, uma ação concluída), o aviso aparece como **toast** (`useNotificar`), com o tipo certo: `aviso` para "isto não foi aceito, e por quê", `erro` para falha, `sucesso` para o que deu certo, `info` para o resto. Não se escreve mensagem solta em vermelho no meio do formulário para isso. O que fica **no campo** é o erro de validação de quem preencheu algo inválido e só descobre ao salvar (mensagem embaixo do campo, que fica marcado), e o que fica **na tela** é o estado de erro de uma carga inteira (`EstadoErro`). Exemplo: "O tamanho P já existe nesta grade." (`EditorDeTamanhos`).
 
 ## Listagens (contrato comum)
 
@@ -111,7 +115,7 @@ Toda listagem do sistema é **um componente só**, `app/TelaDeListagem.tsx`. Uma
 
 - **Cadastro** = com `novo` (botão +). **Consulta** = sem `novo`: quem cria o registro é uma operação ("Nova venda"), não a lista.
 - **Filtros** (`filtro` de cada coluna): `texto`; `selecao` (lista fechada); `periodo` (duas datas, enviado como `coluna=de..ate`, cada ponta opcional); `alternancia` (botões que ligam e desligam um valor, como "Atrasadas" e "Próximas do prazo"; `tom` pinta de alerta ou perigo).
-- **Células prontas:** `Selo` (situação: neutro, sucesso, alerta, perigo ou destaque na cor do módulo; sempre com texto) e `AcoesDaLinha` + `AcaoDaLinha` (ícones no fim da linha; o clique não abre a linha, e ação indisponível explica o motivo). Moeda: `formatarCentavos`; data: `formatarData`.
+- **Células prontas:** `Selo` (situação: neutro, sucesso, alerta, perigo ou destaque na cor do módulo; sempre com texto) e `AcoesDaLinha` + `AcaoDaLinha` (ícones da linha; o clique não abre a linha, e ação indisponível explica o motivo). **Duas colunas ficam presas à esquerda da tela** quando a tabela rola na horizontal, justas ao ícone: a primeira só com os **três pontos** (menu com visualizar, duplicar e inativar/reativar) e a segunda com a ação principal, o ícone de **abrir** (o mesmo que o duplo clique). Os ícones ficam sempre à mostra. A sobra de largura vai para uma coluna invisível no fim, então as de ações nunca se esticam. **Cada coluna termina numa linha vertical** que vai do cabeçalho à última linha. O botão direito na linha abre o mesmo menu. Moeda: `formatarCentavos`; data: `formatarData`.
 - A tela fica por conta do componente: barra de filtros recolhível, busca, visões salvas, colunas, ordenação e paginação no servidor, estados de carregando, erro e vazio.
 - Veja uma consulta completa em "Padrões (exemplo)" (menu, só em desenvolvimento).
 - **Uma coluna só ordena se os dois lados concordarem:** a coluna declara `ordenavel: true` na tela **e** o endpoint a publica com `.Ordenavel("id", ...)` no `MapaDeListagem` (o `id` da coluna é o nome publicado). Nos cadastros, publique todas as colunas visíveis.

@@ -6,6 +6,22 @@
 2. Crie e envie a tag: `git tag desktop-v0.2.0 && git push origin desktop-v0.2.0`.
 3. O workflow `desktop-release` gera o instalador do Windows (`.exe`) e do macOS (`.dmg` e `.zip`) e cria um **rascunho** de Release no GitHub com os arquivos.
 
+## Gerar instaladores na sua máquina
+
+Para testar sem esperar o CI (por exemplo, num Mac Intel):
+
+```bash
+scripts/gerar-instaladores.sh            # mac + windows
+scripts/gerar-instaladores.sh mac        # só o .dmg (Intel x64 e Apple Silicon arm64)
+scripts/gerar-instaladores.sh tudo        # mac + windows + ios
+```
+
+Roda o typecheck e os testes (`--pular-testes` salta) e copia os instaladores para a pasta `executaveis/`, na raiz (ignorada pelo git). O resto do build fica em `desktop/dist/`. No fim imprime o passo a passo para o outro Mac.
+
+- **Mac Intel:** use o `ClezarERP-<versão>.dmg` (o `-arm64` é para Apple Silicon). Sem Apple Developer Program o Gatekeeper bloqueia a primeira abertura: rode uma vez `xattr -dr com.apple.quarantine /Applications/ClezarERP.app`, ou clique com o botão direito no app e escolha Abrir.
+- **Windows a partir do Mac:** o `.exe` sai sem Wine (testado no macOS 26, Apple Silicon). O instalador sai sem assinatura, então o SmartScreen avisa na primeira instalação. Se falhar, o script segue com os outros alvos; o caminho garantido é o CI (tag `desktop-v*`).
+- **iPhone e iPad:** ainda não existe app iOS no projeto (previsto em Swift, ADR 0001). O alvo `ios` do script só avisa; quando o app existir, é nele que entra o `xcodebuild`.
+
 ## Como o app se atualiza
 
 O repositório é privado, então os apps **não** leem os Releases do GitHub. Eles consultam o próprio servidor, em `<servidor>/updates` (feed genérico do `electron-updater`).

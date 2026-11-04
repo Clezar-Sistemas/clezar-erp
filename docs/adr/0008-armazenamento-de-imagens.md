@@ -6,6 +6,11 @@
 Fotos de produto ficam no **Cloudflare R2**, não no mini PC (pouco armazenamento). O banco guarda só a chave do objeto.
 
 - Acesso por `IArmazenamentoDeImagens`, como o fiscal no ADR 0005; o R2 pode ser trocado sem reescrever o resto.
+- **Provedor por configuração** (`Armazenamento:Provedor`, ou a variável `Armazenamento__Provedor`): `Local` (padrão) grava numa pasta da máquina da API e a serve em `/imagens`, então em desenvolvimento nada vai para a nuvem; `R2` grava no bucket. Só produção liga o `R2`.
+- **Bucket de leitura pública**: a tela mostra a foto direto pelo endereço público, sem passar pela API. O nome do arquivo é um GUID, impossível de adivinhar. Se um dia a foto precisar de privacidade, a interface permite trocar por links assinados sem mexer no banco.
+- O banco guarda **só a chave** (`empresa_id/arquivo.jpg`), nunca o endereço completo: assim trocar o domínio do R2, ou migrar de dev para produção, não obriga a reescrever linhas. A API devolve a `url` pronta no DTO; o desktop não precisa saber qual provedor está ativo.
+- Envio em JSON (`dadosBase64`), já reduzido pelo desktop; o servidor confere o tipo pelos primeiros bytes (JPEG, PNG ou WebP), aceita até 3 MB e grava com cache longo (`immutable`: o arquivo nunca muda).
+- A CSP do desktop libera `https:` e `blob:` só em `img-src` (as prévias das fotos escolhidas), nunca para script nem conexão.
 - Chave com prefixo `empresa_id/`, mantendo o isolamento entre empresas.
 - Credenciais do R2 só por configuração/segredo, nunca no repositório.
 - Cada Produto tem **uma foto principal e até 4 extras**.
