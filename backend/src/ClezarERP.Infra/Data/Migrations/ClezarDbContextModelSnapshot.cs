@@ -194,6 +194,57 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Categoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categorias");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_categorias_parent_id");
+
+                    b.ToTable("categorias", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_categorias_pai_diferente", "parent_id IS NULL OR parent_id <> id");
+                        });
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Colecao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -836,6 +887,15 @@ namespace ClezarERP.Infra.Data.Migrations
 
                             t.HasCheckConstraint("ck_revendedores_telefone", "telefone IS NULL OR telefone ~ '^[0-9]{10,11}$'");
                         });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Categoria", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_categorias_categorias_parent_id");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.RefreshToken", b =>

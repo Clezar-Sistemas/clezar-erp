@@ -49,6 +49,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<Colecao> Colecoes => Set<Colecao>();
 
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
 

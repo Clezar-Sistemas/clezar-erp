@@ -8,6 +8,7 @@ using ClezarERP.Api.Infraestrutura.Validacao;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Identidade.Administracao;
 using ClezarERP.Application.Identidade.Auth;
+using ClezarERP.Application.Estoque.Categorias;
 using ClezarERP.Application.Estoque.Colecoes;
 using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Pessoas.Clientes;
@@ -63,6 +64,7 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IFornecedorService, FornecedorService>();
         services.AddScoped<IMarcaService, MarcaService>();
         services.AddScoped<IColecaoService, ColecaoService>();
+        services.AddScoped<ICategoriaService, CategoriaService>();
         services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
         services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 

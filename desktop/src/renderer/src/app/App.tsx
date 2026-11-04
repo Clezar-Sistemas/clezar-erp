@@ -7,6 +7,8 @@ import { AtalhosProvider } from "@/app/atalhos";
 import { moduloDaRota } from "@/app/modulos";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
+import { CADASTRO_DE_CATEGORIAS } from "@/features/estoque/categorias/cadastro";
+import { CategoriasRotas } from "@/features/estoque/categorias/CategoriasRotas";
 import { CadastroComNomeRotas } from "@/features/estoque/CadastroComNomeRotas";
 import { CADASTRO_DE_COLECOES } from "@/features/estoque/colecoes/cadastro";
 import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
@@ -101,6 +103,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   const modulo = moduloDaRota(rota);
   const cadastro = CADASTROS_DE_PESSOA.find((c) => c.ehRota(rota));
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
+  if (CADASTRO_DE_CATEGORIAS.ehRota(rota)) return <CategoriasRotas />;
   const cadastroComNome = CADASTROS_COM_NOME.find((c) => c.ehRota(rota));
   if (cadastroComNome) return <CadastroComNomeRotas cadastro={cadastroComNome} />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;

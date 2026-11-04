@@ -490,6 +490,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/categorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfCategoriaResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfCategoriaResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfCategoriaResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CategoriaRequest"];
+                    "text/json": components["schemas"]["CategoriaRequest"];
+                    "application/*+json": components["schemas"]["CategoriaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaDto"];
+                        "application/json": components["schemas"]["CategoriaDto"];
+                        "text/json": components["schemas"]["CategoriaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias/arvore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaResumoDto"][];
+                        "application/json": components["schemas"]["CategoriaResumoDto"][];
+                        "text/json": components["schemas"]["CategoriaResumoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaDto"];
+                        "application/json": components["schemas"]["CategoriaDto"];
+                        "text/json": components["schemas"]["CategoriaDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CategoriaRequest"];
+                    "text/json": components["schemas"]["CategoriaRequest"];
+                    "application/*+json": components["schemas"]["CategoriaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaDto"];
+                        "application/json": components["schemas"]["CategoriaDto"];
+                        "text/json": components["schemas"]["CategoriaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaDto"];
+                        "application/json": components["schemas"]["CategoriaDto"];
+                        "text/json": components["schemas"]["CategoriaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaDto"];
+                        "application/json": components["schemas"]["CategoriaDto"];
+                        "text/json": components["schemas"]["CategoriaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clientes": {
         parameters: {
             query?: never;
@@ -1579,6 +1832,35 @@ export interface components {
             ativo: boolean;
             empresaIds: string[];
         };
+        CategoriaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: uuid */
+            parentId: null | string;
+            caminho: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        CategoriaRequest: {
+            nome: string;
+            /** Format: uuid */
+            parentId: null | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        CategoriaResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            caminho: string;
+            /** Format: int32 */
+            nivel: number | string;
+            /** Format: uuid */
+            parentId: null | string;
+            ativo: boolean;
+        };
         ClienteDto: {
             /** Format: uuid */
             id: string;
@@ -1748,6 +2030,11 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        PaginaDeResultadoOfCategoriaResumoDto: {
+            itens: components["schemas"]["CategoriaResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
         };
         PaginaDeResultadoOfClienteResumoDto: {
             itens: components["schemas"]["ClienteResumoDto"][];
