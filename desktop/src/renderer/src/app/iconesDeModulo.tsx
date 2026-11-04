@@ -3,6 +3,12 @@ import type { ItemDeModulo } from "@/app/modulos";
 import {
   IconeCadastros,
   IconeCaixa,
+  IconeCategoria,
+  IconeColecao,
+  IconeComposicao,
+  IconeGrade,
+  IconeMarca,
+  IconeProduto,
   IconeDocumento,
   IconeMais,
   IconeCompras,
@@ -34,7 +40,19 @@ export function IconeDoModulo({ id }: { id: string }) {
   return <Icone />;
 }
 
-const ICONES_DE_ITEM = { mais: IconeMais, caixa: IconeCaixa, prancheta: IconeFichas, documento: IconeDocumento, pessoas: IconeCadastros };
+const ICONES_DE_ITEM = {
+  mais: IconeMais,
+  caixa: IconeCaixa,
+  prancheta: IconeFichas,
+  documento: IconeDocumento,
+  pessoas: IconeCadastros,
+  grade: IconeGrade,
+  categoria: IconeCategoria,
+  marca: IconeMarca,
+  colecao: IconeColecao,
+  composicao: IconeComposicao,
+  produto: IconeProduto,
+};
 
 /** Ícone de uma tela de módulo (nova, consultar, cadastro...). Sem ícone declarado, usa o de documento. */
 export function IconeDoItemDeModulo({ icone }: { icone?: ItemDeModulo["icone"] }) {

@@ -111,6 +111,14 @@ body,
   height: 100%;
 }
 
+/* O app é uma moldura de tamanho fixo: quem rola são as áreas de dentro (cada aba), nunca a página. Sem isto, qualquer elemento
+   que passe da janela (um campo escondido para leitores de tela lá embaixo, uma dica) cria uma segunda barra de rolagem e dá para
+   arrastar a tela toda para cima. */
+html,
+body {
+  overflow: hidden;
+}
+
 body {
   background: var(--moldura);
   color: var(--texto);
@@ -134,6 +142,13 @@ dialog {
 
 dialog::backdrop {
   background: oklch(0 0 0 / 0.5);
+}
+
+/* Troca de tema (ver aplicarTema): fade de 140 ms entre a imagem antiga e a nova da tela. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -162,7 +177,8 @@ dialog::backdrop {
 /*
  * Cor por módulo: cada módulo tem a sua (aba, botões, foco, sublinhado). Dentro de [data-modulo] os tokens
  * primários passam a ser os do módulo, então componentes não precisam saber a qual módulo pertencem.
- * Para trocar a cor de um módulo, edite só os dois valores dele aqui (claro e escuro); o contraste é testado.
+ * A cor do módulo (botões, abas, ícones) é a mesma nos dois temas. No escuro, só a "tinta" (texto e foco) fica mais clara,
+ * porque texto escuro sobre fundo escuro não se lê. O contraste da tinta é testado.
  */
 [data-modulo] {
   --primaria: var(--modulo);
@@ -187,7 +203,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="cadastros"] {
-  --modulo: oklch(0.78 0.11 195);
+  --modulo: oklch(0.5 0.1 195);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.78 0.11 195);
+  --modulo-icone: oklch(0.5 0.1 195);
 }
 
 [data-modulo="estoque"] {
@@ -195,7 +214,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="estoque"] {
-  --modulo: oklch(0.76 0.12 65);
+  --modulo: oklch(0.5 0.1 65);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.76 0.12 65);
+  --modulo-icone: oklch(0.5 0.1 65);
 }
 
 [data-modulo="vendas"] {
@@ -203,7 +225,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="vendas"] {
-  --modulo: oklch(0.74 0.15 22);
+  --modulo: oklch(0.55 0.21 27);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.74 0.21 27);
+  --modulo-icone: oklch(0.55 0.21 27);
 }
 
 [data-modulo="financeiro"] {
@@ -211,7 +236,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="financeiro"] {
-  --modulo: oklch(0.77 0.14 160);
+  --modulo: oklch(0.48 0.11 160);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.77 0.14 160);
+  --modulo-icone: oklch(0.48 0.11 160);
 }
 
 [data-modulo="fichas"] {
@@ -219,7 +247,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="fichas"] {
-  --modulo: oklch(0.76 0.14 355);
+  --modulo: oklch(0.54 0.2 355);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.76 0.2 355);
+  --modulo-icone: oklch(0.54 0.2 355);
 }
 
 [data-modulo="encomendas"] {
@@ -227,7 +258,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="encomendas"] {
-  --modulo: oklch(0.76 0.12 250);
+  --modulo: oklch(0.53 0.19 255);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.76 0.19 255);
+  --modulo-icone: oklch(0.53 0.19 255);
 }
 
 /* Compras é amarelo vivo. O texto sobre o botão é escuro. A "tinta" (rótulos, aba ativa, foco) é um âmbar vivo de
@@ -251,7 +285,10 @@ dialog::backdrop {
 }
 
 :root[data-tema="escuro"] [data-modulo="fiscal"] {
-  --modulo: oklch(0.76 0.13 295);
+  --modulo: oklch(0.5 0.2 295);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.76 0.2 295);
+  --modulo-icone: oklch(0.5 0.2 295);
 }
 
 /* Aba aberta: a ativa é sinalizada só por um risco embaixo, na cor do módulo. */
@@ -329,7 +366,7 @@ dialog::backdrop {
 }
 
 .aba-fechando {
-  animation: aba-fechar 200ms ease-out forwards;
+  animation: aba-fechar 140ms ease-out forwards;
   overflow: hidden;
   pointer-events: none;
 }

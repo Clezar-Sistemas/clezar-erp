@@ -7,10 +7,17 @@ import { AtalhosProvider } from "@/app/atalhos";
 import { moduloDaRota } from "@/app/modulos";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
+import { CADASTRO_DE_PRODUTOS } from "@/features/estoque/produtos/cadastro";
+import { ProdutosRotas } from "@/features/estoque/produtos/ProdutosRotas";
+import { SaldosLista } from "@/features/estoque/movimentacao/SaldosLista";
+import { MovimentacoesLista } from "@/features/estoque/movimentacao/MovimentacoesLista";
+import { CADASTRO_DE_GRADES } from "@/features/estoque/grades/cadastro";
+import { GradesRotas } from "@/features/estoque/grades/GradesRotas";
 import { CADASTRO_DE_CATEGORIAS } from "@/features/estoque/categorias/cadastro";
 import { CategoriasRotas } from "@/features/estoque/categorias/CategoriasRotas";
 import { CadastroComNomeRotas } from "@/features/estoque/CadastroComNomeRotas";
 import { CADASTRO_DE_COLECOES } from "@/features/estoque/colecoes/cadastro";
+import { CADASTRO_DE_COMPOSICOES } from "@/features/estoque/composicoes/cadastro";
 import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
 import { CADASTRO_DE_CLIENTES } from "@/features/pessoas/clientes/cadastro";
 import { CADASTRO_DE_FORNECEDORES } from "@/features/pessoas/fornecedores/cadastro";
@@ -26,7 +33,7 @@ const DESENVOLVIMENTO = import.meta.env.DEV;
 const CADASTROS_DE_PESSOA = [CADASTRO_DE_CLIENTES, CADASTRO_DE_REVENDEDORES, CADASTRO_DE_FORNECEDORES];
 
 /** Telas de cadastro com nome (a mesma tela, com os textos e a API de cada cadastro). */
-const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES];
+const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES, CADASTRO_DE_COMPOSICOES];
 
 export function App() {
   return (
@@ -90,7 +97,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
       {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
       {abas.map((aba) => (
         <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="h-full overflow-auto bg-fundo">
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] bg-fundo">
             <Conteudo rota={aba.rota} estado={estado} />
           </div>
         </PainelDaAba>
@@ -103,6 +110,10 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   const modulo = moduloDaRota(rota);
   const cadastro = CADASTROS_DE_PESSOA.find((c) => c.ehRota(rota));
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
+  if (CADASTRO_DE_GRADES.ehRota(rota)) return <GradesRotas />;
+  if (CADASTRO_DE_PRODUTOS.ehRota(rota)) return <ProdutosRotas />;
+  if (rota === "estoque/saldos") return <SaldosLista />;
+  if (rota === "estoque/movimentacoes") return <MovimentacoesLista />;
   if (CADASTRO_DE_CATEGORIAS.ehRota(rota)) return <CategoriasRotas />;
   const cadastroComNome = CADASTROS_COM_NOME.find((c) => c.ehRota(rota));
   if (cadastroComNome) return <CadastroComNomeRotas cadastro={cadastroComNome} />;

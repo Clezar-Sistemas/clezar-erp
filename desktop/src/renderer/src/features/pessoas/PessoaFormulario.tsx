@@ -113,7 +113,7 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDePessoa> }) {
     <>
       <SecaoDoFormulario icone={<IconeCadastros />} titulo="Dados pessoais" className="lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-3">
-          <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />
+          <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
         </div>
         <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" placeholder="(00) 00000-0000" mascara={mascararTelefone} />
         <CampoTexto controle={form.control} nome="email" rotulo="E-mail" placeholder="nome@exemplo.com" tipo="email" />

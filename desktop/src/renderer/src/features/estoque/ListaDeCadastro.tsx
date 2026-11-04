@@ -1,8 +1,10 @@
 import { useConfirmar } from "@/shared/ui/Confirmacao";
-import { IconeCopiar, IconeInativar, IconeLapis, IconeOlho, IconeReativar } from "@/shared/ui/icones";
+import { IconeAbrir, IconeCopiar, IconeInativar, IconeOlho, IconeReativar } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
+import { avisarMudanca } from "@/shared/lib/mudancas";
 import { TelaDeListagem } from "@/app/TelaDeListagem";
+import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import type { TextosDoCadastro } from "./cadastro";
 
@@ -14,10 +16,12 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   colunas: ColunaGrid<T>[];
   carregar(params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<T>>;
   alterarSituacao(id: string, ativo: boolean): Promise<boolean>;
+  /** Ações só deste cadastro (ex.: "Nova subcategoria"), no menu de três pontos e do botão direito, antes de visualizar. */
+  acoesExtras?: (registro: T) => AcaoDaGrid[];
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -34,6 +38,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
       if (!sim) return;
     }
     if (await alterarSituacao(r.id, !inativar)) {
+      avisarMudanca(raiz);
       notificar({ tipo: "sucesso", texto: inativar ? textos.inativado : textos.reativado });
       recarregar();
     } else {
@@ -49,18 +54,21 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
       idDaLinha={(r) => r.id}
       // Duplo clique e Enter abrem para edição.
       rotaDaLinha={(r) => `${raiz}/${r.id}/editar`}
+      // O ícone abre o registro (o mesmo que o duplo clique); o resto vai para o menu de três pontos, com a inativação por último.
       acoes={(r, recarregar) => [
-        { id: "ver", rotulo: `Visualizar ${r.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, tom: "info", aoClicar: () => void abrir(`${raiz}/${r.id}`) },
-        { id: "editar", rotulo: `Editar ${r.nome}`, rotuloDoMenu: "Editar", icone: <IconeLapis />, tom: "amarelo", aoClicar: () => void abrir(`${raiz}/${r.id}/editar`) },
+        { id: "abrir", rotulo: `Abrir ${r.nome}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, tom: "info", aoClicar: () => void abrir(`${raiz}/${r.id}/editar`) },
+        ...(acoesExtras?.(r).map((a) => ({ ...a, secundaria: true })) ?? []),
+        { id: "ver", rotulo: `Visualizar ${r.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}`) },
+        { id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}/duplicar`) },
         {
           id: "situacao",
           rotulo: r.ativo ? `Inativar ${r.nome}` : `Reativar ${r.nome}`,
           rotuloDoMenu: r.ativo ? "Inativar" : "Reativar",
           icone: r.ativo ? <IconeInativar /> : <IconeReativar />,
           tom: r.ativo ? "perigo" : "sucesso",
+          secundaria: true,
           aoClicar: () => void mudarSituacao(r, recarregar),
         },
-        { id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}/duplicar`) },
       ]}
       novo={{ rotulo: textos.novo, rota: `${raiz}/novo` }}
       filtrosIniciais={{ ativo: "true" }}

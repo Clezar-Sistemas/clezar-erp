@@ -19,9 +19,23 @@ function lerPreferencia(): PreferenciaDeTema {
   }
 }
 
+/**
+ * Aplica o tema. Quando é uma troca (não a primeira aplicação, ao abrir o app), a tela toda faz um fade curto entre a imagem
+ * antiga e a nova (View Transitions): é uma foto da tela, então nada pisca por camada, cabeçalho preso ou sombra.
+ */
 export function aplicarTema(tema: TemaEfetivo): void {
-  document.documentElement.dataset["tema"] = tema;
-  document.documentElement.style.colorScheme = tema === "escuro" ? "dark" : "light";
+  const raiz = document.documentElement;
+  const trocando = raiz.dataset["tema"] !== undefined && raiz.dataset["tema"] !== tema;
+  const aplicar = () => {
+    raiz.dataset["tema"] = tema;
+    raiz.style.colorScheme = tema === "escuro" ? "dark" : "light";
+  };
+  const semMovimento = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (trocando && !semMovimento && typeof document.startViewTransition === "function") {
+    document.startViewTransition(aplicar);
+    return;
+  }
+  aplicar();
 }
 
 /** Preferência do usuário (sistema, claro ou escuro), guardada neste computador. */

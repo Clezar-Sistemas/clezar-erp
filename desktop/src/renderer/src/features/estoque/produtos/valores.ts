@@ -1,0 +1,84 @@
+import { z } from "zod";
+import { MAXIMO_EM_CENTAVOS } from "@/shared/inputs/dinheiro";
+import type { PedidoDeProduto, ProdutoCompleto } from "./api";
+
+/** Os valores do formulário são centavos inteiros (como o campo de valor guarda); o pedido vai em reais. O máximo é o da API. */
+const preco = z.number({ message: "Informe o valor." }).int().min(0, "Informe um valor de zero em diante.").max(MAXIMO_EM_CENTAVOS, "Valor muito alto.");
+
+const emCentavos = (reais: number | string | null | undefined) => Math.round(Number(reais ?? 0) * 100);
+
+export const esquemaDeProduto = z.object({
+  referencia: z.string().trim().min(1, "Informe a referência.").max(30, "Máximo de 30 caracteres."),
+  nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(150, "Nome muito longo."),
+  marcaId: z.string().min(1, "Escolha a marca."),
+  /** Vazio é sem categoria. */
+  categoriaId: z.string(),
+  /** Vazio é sem coleção. */
+  colecaoId: z.string(),
+  /** Vazio é sem composição. */
+  composicaoId: z.string(),
+  /** Pijama fechado (marcado) ou aberto (desmarcado): só descreve o produto. */
+  fechado: z.boolean(),
+  gradeId: z.string().min(1, "Escolha a grade."),
+  precoVarejo: preco,
+  precoAtacado: preco,
+  /** Zero é sem custo informado. */
+  custo: preco,
+  /** Estoque inicial (só no cadastro): quantas peças de cada tamanho já há, pelo nome do tamanho. */
+  estoqueInicial: z.record(z.string(), z.number().int().min(0).max(1_000_000)),
+});
+
+export type ValoresDeProduto = z.infer<typeof esquemaDeProduto>;
+
+export const VALORES_EM_BRANCO: ValoresDeProduto = {
+  referencia: "",
+  nome: "",
+  marcaId: "",
+  categoriaId: "",
+  colecaoId: "",
+  composicaoId: "",
+  fechado: false,
+  gradeId: "",
+  precoVarejo: 0,
+  precoAtacado: 0,
+  custo: 0,
+  estoqueInicial: {},
+};
+
+export function deProdutoParaValores(p: ProdutoCompleto): ValoresDeProduto {
+  return {
+    referencia: p.referencia,
+    nome: p.nome,
+    marcaId: p.marcaId,
+    categoriaId: p.categoriaId ?? "",
+    colecaoId: p.colecaoId ?? "",
+    composicaoId: p.composicaoId ?? "",
+    fechado: p.fechado,
+    gradeId: p.gradeId,
+    precoVarejo: emCentavos(p.precoVarejo),
+    precoAtacado: emCentavos(p.precoAtacado),
+    custo: emCentavos(p.custo),
+    // O saldo de um produto já cadastrado só muda por movimentação (e a cópia começa sem estoque).
+    estoqueInicial: {},
+  };
+}
+
+/** `versao` é a do produto que foi carregado para editar; no cadastro novo, nula. */
+export function paraPedido(v: ValoresDeProduto, versao: number | string | null): PedidoDeProduto {
+  return {
+    referencia: v.referencia.trim(),
+    nome: v.nome.trim(),
+    marcaId: v.marcaId,
+    categoriaId: v.categoriaId === "" ? null : v.categoriaId,
+    colecaoId: v.colecaoId === "" ? null : v.colecaoId,
+    composicaoId: v.composicaoId === "" ? null : v.composicaoId,
+    fechado: v.fechado,
+    gradeId: v.gradeId,
+    precoVarejo: v.precoVarejo / 100,
+    precoAtacado: v.precoAtacado / 100,
+    custo: v.custo > 0 ? v.custo / 100 : null,
+    // Só no cadastro novo; na edição o saldo não vai no pedido.
+    estoqueInicial: versao === null ? Object.entries(v.estoqueInicial).filter(([, q]) => q > 0).map(([tamanho, quantidade]) => ({ tamanho, quantidade })) : null,
+    versao,
+  };
+}

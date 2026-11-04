@@ -1,10 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconeSeta } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
 
 export interface OpcaoDaLista {
   valor: string;
+  /** O texto da opção: aparece no campo quando ela está escolhida e é o que o filtro compara. */
   rotulo: string;
+  /** Como a opção se desenha na lista aberta (ex.: recuada numa árvore). Sem ele, vale o `rotulo`. */
+  conteudo?: ReactNode;
+  /** Aparece na lista só para dar contexto (ex.: a categoria de cima de uma achada): esmaecida, e as setas começam pelas outras. */
+  esmaecida?: boolean;
 }
 
 interface Props {
@@ -14,6 +19,12 @@ interface Props {
   opcoes: OpcaoDaLista[];
   /** Pode digitar para filtrar a lista. O texto digitado vale como valor mesmo fora da lista (ex.: cidade que a lista não traz). */
   digitavel?: boolean;
+  /** Só vale escolher na lista: o que se digita apenas filtra (o campo aberto começa vazio) e, ao sair sem escolher, volta ao que estava; nada vira valor. */
+  somenteDaLista?: boolean;
+  /** Com a opção de valor vazio escolhida ("Nenhuma"), o campo fica vazio, sem o texto dela (que continua na lista). */
+  vazioSemTexto?: boolean;
+  /** Filtro próprio no lugar do "contém o texto" (ex.: a árvore: achada com as de cima e as de baixo). Recebe todas as opções e o texto. */
+  filtrar?: (opcoes: OpcaoDaLista[], consulta: string) => OpcaoDaLista[];
   placeholder?: string;
   desabilitado?: boolean;
   aoSair?: () => void;
@@ -27,7 +38,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "
  * Lista de escolha própria do sistema (no lugar do <select> nativo, que usa o menu do macOS/Windows):
  * mesma aparência dos campos, abre logo abaixo, navega pelas setas e, se `digitavel`, filtra enquanto se digita.
  */
-export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, placeholder, desabilitado, aoSair, ...aria }: Props) {
+export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto = false, filtrar, placeholder, desabilitado, aoSair, ...aria }: Props) {
   const idLista = useId();
   const [aberta, setAberta] = useState(false);
   const [consulta, setConsulta] = useState<string | null>(null); // null: ainda não digitou, mostra tudo
@@ -35,12 +46,18 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, placeh
   const caixa = useRef<HTMLDivElement>(null);
   const lista = useRef<HTMLUListElement>(null);
 
-  const rotuloDoValor = opcoes.find((o) => o.valor === valor)?.rotulo ?? valor;
+  const rotuloDoValor = vazioSemTexto && valor === "" ? "" : (opcoes.find((o) => o.valor === valor)?.rotulo ?? valor);
   const visiveis = useMemo(() => {
     if (!digitavel || !consulta) return opcoes;
+    if (filtrar) return filtrar(opcoes, consulta);
     const q = semAcento(consulta);
     return opcoes.filter((o) => semAcento(o.rotulo).includes(q));
-  }, [opcoes, digitavel, consulta]);
+  }, [opcoes, digitavel, consulta, filtrar]);
+
+  // Ao filtrar, a primeira opção a receber Enter é a primeira achada, não o contexto esmaecido que vem na frente dela.
+  useEffect(() => {
+    if (consulta) setAtiva(Math.max(0, visiveis.findIndex((o) => !o.esmaecida)));
+  }, [visiveis, consulta]);
 
   useEffect(() => {
     lista.current?.children[ativa]?.scrollIntoView?.({ block: "nearest" });
@@ -94,12 +111,14 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, placeh
         readOnly={!digitavel}
         disabled={desabilitado}
         placeholder={placeholder}
-        value={aberta && digitavel && consulta !== null ? consulta : rotuloDoValor}
+        // Aberto, o campo mostra o que se digita. Em `somenteDaLista` começa vazio (a escolha atual fica destacada na lista): senão o
+        // que se digita se somaria ao texto da escolha ("Nenhuma (categoria principal)curto") e nada casaria.
+        value={aberta && digitavel && (consulta !== null || somenteDaLista) ? (consulta ?? "") : rotuloDoValor}
         onChange={(e) => {
           setConsulta(e.target.value);
           setAtiva(0);
           setAberta(true);
-          aoMudar(e.target.value);
+          if (!somenteDaLista) aoMudar(e.target.value);
         }}
         onFocus={() => digitavel && abrir()}
         onClick={abrir}
@@ -135,9 +154,9 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, placeh
                 escolher(o);
               }}
               onMouseEnter={() => setAtiva(i)}
-              className={cn("cursor-pointer rounded-padrao px-3 py-2 text-sm", i === ativa && "bg-realce", o.valor === valor && "font-medium text-tinta")}
+              className={cn("cursor-pointer rounded-padrao px-3 py-2 text-sm", i === ativa && "bg-realce", o.esmaecida && "text-suave", o.valor === valor && "font-medium text-tinta")}
             >
-              {o.rotulo}
+              {o.conteudo ?? o.rotulo}
             </li>
           ))}
         </ul>

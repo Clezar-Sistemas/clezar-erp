@@ -12,13 +12,22 @@ describe("csp", () => {
     expect(politica).toContain("form-action 'none'");
   });
 
-  it("a única origem de fora é o servidor de imagens do mapa (img-src), nunca para script nem conexão", () => {
+  it("origens de fora só valem para imagens (mapa e fotos de produto): nunca para script, conexão nem o resto", () => {
     for (const desenvolvimento of [false, true]) {
       const politica = csp(desenvolvimento);
-      expect(politica).toContain("img-src 'self' data: https://tile.openstreetmap.org");
-      expect(politica).not.toMatch(/(script|connect|default)-src[^;]*tile\.openstreetmap\.org/);
-      expect(politica).not.toMatch(/https?:\/\/\*|\*\.|img-src[^;]*\*/);
+      expect(politica).toMatch(/img-src 'self' data: blob: [^;]*https:/);
+      // Fora do img-src, nada aceita origem externa.
+      const semImagens = politica.replace(/img-src[^;]*;?/, "");
+      expect(semImagens).not.toMatch(/https:/);
+      // Sem curingas, a não ser a porta do servidor local de desenvolvimento.
+      expect(politica.replaceAll("http://localhost:*", "")).not.toMatch(/https?:\/\/\*|\*\.|img-src[^;]*\*/);
     }
+  });
+
+  it("as prévias de foto (blob:) e o servidor local de desenvolvimento só entram no img-src", () => {
+    expect(csp(false)).toContain("blob:");
+    expect(csp(true)).toContain("http://localhost:*");
+    expect(csp(false)).not.toContain("http://localhost");
   });
 });
 

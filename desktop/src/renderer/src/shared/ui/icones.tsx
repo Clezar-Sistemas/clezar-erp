@@ -178,6 +178,75 @@ export const IconeSalvar = (p: Props) => (
     <path d="M8 4v5h7V4M8 20v-6h8v6" />
   </Icone>
 );
+export const IconeGrade = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+  </Icone>
+);
+export const IconeCategoria = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3" y="3" width="7" height="5" rx="1" />
+    <rect x="14" y="10" width="7" height="5" rx="1" />
+    <rect x="14" y="17" width="7" height="4" rx="1" />
+    <path d="M6.5 8v10a1 1 0 0 0 1 1H14M6.5 12.5H14" />
+  </Icone>
+);
+export const IconeMarca = (p: Props) => (
+  <Icone {...p}>
+    <path d="M3 12.5V4a1 1 0 0 1 1-1h8.5a1 1 0 0 1 .7.3l7.5 7.5a1 1 0 0 1 0 1.4l-8.5 8.5a1 1 0 0 1-1.4 0L3.3 13.2a1 1 0 0 1-.3-.7z" />
+    <circle cx="8" cy="8" r="1.5" />
+  </Icone>
+);
+export const IconeColecao = (p: Props) => (
+  <Icone {...p}>
+    <path d="M12 3 3 8l9 5 9-5-9-5z" />
+    <path d="m3 12.5 9 5 9-5" />
+    <path d="m3 17 9 5 9-5" />
+  </Icone>
+);
+export const IconeComposicao = (p: Props) => (
+  <Icone {...p}>
+    <path d="M3 6c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+    <path d="M3 12c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+    <path d="M3 18c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+  </Icone>
+);
+export const IconeProduto = (p: Props) => (
+  <Icone {...p}>
+    <path d="M8 3 3 6v4l3 1v10h12V11l3-1V6l-5-3-2.5 2a2.5 2.5 0 0 1-5 0L8 3z" />
+  </Icone>
+);
+export const IconeFoto = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <circle cx="9" cy="10" r="1.8" />
+    <path d="m21 16-5-5-8 9" />
+  </Icone>
+);
+/** Estrela de "foto principal": vazada, ou cheia quando é a escolhida. */
+export const IconeEstrela = ({ cheia, ...p }: Props & { cheia?: boolean }) => (
+  <Icone {...p} fill={cheia ? "currentColor" : "none"}>
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z" />
+  </Icone>
+);
+/** Imagem com um "+": o espaço de uma foto que ainda não foi adicionada. */
+export const IconeImagemMais = (p: Props) => (
+  <Icone {...p}>
+    <path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m4 17 5-5 4 4 3-3 4 4" />
+    <path d="M18 3v6M15 6h6" />
+  </Icone>
+);
+export const IconeInfo = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 7.9v.1" />
+  </Icone>
+);
 export const IconeCaixa = IconeEstoque;
 export const IconeDocumento = IconeFiscal;
 export const IconeLapis = (p: Props) => (
@@ -210,6 +279,21 @@ export const IconeTresPontos = (p: Props) => (
     <circle cx="12" cy="5" r="1.75" />
     <circle cx="12" cy="12" r="1.75" />
     <circle cx="12" cy="19" r="1.75" />
+  </Icone>
+);
+/** Seta em L: o item é filho do que está acima (subcategoria, subnível). */
+export const IconeSubnivel = (p: Props) => (
+  <Icone {...p}>
+    <path d="m15 10 5 5-5 5" />
+    <path d="M4 4v7a4 4 0 0 0 4 4h12" />
+  </Icone>
+);
+/** Quadrado com uma seta para fora: abrir o registro. */
+export const IconeAbrir = (p: Props) => (
+  <Icone {...p}>
+    <path d="M14 4h6v6" />
+    <path d="m20 4-9 9" />
+    <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
   </Icone>
 );
 export const IconeInativar = (p: Props) => (

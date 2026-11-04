@@ -1,5 +1,5 @@
 import { useConfirmar } from "@/shared/ui/Confirmacao";
-import { IconeCopiar, IconeInativar, IconeLapis, IconeOlho, IconeReativar } from "@/shared/ui/icones";
+import { IconeAbrir, IconeCopiar, IconeInativar, IconeOlho, IconeReativar } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
 import type { CadastroDePessoa, PessoaResumo } from "./cadastro";
@@ -53,18 +53,20 @@ export function PessoasLista({ cadastro }: { cadastro: CadastroDePessoa }) {
       idDaLinha={(c) => c.id}
       // Duplo clique e Enter abrem para edição.
       rotaDaLinha={(c) => `${raiz}/${c.id}/editar`}
+      // O ícone abre o cadastro (o mesmo que o duplo clique); o resto vai para o menu de três pontos, com a inativação por último.
       acoes={(c, recarregar) => [
-        { id: "ver", rotulo: `Visualizar ${c.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, tom: "info", aoClicar: () => void abrir(`${raiz}/${c.id}`) },
-        { id: "editar", rotulo: `Editar ${c.nome}`, rotuloDoMenu: "Editar", icone: <IconeLapis />, tom: "amarelo", aoClicar: () => void abrir(`${raiz}/${c.id}/editar`) },
+        { id: "abrir", rotulo: `Abrir ${c.nome}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, tom: "info", aoClicar: () => void abrir(`${raiz}/${c.id}/editar`) },
+        { id: "ver", rotulo: `Visualizar ${c.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${c.id}`) },
+        { id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${c.id}/duplicar`) },
         {
           id: "situacao",
           rotulo: c.ativo ? `Inativar ${c.nome}` : `Reativar ${c.nome}`,
           rotuloDoMenu: c.ativo ? "Inativar" : "Reativar",
           icone: c.ativo ? <IconeInativar /> : <IconeReativar />,
           tom: c.ativo ? "perigo" : "sucesso",
+          secundaria: true,
           aoClicar: () => void mudarSituacao(c, recarregar),
         },
-        { id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${c.id}/duplicar`) },
       ]}
       novo={{ rotulo: cadastro.novo, rota: `${raiz}/novo` }}
       filtrosIniciais={{ ativo: "true" }}

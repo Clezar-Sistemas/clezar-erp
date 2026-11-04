@@ -71,6 +71,8 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
         confirmar: "Descartar e sair",
         cancelar: "Continuar editando",
         perigo: true,
+        // Quem pediu para sair já escolheu abandonar a tela: Enter confirma, sem precisar procurar o botão.
+        focoNaConfirmacao: true,
       });
       if (sair) bloqueios.current.delete(abaId);
       return sair;

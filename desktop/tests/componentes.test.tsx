@@ -5,6 +5,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
+import { Dialogo } from "@/shared/ui/Dialogo";
 import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
 import { Layout } from "@/app/Layout";
@@ -72,22 +73,52 @@ describe("CampoMoeda", () => {
     return <CampoMoeda aria-label="Preço" valor={valor} aoMudar={setValor} />;
   }
 
-  it("digitar 1234 mostra R$ 12,34 e backspace tira o último dígito", async () => {
+  it("digitar 100 vale R$ 100,00 (e não soma ao 0,00 que já estava): ao sair, mostra formatado", async () => {
     render(<Teste />);
     const campo = screen.getByLabelText("Preço");
+    expect(campo).toHaveValue("R$ 0,00");
 
-    await userEvent.type(campo, "1234");
-    expect(campo).toHaveValue("R$ 12,34");
+    await userEvent.click(campo);
+    // Ao entrar, o zero some e o campo fica pronto para digitar.
+    expect(campo).toHaveValue("");
+    await userEvent.type(campo, "100");
+    expect(campo).toHaveValue("100");
 
-    await userEvent.type(campo, "{Backspace}");
-    expect(campo).toHaveValue("R$ 1,23");
+    await userEvent.tab();
+    expect(campo).toHaveValue("R$ 100,00");
   });
 
-  it("ignora letras", async () => {
+  it("a vírgula separa os centavos: 100 e depois ,50 dá R$ 100,50", async () => {
     render(<Teste />);
     const campo = screen.getByLabelText("Preço");
-    await userEvent.type(campo, "a5b");
-    expect(campo).toHaveValue("R$ 0,05");
+
+    await userEvent.type(campo, "100,50");
+    expect(campo).toHaveValue("100,50");
+    await userEvent.tab();
+    expect(campo).toHaveValue("R$ 100,50");
+  });
+
+  it("não passa de 2 casas, aceita ponto como vírgula e ignora letras", async () => {
+    render(<Teste />);
+    const campo = screen.getByLabelText("Preço");
+
+    await userEvent.type(campo, "a1b2.345");
+    expect(campo).toHaveValue("12,34");
+  });
+
+  it("voltar ao campo com um valor mostra o valor editável, todo selecionado, para digitar por cima", async () => {
+    render(<Teste />);
+    const campo = screen.getByLabelText("Preço") as HTMLInputElement;
+    await userEvent.type(campo, "89,9");
+    await userEvent.tab();
+    expect(campo).toHaveValue("R$ 89,90");
+
+    await userEvent.click(campo);
+    expect(campo).toHaveValue("89,9");
+    await waitFor(() => expect(campo.selectionStart).toBe(0));
+    expect(campo.selectionEnd).toBe("89,9".length);
+    await userEvent.keyboard("5");
+    expect(campo).toHaveValue("5");
   });
 });
 
@@ -481,16 +512,75 @@ describe("DataGrid · ações da linha", () => {
     return { ver, duplicar };
   }
 
-  it("mostra os botões na primeira coluna e o menu de três pontos com as secundárias", async () => {
+  it("mostra a ação principal numa coluna e o menu de três pontos, com as secundárias, na outra", async () => {
     const { ver, duplicar } = montar();
     await screen.findByText("Pessoa 0");
-    expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("Ações");
+    expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("Menu");
+    expect(screen.getAllByRole("columnheader")[1]).toHaveTextContent("Ação");
     await userEvent.click(screen.getByRole("button", { name: "Ver Pessoa 0" }));
     expect(ver).toHaveBeenCalledWith("Pessoa0");
     await userEvent.click(screen.getAllByRole("button", { name: "Mais opções" })[0]!);
     await userEvent.click(screen.getByRole("menuitem", { name: "Duplicar" }));
     expect(duplicar).toHaveBeenCalledWith("Pessoa0");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("as ações da linha ficam sempre à mostra, sem depender do hover ou do foco", async () => {
+    montar();
+    await screen.findByText("Pessoa 0");
+
+    for (const nome of ["Ver Pessoa 0", "Mais opções"]) {
+      const botao = screen.getAllByRole("button", { name: nome })[0]!;
+      expect(botao.parentElement!.className).not.toMatch(/opacity|group-hover|group-focus/);
+    }
+  });
+
+  it("o menu e as ações são as duas primeiras colunas, presas à esquerda; a sobra vai para uma coluna sem largura no fim", async () => {
+    montar();
+    await screen.findByText("Pessoa 0");
+    const cabecalhos = screen.getAllByRole("columnheader", { hidden: true });
+    const [menu, acoes] = cabecalhos;
+    const sobra = cabecalhos.at(-1)!;
+
+    expect(menu).toHaveTextContent("Menu");
+    expect(menu).toHaveStyle({ width: "36px" });
+    expect(menu).toHaveClass("sticky", "left-0", "z-20");
+    expect(acoes).toHaveTextContent("Ação");
+    expect(acoes).toHaveClass("text-center");
+    // A segunda fica logo depois da primeira: presa a 36px da esquerda, a largura do menu.
+    expect(acoes).toHaveStyle({ width: "56px", left: "36px" });
+    expect(acoes).toHaveClass("sticky", "z-20");
+    expect(sobra).toHaveAttribute("aria-hidden", "true");
+    expect(sobra.getAttribute("style") ?? "").not.toContain("width");
+
+    // Na linha a ordem é a mesma: o menu (três pontos), a ação principal, os dados e a sobra por último.
+    const celulas = screen.getByText("Pessoa 0").closest("tr")!.querySelectorAll("td");
+    expect(celulas).toHaveLength(cabecalhos.length);
+    expect(celulas[0]).toHaveClass("sticky", "left-0", "bg-fundo");
+    expect(within(celulas[0] as HTMLElement).getByRole("button", { name: "Mais opções" })).toBeInTheDocument();
+    expect(celulas[1]).toHaveClass("sticky", "bg-fundo");
+    expect(celulas[1]).toHaveStyle({ left: "36px" });
+    // O ícone fica centralizado na coluna.
+    expect(within(celulas[1] as HTMLElement).getByRole("button", { name: "Ver Pessoa 0" }).parentElement).toHaveClass("justify-center");
+    expect(within(celulas[1] as HTMLElement).getByRole("button", { name: "Ver Pessoa 0" })).toBeInTheDocument();
+    expect(within(celulas[1] as HTMLElement).queryByRole("button", { name: "Mais opções" })).not.toBeInTheDocument();
+    expect(celulas[2]).toHaveTextContent("Pessoa 0");
+  });
+
+  it("cada coluna de dados termina numa linha vertical, no cabeçalho e em todas as linhas", async () => {
+    montar();
+    await screen.findByText("Pessoa 0");
+    const cabecalhos = screen.getAllByRole("columnheader");
+    const dados = cabecalhos.slice(2);
+
+    expect(dados.length).toBeGreaterThan(0);
+    for (const th of dados) expect(th).toHaveClass("border-r", "border-borda");
+    for (const linha of screen.getAllByText(/^Pessoa \d$/).map((c) => c.closest("tr")!)) {
+      const celulas = [...linha.querySelectorAll("td")];
+      // As de dados (entre as duas fixas e a sobra do fim) têm a linha; as fixas usam sombra interna, que acompanha a rolagem.
+      for (const td of celulas.slice(2, -1)) expect(td).toHaveClass("border-r", "border-borda");
+      expect(celulas.at(-1)).not.toHaveClass("border-r");
+    }
   });
 
   it("clicar nos três pontos com o menu aberto fecha; clicar no de outra linha troca o menu", async () => {
@@ -523,10 +613,11 @@ describe("DataGrid · ações da linha", () => {
     montar();
     const linha = (await screen.findByText("Pessoa 1")).closest("tr")!;
     fireEvent.contextMenu(linha);
-    // No menu do botão direito: nomes curtos (sem o do registro) e sem ícones.
+    // No menu do botão direito: nomes curtos (sem o do registro) e com o ícone de cada ação, como no menu dos três pontos.
     expect(await screen.findByRole("menuitem", { name: "Ver" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Duplicar" })).toBeInTheDocument();
-    expect(within(screen.getByRole("menu")).queryByTestId("icone")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("menuitem", { name: "Ver" })).getByTestId("icone")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Duplicar" }).querySelector("i")).not.toBeNull();
   });
 });
 
@@ -570,7 +661,7 @@ describe("FormularioPadrao", () => {
     expect(aoSalvar).not.toHaveBeenCalled();
 
     await userEvent.type(screen.getByLabelText("Nome"), "na");
-    await userEvent.type(screen.getByLabelText("Preço"), "1990");
+    await userEvent.type(screen.getByLabelText("Preço"), "19,90");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalledWith({ nome: "Ana", preco: 1990 }));
@@ -678,6 +769,74 @@ describe("FormularioPadrao", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ir" }));
     await userEvent.click(await screen.findByRole("button", { name: "Descartar e sair" }));
     expect(screen.getByTestId("rota")).toHaveTextContent("outra");
+  });
+
+  it("a confirmação de saída abre com o foco em 'Descartar e sair' e Enter sai", async () => {
+    function Tela2() {
+      const { navegar, rota } = useNavegacao();
+      return (
+        <>
+          <output data-testid="rota">{rota}</output>
+          <button onClick={() => void navegar("outra")}>Ir</button>
+          <Tela aoSalvar={async () => ({ ok: true })} />
+        </>
+      );
+    }
+    render(
+      <Provedores>
+        <Tela2 />
+      </Provedores>,
+    );
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ir" }));
+    expect(await screen.findByRole("button", { name: "Descartar e sair" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.getByTestId("rota")).toHaveTextContent("outra");
+  });
+});
+
+describe("Dialogo", () => {
+  function Caixa({ aoFechar }: { aoFechar: () => void }) {
+    return (
+      <Dialogo aberto aoFechar={aoFechar} titulo="Título">
+        <p>Conteúdo</p>
+      </Dialogo>
+    );
+  }
+
+  // O jsdom não tem layout: a caixa do diálogo é (100,100)–(300,300).
+  function caixa(): HTMLDialogElement {
+    const dialogo = document.querySelector("dialog")!;
+    dialogo.getBoundingClientRect = () => ({ left: 100, right: 300, top: 100, bottom: 300, width: 200, height: 200, x: 100, y: 100, toJSON: () => ({}) });
+    return dialogo;
+  }
+
+  it("clicar em qualquer parte da caixa, inclusive na margem interna, não fecha; clicar fora fecha", () => {
+    const aoFechar = vi.fn();
+    render(<Caixa aoFechar={aoFechar} />);
+    const dialogo = caixa();
+
+    // A margem interna tem o próprio <dialog> como alvo, mas está dentro da caixa.
+    fireEvent.click(dialogo, { clientX: 110, clientY: 110 });
+    fireEvent.click(dialogo, { clientX: 300, clientY: 300 });
+    fireEvent.click(screen.getByText("Conteúdo"));
+    expect(aoFechar).not.toHaveBeenCalled();
+
+    fireEvent.click(dialogo, { clientX: 50, clientY: 200 });
+    expect(aoFechar).toHaveBeenCalledOnce();
+  });
+
+  it("o foco abre no elemento marcado como inicial, e sem marca fica com o navegador", () => {
+    render(
+      <Dialogo aberto aoFechar={() => undefined} titulo="Título">
+        <button>Primeiro</button>
+        <button data-foco-inicial="">Segundo</button>
+      </Dialogo>,
+    );
+
+    expect(screen.getByRole("button", { name: "Segundo" })).toHaveFocus();
   });
 });
 
