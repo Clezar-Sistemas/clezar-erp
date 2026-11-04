@@ -706,6 +706,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/colecoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfColecaoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfColecaoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfColecaoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ColecaoRequest"];
+                    "text/json": components["schemas"]["ColecaoRequest"];
+                    "application/*+json": components["schemas"]["ColecaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColecaoDto"];
+                        "application/json": components["schemas"]["ColecaoDto"];
+                        "text/json": components["schemas"]["ColecaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/colecoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColecaoDto"];
+                        "application/json": components["schemas"]["ColecaoDto"];
+                        "text/json": components["schemas"]["ColecaoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ColecaoRequest"];
+                    "text/json": components["schemas"]["ColecaoRequest"];
+                    "application/*+json": components["schemas"]["ColecaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColecaoDto"];
+                        "application/json": components["schemas"]["ColecaoDto"];
+                        "text/json": components["schemas"]["ColecaoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/colecoes/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColecaoDto"];
+                        "application/json": components["schemas"]["ColecaoDto"];
+                        "text/json": components["schemas"]["ColecaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/colecoes/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ColecaoDto"];
+                        "application/json": components["schemas"]["ColecaoDto"];
+                        "text/json": components["schemas"]["ColecaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fornecedores": {
         parameters: {
             query?: never;
@@ -912,6 +1128,222 @@ export interface paths {
                         "text/plain": components["schemas"]["FornecedorDto"];
                         "application/json": components["schemas"]["FornecedorDto"];
                         "text/json": components["schemas"]["FornecedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marcas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfMarcaResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfMarcaResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfMarcaResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MarcaRequest"];
+                    "text/json": components["schemas"]["MarcaRequest"];
+                    "application/*+json": components["schemas"]["MarcaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MarcaDto"];
+                        "application/json": components["schemas"]["MarcaDto"];
+                        "text/json": components["schemas"]["MarcaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marcas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MarcaDto"];
+                        "application/json": components["schemas"]["MarcaDto"];
+                        "text/json": components["schemas"]["MarcaDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MarcaRequest"];
+                    "text/json": components["schemas"]["MarcaRequest"];
+                    "application/*+json": components["schemas"]["MarcaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MarcaDto"];
+                        "application/json": components["schemas"]["MarcaDto"];
+                        "text/json": components["schemas"]["MarcaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marcas/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MarcaDto"];
+                        "application/json": components["schemas"]["MarcaDto"];
+                        "text/json": components["schemas"]["MarcaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/marcas/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MarcaDto"];
+                        "application/json": components["schemas"]["MarcaDto"];
+                        "text/json": components["schemas"]["MarcaDto"];
                     };
                 };
             };
@@ -1200,6 +1632,25 @@ export interface components {
             uf: null | string;
             ativo: boolean;
         };
+        ColecaoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        ColecaoRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        ColecaoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+        };
         CriarUsuarioRequest: {
             nome: string;
             login: string;
@@ -1279,8 +1730,32 @@ export interface components {
             login: string;
             senha: string;
         };
+        MarcaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        MarcaRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        MarcaResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+        };
         PaginaDeResultadoOfClienteResumoDto: {
             itens: components["schemas"]["ClienteResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfColecaoResumoDto: {
+            itens: components["schemas"]["ColecaoResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -1291,6 +1766,11 @@ export interface components {
         };
         PaginaDeResultadoOfFornecedorResumoDto: {
             itens: components["schemas"]["FornecedorResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfMarcaResumoDto: {
+            itens: components["schemas"]["MarcaResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };

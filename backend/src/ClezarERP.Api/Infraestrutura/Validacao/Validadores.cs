@@ -1,4 +1,7 @@
 using ClezarERP.Api.Controllers;
+using ClezarERP.Application.Comum.Cadastros;
+using ClezarERP.Application.Estoque.Colecoes;
+using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Pessoas;
 using ClezarERP.Application.Pessoas.Clientes;
 using ClezarERP.Application.Pessoas.Fornecedores;
@@ -126,6 +129,18 @@ internal abstract class PessoaRequestValidator<TRequest> : AbstractValidator<TRe
         RuleFor(x => x.Latitude).NotNull().When(x => x.Longitude is not null).WithMessage("Informe a latitude junto com a longitude.");
     }
 }
+
+/// <summary>Regras de dados de todo cadastro com nome (marca, coleção). Cada cadastro só herda, sem acrescentar nada.</summary>
+internal abstract class CadastroComNomeRequestValidator<TRequest> : AbstractValidator<TRequest>
+    where TRequest : ICadastroComNomeRequest
+{
+    protected CadastroComNomeRequestValidator() =>
+        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
+}
+
+internal sealed class MarcaRequestValidator : CadastroComNomeRequestValidator<MarcaRequest>;
+
+internal sealed class ColecaoRequestValidator : CadastroComNomeRequestValidator<ColecaoRequest>;
 
 internal sealed class ClienteRequestValidator : PessoaRequestValidator<ClienteRequest>;
 
