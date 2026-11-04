@@ -20,14 +20,18 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
     where TDto : IPessoaDto
     where TRequest : IPessoaRequest
 {
-    private static readonly MapaDeListagem<TPessoa> Mapa = new MapaDeListagem<TPessoa>(c => c.Id)
+    private static readonly MapaDeListagem<TPessoa> MapaPorNome = CriarMapa(ordemPadraoPorData: false);
+
+    private static readonly MapaDeListagem<TPessoa> MapaPorData = CriarMapa(ordemPadraoPorData: true);
+
+    private static MapaDeListagem<TPessoa> CriarMapa(bool ordemPadraoPorData) => new MapaDeListagem<TPessoa>(c => c.Id)
         .Busca(c => c.Nome, c => c.Email, c => c.Cidade)
         .BuscaDigitos(c => c.Documento, c => c.Telefone)
-        // Sem ordem pedida: da data mais recente para a mais antiga, valendo a de alteração quando há e a de cadastro quando
+        // Por data (só o cliente): da data mais recente para a mais antiga, valendo a de alteração quando há e a de cadastro quando
         // não há. AtualizadoEm nasce igual ao cadastro e só muda ao alterar, então ordenar por ele já faz isso:
         // Ex.: alterado dia 25, cadastrado dia 20, alterado dia 15 (cadastrado dia 10), cadastrado dia 10, cadastrado dia 1.
-        .Ordenavel("atualizadoEm", c => c.AtualizadoEm, padrao: true, direcaoPadrao: DirecaoDeOrdem.Desc)
-        .Ordenavel("nome", c => c.Nome)
+        .Ordenavel("atualizadoEm", c => c.AtualizadoEm, padrao: ordemPadraoPorData, direcaoPadrao: DirecaoDeOrdem.Desc)
+        .Ordenavel("nome", c => c.Nome, padrao: !ordemPadraoPorData)
         .Ordenavel("documento", c => c.Documento)
         .Ordenavel("telefone", c => c.Telefone)
         .Ordenavel("cidade", c => c.Cidade)
@@ -38,6 +42,12 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
         .FiltroIgual("uf", c => c.Uf, t => (true, t.Trim().ToUpperInvariant()))
         .FiltroIgual("ativo", c => c.Ativo, Booleano);
 
+    /// <summary>
+    /// Sem ordem pedida, a listagem vem por data (a mais recente primeiro) em vez de em ordem alfabética. Só o cliente quer isso:
+    /// quem acabou de ser atendido ou cadastrado vem no topo. Os demais cadastros ficam em ordem alfabética.
+    /// </summary>
+    protected virtual bool OrdemPadraoPorData => false;
+
     /// <summary>Colunas da linha da listagem, traduzidas para SQL.</summary>
     protected abstract Expression<Func<TPessoa, TResumo>> Resumir { get; }
 
@@ -47,7 +57,7 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
     private static (bool Ok, bool Valor) Booleano(string texto) => bool.TryParse(texto, out var valor) ? (true, valor) : (false, false);
 
     public Task<PaginaDeResultado<TResumo>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
-        db.Set<TPessoa>().AsNoTracking().ListarAsync(Mapa, parametros, Resumir, ct);
+        db.Set<TPessoa>().AsNoTracking().ListarAsync(OrdemPadraoPorData ? MapaPorData : MapaPorNome, parametros, Resumir, ct);
 
     public async Task<ResultadoPessoa<TDto>> ObterAsync(Guid id, CancellationToken ct)
     {

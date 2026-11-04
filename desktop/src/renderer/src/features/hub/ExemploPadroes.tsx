@@ -211,7 +211,7 @@ export function ExemploPadroes() {
           {(form) => (
             <>
               <CampoTexto controle={form.control} nome="nome" rotulo="Nome" ajuda='Digite "duplicado" para ver um erro vindo do servidor.' />
-              <CampoValor controle={form.control} nome="preco" rotulo="Preço de venda" ajuda="Digite só os números: 1234 vira R$ 12,34." />
+              <CampoValor controle={form.control} nome="preco" rotulo="Preço de venda" ajuda="Digite o valor; a vírgula separa os centavos (100,50)." />
               <CampoQuantidades controle={form.control} nome="quantidades" rotulo="Quantidade inicial" tamanhos={TAMANHOS} desabilitados={["GG"]} />
             </>
           )}

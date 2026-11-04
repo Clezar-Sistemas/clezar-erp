@@ -10,6 +10,11 @@ using ClezarERP.Application.Identidade.Administracao;
 using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Application.Estoque.Categorias;
 using ClezarERP.Application.Estoque.Colecoes;
+using ClezarERP.Application.Estoque.Composicoes;
+using ClezarERP.Application.Estoque.Grades;
+using ClezarERP.Application.Estoque.Imagens;
+using ClezarERP.Application.Estoque.Movimentacoes;
+using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Pessoas.Clientes;
 using ClezarERP.Application.Pessoas.Fornecedores;
@@ -64,7 +69,12 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IFornecedorService, FornecedorService>();
         services.AddScoped<IMarcaService, MarcaService>();
         services.AddScoped<IColecaoService, ColecaoService>();
+        services.AddScoped<IComposicaoService, ComposicaoService>();
         services.AddScoped<ICategoriaService, CategoriaService>();
+        services.AddScoped<IGradeService, GradeService>();
+        services.AddScoped<IProdutoService, ProdutoService>();
+        services.AddScoped<IEstoqueService, EstoqueService>();
+        services.AddScoped<IImagemDoProdutoService, ImagemDoProdutoService>();
         services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
         services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 

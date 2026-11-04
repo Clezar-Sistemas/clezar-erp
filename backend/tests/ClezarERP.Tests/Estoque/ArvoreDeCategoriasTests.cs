@@ -80,6 +80,27 @@ public sealed class ArvoreDeCategoriasTests
     }
 
     [Fact]
+    public void No_contexto_junta_as_achadas_as_de_cima_e_tudo_que_esta_abaixo()
+    {
+        var arvore = Arvore();
+
+        Assert.Equal(new HashSet<Guid> { Feminino.Id, Adulto.Id, Curto.Id, Longo.Id }, arvore.NoContexto([Adulto.Id]));
+        Assert.Equal(new HashSet<Guid> { Feminino.Id, Adulto.Id, Curto.Id }, arvore.NoContexto([Curto.Id]));
+        Assert.Equal(new HashSet<Guid> { Infantil.Id }, arvore.NoContexto([Infantil.Id]));
+        Assert.Empty(arvore.NoContexto([]));
+    }
+
+    [Fact]
+    public void No_contexto_so_leva_para_baixo_o_que_a_regra_aceita_e_o_que_esta_abaixo_do_recusado_vai_junto()
+    {
+        var arvore = Arvore();
+
+        Assert.Equal(new HashSet<Guid> { Feminino.Id, Adulto.Id, Curto.Id }, arvore.NoContexto([Adulto.Id], c => c.Id != Longo.Id));
+        // Recusar o Adulto tira também Curto e Longo, que estão abaixo dele.
+        Assert.Equal(new HashSet<Guid> { Feminino.Id }, arvore.NoContexto([Feminino.Id], c => c.Id != Adulto.Id));
+    }
+
+    [Fact]
     public void Dados_com_ciclo_sao_recusados_em_vez_de_travar()
     {
         var a = Nova("A");

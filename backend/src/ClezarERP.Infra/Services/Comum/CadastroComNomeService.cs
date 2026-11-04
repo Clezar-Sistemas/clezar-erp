@@ -21,9 +21,9 @@ public abstract class CadastroComNomeService<TEntidade, TDto, TResumo, TRequest>
 {
     private static readonly MapaDeListagem<TEntidade> Mapa = new MapaDeListagem<TEntidade>(c => c.Id)
         .Busca(c => c.Nome)
-        // Sem ordem pedida: o mais recente primeiro, valendo a data de alteração (que nasce igual à de cadastro).
-        .Ordenavel("atualizadoEm", c => c.AtualizadoEm, padrao: true, direcaoPadrao: DirecaoDeOrdem.Desc)
-        .Ordenavel("nome", c => c.Nome)
+        // Sem ordem pedida: em ordem alfabética (a data de alteração é só para quem pedir).
+        .Ordenavel("nome", c => c.Nome, padrao: true)
+        .Ordenavel("atualizadoEm", c => c.AtualizadoEm, direcaoPadrao: DirecaoDeOrdem.Desc)
         .Ordenavel("ativo", c => c.Ativo)
         .Ordenavel("criadoEm", c => c.CriadoEm)
         .FiltroTexto("nome", c => c.Nome)

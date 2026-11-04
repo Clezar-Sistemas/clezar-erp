@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centavosDoTexto, centavosParaDecimal, formatarCentavos, MAXIMO_EM_CENTAVOS } from "@/shared/inputs/dinheiro";
+import { centavosDoTexto, centavosParaDecimal, formatarCentavos, limparTextoDeValor, MAXIMO_EM_CENTAVOS, textoDoValor } from "@/shared/inputs/dinheiro";
 import { nomeDoCampo, errosPorCampo } from "@/shared/form/erros-do-servidor";
 import {
   alterarBusca, alternarColuna, definirLargura, larguraDaColuna, LARGURA_MAXIMA, LARGURA_MINIMA, normalizarLarguras, ordenarComAgrupamento, textoDoGrupo, alternarOrdenacao, colunasVisiveis, configInicial, definirFiltro, irParaPagina, limparFiltros, MAXIMO_DE_ORDENACOES,
@@ -19,22 +19,38 @@ describe("dinheiro", () => {
     expect(formatarCentavos(123456789)).toBe("R$ 1.234.567,89");
   });
 
-  it("digitar 1234 vira 12,34; os dígitos entram pela direita", () => {
-    expect(centavosDoTexto("1")).toBe(1);
-    expect(centavosDoTexto("12")).toBe(12);
-    expect(centavosDoTexto("1234")).toBe(1234);
-    expect(centavosDoTexto("R$ 12,34")).toBe(1234);
+  it("digitar 100 são R$ 100,00 e a vírgula separa os centavos", () => {
+    expect(centavosDoTexto("100")).toBe(10000);
+    expect(centavosDoTexto("100,50")).toBe(10050);
+    expect(centavosDoTexto("100,5")).toBe(10050);
+    expect(centavosDoTexto("100,05")).toBe(10005);
+    expect(centavosDoTexto("100,")).toBe(10000);
+    expect(centavosDoTexto(",5")).toBe(50);
+    expect(centavosDoTexto("12.34")).toBe(1234);
   });
 
-  it("apagar o último dígito de R$ 12,34 dá R$ 1,23", () => {
-    expect(centavosDoTexto("R$ 12,3")).toBe(123);
-    expect(centavosDoTexto("R$ 0,0")).toBe(0);
-  });
-
-  it("ignora letras, zeros à esquerda e respeita o máximo", () => {
+  it("vazio, só a vírgula e letras valem zero", () => {
+    expect(centavosDoTexto("")).toBe(0);
+    expect(centavosDoTexto(",")).toBe(0);
     expect(centavosDoTexto("abc")).toBe(0);
-    expect(centavosDoTexto("000123")).toBe(123);
-    expect(centavosDoTexto("9".repeat(20))).toBe(MAXIMO_EM_CENTAVOS);
+  });
+
+  it("limpa o texto digitado: uma vírgula só, até 2 casas, sem letras e sem zeros à esquerda", () => {
+    expect(limparTextoDeValor("1,2,3")).toBe("1,23");
+    expect(limparTextoDeValor("12,345")).toBe("12,34");
+    expect(limparTextoDeValor("a1b0c0")).toBe("100");
+    expect(limparTextoDeValor("007")).toBe("7");
+    expect(limparTextoDeValor("1.5")).toBe("1,5");
+    expect(limparTextoDeValor("9".repeat(20))).toBe("9".repeat(9));
+    expect(centavosDoTexto("9".repeat(20) + ",99")).toBe(MAXIMO_EM_CENTAVOS);
+  });
+
+  it("o valor volta a texto para editar: sem zeros sobrando, e zero é campo vazio", () => {
+    expect(textoDoValor(10000)).toBe("100");
+    expect(textoDoValor(8990)).toBe("89,9");
+    expect(textoDoValor(8905)).toBe("89,05");
+    expect(textoDoValor(5)).toBe("0,05");
+    expect(textoDoValor(0)).toBe("");
   });
 
   it("converte para decimal sem ponto flutuante", () => {

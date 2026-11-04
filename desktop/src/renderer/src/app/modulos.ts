@@ -4,7 +4,7 @@ export interface ItemDeModulo {
   rotulo: string;
   /** Telas ainda não desenvolvidas aparecem na tela do módulo, esmaecidas, com o motivo. */
   disponivel: boolean;
-  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas";
+  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto";
 }
 
 /** As quatro frentes de cada módulo, na ordem em que aparecem na tela do módulo. */
@@ -51,9 +51,16 @@ export const MODULOS: Modulo[] = [
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
-      { id: "estoque/categorias", rotulo: "Categorias", disponivel: true, icone: "prancheta" },
-      { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "prancheta" },
-      { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "prancheta" },
+      { id: "estoque/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
+      { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "colecao" },
+      { id: "estoque/composicoes", rotulo: "Composições", disponivel: true, icone: "composicao" },
+      { id: "estoque/grades", rotulo: "Grades", disponivel: true, icone: "grade" },
+      { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
+      { id: "estoque/produtos", rotulo: "Produtos", disponivel: true, icone: "produto" },
+    ],
+    registros: [
+      { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },
+      { id: "estoque/movimentacoes", rotulo: "Movimentações de estoque", disponivel: true, icone: "documento" },
     ],
   }),
   modulo("financeiro", "Financeiro", {}),
@@ -88,9 +95,12 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "encomendas/clientes": { plural: "Clientes", cadastro: "Cadastro de cliente" },
   "fichas/revendedores": { plural: "Revendedores", cadastro: "Cadastro de revendedor" },
   "compras/fornecedores": { plural: "Fornecedores", cadastro: "Cadastro de fornecedor" },
+  "estoque/grades": { plural: "Grades", cadastro: "Cadastro de grade" },
+  "estoque/produtos": { plural: "Produtos", cadastro: "Cadastro de produto" },
   "estoque/categorias": { plural: "Categorias", cadastro: "Cadastro de categoria" },
   "estoque/marcas": { plural: "Marcas", cadastro: "Cadastro de marca" },
   "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
+  "estoque/composicoes": { plural: "Composições", cadastro: "Cadastro de composição" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */

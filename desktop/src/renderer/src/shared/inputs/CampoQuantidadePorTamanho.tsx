@@ -14,13 +14,15 @@ interface Props {
   aoConcluir?: () => void;
   autoFoco?: boolean;
   somenteLeitura?: boolean;
+  /** Visual de campo de formulário: título como os rótulos dos outros campos e o nome do tamanho embaixo do campo, que fica da altura dos demais. */
+  compacto?: boolean;
 }
 
 /**
  * Quantidades por tamanho para venda, ficha e encomenda. Enter avança para o próximo tamanho habilitado e,
  * no último, conclui; sem setas de incremento (só dígitos). O foco inicial vai ao primeiro habilitado.
  */
-export function CampoQuantidadePorTamanho({ rotulo, tamanhos, valores, aoMudar, desabilitados = [], aoConcluir, autoFoco, somenteLeitura }: Props) {
+export function CampoQuantidadePorTamanho({ rotulo, tamanhos, valores, aoMudar, desabilitados = [], aoConcluir, autoFoco, somenteLeitura, compacto }: Props) {
   const campos = useRef(new Map<string, HTMLInputElement>());
   const habilitados = tamanhos.filter((t) => !desabilitados.includes(t));
 
@@ -38,14 +40,14 @@ export function CampoQuantidadePorTamanho({ rotulo, tamanhos, valores, aoMudar, 
 
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1 text-sm font-medium">{rotulo}</legend>
+      <legend className={cn(compacto ? "mb-1.5 text-[0.8rem] text-suave" : "mb-1 text-sm font-medium")}>{rotulo}</legend>
       <div className="flex flex-wrap gap-2">
         {tamanhos.map((tamanho) => {
           const fora = desabilitados.includes(tamanho);
           const id = `qtd-${rotulo}-${tamanho}`;
           return (
-            <div key={tamanho} className="flex w-16 flex-col items-center gap-1">
-              <label htmlFor={id} className={cn("text-xs font-medium", fora ? "text-suave line-through" : "text-texto")}>
+            <div key={tamanho} className={cn("flex w-16 items-center gap-1", compacto ? "flex-col-reverse gap-1.5" : "flex-col")}>
+              <label htmlFor={id} title={tamanho} className={cn("w-full truncate text-center text-xs font-medium", fora ? "text-suave line-through" : "text-texto")}>
                 {tamanho}
               </label>
               <input

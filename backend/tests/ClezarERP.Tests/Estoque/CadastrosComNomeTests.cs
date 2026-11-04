@@ -61,6 +61,7 @@ public sealed class CadastrosComNomeTests(PostgresFixture postgres) : IAsyncLife
     [Theory]
     [InlineData("marcas")]
     [InlineData("colecoes")]
+    [InlineData("composicoes")]
     public async Task Cria_valida_e_atualiza_com_a_versao_certa(string rota)
     {
         var nome = NomeUnico("Cria");
@@ -87,6 +88,7 @@ public sealed class CadastrosComNomeTests(PostgresFixture postgres) : IAsyncLife
     [Theory]
     [InlineData("marcas")]
     [InlineData("colecoes")]
+    [InlineData("composicoes")]
     public async Task Nome_e_unico_por_empresa_sem_diferenciar_maiusculas_e_a_outra_empresa_aceita(string rota)
     {
         var nome = NomeUnico("Unica");
@@ -109,6 +111,7 @@ public sealed class CadastrosComNomeTests(PostgresFixture postgres) : IAsyncLife
     [Theory]
     [InlineData("marcas")]
     [InlineData("colecoes")]
+    [InlineData("composicoes")]
     public async Task Desativar_reativar_busca_e_ordem_padrao_da_lista(string rota)
     {
         var marca = NomeUnico("Zeta");
@@ -116,8 +119,9 @@ public sealed class CadastrosComNomeTests(PostgresFixture postgres) : IAsyncLife
         await CriarAsync(_ana, rota, $"{marca} 2");
         var id = primeiro.GetProperty("id").GetGuid();
 
-        // Ordem padrão: o mais novo primeiro (nada foi alterado ainda).
-        Assert.Equal([$"{marca} 2", $"{marca} 1"], await NomesAsync(_ana, rota, $"busca={marca}"));
+        // Ordem padrão: alfabética, e não pela data (o 2 é o mais novo e viria primeiro se fosse por data).
+        Assert.Equal([$"{marca} 1", $"{marca} 2"], await NomesAsync(_ana, rota, $"busca={marca}"));
+        Assert.Equal([$"{marca} 2", $"{marca} 1"], await NomesAsync(_ana, rota, $"busca={marca}&ordenar=nome:desc"));
 
         (await _ana.PostAsync(U($"/api/{rota}/{id}/desativar"), null)).EnsureSuccessStatusCode();
         Assert.Equal([$"{marca} 2"], await NomesAsync(_ana, rota, $"busca={marca}&filtro=ativo:true"));
@@ -130,6 +134,7 @@ public sealed class CadastrosComNomeTests(PostgresFixture postgres) : IAsyncLife
     [Theory]
     [InlineData("marcas")]
     [InlineData("colecoes")]
+    [InlineData("composicoes")]
     public async Task Uma_empresa_nao_ve_nem_altera_o_cadastro_da_outra_e_sem_empresa_o_acesso_e_negado(string rota)
     {
         var marca = NomeUnico("Sigilo");

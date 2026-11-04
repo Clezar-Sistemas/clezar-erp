@@ -286,6 +286,88 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("colecoes", (string)null);
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Composicao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_composicoes");
+
+                    b.ToTable("composicoes", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Grade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_grades");
+
+                    b.ToTable("grades", (string)null);
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Marca", b =>
                 {
                     b.Property<Guid>("Id")
@@ -325,6 +407,376 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasName("pk_marcas");
 
                     b.ToTable("marcas", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.MovimentacaoEstoque", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("observacao");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade");
+
+                    b.Property<int>("SaldoApos")
+                        .HasColumnType("integer")
+                        .HasColumnName("saldo_apos");
+
+                    b.Property<Guid>("SkuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sku_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_movimentacoes_estoque");
+
+                    b.HasIndex("SkuId", "CriadoEm")
+                        .HasDatabaseName("ix_movimentacoes_estoque_sku_id_criado_em");
+
+                    b.ToTable("movimentacoes_estoque", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_movimentacoes_estoque_quantidade", "quantidade <> 0");
+
+                            t.HasCheckConstraint("ck_movimentacoes_estoque_saldo_apos", "saldo_apos >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Produto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
+                    b.Property<Guid?>("ColecaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("colecao_id");
+
+                    b.Property<Guid?>("ComposicaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("composicao_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<decimal?>("Custo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("custo");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<bool>("Fechado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("fechado");
+
+                    b.Property<Guid>("GradeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grade_id");
+
+                    b.Property<Guid>("MarcaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marca_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nome");
+
+                    b.Property<decimal>("PrecoAtacado")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco_atacado");
+
+                    b.Property<decimal>("PrecoVarejo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco_varejo");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("referencia");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_produtos");
+
+                    b.HasIndex("CategoriaId")
+                        .HasDatabaseName("ix_produtos_categoria_id");
+
+                    b.HasIndex("ColecaoId")
+                        .HasDatabaseName("ix_produtos_colecao_id");
+
+                    b.HasIndex("ComposicaoId")
+                        .HasDatabaseName("ix_produtos_composicao_id");
+
+                    b.HasIndex("GradeId")
+                        .HasDatabaseName("ix_produtos_grade_id");
+
+                    b.HasIndex("MarcaId")
+                        .HasDatabaseName("ix_produtos_marca_id");
+
+                    b.ToTable("produtos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_produtos_custo", "custo is null or custo >= 0");
+
+                            t.HasCheckConstraint("ck_produtos_preco_atacado", "preco_atacado >= 0");
+
+                            t.HasCheckConstraint("ck_produtos_preco_varejo", "preco_varejo >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.ProdutoImagem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("produto_id");
+
+                    b.Property<string>("TipoDoArquivo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo_do_arquivo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_produto_imagens");
+
+                    b.HasIndex("ProdutoId", "Ordem")
+                        .HasDatabaseName("ix_produto_imagens_produto_id_ordem");
+
+                    b.ToTable("produto_imagens", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_produto_imagens_ordem", "ordem >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.SaldoEstoque", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade");
+
+                    b.Property<Guid>("SkuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sku_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saldos_estoque");
+
+                    b.HasIndex("SkuId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_saldos_estoque_sku_id");
+
+                    b.ToTable("saldos_estoque", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_saldos_estoque_quantidade", "quantidade >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Sku", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("produto_id");
+
+                    b.Property<Guid>("TamanhoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tamanho_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_skus");
+
+                    b.HasIndex("TamanhoId")
+                        .HasDatabaseName("ix_skus_tamanho_id");
+
+                    b.HasIndex("ProdutoId", "TamanhoId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_skus_produto_id_tamanho_id");
+
+                    b.ToTable("skus", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Tamanho", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid>("GradeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grade_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tamanhos");
+
+                    b.HasIndex("GradeId", "Ordem")
+                        .HasDatabaseName("ix_tamanhos_grade_id_ordem");
+
+                    b.ToTable("tamanhos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tamanhos_ordem", "ordem >= 0");
+                        });
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Empresa", b =>
@@ -898,6 +1350,114 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasConstraintName("fk_categorias_categorias_parent_id");
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.MovimentacaoEstoque", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Sku", "Sku")
+                        .WithMany()
+                        .HasForeignKey("SkuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_movimentacoes_estoque_skus_sku_id");
+
+                    b.Navigation("Sku");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Produto", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Categoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_produtos_categorias_categoria_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Colecao", "Colecao")
+                        .WithMany()
+                        .HasForeignKey("ColecaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_produtos_colecoes_colecao_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Composicao", "Composicao")
+                        .WithMany()
+                        .HasForeignKey("ComposicaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_produtos_composicoes_composicao_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Grade", "Grade")
+                        .WithMany()
+                        .HasForeignKey("GradeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_produtos_grades_grade_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Marca", "Marca")
+                        .WithMany()
+                        .HasForeignKey("MarcaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_produtos_marcas_marca_id");
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("Colecao");
+
+                    b.Navigation("Composicao");
+
+                    b.Navigation("Grade");
+
+                    b.Navigation("Marca");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.ProdutoImagem", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Produto", null)
+                        .WithMany("Imagens")
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_produto_imagens_produtos_produto_id");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.SaldoEstoque", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Sku", null)
+                        .WithOne("Saldo")
+                        .HasForeignKey("ClezarERP.Domain.Entities.Estoque.SaldoEstoque", "SkuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saldos_estoque_skus_sku_id");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Sku", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Produto", "Produto")
+                        .WithMany("Skus")
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_skus_produtos_produto_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Tamanho", "Tamanho")
+                        .WithMany()
+                        .HasForeignKey("TamanhoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_skus_tamanhos_tamanho_id");
+
+                    b.Navigation("Produto");
+
+                    b.Navigation("Tamanho");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Tamanho", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Grade", null)
+                        .WithMany("Tamanhos")
+                        .HasForeignKey("GradeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tamanhos_grades_grade_id");
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.RefreshToken", b =>
                 {
                     b.HasOne("ClezarERP.Domain.Entities.Identidade.Usuario", "Usuario")
@@ -929,6 +1489,23 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Empresa");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Grade", b =>
+                {
+                    b.Navigation("Tamanhos");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Produto", b =>
+                {
+                    b.Navigation("Imagens");
+
+                    b.Navigation("Skus");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Sku", b =>
+                {
+                    b.Navigation("Saldo");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Empresa", b =>

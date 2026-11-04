@@ -1,24 +1,29 @@
-import { useEffect, useMemo, useState } from "react";
-import type { UseFormReturn } from "react-hook-form";
 import { IconeCadastros } from "@/shared/ui/icones";
-import { CampoSelecao, CampoTexto } from "@/shared/form/campos";
+import type { UseFormReturn } from "react-hook-form";
+import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { FormularioDeCadastro } from "@/features/estoque/FormularioDeCadastro";
-import { atualizarCategoria, criarCategoria, obterArvoreDeCategorias, obterCategoria, type CategoriaResumo } from "./api";
+import { atualizarCategoria, criarCategoria, obterCategoria } from "./api";
 import { CADASTRO_DE_CATEGORIAS } from "./cadastro";
-import { deCategoriaParaValores, esquemaDeCategoria, opcoesDeCategoriaDeCima, paraPedido, VALORES_EM_BRANCO, type ValoresDeCategoria } from "./valores";
+import { CampoDeCategoria } from "./CampoDeCategoria";
+import { deCategoriaParaValores, esquemaDeCategoria, paraPedido, VALORES_EM_BRANCO, type ValoresDeCategoria } from "./valores";
 
-/** Cadastro, consulta (somente leitura), edição e cópia de uma categoria. */
-export function CategoriaFormulario({ id, editar, duplicar }: { id?: string; editar?: boolean; duplicar?: boolean }) {
+/**
+ * Cadastro, consulta (somente leitura), edição e cópia de uma categoria. `de` é a categoria em que a nova nasce (o cadastro
+ * aberto por "Nova subcategoria"): já vem escolhida em "Dentro de", e sem mexer em nada o formulário não conta como alterado.
+ */
+export function CategoriaFormulario({ id, editar, duplicar, de }: { id?: string; editar?: boolean; duplicar?: boolean; de?: string }) {
   return (
     <FormularioDeCadastro
+      // Outra categoria de origem na mesma aba recomeça o formulário, com o pai certo.
+      key={de ?? "principal"}
       textos={CADASTRO_DE_CATEGORIAS}
       raiz={CADASTRO_DE_CATEGORIAS.raiz}
       obter={obterCategoria}
       criar={criarCategoria}
       atualizar={atualizarCategoria}
       schema={esquemaDeCategoria}
-      valoresEmBranco={VALORES_EM_BRANCO}
+      valoresEmBranco={{ ...VALORES_EM_BRANCO, parentId: de ?? "" }}
       deRegistro={deCategoriaParaValores}
       paraPedido={paraPedido}
       id={id}
@@ -31,37 +36,18 @@ export function CategoriaFormulario({ id, editar, duplicar }: { id?: string; edi
 }
 
 function CamposDaCategoria({ form, editando }: { form: UseFormReturn<ValoresDeCategoria>; editando: string | null }) {
-  const [arvore, setArvore] = useState<CategoriaResumo[] | null>(null);
-  const [falhou, setFalhou] = useState(false);
-
-  useEffect(() => {
-    let atual = true;
-    obterArvoreDeCategorias()
-      .then((a) => atual && setArvore(a))
-      .catch(() => atual && setFalhou(true));
-    return () => {
-      atual = false;
-    };
-  }, []);
-
-  const atual = form.watch("parentId");
-  const opcoes = useMemo(() => (arvore ? opcoesDeCategoriaDeCima(arvore, editando, atual).map((c) => ({ valor: c.id, rotulo: c.caminho })) : []), [arvore, editando, atual]);
-
   return (
     <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_CATEGORIAS.dados}>
       <div className="sm:col-span-2">
-        <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />
+        <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
       </div>
       <div className="sm:col-span-2">
-        <CampoSelecao
+        <CampoDeCategoria
           controle={form.control}
           nome="parentId"
           rotulo="Dentro de"
           vazio="Nenhuma (categoria principal)"
-          digitavel
-          placeholder={arvore ? "Digite para filtrar" : "Carregando categorias..."}
-          opcoes={opcoes}
-          ajuda={falhou ? "Não foi possível carregar as categorias. Feche e abra a tela para tentar de novo." : "Deixe vazio para criar uma categoria principal."}
+          editando={editando}
         />
       </div>
     </SecaoDoFormulario>

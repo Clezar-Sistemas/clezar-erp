@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 
-/** Ações de uma linha, alinhadas à esquerda da coluna de ações (ver, editar, inativar...). */
-export function AcoesDaLinha({ children }: { children: ReactNode }) {
-  return <div className="-ml-1.5 flex items-center justify-start gap-0.5">{children}</div>;
+/** Ações de uma linha, sempre à mostra (ver, abrir, três pontos...). `centralizada` é para a coluna que só tem um ícone (o menu). */
+export function AcoesDaLinha({ children, centralizada = false }: { children: ReactNode; centralizada?: boolean }) {
+  return <div className={cn("flex items-center gap-0.5", centralizada ? "justify-center" : "-ml-1.5 justify-start")}>{children}</div>;
 }
 
 /**

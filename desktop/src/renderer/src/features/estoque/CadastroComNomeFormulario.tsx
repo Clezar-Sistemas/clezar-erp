@@ -24,7 +24,7 @@ export function CadastroComNomeFormulario({ cadastro, id, editar, duplicar }: { 
       campos={(form) => (
         <SecaoDoFormulario icone={<IconeCadastros />} titulo={cadastro.dados}>
           <div className="sm:col-span-2">
-            <CampoTexto controle={form.control} nome="nome" rotulo="Nome" />
+            <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
           </div>
         </SecaoDoFormulario>
       )}

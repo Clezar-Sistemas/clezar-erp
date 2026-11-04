@@ -8,6 +8,11 @@ export interface PedidoDeConfirmacao {
   confirmar?: string;
   cancelar?: string;
   perigo?: boolean;
+  /**
+   * O foco já abre no botão de confirmar, e Enter confirma. Sem isto o foco abre em "Cancelar" (o lado seguro): só vale para
+   * quem a confirmação é uma formalidade (ex.: sair e descartar alterações que a pessoa já decidiu abandonar).
+   */
+  focoNaConfirmacao?: boolean;
 }
 
 type Confirmar = (pedido: PedidoDeConfirmacao) => Promise<boolean>;
@@ -43,7 +48,7 @@ export function ConfirmacaoProvider({ children }: { children: ReactNode }) {
           <Button variante="contorno" onClick={() => responder(false)}>
             {pedido?.cancelar ?? "Cancelar"}
           </Button>
-          <Button variante={pedido?.perigo ? "perigo" : "primaria"} onClick={() => responder(true)}>
+          <Button variante={pedido?.perigo ? "perigo" : "primaria"} data-foco-inicial={pedido?.focoNaConfirmacao ? "" : undefined} onClick={() => responder(true)}>
             {pedido?.confirmar ?? "Confirmar"}
           </Button>
         </div>

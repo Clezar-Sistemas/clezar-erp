@@ -33,3 +33,33 @@ export function opcoesDeCategoriaDeCima(arvore: CategoriaResumo[], editando: str
   }
   return arvore.filter((c) => !bloqueadas.has(c.id) && (c.ativo || c.id === atual));
 }
+
+/** Minúsculas e sem acento, para "colecao" achar "Coleção". */
+const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/**
+ * O filtro do seletor de categoria: cada categoria que casa com o texto (no caminho inteiro) vem no lugar dela na árvore, com as de
+ * cima e as de baixo (que só dão contexto, `encontrada` falsa). Dois "Curto" de árvores diferentes não ficam soltos e iguais.
+ * Mesma regra da listagem do servidor; `categorias` vem na ordem da árvore e já só traz as que podem ser escolhidas.
+ */
+export function filtrarNaArvore(categorias: CategoriaResumo[], consulta: string): CategoriaResumo[] {
+  const q = semAcento(consulta);
+  const achadas = new Set(categorias.filter((c) => semAcento(c.caminho).includes(q)).map((c) => c.id));
+  const incluidas = new Set(achadas);
+  const porId = new Map(categorias.map((c) => [c.id, c]));
+
+  for (const id of achadas) {
+    // As de cima: sobe pelos pais que estão entre as escolhíveis.
+    for (let pai = porId.get(id)?.parentId; pai && porId.has(pai) && !incluidas.has(pai); pai = porId.get(pai)?.parentId) incluidas.add(pai);
+  }
+  // As de baixo: em ordem de árvore o pai vem antes dos filhos, então uma passada junta toda a descendência das achadas.
+  const abaixo = new Set(achadas);
+  for (const c of categorias) {
+    if (c.parentId && abaixo.has(c.parentId)) {
+      abaixo.add(c.id);
+      incluidas.add(c.id);
+    }
+  }
+
+  return categorias.filter((c) => incluidas.has(c.id)).map((c) => ({ ...c, encontrada: achadas.has(c.id) }));
+}

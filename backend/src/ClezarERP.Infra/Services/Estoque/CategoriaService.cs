@@ -29,18 +29,34 @@ public sealed class CategoriaService(ClezarDbContext db) : ICategoriaService
     public async Task<PaginaDeResultado<CategoriaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(parametros);
-        var itens = (await ArvoreAsync(ct)).AsEnumerable();
+        var arvore = await CarregarAsync(false, ct);
+        var todas = Resumir(arvore);
+        var itens = todas.AsEnumerable();
+        bool? situacaoPedida = null;
 
         foreach (var filtro in parametros.FiltrosSolicitados())
         {
-            itens = filtro.Coluna.ToLowerInvariant() switch
+            var valor = TextoParaComparar.Normalizar(filtro.Valor);
+            switch (filtro.Coluna.ToLowerInvariant())
             {
-                "ativo" when bool.TryParse(filtro.Valor, out var ativo) => itens.Where(c => c.Ativo == ativo),
-                "ativo" => throw new ListagemInvalidaException("filtro", "O filtro 'ativo' aceita true ou false."),
-                "caminho" => itens.Where(c => TextoParaComparar.Normalizar(c.Caminho).Contains(TextoParaComparar.Normalizar(filtro.Valor), StringComparison.Ordinal)),
-                "nome" => itens.Where(c => TextoParaComparar.Normalizar(c.Nome).Contains(TextoParaComparar.Normalizar(filtro.Valor), StringComparison.Ordinal)),
-                _ => throw new ListagemInvalidaException("filtro", $"Não é possível filtrar por '{filtro.Coluna}'."),
-            };
+                case "ativo":
+                    if (!bool.TryParse(filtro.Valor, out var ativo))
+                    {
+                        throw new ListagemInvalidaException("filtro", "O filtro 'ativo' aceita true ou false.");
+                    }
+
+                    situacaoPedida = ativo;
+                    itens = itens.Where(c => c.Ativo == ativo);
+                    break;
+                case "caminho":
+                    itens = itens.Where(c => TextoParaComparar.Normalizar(c.Caminho).Contains(valor, StringComparison.Ordinal));
+                    break;
+                case "nome":
+                    itens = itens.Where(c => TextoParaComparar.Normalizar(c.Nome).Contains(valor, StringComparison.Ordinal));
+                    break;
+                default:
+                    throw new ListagemInvalidaException("filtro", $"Não é possível filtrar por '{filtro.Coluna}'.");
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(parametros.Busca))
@@ -49,11 +65,30 @@ public sealed class CategoriaService(ClezarDbContext db) : ICategoriaService
             itens = itens.Where(c => TextoParaComparar.Normalizar(c.Caminho).Contains(busca, StringComparison.Ordinal));
         }
 
-        itens = Ordenar(itens, parametros.OrdensSolicitadas());
+        var ordens = parametros.OrdensSolicitadas();
+        List<CategoriaResumoDto> resultado;
+        if (EmOrdemDaArvore(ordens))
+        {
+            // Na ordem da árvore, cada achada vem no lugar dela: com as categorias de cima (para saber de quem é) e as de baixo.
+            // As de baixo respeitam a situação pedida (com "só ativas", uma subcategoria desativada não aparece). As que vêm só
+            // de contexto têm Encontrada falsa.
+            var achadas = itens.Select(c => c.Id).ToHashSet();
+            var incluidas = arvore.NoContexto(achadas, c => situacaoPedida is null || c.Ativo == situacaoPedida);
+            incluidas.UnionWith(achadas);
+            resultado = [.. todas.Where(c => incluidas.Contains(c.Id)).Select(c => c with { Encontrada = achadas.Contains(c.Id) })];
+        }
+        else
+        {
+            // Ordenar por outra coluna desfaz a árvore: só as achadas, sem contexto.
+            resultado = [.. Ordenar(itens, ordens)];
+        }
 
-        var filtradas = itens.ToList();
-        return new PaginaDeResultado<CategoriaResumoDto>([.. filtradas.Skip(parametros.Deslocamento()).Take(parametros.Tamanho)], filtradas.Count);
+        return new PaginaDeResultado<CategoriaResumoDto>([.. resultado.Skip(parametros.Deslocamento()).Take(parametros.Tamanho)], resultado.Count);
     }
+
+    /// <summary>Sem ordem pedida, ou só por caminho crescente: a ordem em que a árvore se lê.</summary>
+    private static bool EmOrdemDaArvore(IReadOnlyList<OrdemSolicitada> ordens) =>
+        ordens.Count == 0 || (ordens.Count == 1 && ordens[0].Coluna.Equals("caminho", StringComparison.OrdinalIgnoreCase) && ordens[0].Direcao == DirecaoDeOrdem.Asc);
 
     public async Task<ResultadoDeCategoria> ObterAsync(Guid id, CancellationToken ct)
     {
@@ -184,7 +219,7 @@ public sealed class CategoriaService(ClezarDbContext db) : ICategoriaService
     }
 
     private static List<CategoriaResumoDto> Resumir(ArvoreDeCategorias arvore) =>
-        [.. arvore.EmOrdemDeArvore().Select(c => new CategoriaResumoDto(c.Id, c.Nome, arvore.Caminho(c.Id), arvore.Nivel(c.Id), c.ParentId, c.Ativo))];
+        [.. arvore.EmOrdemDeArvore().Select(c => new CategoriaResumoDto(c.Id, c.Nome, arvore.Caminho(c.Id), arvore.Nivel(c.Id), c.ParentId, c.Ativo, true))];
 
     private static CategoriaDto Mapear(Categoria c, ArvoreDeCategorias arvore) => new(c.Id, c.Nome, c.ParentId, arvore.Caminho(c.Id), c.Ativo, c.Version);
 

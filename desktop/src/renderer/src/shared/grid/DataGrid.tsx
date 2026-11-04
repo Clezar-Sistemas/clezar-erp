@@ -48,7 +48,7 @@ function reordenar(lista: string[], id: string, para: number): string[] {
 }
 
 
-/** Ação de uma linha. As principais viram botões na primeira coluna; as demais ficam no menu "mais opções". Todas entram no menu do botão direito. */
+/** Ação de uma linha. As principais viram botões na segunda coluna; as demais ficam no menu "mais opções" (três pontos), na primeira. Todas entram no menu do botão direito. */
 export interface AcaoDaGrid {
   id: string;
   rotulo: string;
@@ -84,6 +84,13 @@ interface Props<T> {
  * Grid padrão: busca em tempo real, filtros por coluna, ordenação, paginação no servidor, colunas
  * configuráveis e visões salvas. O servidor decide o que devolver; aqui só cuidamos de pedir e exibir.
  */
+/** As duas colunas fixas à esquerda, justas ao ícone: o menu (três pontos, só o botão) e as ações principais (abrir). */
+const LARGURA_DO_MENU = 36;
+const LARGURA_DAS_ACOES = 56;
+
+/** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
+const CELULA_FIXA = "sticky bg-fundo bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
+
 export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
@@ -127,7 +134,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
       return novo;
     });
   }
-  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? 128 : 0);
+  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? LARGURA_DO_MENU + LARGURA_DAS_ACOES : 0);
   const comecarRedimensao = (coluna: ColunaGrid<T>, inicioX: number) => {
     const larguraInicial = larguraDaColuna(coluna, config);
     const mover = (e: PointerEvent) => setConfig((c) => definirLargura(c, coluna.id, larguraInicial + (e.clientX - inicioX)));
@@ -155,11 +162,11 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const fecharMenuDaLinha = useCallback(() => setMenuDaLinha(null), []);
 
   /**
-   * `aoLado`: menu dos três pontos, aberto ao lado do botão e centrado nele. Sem isso (botão direito), abre no cursor,
-   * só com os nomes curtos, sem ícones.
+   * `aoLado`: menu dos três pontos, aberto ao lado do botão e centrado nele. Sem isso (botão direito), abre no cursor.
+   * Nos dois, nomes curtos (sem o do registro) e com o ícone de cada ação.
    */
   function abrirMenuDaLinha(x: number, y: number, acoesDoMenu: AcaoDaGrid[], origem: string, aoLado = false) {
-    const itens = acoesDoMenu.map((a) => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: aoLado ? a.icone : undefined, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque }));
+    const itens = acoesDoMenu.map((a) => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: a.icone, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque }));
     setMenuDaLinha({ x, y, itens, origem, aoLado });
   }
 
@@ -526,9 +533,17 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
                 {acoes && (
-                  <th scope="col" style={{ width: 128 }} className="h-11 select-none whitespace-nowrap px-3 font-semibold">
-                    Ações
-                  </th>
+                  <>
+                    {/* Duas colunas presas à esquerda quando a tabela rola na horizontal: o menu (três pontos) e as ações principais
+                        (abrir). O z-20 as põe acima das alças de redimensionar (z-10): as colunas de dados passam por baixo delas, e
+                        as alças não podem aparecer por cima. */}
+                    <th scope="col" style={{ width: LARGURA_DO_MENU }} className="sticky left-0 z-20 h-11 select-none bg-fundo-suave px-1 font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
+                      <span className="sr-only">Menu</span>
+                    </th>
+                    <th scope="col" style={{ width: LARGURA_DAS_ACOES, left: LARGURA_DO_MENU }} className="sticky z-20 h-11 select-none whitespace-nowrap bg-fundo-suave px-3 text-center font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
+                      Ação
+                    </th>
+                  </>
                 )}
                 {visiveis.map((coluna) => {
                   const posicao = params.ordenar.findIndex((o) => o.coluna === coluna.id);
@@ -565,9 +580,9 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         setAlvoDoArrasto(null);
                       }}
                       className={cn(
-                        // O "|" entre as colunas é a própria alça de redimensionar (no fim do título): fica fino e cinza, e ao
-                        // passar o mouse ele mesmo engrossa e ganha cor, sem criar outro traço ao lado.
-                        "relative h-11 select-none overflow-hidden whitespace-nowrap px-3 font-semibold",
+                        // Cada coluna termina numa linha vertical que vai do cabeçalho à última linha (border-r aqui e nas células).
+                        // A alça de redimensionar (no fim do título) usa essa linha: ao passar o mouse ela engrossa e ganha cor.
+                        "relative h-11 select-none overflow-hidden whitespace-nowrap border-r border-borda px-3 font-semibold",
                         coluna.alinharDireita && "text-right",
                         colunaArrastada === coluna.id && "opacity-40",
                         alvoDoArrasto === coluna.id && "shadow-[inset_3px_0_0_var(--primaria)]",
@@ -605,7 +620,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         aria-label={`Largura de ${coluna.titulo}: arraste, use as setas ou clique duas vezes para voltar ao padrão`}
                         tabIndex={0}
                         title="Arraste para mudar a largura. Duplo clique volta ao padrão."
-                        className="absolute inset-y-0 right-0 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none after:absolute after:inset-y-3 after:right-0 after:w-px after:bg-borda-forte after:transition-colors hover:after:w-0.5 hover:after:bg-primaria focus-visible:after:w-0.5 focus-visible:after:bg-primaria"
+                        className="absolute inset-y-0 right-0 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-transparent after:transition-colors hover:after:w-0.5 hover:after:bg-primaria focus-visible:after:w-0.5 focus-visible:after:bg-primaria"
                         draggable={false}
                         onDragStart={(e) => {
                           // Pegar a borda é redimensionar, nunca arrastar a coluna.
@@ -627,6 +642,9 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                     </th>
                   );
                 })}
+                {/* Sem largura: com a tabela em 100% e todas as colunas de largura fixa, a sobra seria repartida entre elas
+                    (inclusive a de ações); esta coluna, no fim, a absorve, e as de verdade ficam coladas à esquerda, a primeira junto das ações. */}
+                <th aria-hidden="true" className="p-0" />
               </tr>
             </thead>
             <tbody ref={corpo}>
@@ -640,7 +658,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   while (i + quantas < todos.length && textoDoGrupo(colunaDoGrupo, todos[i + quantas]!) === grupo) quantas++;
                   tituloDoGrupo = (
                     <tr key={`grupo:${i}`} className="border-t border-borda bg-fundo-suave">
-                      <td colSpan={visiveis.length + (acoes ? 1 : 0)} className="px-3 py-0">
+                      <td colSpan={visiveis.length + (acoes ? 2 : 0) + 1} className="px-3 py-0">
                         <button type="button" aria-expanded={!recolhido} className="flex h-10 w-full cursor-pointer items-center gap-2 text-left text-sm" onClick={() => alternarGrupo(grupo)}>
                           <IconeSeta className={cn("shrink-0 text-suave transition-transform", recolhido && "-rotate-90")} />
                           <span className="text-suave">{colunaDoGrupo.titulo}:</span>
@@ -668,35 +686,44 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         }
                       : undefined
                   }
-                  className="h-12 border-t border-borda hover:bg-realce focus-visible:bg-realce"
+                  className="group h-12 border-t border-borda hover:bg-realce focus-visible:bg-realce"
                 >
                   {acoes && (
-                    <td className="px-3">
-                      <AcoesDaLinha>
-                        {principais.map((a) => (
-                          <AcaoDaLinha key={a.id} icone={a.icone} rotulo={a.rotulo} aoClicar={a.aoClicar} tom={a.tom} indisponivelPorque={a.indisponivelPorque} />
-                        ))}
-                        {secundarias.length > 0 && (
-                          <AcaoDaLinha
-                            icone={<IconeTresPontos />}
-                            rotulo="Mais opções"
-                            gatilhoDeMenu
-                            // Abre ao lado do botão, com ele no meio da borda esquerda da caixa; clicar de novo com o menu aberto fecha.
-                            aoClicar={(botao) =>
-                              menuDaLinha?.origem === `mais:${idDaLinha(linha)}`
-                                ? setMenuDaLinha(null)
-                                : abrirMenuDaLinha(botao.right + 6, botao.top + botao.height / 2, secundarias, `mais:${idDaLinha(linha)}`, true)
-                            }
-                          />
-                        )}
-                      </AcoesDaLinha>
-                    </td>
+                    <>
+                      {/* Presas à esquerda, com fundo opaco para a rolagem não passar por baixo (o realce da linha vai por cima). */}
+                      <td className={cn(CELULA_FIXA, "left-0 px-1 shadow-[inset_-1px_0_0_var(--borda)]")}>
+                        <AcoesDaLinha centralizada>
+                          {secundarias.length > 0 && (
+                            <AcaoDaLinha
+                              icone={<IconeTresPontos />}
+                              rotulo="Mais opções"
+                              gatilhoDeMenu
+                              // Abre ao lado do botão, com ele no meio da borda esquerda da caixa; clicar de novo com o menu aberto fecha. O ícone ocupa só o
+                              // meio do botão (28px), então a caixa entra 2px nele para os pontos ficarem a ~10px do menu, e não a ~20px.
+                              aoClicar={(botao) =>
+                                menuDaLinha?.origem === `mais:${idDaLinha(linha)}`
+                                  ? setMenuDaLinha(null)
+                                  : abrirMenuDaLinha(botao.right - 2, botao.top + botao.height / 2, secundarias, `mais:${idDaLinha(linha)}`, true)
+                              }
+                            />
+                          )}
+                        </AcoesDaLinha>
+                      </td>
+                      <td className={cn(CELULA_FIXA, "px-3 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: LARGURA_DO_MENU }}>
+                        <AcoesDaLinha centralizada>
+                          {principais.map((a) => (
+                            <AcaoDaLinha key={a.id} icone={a.icone} rotulo={a.rotulo} aoClicar={a.aoClicar} tom={a.tom} indisponivelPorque={a.indisponivelPorque} />
+                          ))}
+                        </AcoesDaLinha>
+                      </td>
+                    </>
                   )}
                   {visiveis.map((coluna) => (
-                    <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
+                    <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap border-r border-borda px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {coluna.celula(linha)}
                     </td>
                   ))}
+                  <td aria-hidden="true" className="p-0" />
                 </tr>
                 );
                 return [tituloDoGrupo, recolhido ? null : linhaEl];

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   useForm,
   type DefaultValues,
@@ -37,9 +37,9 @@ interface Props<T extends FieldValues> {
   aoCancelar?: () => void;
   /** Edição: "Salvar" fica habilitado mesmo sem alterações (salvar e sair da tela). Por padrão, só com alterações. */
   salvarSemAlteracoes?: boolean;
-  /** Botão "Voltar" na ponta esquerda da barra (consulta): sai da tela e volta para a de origem. */
+  /** O que o ícone de voltar faz (consulta: sai da tela e volta para a de origem). Sem ele, vale `aoCancelar`; sem os dois, não há ícone. */
   voltar?: () => void;
-  /** Botões extras na barra do topo (ex.: "Editar" e "Desativar" na consulta). */
+  /** Botões extras no rodapé, antes de Cancelar e Salvar (na consulta: "Editar"). */
   acoes?: ReactNode;
   /** Bloco acima das seções (avisos). */
   cabecalho?: ReactNode;
@@ -75,9 +75,18 @@ export function FormularioPadrao<T extends FieldValues>({
   const notificar = useNotificar();
   const { isDirty } = form.formState;
   const emAndamento = useRef(false);
-  const { secoes, secaoAtual, registrarSecao, irParaSecao } = useSecoesDoFormulario();
+  const { secoes, secaoAtual, controle, irParaSecao, abrirSecoesComErro } = useSecoesDoFormulario();
+  // Na consulta, `voltar` sai sem perguntar nada; nos demais, vale o que "Cancelar" faz (sair da tela, com a pergunta se houver alterações).
+  const aoVoltar = voltar ?? aoCancelar;
 
   useBloqueioDeNavegacao(isDirty && !somenteLeitura);
+
+  // Depois de tentar salvar com erros (ou com erro vindo do servidor), abre as seções recolhidas que têm campo com erro.
+  const { submitCount, errors } = form.formState;
+  useEffect(() => {
+    if (submitCount > 0) abrirSecoesComErro();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitCount, errors]);
 
   const salvar = form.handleSubmit(async (valores) => {
     if (emAndamento.current) return;
@@ -130,7 +139,7 @@ export function FormularioPadrao<T extends FieldValues>({
 
   return (
     <SomenteLeituraProvider value={somenteLeitura}>
-      <SecoesContexto.Provider value={registrarSecao}>
+      <SecoesContexto.Provider value={controle}>
         <form
           className="flex min-h-full flex-col bg-fundo-suave"
           onSubmit={(e) => void salvar(e)}
@@ -140,8 +149,23 @@ export function FormularioPadrao<T extends FieldValues>({
         >
           <div className="sticky top-0 z-10 border-b border-borda bg-cartao">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-2.5">
-              {secoes.length > 1 ? (
-                <nav aria-label="Seções do formulário" className="-ml-2 mr-auto flex min-w-0 gap-1 overflow-x-auto">
+              {/* Voltar é um ícone na ponta esquerda da barra, em todo cadastro (novo, consulta e edição): sai da tela e volta para
+                  a de origem. Na edição, a navegação pergunta antes se houver alterações. */}
+              {aoVoltar && (
+                <Button
+                  type="button"
+                  variante="fantasma"
+                  className="-ml-3 size-9 shrink-0 px-0 [&_svg]:size-5"
+                  aria-label="Voltar"
+                  title="Voltar"
+                  onClick={() => void aoVoltar()}
+                >
+                  <IconeEsquerda />
+                </Button>
+              )}
+              {/* A barra mostra a seção mesmo quando é uma só ("Dados da categoria"): o título fica sempre à vista no topo. */}
+              {secoes.length > 0 ? (
+                <nav aria-label="Seções do formulário" className="mx-auto flex min-w-0 gap-1 overflow-x-auto">
                   {secoes.map((s) => (
                     <button
                       key={s.id}
@@ -168,37 +192,10 @@ export function FormularioPadrao<T extends FieldValues>({
                   </span>
                 )
               )}
-              {/* Voltar fica à esquerda das demais ações (Voltar | Editar): é o que remete a "voltar". */}
-              {voltar && (
-                <Button type="button" variante="contorno" className="gap-2 [&_svg]:size-4" onClick={voltar}>
-                  <IconeEsquerda />
-                  Voltar
-                </Button>
-              )}
-              {acoes}
-              {!somenteLeitura && (
-                <>
-                  <Button
-                    type="button"
-                    variante="fantasma"
-                    className="gap-2 [&_svg]:size-4"
-                    dica="fim"
-                    motivoDesabilitado={aoCancelar || (isDirty && !salvando) ? undefined : "Não há alterações para descartar."}
-                    onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
-                  >
-                    <IconeFechar />
-                    {aoCancelar ? "Cancelar" : "Descartar"}
-                  </Button>
-                  <Button type="submit" dica="fim" className="gap-2 [&_svg]:size-4" motivoDesabilitado={motivoSalvar}>
-                    <IconeSalvar />
-                    {salvando ? "Salvando..." : rotuloSalvar}
-                  </Button>
-                </>
-              )}
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 px-6 py-6">
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-6 py-6">
             <h2 className="sr-only">{titulo}</h2>
             {cabecalho}
             {children(form)}
@@ -211,6 +208,35 @@ export function FormularioPadrao<T extends FieldValues>({
               </p>
             )}
           </div>
+
+          {/* As ações ficam no rodapé, presas à base da tela quando o formulário é longo: Cancelar e Salvar (na consulta, o que vier
+              em `acoes`, como "Editar"). A barra de cima fica só com o voltar, as seções e o estado ("Não salvo"). */}
+          {(acoes || !somenteLeitura) && (
+            <div className="sticky bottom-0 z-10 border-t border-borda bg-cartao">
+              <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-center gap-3 px-6 py-3">
+                {acoes}
+                {!somenteLeitura && (
+                  <>
+                    <Button
+                      type="button"
+                      variante="fantasma"
+                      className="gap-2 [&_svg]:size-4"
+                      lado="acima"
+                      motivoDesabilitado={aoCancelar || (isDirty && !salvando) ? undefined : "Não há alterações para descartar."}
+                      onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
+                    >
+                      <IconeFechar />
+                      {aoCancelar ? "Cancelar" : "Descartar"}
+                    </Button>
+                    <Button type="submit" className="gap-2 [&_svg]:size-4" lado="acima" motivoDesabilitado={motivoSalvar}>
+                      <IconeSalvar />
+                      {salvando ? "Salvando..." : rotuloSalvar}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </form>
       </SecoesContexto.Provider>
     </SomenteLeituraProvider>

@@ -13,5 +13,12 @@ export interface SecaoRegistrada {
   icone: ReactNode;
 }
 
-/** Como as seções avisam o formulário que existem (para o atalho de seções no topo). Fora de um formulário padrão, não faz nada. */
-export const SecoesContexto = createContext<((secao: SecaoRegistrada) => () => void) | null>(null);
+/** O que cada seção recebe do formulário: como se registrar (para as abas do topo) e se está aberta ou recolhida. */
+export interface ControleDeSecoes {
+  registrar(secao: SecaoRegistrada): () => void;
+  estaAberta(id: string): boolean;
+  alternar(id: string): void;
+}
+
+/** Fora de um formulário padrão, não existe: a seção fica sempre aberta e não se registra em lugar nenhum. */
+export const SecoesContexto = createContext<ControleDeSecoes | null>(null);

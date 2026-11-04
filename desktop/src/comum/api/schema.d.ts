@@ -1175,6 +1175,335 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/composicoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfComposicaoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfComposicaoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfComposicaoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ComposicaoRequest"];
+                    "text/json": components["schemas"]["ComposicaoRequest"];
+                    "application/*+json": components["schemas"]["ComposicaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ComposicaoDto"];
+                        "application/json": components["schemas"]["ComposicaoDto"];
+                        "text/json": components["schemas"]["ComposicaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/composicoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ComposicaoDto"];
+                        "application/json": components["schemas"]["ComposicaoDto"];
+                        "text/json": components["schemas"]["ComposicaoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ComposicaoRequest"];
+                    "text/json": components["schemas"]["ComposicaoRequest"];
+                    "application/*+json": components["schemas"]["ComposicaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ComposicaoDto"];
+                        "application/json": components["schemas"]["ComposicaoDto"];
+                        "text/json": components["schemas"]["ComposicaoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/composicoes/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ComposicaoDto"];
+                        "application/json": components["schemas"]["ComposicaoDto"];
+                        "text/json": components["schemas"]["ComposicaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/composicoes/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ComposicaoDto"];
+                        "application/json": components["schemas"]["ComposicaoDto"];
+                        "text/json": components["schemas"]["ComposicaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estoque/saldos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfSaldoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfSaldoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfSaldoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estoque/movimentacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfMovimentacaoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfMovimentacaoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfMovimentacaoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MovimentarRequest"];
+                    "text/json": components["schemas"]["MovimentarRequest"];
+                    "application/*+json": components["schemas"]["MovimentarRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fornecedores": {
         parameters: {
             query?: never;
@@ -1391,6 +1720,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfGradeResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfGradeResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfGradeResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GradeRequest"];
+                    "text/json": components["schemas"]["GradeRequest"];
+                    "application/*+json": components["schemas"]["GradeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeDto"];
+                        "application/json": components["schemas"]["GradeDto"];
+                        "text/json": components["schemas"]["GradeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeDto"];
+                        "application/json": components["schemas"]["GradeDto"];
+                        "text/json": components["schemas"]["GradeDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GradeRequest"];
+                    "text/json": components["schemas"]["GradeRequest"];
+                    "application/*+json": components["schemas"]["GradeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeDto"];
+                        "application/json": components["schemas"]["GradeDto"];
+                        "text/json": components["schemas"]["GradeDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grades/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeDto"];
+                        "application/json": components["schemas"]["GradeDto"];
+                        "text/json": components["schemas"]["GradeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grades/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GradeDto"];
+                        "application/json": components["schemas"]["GradeDto"];
+                        "text/json": components["schemas"]["GradeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/marcas": {
         parameters: {
             query?: never;
@@ -1597,6 +2142,347 @@ export interface paths {
                         "text/plain": components["schemas"]["MarcaDto"];
                         "application/json": components["schemas"]["MarcaDto"];
                         "text/json": components["schemas"]["MarcaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfProdutoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfProdutoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfProdutoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProdutoRequest"];
+                    "text/json": components["schemas"]["ProdutoRequest"];
+                    "application/*+json": components["schemas"]["ProdutoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProdutoRequest"];
+                    "text/json": components["schemas"]["ProdutoRequest"];
+                    "application/*+json": components["schemas"]["ProdutoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{id}/imagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImagemRequest"];
+                    "text/json": components["schemas"]["ImagemRequest"];
+                    "application/*+json": components["schemas"]["ImagemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{id}/imagens/{imagemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    imagemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/{id}/imagens/{imagemId}/principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    imagemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
                     };
                 };
             };
@@ -1860,6 +2746,7 @@ export interface components {
             /** Format: uuid */
             parentId: null | string;
             ativo: boolean;
+            encontrada: boolean;
         };
         ClienteDto: {
             /** Format: uuid */
@@ -1933,6 +2820,25 @@ export interface components {
             nome: string;
             ativo: boolean;
         };
+        ComposicaoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        ComposicaoRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        ComposicaoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+        };
         CriarUsuarioRequest: {
             nome: string;
             login: string;
@@ -1954,6 +2860,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        EstoqueInicialRequest: {
+            tamanho: string;
+            /** Format: int32 */
+            quantidade: number | string;
         };
         FornecedorDto: {
             /** Format: uuid */
@@ -2008,6 +2919,43 @@ export interface components {
             uf: null | string;
             ativo: boolean;
         };
+        GradeDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tamanhos: components["schemas"]["TamanhoDto"][];
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        GradeRequest: {
+            nome: string;
+            tamanhos: components["schemas"]["TamanhoRequest"][];
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        GradeResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tamanhos: string[];
+            ativo: boolean;
+        };
+        ImagemDto: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            principal: boolean;
+        };
+        ImagemRequest: {
+            dadosBase64: string;
+        };
+        ItemDeMovimentacaoRequest: {
+            /** Format: uuid */
+            skuId: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
         LoginRequest: {
             login: string;
             senha: string;
@@ -2031,6 +2979,30 @@ export interface components {
             nome: string;
             ativo: boolean;
         };
+        MovimentacaoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            data: string;
+            /** Format: uuid */
+            produtoId: string;
+            referencia: string;
+            produto: string;
+            tamanho: string;
+            tipo: components["schemas"]["TipoDeMovimentacao"];
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: int32 */
+            saldoApos: number | string;
+            observacao: null | string;
+        };
+        MovimentarRequest: {
+            /** Format: uuid */
+            produtoId: string;
+            tipo: components["schemas"]["TipoDeMovimentacao"];
+            observacao: null | string;
+            itens: components["schemas"]["ItemDeMovimentacaoRequest"][];
+        };
         PaginaDeResultadoOfCategoriaResumoDto: {
             itens: components["schemas"]["CategoriaResumoDto"][];
             /** Format: int32 */
@@ -2046,6 +3018,11 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfComposicaoResumoDto: {
+            itens: components["schemas"]["ComposicaoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfEmpresaDto: {
             itens: components["schemas"]["EmpresaDto"][];
             /** Format: int32 */
@@ -2056,8 +3033,23 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfGradeResumoDto: {
+            itens: components["schemas"]["GradeResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfMarcaResumoDto: {
             itens: components["schemas"]["MarcaResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfMovimentacaoResumoDto: {
+            itens: components["schemas"]["MovimentacaoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfProdutoResumoDto: {
+            itens: components["schemas"]["ProdutoResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -2066,10 +3058,97 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfSaldoResumoDto: {
+            itens: components["schemas"]["SaldoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfUsuarioDto: {
             itens: components["schemas"]["UsuarioDto"][];
             /** Format: int32 */
             total: number | string;
+        };
+        ProdutoDto: {
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+            nome: string;
+            /** Format: uuid */
+            marcaId: string;
+            marca: string;
+            /** Format: uuid */
+            categoriaId: null | string;
+            categoria: null | string;
+            /** Format: uuid */
+            colecaoId: null | string;
+            colecao: null | string;
+            /** Format: uuid */
+            composicaoId: null | string;
+            composicao: null | string;
+            fechado: boolean;
+            /** Format: uuid */
+            gradeId: string;
+            grade: string;
+            /** Format: double */
+            precoVarejo: number | string;
+            /** Format: double */
+            precoAtacado: number | string;
+            /** Format: double */
+            custo: null | number | string;
+            ativo: boolean;
+            skus: components["schemas"]["SkuDto"][];
+            imagens: components["schemas"]["ImagemDto"][];
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        ProdutoRequest: {
+            referencia: string;
+            nome: string;
+            /** Format: uuid */
+            marcaId: string;
+            /** Format: uuid */
+            categoriaId: null | string;
+            /** Format: uuid */
+            colecaoId: null | string;
+            /** Format: uuid */
+            composicaoId: null | string;
+            fechado: boolean;
+            /** Format: uuid */
+            gradeId: string;
+            /** Format: double */
+            precoVarejo: number | string;
+            /** Format: double */
+            precoAtacado: number | string;
+            /** Format: double */
+            custo: null | number | string;
+            estoqueInicial: null | components["schemas"]["EstoqueInicialRequest"][];
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        ProdutoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+            nome: string;
+            /** Format: uuid */
+            marcaId: string;
+            marca: string;
+            /** Format: uuid */
+            categoriaId: null | string;
+            categoria: null | string;
+            /** Format: uuid */
+            colecaoId: null | string;
+            colecao: null | string;
+            /** Format: uuid */
+            gradeId: string;
+            grade: string;
+            fechado: boolean;
+            /** Format: double */
+            precoVarejo: number | string;
+            /** Format: double */
+            precoAtacado: number | string;
+            ativo: boolean;
+            imagemUrl: null | string;
         };
         RedefinirSenhaRequest: {
             senhaTemporaria: string;
@@ -2130,6 +3209,19 @@ export interface components {
             uf: null | string;
             ativo: boolean;
         };
+        SaldoResumoDto: {
+            /** Format: uuid */
+            skuId: string;
+            /** Format: uuid */
+            produtoId: string;
+            referencia: string;
+            produto: string;
+            marca: string;
+            tamanho: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            ativo: boolean;
+        };
         SessaoAutenticada: {
             accessToken: string;
             refreshToken: string;
@@ -2142,6 +3234,27 @@ export interface components {
             empresaAtivaId: null | string;
             empresas: components["schemas"]["EmpresaResumo"][];
         };
+        SkuDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tamanhoId: string;
+            tamanho: string;
+            /** Format: int32 */
+            saldo: number | string;
+        };
+        TamanhoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
+        TamanhoRequest: {
+            /** Format: uuid */
+            id: null | string;
+            nome: string;
+        };
+        /** @enum {unknown} */
+        TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Ajuste";
         TrocarEmpresaRequest: {
             /** Format: uuid */
             empresaId: string;

@@ -20,13 +20,14 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
         </span>
         <div>
           <h1 className="text-lg font-semibold leading-tight">{modulo.rotulo}</h1>
-          <p className="text-xs text-suave">Escolha uma operação ou registro para abrir em uma nova aba</p>
         </div>
       </header>
 
       <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch">
         {FRENTES.map((frente, posicao) => {
-          const itens = modulo.frentes?.[frente.id] ?? [];
+          const doModulo = modulo.frentes?.[frente.id] ?? [];
+          // Cadastros ficam em ordem alfabética; as demais frentes seguem a ordem declarada (a das operações importa).
+          const itens = frente.id === "cadastros" ? [...doModulo].sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR")) : doModulo;
           const destaque = frente.id === "operacoes";
           return (
             <section

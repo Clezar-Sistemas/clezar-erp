@@ -7,6 +7,7 @@ import { IconeLapis } from "@/shared/ui/icones";
 import { FormularioPadrao, type ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/shared/lib/erros";
 import { useNavegacao } from "@/app/navegacao";
+import { avisarMudanca } from "@/shared/lib/mudancas";
 import type { TextosDoCadastro } from "./cadastro";
 
 interface Props<TValores extends FieldValues, TRegistro extends { id: string; nome: string; ativo: boolean; versao: number | string }, TPedido> {
@@ -110,6 +111,8 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
         const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null);
         const resultado = atualizando && id ? await atualizar(id, pedido) : await criar(pedido);
         if (resultado.ok && resultado.registro) {
+          // Quem mostra este cadastro em outro lugar (um seletor, por exemplo) precisa buscar de novo.
+          avisarMudanca(raiz);
           // Acabou de salvar, sem perguntar se quer descartar alterações: fecha a aba e volta para a de origem
           // (se ela não puder fechar, como a primeira aba, vai para a consulta do cadastro).
           void fechar({ forcar: true }).then((fechou) => !fechou && navegar(`${raiz}/${resultado.registro!.id}`, { forcar: true }));

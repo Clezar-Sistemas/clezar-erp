@@ -49,7 +49,23 @@ public class ClezarDbContext : DbContext
 
     public DbSet<Colecao> Colecoes => Set<Colecao>();
 
+    public DbSet<Composicao> Composicoes => Set<Composicao>();
+
     public DbSet<Categoria> Categorias => Set<Categoria>();
+
+    public DbSet<Grade> Grades => Set<Grade>();
+
+    public DbSet<Tamanho> Tamanhos => Set<Tamanho>();
+
+    public DbSet<Produto> Produtos => Set<Produto>();
+
+    public DbSet<Sku> Skus => Set<Sku>();
+
+    public DbSet<ProdutoImagem> ProdutoImagens => Set<ProdutoImagem>();
+
+    public DbSet<SaldoEstoque> Saldos => Set<SaldoEstoque>();
+
+    public DbSet<MovimentacaoEstoque> Movimentacoes => Set<MovimentacaoEstoque>();
 
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;

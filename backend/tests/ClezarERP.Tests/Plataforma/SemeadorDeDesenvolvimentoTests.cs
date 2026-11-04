@@ -71,6 +71,20 @@ public sealed class SemeadorDeDesenvolvimentoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Cria_produtos_de_exemplo_cada_um_com_um_sku_por_tamanho_da_grade()
+    {
+        var opcoes = OpcoesDoAppsettings();
+        await SemearAsync(opcoes);
+
+        Assert.Equal(opcoes.ProdutosPorEmpresa.Values.Sum(), await EscalarAsync<int>("select count(*) from produtos"));
+        // Nenhum produto fica sem SKU, e o total de SKUs é o de tamanhos das grades dos produtos.
+        Assert.Equal(0, await EscalarAsync<int>("select count(*) from produtos p where not exists (select 1 from skus s where s.produto_id = p.id)"));
+        Assert.Equal(
+            await EscalarAsync<int>("select count(*) from produtos p join tamanhos t on t.grade_id = p.grade_id"),
+            await EscalarAsync<int>("select count(*) from skus"));
+    }
+
+    [Fact]
     public async Task Rodar_de_novo_nao_duplica_nada()
     {
         await SemearAsync();
