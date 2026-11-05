@@ -22,6 +22,7 @@ Cada tela aberta é uma aba (`NavegacaoProvider` em `app/navegacao.tsx`). **A pr
 - `navegar(rota)` troca a tela da própria aba (ex.: salvar e ir para a consulta). Se a rota já estiver aberta em outra aba, esta se fecha e a outra aparece: uma rota por aba.
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
 - `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `app/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
+- Sem barra de rolagem: quando as abas não cabem, a roda do mouse sobre a faixa rola de lado (vertical ou horizontal) e a aba ativada ou recém-aberta sempre é trazida para a vista. A aba do módulo fica grudada no começo (sombra na borda quando há abas rolando por baixo) e, se houver abas escondidas no fim, aparece um contador ("+N ›") que leva até elas.
 - Aba nova se expande da largura zero (260 ms) e aba fechada encolhe até sumir (200 ms), como no sono-leve (`BarraDeAbas`). Fechar a aba ativa volta para a aba de onde ela foi aberta; fechar uma aba de fundo não muda a ativa.
 
 ## Módulos, cores e tela do módulo
