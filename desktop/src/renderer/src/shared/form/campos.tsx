@@ -173,7 +173,8 @@ export function CampoDuasOpcoes<T extends FieldValues>({ controle, nome, rotulo,
               onClick={() => field.onChange(e.valor)}
               onBlur={field.onBlur}
               className={cn(
-                "h-10 cursor-pointer rounded-padrao border text-sm transition-colors disabled:cursor-default disabled:opacity-70",
+                // O foco segue o dos campos de texto (borda + filete por dentro); o contorno global, afastado da borda, parecia uma segunda borda.
+                "h-10 cursor-pointer rounded-padrao border text-sm transition-colors focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:cursor-default disabled:opacity-70",
                 marcada ? "border-primaria bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] font-medium text-primaria" : "border-borda-forte bg-fundo text-suave hover:text-texto",
               )}
             >
