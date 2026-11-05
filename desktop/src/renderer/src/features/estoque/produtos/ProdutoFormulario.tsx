@@ -86,7 +86,7 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
           <div className="sm:col-span-2">
             <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
           </div>
-          <CampoTexto controle={form.control} nome="referencia" rotulo="Referência" placeholder="Ex.: 1024" obrigatorio />
+          <CampoTexto controle={form.control} nome="referencia" rotulo="Referência" placeholder="Ex.: 1024" />
 
           <CampoSelecao controle={form.control} nome="marcaId" rotulo="Marca" obrigatorio digitavel somenteDaLista placeholder="Informe a marca" opcoes={marcas.opcoes} />
           <CampoSelecao controle={form.control} nome="colecaoId" rotulo="Coleção" vazio="Sem coleção" digitavel somenteDaLista vazioSemTexto opcoes={colecoes.opcoes} />

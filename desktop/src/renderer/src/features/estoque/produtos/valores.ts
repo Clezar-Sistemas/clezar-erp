@@ -8,7 +8,7 @@ const preco = z.number({ message: "Informe o valor." }).int().min(0, "Informe um
 const emCentavos = (reais: number | string | null | undefined) => Math.round(Number(reais ?? 0) * 100);
 
 export const esquemaDeProduto = z.object({
-  referencia: z.string().trim().min(1, "Informe a referência.").max(30, "Máximo de 30 caracteres."),
+  referencia: z.string().trim().max(30, "Máximo de 30 caracteres."),
   nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(150, "Nome muito longo."),
   marcaId: z.string().min(1, "Escolha a marca."),
   /** Vazio é sem categoria. */

@@ -107,6 +107,25 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Sem_referencia_cria_a_automatica_REF_e_segue_a_sequencia_por_empresa()
+    {
+        var a = await BaseAsync(_ana);
+        var b = await BaseAsync(_bia);
+
+        var primeiro = await CriarAsync(_ana, Dados(a, "", "Pijama um"));
+        var segundo = await CriarAsync(_ana, Dados(a, "  ", "Pijama dois"));
+        var manual = await CriarAsync(_ana, Dados(a, "REF-00007", "Pijama manual"));
+        var depois = await CriarAsync(_ana, Dados(a, "", "Pijama depois"));
+        var outraEmpresa = await CriarAsync(_bia, Dados(b, "", "Pijama da Bia"));
+
+        Assert.Equal("REF-00001", primeiro.GetProperty("referencia").GetString());
+        Assert.Equal("REF-00002", segundo.GetProperty("referencia").GetString());
+        Assert.Equal("REF-00007", manual.GetProperty("referencia").GetString());
+        Assert.Equal("REF-00008", depois.GetProperty("referencia").GetString());
+        Assert.Equal("REF-00001", outraEmpresa.GetProperty("referencia").GetString());
+    }
+
+    [Fact]
     public async Task Referencia_e_unica_por_empresa_sem_diferenciar_maiusculas_mas_outra_empresa_pode_usar()
     {
         var a = await BaseAsync(_ana);

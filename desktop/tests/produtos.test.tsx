@@ -128,10 +128,11 @@ describe("valores do produto", () => {
     expect(valores).toMatchObject({ categoriaId: "", colecaoId: "", composicaoId: "c1", fechado: true, custo: 2000, precoVarejo: 8990 });
   });
 
-  it("a validação pede referência, nome, marca e grade, e não aceita preço negativo", () => {
+  it("a validação pede nome, marca e grade (referência é opcional), e não aceita preço negativo", () => {
     const valido = { ...VALORES_EM_BRANCO, referencia: "R1", nome: "Pijama", marcaId: "m1", gradeId: "g1" };
     expect(esquemaDeProduto.safeParse(valido).success).toBe(true);
-    expect(esquemaDeProduto.safeParse({ ...valido, referencia: " " }).success).toBe(false);
+    // A referência é opcional: em branco, o servidor cria a automática (REF-00001).
+    expect(esquemaDeProduto.safeParse({ ...valido, referencia: " " }).success).toBe(true);
     expect(esquemaDeProduto.safeParse({ ...valido, referencia: "x".repeat(31) }).success).toBe(false);
     expect(esquemaDeProduto.safeParse({ ...valido, nome: "P" }).success).toBe(false);
     expect(esquemaDeProduto.safeParse({ ...valido, marcaId: "" }).success).toBe(false);
@@ -227,7 +228,7 @@ describe("cadastro de produto", () => {
       </Provedores>,
     );
 
-    for (const rotulo of ["Nome", "Referência", "Marca", "Grade"]) expect(screen.getByText(rotulo, { selector: "label" })).toHaveClass("after:content-['*']");
+    for (const rotulo of ["Nome", "Marca", "Grade"]) expect(screen.getByText(rotulo, { selector: "label" })).toHaveClass("after:content-['*']");
     expect(screen.getByText("Coleção", { selector: "label" })).not.toHaveClass("after:content-['*']");
   });
 
