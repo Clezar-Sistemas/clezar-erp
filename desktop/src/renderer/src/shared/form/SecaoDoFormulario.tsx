@@ -1,7 +1,10 @@
-import { useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SecoesContexto } from "./contexto";
 import { cn } from "@/shared/lib/utils";
 import { IconeSeta } from "@/shared/ui/icones";
+
+/** Igual ao `duration-200` do recolher/expandir abaixo. */
+const DURACAO_DA_ANIMACAO_MS = 200;
 
 /**
  * Uma parte do formulário: ícone e título numa linha fina que corta a tela de ponta a ponta, e os campos soltos embaixo, sem
@@ -35,6 +38,18 @@ export function SecaoDoFormulario({
   // Fora de um formulário padrão não há quem recolha: fica aberta.
   const aberta = controle ? controle.estaAberta(id) : true;
 
+  // O corte (overflow-hidden) é o que faz a altura animar de 0 a auto, mas corta também as listas que abrem por cima dos campos
+  // (dropdowns). Então só corta enquanto anima ou recolhida; assentada aberta, deixa solto.
+  const [assentada, setAssentada] = useState(aberta);
+  useEffect(() => {
+    if (!aberta) {
+      setAssentada(false);
+      return;
+    }
+    const fim = setTimeout(() => setAssentada(true), DURACAO_DA_ANIMACAO_MS);
+    return () => clearTimeout(fim);
+  }, [aberta]);
+
   return (
     <section id={id} data-secao="" aria-label={titulo} className="scroll-mt-24">
       <h3 className="border-b border-borda-forte">
@@ -64,7 +79,7 @@ export function SecaoDoFormulario({
         )}
       >
         {/* O respiro de cima e as folgas laterais ficam dentro da área cortada: animam junto e não cortam o anel de foco dos campos. */}
-        <div className="-mx-1 min-h-0 overflow-hidden px-1">
+        <div className={cn("-mx-1 min-h-0 px-1", !assentada && "overflow-hidden")}>
           <div className={cn("grid gap-x-5 gap-y-5 pb-1 pt-5 sm:grid-cols-2", className)}>{children}</div>
         </div>
       </div>

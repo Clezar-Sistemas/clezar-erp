@@ -1,12 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  useForm,
-  type DefaultValues,
-  type FieldValues,
-  type Path,
-  type UseFormReturn,
-} from "react-hook-form";
+import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
 import { IconeEsquerda, IconeFechar, IconeSalvar } from "@/shared/ui/icones";
@@ -18,8 +12,7 @@ import { useSecoesDoFormulario } from "./useSecoesDoFormulario";
 
 z.config(z.locales.ptBR());
 
-export type ResultadoDoSalvar =
-  { ok: true } | { ok: false; erro?: string; campos?: Record<string, string> };
+export type ResultadoDoSalvar = { ok: true } | { ok: false; erro?: string; campos?: Record<string, string> };
 
 interface Props<T extends FieldValues> {
   titulo: string;
@@ -106,12 +99,7 @@ export function FormularioPadrao<T extends FieldValues>({
           message: mensagem,
         });
       }
-      setErroGeral(
-        resultado.erro ??
-          (resultado.campos
-            ? "Corrija os campos indicados."
-            : "Não foi possível salvar."),
-      );
+      setErroGeral(resultado.erro ?? (resultado.campos ? "Corrija os campos indicados." : "Não foi possível salvar."));
     } finally {
       emAndamento.current = false;
       setSalvando(false);
@@ -131,11 +119,7 @@ export function FormularioPadrao<T extends FieldValues>({
     }
   }
 
-  const motivoSalvar = salvando
-    ? "Salvando..."
-    : !isDirty && !salvarSemAlteracoes
-      ? "Nenhuma alteração para salvar."
-      : undefined;
+  const motivoSalvar = salvando ? "Salvando..." : !isDirty && !salvarSemAlteracoes ? "Nenhuma alteração para salvar." : undefined;
 
   return (
     <SomenteLeituraProvider value={somenteLeitura}>
@@ -148,24 +132,27 @@ export function FormularioPadrao<T extends FieldValues>({
           aria-busy={salvando}
         >
           <div className="sticky top-0 z-10 border-b border-borda bg-cartao">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-2.5">
-              {/* Voltar é um ícone na ponta esquerda da barra, em todo cadastro (novo, consulta e edição): sai da tela e volta para
+            {/* Três colunas (voltar | abas | estado): as abas ficam sempre no centro, e "Não salvo" não as empurra de lado ao aparecer. */}
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-6 py-2.5">
+              <div className="flex items-center">
+                {/* Voltar é um ícone na ponta esquerda da barra, em todo cadastro (novo, consulta e edição): sai da tela e volta para
                   a de origem. Na edição, a navegação pergunta antes se houver alterações. */}
-              {aoVoltar && (
-                <Button
-                  type="button"
-                  variante="fantasma"
-                  className="-ml-3 size-9 shrink-0 px-0 [&_svg]:size-5"
-                  aria-label="Voltar"
-                  title="Voltar"
-                  onClick={() => void aoVoltar()}
-                >
-                  <IconeEsquerda />
-                </Button>
-              )}
+                {aoVoltar && (
+                  <Button
+                    type="button"
+                    variante="fantasma"
+                    className="-ml-3 size-9 shrink-0 px-0 [&_svg]:size-5"
+                    aria-label="Voltar"
+                    title="Voltar"
+                    onClick={() => void aoVoltar()}
+                  >
+                    <IconeEsquerda />
+                  </Button>
+                )}
+              </div>
               {/* A barra mostra a seção mesmo quando é uma só ("Dados da categoria"): o título fica sempre à vista no topo. */}
               {secoes.length > 0 ? (
-                <nav aria-label="Seções do formulário" className="mx-auto flex min-w-0 gap-1 overflow-x-auto">
+                <nav aria-label="Seções do formulário" className="flex min-w-0 gap-1 overflow-x-auto">
                   {secoes.map((s) => (
                     <button
                       key={s.id}
@@ -180,18 +167,20 @@ export function FormularioPadrao<T extends FieldValues>({
                   ))}
                 </nav>
               ) : (
-                <span className="mr-auto" />
+                <span />
               )}
-              {somenteLeitura ? (
-                <span className="rounded-full bg-fundo-suave px-2.5 py-0.5 text-xs text-suave">Somente leitura</span>
-              ) : (
-                isDirty && (
-                  <span className="flex items-center gap-1.5 text-xs text-alerta" aria-live="polite">
-                    <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
-                    Não salvo
-                  </span>
-                )
-              )}
+              <div className="flex items-center justify-end">
+                {somenteLeitura ? (
+                  <span className="rounded-full bg-fundo-suave px-2.5 py-0.5 text-xs text-suave">Somente leitura</span>
+                ) : (
+                  isDirty && (
+                    <span className="flex items-center gap-1.5 text-xs text-alerta" aria-live="polite">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
+                      Não salvo
+                    </span>
+                  )
+                )}
+              </div>
             </div>
           </div>
 
@@ -200,10 +189,7 @@ export function FormularioPadrao<T extends FieldValues>({
             {cabecalho}
             {children(form)}
             {erroGeral && (
-              <p
-                role="alert"
-                className="mt-2 rounded-padrao border border-perigo bg-perigo-suave px-3 py-2 text-sm text-perigo"
-              >
+              <p role="alert" className="mt-2 rounded-padrao border border-perigo bg-perigo-suave px-3 py-2 text-sm text-perigo">
                 {erroGeral}
               </p>
             )}
