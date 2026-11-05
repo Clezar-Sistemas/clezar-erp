@@ -327,12 +327,11 @@ dialog::backdrop {
 }
 
 /* Abas: abrir expande da largura zero até o tamanho da aba (o título aparece por último); fechar encolhe até sumir.
-   Mesmas curvas e tempos do sono-leve (260 ms / 200 ms). A margem negativa compensa o espaço entre as abas. */
+   As abas não têm espaço entre si (gap 0): nada de margem negativa, senão a aba seguinte "passa" do ponto e volta quando o fantasma sai. */
 @keyframes aba-abrir {
   0% {
     width: 0;
     opacity: 0;
-    margin-right: -0.25rem;
   }
 
   35% {
@@ -342,7 +341,6 @@ dialog::backdrop {
   100% {
     width: var(--aba-largura);
     opacity: 1;
-    margin-right: 0;
   }
 }
 
@@ -355,7 +353,6 @@ dialog::backdrop {
   to {
     width: 0;
     opacity: 0;
-    margin-right: -0.25rem;
   }
 }
 

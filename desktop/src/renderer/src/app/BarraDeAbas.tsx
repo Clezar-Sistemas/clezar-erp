@@ -19,7 +19,8 @@ interface Props {
 }
 
 const DURACAO_ABRIR_MS = 260;
-const DURACAO_FECHAR_MS = 200;
+// Um pouco mais que a animação de fechar (140 ms, em global.css): o fantasma só sai depois de chegar a zero.
+const DURACAO_FECHAR_MS = 160;
 
 /**
  * Faixa de abas. A primeira é a do módulo atual (fixa). Aba nova se expande da largura zero até o tamanho dela
