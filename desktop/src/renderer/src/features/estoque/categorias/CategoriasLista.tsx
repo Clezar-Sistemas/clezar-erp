@@ -15,7 +15,7 @@ const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "N�
 // Os `id` são os nomes que o servidor publica para ordenar e filtrar (ver CategoriaService). Sem ordem pedida, a lista vem
 // na ordem da árvore: cada categoria seguida das suas subcategorias. Ordenar e filtrar pela coluna usa o caminho inteiro.
 const COLUNAS: ColunaGrid<CategoriaResumo>[] = [
-  { id: "caminho", titulo: "Categoria", celula: (c) => <CategoriaNaArvore categoria={c} />, larguraPadrao: 420, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "caminho", titulo: "Categoria", celula: (c, ramo) => <CategoriaNaArvore categoria={c} ramo={ramo} />, larguraPadrao: 420, ordenavel: true, filtro: { tipo: "texto" } },
   { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
 ];
 
@@ -50,6 +50,7 @@ export function CategoriasLista() {
       carregar={carregarCategorias}
       alterarSituacao={alterarSituacaoDaCategoria}
       acoesExtras={novaSubcategoria}
+      arvore={{ nivel: (c) => Number(c.nivel) }}
     />
   );
 }

@@ -31,6 +31,7 @@ import {
   type ColunaGrid,
   type ConfigGrid,
   type PaginaGrid,
+  type RamoDaArvore,
   type ParamsGrid,
   type Visao,
 } from "./logica";
@@ -78,6 +79,11 @@ interface Props<T> {
   filtrosIniciais?: Record<string, string>;
   /** Botão redondo de criar registro, na barra da grid (abre o cadastro). */
   novo?: { rotulo: string; aoClicar: () => void };
+  /**
+   * Lista em árvore (a linha vem logo antes das suas subitens, com `nivel` maior): cada linha com subitens pode ser recolhida.
+   * Só vale na ordem natural, sem ordenar nem agrupar, que é a única em que a árvore se mantém.
+   */
+  arvore?: { nivel: (linha: T) => number };
 }
 
 /**
@@ -91,7 +97,7 @@ const LARGURA_DAS_ACOES = 56;
 /** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
 const CELULA_FIXA = "sticky bg-fundo bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
 
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo, arvore }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -100,6 +106,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [colunaArrastada, setColunaArrastada] = useState<string | null>(null);
   const [alvoDoArrasto, setAlvoDoArrasto] = useState<string | null>(null);
   const [recolhidos, setRecolhidos] = useState<Set<string>>(() => new Set());
+  const [ramosRecolhidos, setRamosRecolhidos] = useState<Set<string>>(() => new Set());
   const [menu, setMenu] = useState<"colunas" | "visoes" | "agrupar" | null>(null);
   const [nomeDaVisao, setNomeDaVisao] = useState("");
   const [filtrosAbertos, setFiltrosAbertos] = useState(true);
@@ -134,6 +141,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
       return novo;
     });
   }
+  function alternarRamo(id: string) {
+    setRamosRecolhidos((atuais) => {
+      const novo = new Set(atuais);
+      if (!novo.delete(id)) novo.add(id);
+      return novo;
+    });
+  }
+  const emArvore = arvore !== undefined && !colunaDoGrupo && params.ordenar.length === 0;
   const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? LARGURA_DO_MENU + LARGURA_DAS_ACOES : 0);
   const comecarRedimensao = (coluna: ColunaGrid<T>, inicioX: number) => {
     const larguraInicial = larguraDaColuna(coluna, config);
@@ -649,6 +664,21 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             </thead>
             <tbody ref={corpo}>
               {pagina?.itens.flatMap((linha, i, todos) => {
+                // Em árvore, some a linha que está dentro de um ramo recolhido: percorre as de cima até achar uma de nível menor.
+                let ramo: RamoDaArvore | undefined;
+                if (emArvore) {
+                  const nivel = arvore.nivel(linha);
+                  let limite = nivel;
+                  for (let j = i - 1; j >= 0; j--) {
+                    const nj = arvore.nivel(todos[j]!);
+                    if (nj < limite) {
+                      limite = nj;
+                      if (ramosRecolhidos.has(idDaLinha(todos[j]!))) return [];
+                    }
+                  }
+                  const id = idDaLinha(linha);
+                  ramo = { temFilhas: i + 1 < todos.length && arvore.nivel(todos[i + 1]!) > nivel, recolhida: ramosRecolhidos.has(id), alternar: () => alternarRamo(id) };
+                }
                 const grupo = colunaDoGrupo ? textoDoGrupo(colunaDoGrupo, linha) : null;
                 const abreGrupo = colunaDoGrupo !== undefined && (i === 0 || textoDoGrupo(colunaDoGrupo, todos[i - 1]!) !== grupo);
                 const recolhido = grupo !== null && recolhidos.has(grupo);
@@ -720,7 +750,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   )}
                   {visiveis.map((coluna) => (
                     <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap border-r border-borda px-3", coluna.alinharDireita && "text-right tabular-nums")}>
-                      {coluna.celula(linha)}
+                      {coluna.celula(linha, ramo)}
                     </td>
                   ))}
                   <td aria-hidden="true" className="p-0" />

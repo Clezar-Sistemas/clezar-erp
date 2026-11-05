@@ -1,9 +1,16 @@
 import type { ReactNode } from "react";
 
+/** Estado de uma linha numa lista em árvore: se tem subitens, se está recolhida e como alternar. Só chega à célula quando a grid está em modo árvore. */
+export interface RamoDaArvore {
+  temFilhas: boolean;
+  recolhida: boolean;
+  alternar: () => void;
+}
+
 export interface ColunaGrid<T> {
   id: string;
   titulo: string;
-  celula: (linha: T) => ReactNode;
+  celula: (linha: T, ramo?: RamoDaArvore) => ReactNode;
   ordenavel?: boolean;
   filtro?:
     | { tipo: "texto" }
