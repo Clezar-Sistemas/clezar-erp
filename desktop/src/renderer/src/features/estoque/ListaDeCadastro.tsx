@@ -18,10 +18,12 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   alterarSituacao(id: string, ativo: boolean): Promise<boolean>;
   /** Ações só deste cadastro (ex.: "Nova subcategoria"), no menu de três pontos e do botão direito, antes de visualizar. */
   acoesExtras?: (registro: T) => AcaoDaGrid[];
+  /** Cadastro em árvore (categorias): as linhas com subitens podem ser recolhidas. */
+  arvore?: { nivel: (registro: T) => number };
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, arvore }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -72,6 +74,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
       ]}
       novo={{ rotulo: textos.novo, rota: `${raiz}/novo` }}
       filtrosIniciais={{ ativo: "true" }}
+      arvore={arvore}
     />
   );
 }

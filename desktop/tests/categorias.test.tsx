@@ -317,7 +317,7 @@ describe("cadastro de categoria", () => {
 });
 
 describe("lista de categorias", () => {
-  it("mostra a árvore recuada pelo nível, com seta em L nas subcategorias, e não o caminho escrito", async () => {
+  it("mostra a árvore recuada pelo nível, sem seta em L (só a de recolher) e sem o caminho escrito", async () => {
     api.carregarCategorias.mockResolvedValue({ itens: ARVORE.filter((c) => c.ativo), total: 4 });
     render(
       <Provedores rota="estoque/categorias">
@@ -335,10 +335,35 @@ describe("lista de categorias", () => {
     // As principais em destaque, as demais com a seta; o caminho inteiro só na dica.
     expect(screen.getByText("Feminino")).toHaveClass("font-semibold");
     expect(screen.getByText("Curto")).not.toHaveClass("font-semibold");
-    expect(nivel("Feminino").querySelector("svg")).toBeNull();
-    expect(nivel("Curto").querySelector("svg")).not.toBeNull();
+    expect(nivel("Curto").querySelector("svg")).toBeNull();
+    expect(nivel("Adulto").querySelectorAll("svg")).toHaveLength(1);
     expect(nivel("Curto")).toHaveAttribute("title", "Feminino › Adulto › Curto");
     expect(screen.queryByText("Feminino › Adulto › Curto")).not.toBeInTheDocument();
+  });
+
+  it("recolhe e expande as subcategorias de uma categoria", async () => {
+    api.carregarCategorias.mockResolvedValue({ itens: ARVORE.filter((c) => c.ativo), total: 4 });
+    render(
+      <Provedores rota="estoque/categorias">
+        <CategoriasLista />
+      </Provedores>,
+    );
+    await screen.findByText("Feminino");
+    expect(screen.getByText("Curto")).toBeInTheDocument();
+
+    // Recolher o nível do meio esconde só o que está embaixo dele.
+    await userEvent.click(screen.getByRole("button", { name: "Recolher Adulto" }));
+    expect(screen.queryByText("Curto")).not.toBeInTheDocument();
+    expect(screen.getByText("Adulto")).toBeInTheDocument();
+
+    // Recolher a de cima esconde tudo; expandir de novo traz de volta o que estava aberto (o Adulto continua recolhido).
+    await userEvent.click(screen.getByRole("button", { name: "Recolher Feminino" }));
+    expect(screen.queryByText("Adulto")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Expandir Feminino" }));
+    expect(screen.getByText("Adulto")).toBeInTheDocument();
+    expect(screen.queryByText("Curto")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Expandir Adulto" }));
+    expect(screen.getByText("Curto")).toBeInTheDocument();
   });
 });
 
