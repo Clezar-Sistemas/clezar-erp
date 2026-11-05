@@ -1,9 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
-import { useNotificar } from "@/shared/ui/Toasts";
 import { rotaCanonica, tipoDaRota, tituloDaRota } from "@/app/modulos";
-
-export const MAXIMO_DE_ABAS = 8;
 
 export interface Aba {
   id: string;
@@ -55,7 +52,6 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
   const [ativaId, setAtivaId] = useState(() => abas[0]!.id);
   const bloqueios = useRef(new Map<string, string>());
   const confirmar = useConfirmar();
-  const notificar = useNotificar();
 
   // Espelho síncrono do estado, para as funções abaixo lerem o valor mais recente entre uma pergunta e outra.
   const atual = useRef({ abas, ativaId });
@@ -121,16 +117,12 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
         setAbas((lista) => lista.map((a) => (a.id === existente.id ? { id: a.id, rota, origemId: a.origemId } : a)));
         return true;
       }
-      if (atual.current.abas.length >= MAXIMO_DE_ABAS) {
-        notificar({ tipo: "aviso", texto: `Já há ${MAXIMO_DE_ABAS} abas abertas. Feche alguma para abrir outra.` });
-        return false;
-      }
       const aba = { id: novoId(), rota, origemId: atual.current.ativaId };
       setAbas((lista) => [...lista, aba]);
       setAtivaId(aba.id);
       return true;
     },
-    [notificar, confirmarDescarte],
+    [confirmarDescarte],
   );
 
   const navegarNaAba = useCallback(
