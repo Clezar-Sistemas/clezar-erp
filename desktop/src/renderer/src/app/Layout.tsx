@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { BarraDeAbas } from "@/app/BarraDeAbas";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
@@ -27,8 +27,20 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
+  // A coruja do topo tem animações infinitas dentro do SVG (rodam na thread principal, repintando a barra o tempo todo). Enquanto a
+  // busca abre ou fecha, elas pausam: a pílula anima a largura na mesma barra e as duas competiam por quadros.
+  const [buscaMexendo, setBuscaMexendo] = useState(false);
+  useEffect(() => {
+    if (buscaAberta) {
+      setBuscaMexendo(true);
+      return;
+    }
+    const fim = setTimeout(() => setBuscaMexendo(false), 600);
+    return () => clearTimeout(fim);
+  }, [buscaAberta]);
   const principal = useRef<HTMLElement>(null);
-  const modulos = modulosVisiveis(desenvolvimento);
+  // Estável entre renders: a busca recalcula as entradas (e refaz as linhas) quando esta lista muda de identidade.
+  const modulos = useMemo(() => modulosVisiveis(desenvolvimento), [desenvolvimento]);
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
@@ -57,7 +69,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <header className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
+      <header data-busca={buscaMexendo ? "mexendo" : undefined} className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
         <button
           type="button"
           className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"

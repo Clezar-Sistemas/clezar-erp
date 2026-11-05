@@ -1348,7 +1348,8 @@ describe("Busca global (lupa do topo)", () => {
 
     const aoFechar = vi.fn();
     rerender(<BuscaGlobal aberta aoAbrir={aoAbrir} aoFechar={aoFechar} modulos={MODULOS} aoEscolher={() => undefined} />);
-    expect(screen.getByRole("combobox")).toHaveFocus();
+    // O foco espera a pílula sair do lugar (60 ms), como no sono-leve.
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus());
     expect(screen.getByRole("listbox", { name: "Resultados" })).toBeInTheDocument();
     expect(document.querySelector("dialog")).toBeNull();
 
@@ -1381,7 +1382,7 @@ describe("Busca global (lupa do topo)", () => {
     );
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Pesquisar módulos e operações" }));
-    expect(await screen.findByRole("combobox")).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus());
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 
