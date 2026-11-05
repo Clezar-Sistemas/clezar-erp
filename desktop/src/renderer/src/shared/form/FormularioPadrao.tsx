@@ -198,7 +198,7 @@ export function FormularioPadrao<T extends FieldValues>({
           {/* As ações ficam no rodapé, presas à base da tela quando o formulário é longo: Cancelar e Salvar (na consulta, o que vier
               em `acoes`, como "Editar"). A barra de cima fica só com o voltar, as seções e o estado ("Não salvo"). */}
           {(acoes || !somenteLeitura) && (
-            <div className="sticky bottom-0 z-10 border-t border-borda bg-cartao">
+            <div data-rodape-do-formulario="" className="sticky bottom-0 z-10 border-t border-borda bg-cartao">
               <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-center gap-3 px-6 py-3">
                 {acoes}
                 {!somenteLeitura && (
