@@ -38,6 +38,21 @@ export function SecaoDoFormulario({
   // Fora de um formulário padrão não há quem recolha: fica aberta.
   const aberta = controle ? controle.estaAberta(id) : true;
 
+  // Abrir pela seta: a tela acompanha a seção crescendo, para o que abriu ficar à vista sem precisar rolar. (Abrir pela aba do topo
+  // já rola por conta própria até a seção, então não entra aqui.)
+  const abriuPelaSeta = useRef(false);
+  const jaMontou = useRef(false);
+  const secaoRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!jaMontou.current) {
+      jaMontou.current = true;
+      return;
+    }
+    if (!aberta || !abriuPelaSeta.current || !secaoRef.current) return;
+    abriuPelaSeta.current = false;
+    return acompanharAbertura(secaoRef.current, DURACAO_DA_ANIMACAO_MS + 60);
+  }, [aberta]);
+
   // O corte (overflow-hidden) é o que faz a altura animar de 0 a auto, mas corta também as listas que abrem por cima dos campos
   // (dropdowns). Então só corta enquanto anima ou recolhida; assentada aberta, deixa solto.
   const [assentada, setAssentada] = useState(aberta);
@@ -51,13 +66,16 @@ export function SecaoDoFormulario({
   }, [aberta]);
 
   return (
-    <section id={id} data-secao="" aria-label={titulo} className="scroll-mt-24">
+    <section ref={secaoRef} id={id} data-secao="" aria-label={titulo} className="scroll-mt-24">
       <h3 className="border-b border-borda-forte">
         <button
           type="button"
           aria-expanded={aberta}
           aria-controls={idDoConteudo}
-          onClick={() => controle?.alternar(id)}
+          onClick={() => {
+            abriuPelaSeta.current = !aberta;
+            controle?.alternar(id);
+          }}
           className="flex w-full cursor-pointer items-center gap-2.5 pb-2.5 text-left font-semibold leading-tight"
         >
           <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center text-primaria [&_svg]:size-[18px]">
@@ -85,4 +103,53 @@ export function SecaoDoFormulario({
       </div>
     </section>
   );
+}
+
+/** A área rolável mais próxima da seção (a que tem barra de rolagem de verdade). */
+function areaDeRolagem(elemento: HTMLElement): HTMLElement | null {
+  for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
+    const { overflowY } = getComputedStyle(pai);
+    if (overflowY === "auto" || overflowY === "scroll") return pai;
+  }
+  return null;
+}
+
+/**
+ * Durante a animação de abrir, empurra a rolagem para baixo na mesma medida em que a seção cresce, até o fim dela aparecer
+ * acima da barra de ações do rodapé. Nunca rola a ponto de esconder o título da seção atrás da barra do topo. Se a pessoa
+ * rolar por conta própria, para. Devolve a função que cancela.
+ */
+function acompanharAbertura(secao: HTMLElement, duracaoMs: number): () => void {
+  const area = areaDeRolagem(secao);
+  if (!area) return () => undefined;
+  const margemDoTopo = Number.parseFloat(getComputedStyle(secao).scrollMarginTop) || 0;
+  const inicio = performance.now();
+  let quadro = 0;
+  let parou = false;
+
+  const parar = () => {
+    parou = true;
+    cancelAnimationFrame(quadro);
+  };
+  const eventos = ["wheel", "touchmove", "keydown"] as const;
+  for (const e of eventos) window.addEventListener(e, parar, { passive: true, capture: true, once: true });
+
+  const passo = () => {
+    if (parou) return;
+    const areaBox = area.getBoundingClientRect();
+    const rodape = area.querySelector<HTMLElement>("[data-rodape-do-formulario]");
+    const limiteDeBaixo = rodape ? rodape.getBoundingClientRect().top : areaBox.bottom;
+    const box = secao.getBoundingClientRect();
+    const faltaDescer = box.bottom + 16 - limiteDeBaixo;
+    const podeSubir = box.top - (areaBox.top + margemDoTopo);
+    const delta = Math.min(faltaDescer, podeSubir);
+    if (delta > 0) area.scrollTop += delta;
+    if (performance.now() - inicio < duracaoMs) quadro = requestAnimationFrame(passo);
+  };
+  quadro = requestAnimationFrame(passo);
+
+  return () => {
+    parar();
+    for (const e of eventos) window.removeEventListener(e, parar, { capture: true });
+  };
 }
