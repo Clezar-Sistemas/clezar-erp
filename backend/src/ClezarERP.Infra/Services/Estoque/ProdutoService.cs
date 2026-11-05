@@ -18,6 +18,8 @@ namespace ClezarERP.Infra.Services.Estoque;
 public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens armazenamento) : IProdutoService
 {
     private const string FiltroDeCategoria = "categoriaId";
+    private const string PrefixoAutomatico = "REF-";
+    private const int DigitosAutomaticos = 5;
 
     private static readonly MapaDeListagem<Produto> Mapa = new MapaDeListagem<Produto>(p => p.Id)
         .Busca(p => p.Referencia, p => p.Nome)
@@ -101,6 +103,10 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
     {
         ArgumentNullException.ThrowIfNull(dados);
         var referencia = dados.Referencia.Trim();
+        if (referencia.Length == 0)
+        {
+            referencia = await ProximaReferenciaAutomaticaAsync(ct);
+        }
 
         if (await ReferenciaEmUsoAsync(referencia, null, ct))
         {
@@ -114,7 +120,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         }
 
         var produto = new Produto { GradeId = dados.GradeId };
-        Preencher(produto, dados);
+        Preencher(produto, dados, referencia);
 
         // Um SKU por tamanho da grade. Pelo DbSet de SKUs, não pela coleção: o SKU já nasce com Id (ver GradeService).
         var tamanhos = await db.Tamanhos.AsNoTracking().Where(t => t.GradeId == dados.GradeId).Select(t => new { t.Id, t.Nome }).ToListAsync(ct);
@@ -153,7 +159,13 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
             return ResultadoDeProduto.Erro(FalhaDeProduto.GradeNaoMuda);
         }
 
+        // Em branco na edição mantém a referência que o produto já tem (a automática só nasce na criação).
         var referencia = dados.Referencia.Trim();
+        if (referencia.Length == 0)
+        {
+            referencia = produto.Referencia;
+        }
+
         if (await ReferenciaEmUsoAsync(referencia, id, ct))
         {
             return ResultadoDeProduto.Erro(FalhaDeProduto.ReferenciaEmUso);
@@ -165,7 +177,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
             return ResultadoDeProduto.Erro(falha.Value);
         }
 
-        Preencher(produto, dados);
+        Preencher(produto, dados, referencia);
 
         // Quem editou partiu de uma versão: se outra pessoa salvou no meio, o banco recusa (409), sem sobrescrever.
         db.Entry(produto).Property(p => p.Version).OriginalValue = dados.Versao!.Value;
@@ -184,9 +196,9 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         return await SalvarAsync(id, ct);
     }
 
-    private static void Preencher(Produto produto, ProdutoRequest dados)
+    private static void Preencher(Produto produto, ProdutoRequest dados, string referencia)
     {
-        produto.Referencia = dados.Referencia.Trim();
+        produto.Referencia = referencia;
         produto.Nome = dados.Nome.Trim();
         produto.MarcaId = dados.MarcaId;
         produto.CategoriaId = dados.CategoriaId;
@@ -247,6 +259,22 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
 
         db.ChangeTracker.Clear();
         return await ObterAsync(id, ct);
+    }
+
+    /// <summary>
+    /// A referência de quem não informou: REF- e cinco dígitos, seguindo a maior já usada na empresa (REF-00001, REF-00002...).
+    /// O filtro de empresa é o do contexto; o índice único segura a corrida de dois cadastros ao mesmo tempo.
+    /// </summary>
+    private async Task<string> ProximaReferenciaAutomaticaAsync(CancellationToken ct)
+    {
+        var usadas = await db.Produtos.AsNoTracking().Where(p => p.Referencia.StartsWith(PrefixoAutomatico)).Select(p => p.Referencia).ToListAsync(ct);
+        var maior = usadas
+            .Select(r => r[PrefixoAutomatico.Length..])
+            .Where(n => n.Length == DigitosAutomaticos && n.All(char.IsAsciiDigit))
+            .Select(n => int.Parse(n, System.Globalization.CultureInfo.InvariantCulture))
+            .DefaultIfEmpty(0)
+            .Max();
+        return $"{PrefixoAutomatico}{(maior + 1).ToString("D5", System.Globalization.CultureInfo.InvariantCulture)}";
     }
 
     private Task<bool> ReferenciaEmUsoAsync(string referencia, Guid? ignorarId, CancellationToken ct)
