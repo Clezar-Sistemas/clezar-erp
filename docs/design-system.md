@@ -23,7 +23,6 @@ Cada tela aberta é uma aba (`NavegacaoProvider` em `app/navegacao.tsx`). **A pr
 - Fechar uma aba, ou sair dela, com alterações não salvas pergunta antes (`useBloqueioDeNavegacao`, que `FormularioPadrao` já usa).
 - `useTituloDaAba(texto)` dá à aba o nome do registro (ex.: o cliente). Sem isso vale `tituloDaRota` em `app/modulos.ts`; registre o recurso novo em `RECURSOS` lá.
 - Aba nova se expande da largura zero (260 ms) e aba fechada encolhe até sumir (200 ms), como no sono-leve (`BarraDeAbas`). Fechar a aba ativa volta para a aba de onde ela foi aberta; fechar uma aba de fundo não muda a ativa.
-- Limite de 8 abas.
 
 ## Módulos, cores e tela do módulo
 Cada módulo (Vendas, Encomendas, Fichas, Compras, Estoque, Financeiro, Fiscal) tem uma cor própria, usada na aba aberta (borda e título), no item do menu, nos botões e no foco dentro dele. Os tokens ficam em `styles/global.css` (`[data-modulo="x"] { --modulo }`, claro e escuro) e o contraste é testado em `tests/tokens.test.ts`. Dentro de `[data-modulo]`, `--primaria` passa a ser a cor do módulo, então os componentes não precisam saber de qual módulo são.
