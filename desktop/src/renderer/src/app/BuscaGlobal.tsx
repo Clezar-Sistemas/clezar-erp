@@ -13,6 +13,9 @@ interface Props {
   aoEscolher: (entrada: EntradaDeBusca) => void;
 }
 
+/** Igual ao `duration-300` da largura da pílula. */
+const DURACAO_DA_PILULA_MS = 300;
+
 /**
  * Pesquisa de qualquer módulo ou tela do sistema, no topo. Fechada é só a lupa; aberta (clique ou Ctrl/⌘+K)
  * vira uma pílula que cresce no lugar, com a lista logo abaixo, sem tela por cima. Setas escolhem, Enter abre,
@@ -23,6 +26,22 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
   const campo = useRef<HTMLInputElement>(null);
   const [consulta, setConsulta] = useState("");
   const [ativo, setAtivo] = useState(0);
+  // A caixa de fora (área sem arrasto da barra de título) muda de largura de uma vez, só ao abrir e depois de fechar; quem anima
+  // a largura é a pílula de dentro. No Electron, animar a largura de algo dentro de uma área de arrasto (-webkit-app-region)
+  // faz o app recalcular essas áreas a cada quadro, e era isso que travava.
+  const [larga, setLarga] = useState(aberta);
+  useEffect(() => {
+    // Tudo o que pesa (largura da caixa, texto digitado e, com ele, a lista) acontece de uma vez só, depois que a animação de
+    // fechar acabou: fazer isso no meio dela, ou em dois momentos, aparecia como trava.
+    const fim = setTimeout(
+      () => {
+        setLarga(aberta);
+        if (!aberta) setConsulta("");
+      },
+      aberta ? 0 : DURACAO_DA_PILULA_MS + 40,
+    );
+    return () => clearTimeout(fim);
+  }, [aberta]);
   const idLista = useId();
   const entradas = useMemo(() => entradasDeBusca(modulos), [modulos]);
   const resultados = useMemo(() => pesquisar(entradas, consulta, 20), [entradas, consulta]);
@@ -32,16 +51,25 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
   const fechar = useRef(aoFechar);
   fechar.current = aoFechar;
 
+  // Como no sono-leve: o campo e a lista ficam sempre montados e a animação é só de opacidade/escala. Montar e desmontar a lista
+  // (até 20 resultados, com ícones) no começo da animação era o que travava a abertura. O foco espera a pílula sair do lugar, e o
+  // texto só é limpo depois que a lista terminou de sumir (senão ela mudaria de conteúdo durante a saída).
   useEffect(() => {
-    if (!aberta) return;
-    setConsulta("");
+    // Fechada, o campo não pode ficar com o foco (ele só fica transparente, sem sair da tela).
+    if (!aberta) {
+      campo.current?.blur();
+      return;
+    }
     setAtivo(0);
-    campo.current?.focus();
+    const foco = setTimeout(() => campo.current?.focus(), 60);
     const fora = (e: MouseEvent) => {
       if (!raiz.current?.contains(e.target as Node)) fechar.current();
     };
     document.addEventListener("mousedown", fora);
-    return () => document.removeEventListener("mousedown", fora);
+    return () => {
+      clearTimeout(foco);
+      document.removeEventListener("mousedown", fora);
+    };
   }, [aberta]);
 
   useEffect(() => setAtivo(0), [consulta]);
@@ -77,19 +105,22 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
     <div
       ref={raiz}
       // Centrada no topo; o espaço entre a marca e os botões da direita limita a largura.
-      className={cn("absolute left-1/2 top-2.5 z-50 -translate-x-1/2 transition-[width] duration-300 ease-out", aberta ? "w-[min(34rem,calc(100vw-40rem))] min-w-72" : "w-9")}
+      className={cn("nao-arrastavel absolute left-1/2 top-2.5 z-50 -translate-x-1/2", larga || aberta ? "w-[min(34rem,calc(100vw-40rem))] min-w-72" : "w-9")}
     >
-      <div className={cn("flex h-9 items-center overflow-hidden rounded-full border transition-colors duration-300", aberta ? "border-borda bg-cartao shadow-sm" : "border-transparent hover:bg-realce")}>
-        <button
-          type="button"
-          className="inline-flex size-9 shrink-0 items-center justify-center text-suave hover:text-texto"
-          aria-label="Pesquisar módulos e operações"
-          aria-expanded={aberta}
-          onClick={() => (aberta ? campo.current?.focus() : aoAbrir())}
+      {/* Como no sono-leve: quem anima a largura (300 ms, ease-out, nos dois sentidos) leva junto a lista, que acompanha a pílula ao encolher. */}
+      <div className={cn("relative mx-auto transition-[width] duration-300 ease-out", aberta ? "w-full" : "w-9")}>
+        <div
+          className={cn("flex h-9 items-center overflow-hidden rounded-full border transition-colors duration-300", aberta ? "border-borda bg-cartao shadow-sm" : "border-transparent hover:bg-realce")}
         >
-          <IconeBusca width={20} height={20} />
-        </button>
-        {aberta && (
+          <button
+            type="button"
+            className="inline-flex size-9 shrink-0 items-center justify-center text-suave hover:text-texto"
+            aria-label="Pesquisar módulos e operações"
+            aria-expanded={aberta}
+            onClick={() => (aberta ? campo.current?.focus() : aoAbrir())}
+          >
+            <IconeBusca width={20} height={20} />
+          </button>
           <input
             ref={campo}
             value={consulta}
@@ -97,22 +128,31 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
             onKeyDown={aoTeclar}
             role="combobox"
             aria-label="Pesquisar menus"
-            aria-expanded="true"
+            aria-expanded={aberta}
             aria-controls={idLista}
             aria-activedescendant={ativa ? idOpcao(ativa.rota) : undefined}
             aria-autocomplete="list"
+            aria-hidden={aberta ? undefined : true}
+            tabIndex={aberta ? 0 : -1}
             placeholder="Pesquisar menus..."
-            className="min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none placeholder:text-suave"
+            className={cn(
+              "min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none transition-opacity duration-200 placeholder:text-suave",
+              aberta ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
+            )}
           />
-        )}
-      </div>
+        </div>
 
-      {aberta && (
         <ul
           id={idLista}
           role="listbox"
           aria-label="Resultados"
-          className="absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg"
+          aria-hidden={aberta ? undefined : true}
+          className={cn(
+            "absolute inset-x-0 top-full mt-2 max-h-[60vh] origin-top overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg transition-[opacity,transform,visibility] duration-200",
+            aberta ? "visible scale-100 opacity-100 delay-150" : "invisible scale-95 opacity-0",
+            // Fechada de vez, a lista fica fora do layout e da pintura: a caixa encolher não refaz o texto das 20 linhas.
+            !larga && !aberta && "[content-visibility:hidden]",
+          )}
         >
           {resultados.length === 0 && <li className="px-3 py-6 text-center text-sm text-suave">Nada encontrado para “{consulta.trim()}”.</li>}
           {resultados.map((r) => {
@@ -139,7 +179,7 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
             );
           })}
         </ul>
-      )}
+      </div>
     </div>
   );
 }
