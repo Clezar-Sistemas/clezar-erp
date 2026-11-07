@@ -26,6 +26,9 @@ const bridge: ClezarBridge = {
     localizar: (endereco) => ipcRenderer.invoke("endereco:localizar", endereco),
     cidades: (uf) => ipcRenderer.invoke("endereco:cidades", uf),
   },
+  whatsapp: {
+    enviar: (pedido) => ipcRenderer.invoke("whatsapp:enviar", pedido),
+  },
   atualizacao: {
     estado: () => ipcRenderer.invoke("atualizacao:estado"),
     instalar: () => ipcRenderer.invoke("atualizacao:instalar"),

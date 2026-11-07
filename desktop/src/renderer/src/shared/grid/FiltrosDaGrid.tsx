@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { Combobox } from "@/shared/ui/combobox";
 import { Input } from "@/shared/ui/campos";
 import { cn } from "@/shared/lib/utils";
 import { LARGURA_MAXIMA, LARGURA_MINIMA, periodoDe, valorDePeriodo, type ColunaGrid } from "./logica";
@@ -31,7 +32,7 @@ export function CampoLargura({ titulo, valor, aoMudar }: { titulo: string; valor
   );
 }
 
-export function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGrid<T>; valor: string; aoMudar: (valor: string) => void }) {
+export function FiltroDaColuna<T>({ coluna, valor, filtros = {}, aoMudar }: { coluna: ColunaGrid<T>; valor: string; filtros?: Record<string, string>; aoMudar: (valor: string) => void }) {
   const id = useId();
   const [digitado, setDigitado] = useState(valor);
 
@@ -44,6 +45,8 @@ export function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGr
   }, [digitado, valor, aoMudar]);
 
   if (!coluna.filtro) return null;
+  // Filtro que depende de outro fica desabilitado até o outro ser escolhido.
+  const bloqueado = coluna.filtro.tipo === "selecao" && !!coluna.filtro.dependeDe && !filtros[coluna.filtro.dependeDe];
   const pilula = "h-8 rounded-full border-transparent bg-fundo-suave px-3 text-xs shadow-none";
 
   if (coluna.filtro.tipo === "alternancia") {
@@ -90,20 +93,25 @@ export function FiltroDaColuna<T>({ coluna, valor, aoMudar }: { coluna: ColunaGr
   }
 
   return (
-    <label className="flex items-center gap-1.5 text-xs" htmlFor={id}>
-      <span className="shrink-0 text-suave">{coluna.titulo}</span>
+    // A lista do Combobox fica dentro deste bloco: o rótulo é só o título (um <label> em volta reabriria a lista ao escolher uma opção).
+    <div className="flex items-center gap-1.5 text-xs">
+      <label htmlFor={id} className="shrink-0 text-suave">
+        {coluna.titulo}
+      </label>
       {coluna.filtro.tipo === "selecao" ? (
-        <select id={id} className={cn("rounded-full border px-3 text-xs text-texto", pilula, "h-8 w-auto")} value={valor} onChange={(e) => aoMudar(e.target.value)}>
-          <option value="">Todos</option>
-          {coluna.filtro.opcoes.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.rotulo}
-            </option>
-          ))}
-        </select>
+        <span title={bloqueado ? "Escolha antes o filtro anterior" : undefined} className="block w-44">
+          <Combobox
+            id={id}
+            compacto
+            desabilitado={bloqueado}
+            valor={valor}
+            aoMudar={aoMudar}
+            opcoes={[{ valor: "", rotulo: "Todos" }, ...(typeof coluna.filtro.opcoes === "function" ? coluna.filtro.opcoes(filtros) : coluna.filtro.opcoes)]}
+          />
+        </span>
       ) : (
         <Input id={id} value={digitado} onChange={(e) => setDigitado(e.target.value)} className={cn(pilula, "w-36")} />
       )}
-    </label>
+    </div>
   );
 }

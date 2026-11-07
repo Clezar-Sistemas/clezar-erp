@@ -15,6 +15,7 @@ import {
   colunasVisiveis,
   configInicial,
   definirFiltro,
+  limparDependentes,
   definirLargura,
   larguraDaColuna,
   textoDoGrupo,
@@ -63,6 +64,14 @@ export interface AcaoDaGrid {
   indisponivelPorque?: string;
 }
 
+/** Ação sobre as linhas marcadas (barra que aparece em cima quando há seleção). `limpar` desmarca tudo. */
+export interface AcaoEmLote<T> {
+  id: string;
+  rotulo: string;
+  icone?: ReactNode;
+  aoClicar: (linhas: T[], limpar: () => void) => void;
+}
+
 interface Props<T> {
   /** Identifica a grid para guardar as visões salvas (ex.: "clientes"). */
   chave: string;
@@ -70,6 +79,7 @@ interface Props<T> {
   colunas: ColunaGrid<T>[];
   carregar: (params: ParamsGrid, sinal: AbortSignal) => Promise<PaginaGrid<T>>;
   idDaLinha: (linha: T) => string;
+  /** Enter na linha abre o registro. Não há duplo clique: ele seleciona a palavra, para quem quer copiar (Ctrl+C). */
   aoAbrir?: (linha: T) => void;
   /** Ações da linha: primeira coluna da grid e menu do botão direito. `recarregar` atualiza a página atual. */
   acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
@@ -84,6 +94,13 @@ interface Props<T> {
    * Só vale na ordem natural, sem ordenar nem agrupar, que é a única em que a árvore se mantém.
    */
   arvore?: { nivel: (linha: T) => number };
+  /** Linha expansível: a célula recebe a seta (`ramo`) e, aberta, o que esta função devolve aparece embaixo da linha, na largura toda. */
+  detalhe?: (linha: T) => ReactNode;
+  /**
+   * Primeira coluna com caixa de marcar. As marcadas valem em todas as páginas e buscas (até desmarcar) e alimentam as
+   * `acoes` da barra de cima. `rotulo` dá o nome acessível de cada caixa.
+   */
+  selecao?: { rotulo: (linha: T) => string; acoes: AcaoEmLote<T>[] };
 }
 
 /**
@@ -93,11 +110,12 @@ interface Props<T> {
 /** As duas colunas fixas à esquerda, justas ao ícone: o menu (três pontos, só o botão) e as ações principais (abrir). */
 const LARGURA_DO_MENU = 36;
 const LARGURA_DAS_ACOES = 56;
+const LARGURA_DA_SELECAO = 40;
 
 /** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
 const CELULA_FIXA = "sticky bg-fundo bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
 
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo, arvore }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo, arvore, detalhe, selecao }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -106,6 +124,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [colunaArrastada, setColunaArrastada] = useState<string | null>(null);
   const [alvoDoArrasto, setAlvoDoArrasto] = useState<string | null>(null);
   const [recolhidos, setRecolhidos] = useState<Set<string>>(() => new Set());
+  const [detalhesAbertos, setDetalhesAbertos] = useState<Set<string>>(() => new Set());
+  const [marcadas, setMarcadas] = useState<Map<string, T>>(() => new Map());
   const [ramosRecolhidos, setRamosRecolhidos] = useState<Set<string>>(() => new Set());
   const [menu, setMenu] = useState<"colunas" | "visoes" | "agrupar" | null>(null);
   const [nomeDaVisao, setNomeDaVisao] = useState("");
@@ -149,7 +169,41 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     });
   }
   const emArvore = arvore !== undefined && !colunaDoGrupo && params.ordenar.length === 0;
-  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + (acoes ? LARGURA_DO_MENU + LARGURA_DAS_ACOES : 0);
+  function alternarDetalhe(id: string) {
+    setDetalhesAbertos((atuais) => {
+      const novo = new Set(atuais);
+      if (!novo.delete(id)) novo.add(id);
+      return novo;
+    });
+  }
+  // A coluna do menu (três pontos) só existe quando alguma linha da página tem ação secundária: senão seria uma coluna vazia.
+  const temMenu = acoes !== undefined && (pagina?.itens.some((r) => acoes(r, recarregar).some((a) => a.secundaria)) ?? false);
+  // Colunas presas à esquerda, da esquerda para a direita: caixa de marcar, menu (três pontos) e ações principais.
+  const larguraDaSelecao = selecao ? LARGURA_DA_SELECAO : 0;
+  const larguraDoMenu = temMenu ? LARGURA_DO_MENU : 0;
+  const colunasDeAcao = (selecao ? 1 : 0) + (acoes ? (temMenu ? 2 : 1) : 0);
+  const larguraTotal = visiveis.reduce((soma, c) => soma + larguraDaColuna(c, config), 0) + larguraDaSelecao + (acoes ? larguraDoMenu + LARGURA_DAS_ACOES : 0);
+  const itensDaPagina = pagina?.itens ?? [];
+  const marcadasNaPagina = itensDaPagina.filter((l) => marcadas.has(idDaLinha(l))).length;
+  function alternarMarca(linha: T) {
+    setMarcadas((atuais) => {
+      const novo = new Map(atuais);
+      const id = idDaLinha(linha);
+      if (!novo.delete(id)) novo.set(id, linha);
+      return novo;
+    });
+  }
+  function marcarPagina(marcar: boolean) {
+    setMarcadas((atuais) => {
+      const novo = new Map(atuais);
+      for (const l of itensDaPagina) {
+        if (marcar) novo.set(idDaLinha(l), l);
+        else novo.delete(idDaLinha(l));
+      }
+      return novo;
+    });
+  }
+  const limparMarcas = () => setMarcadas(new Map());
   const comecarRedimensao = (coluna: ColunaGrid<T>, inicioX: number) => {
     const larguraInicial = larguraDaColuna(coluna, config);
     const mover = (e: PointerEvent) => setConfig((c) => definirLargura(c, coluna.id, larguraInicial + (e.clientX - inicioX)));
@@ -277,6 +331,36 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           />
           <IconeBusca className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
+        {/* Consultar de novo com os filtros de agora, sem recarregar o app inteiro (⌘R): a lupa se mexe enquanto procura. */}
+        <button
+          type="button"
+          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-95 disabled:cursor-default"
+          aria-label="Consultar"
+          title="Consultar de novo com os filtros atuais"
+          disabled={carregando}
+          onClick={recarregar}
+        >
+          <IconeBusca width={18} height={18} className={cn(carregando && "lupa-procurando")} />
+        </button>
+        {selecao && marcadas.size > 0 && (
+          <div role="group" aria-label="Ações para as linhas marcadas" className="flex shrink-0 items-center gap-1 rounded-full bg-fundo-suave py-0.5 pl-3 pr-1 text-sm">
+            <span className="mr-1 font-medium tabular-nums">{marcadas.size === 1 ? "1 marcada" : `${marcadas.size} marcadas`}</span>
+            {selecao.acoes.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-cartao px-3 text-sm font-medium shadow-sm hover:bg-realce active:scale-95"
+                onClick={() => a.aoClicar([...marcadas.values()], limparMarcas)}
+              >
+                {a.icone}
+                {a.rotulo}
+              </button>
+            ))}
+            <button type="button" className="inline-flex h-8 cursor-pointer items-center rounded-full px-3 text-xs text-suave hover:bg-realce hover:text-texto" onClick={limparMarcas}>
+              Limpar marcação
+            </button>
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-1">
           {colunasAgrupaveis.length > 0 && (
             <Popover
@@ -483,7 +567,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
       {filtrosAbertos && (filtraveis.length > 0 || temFiltroAtivo(params, filtrosIniciais)) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pb-3 pt-1">
           {filtraveis.map((coluna) => (
-            <FiltroDaColuna key={coluna.id} coluna={coluna} valor={params.filtros[coluna.id] ?? ""} aoMudar={(v) => mudarParams((p) => definirFiltro(p, coluna.id, v))} />
+            <FiltroDaColuna
+              key={coluna.id}
+              coluna={coluna}
+              valor={params.filtros[coluna.id] ?? ""}
+              filtros={params.filtros}
+              aoMudar={(v) => mudarParams((p) => limparDependentes(definirFiltro(p, coluna.id, v), colunas, coluna.id))}
+            />
           ))}
           {temFiltroAtivo(params, filtrosIniciais) && (
             <button
@@ -547,15 +637,31 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <caption className="sr-only">{titulo}</caption>
             <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
               <tr>
+                {selecao && (
+                  <th scope="col" style={{ width: LARGURA_DA_SELECAO }} className="sticky left-0 z-20 h-11 select-none bg-fundo-suave px-3 shadow-[inset_-1px_0_0_var(--borda)]">
+                    <input
+                      type="checkbox"
+                      aria-label="Marcar todas desta página"
+                      className="size-4 cursor-pointer accent-primaria align-middle"
+                      checked={itensDaPagina.length > 0 && marcadasNaPagina === itensDaPagina.length}
+                      ref={(el) => {
+                        if (el) el.indeterminate = marcadasNaPagina > 0 && marcadasNaPagina < itensDaPagina.length;
+                      }}
+                      onChange={(e) => marcarPagina(e.target.checked)}
+                    />
+                  </th>
+                )}
                 {acoes && (
                   <>
                     {/* Duas colunas presas à esquerda quando a tabela rola na horizontal: o menu (três pontos) e as ações principais
                         (abrir). O z-20 as põe acima das alças de redimensionar (z-10): as colunas de dados passam por baixo delas, e
                         as alças não podem aparecer por cima. */}
-                    <th scope="col" style={{ width: LARGURA_DO_MENU }} className="sticky left-0 z-20 h-11 select-none bg-fundo-suave px-1 font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
-                      <span className="sr-only">Menu</span>
-                    </th>
-                    <th scope="col" style={{ width: LARGURA_DAS_ACOES, left: LARGURA_DO_MENU }} className="sticky z-20 h-11 select-none whitespace-nowrap bg-fundo-suave px-3 text-center font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
+                    {temMenu && (
+                      <th scope="col" style={{ width: LARGURA_DO_MENU, left: larguraDaSelecao }} className="sticky left-0 z-20 h-11 select-none bg-fundo-suave px-1 font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
+                        <span className="sr-only">Menu</span>
+                      </th>
+                    )}
+                    <th scope="col" style={{ width: LARGURA_DAS_ACOES, left: larguraDaSelecao + larguraDoMenu }} className="sticky z-20 h-11 select-none whitespace-nowrap bg-fundo-suave px-3 text-center font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
                       Ação
                     </th>
                   </>
@@ -688,7 +794,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   while (i + quantas < todos.length && textoDoGrupo(colunaDoGrupo, todos[i + quantas]!) === grupo) quantas++;
                   tituloDoGrupo = (
                     <tr key={`grupo:${i}`} className="border-t border-borda bg-fundo-suave">
-                      <td colSpan={visiveis.length + (acoes ? 2 : 0) + 1} className="px-3 py-0">
+                      <td colSpan={visiveis.length + colunasDeAcao + 1} className="px-3 py-0">
                         <button type="button" aria-expanded={!recolhido} className="flex h-10 w-full cursor-pointer items-center gap-2 text-left text-sm" onClick={() => alternarGrupo(grupo)}>
                           <IconeSeta className={cn("shrink-0 text-suave transition-transform", recolhido && "-rotate-90")} />
                           <span className="text-suave">{colunaDoGrupo.titulo}:</span>
@@ -699,6 +805,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                     </tr>
                   );
                 }
+                if (detalhe) {
+                  const id = idDaLinha(linha);
+                  ramo = { temFilhas: true, recolhida: !detalhesAbertos.has(id), alternar: () => alternarDetalhe(id) };
+                }
                 const daLinha = acoes?.(linha, recarregar) ?? [];
                 const principais = daLinha.filter((a) => !a.secundaria);
                 const secundarias = daLinha.filter((a) => a.secundaria);
@@ -706,7 +816,6 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                 <tr
                   key={idDaLinha(linha)}
                   tabIndex={aoAbrir ? 0 : undefined}
-                  onDoubleClick={() => aoAbrir?.(linha)}
                   onKeyDown={(e) => aoTeclarNaLinha(e, linha)}
                   onContextMenu={
                     daLinha.length > 0
@@ -718,10 +827,22 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   }
                   className="group h-12 border-t border-borda hover:bg-realce focus-visible:bg-realce"
                 >
+                  {selecao && (
+                    <td className={cn(CELULA_FIXA, "left-0 px-3 shadow-[inset_-1px_0_0_var(--borda)]")}>
+                      <input
+                        type="checkbox"
+                        aria-label={selecao.rotulo(linha)}
+                        className="size-4 cursor-pointer accent-primaria align-middle"
+                        checked={marcadas.has(idDaLinha(linha))}
+                        onChange={() => alternarMarca(linha)}
+                      />
+                    </td>
+                  )}
                   {acoes && (
                     <>
                       {/* Presas à esquerda, com fundo opaco para a rolagem não passar por baixo (o realce da linha vai por cima). */}
-                      <td className={cn(CELULA_FIXA, "left-0 px-1 shadow-[inset_-1px_0_0_var(--borda)]")}>
+                      {temMenu && (
+                      <td className={cn(CELULA_FIXA, "left-0 px-1 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: larguraDaSelecao }}>
                         <AcoesDaLinha centralizada>
                           {secundarias.length > 0 && (
                             <AcaoDaLinha
@@ -739,7 +860,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                           )}
                         </AcoesDaLinha>
                       </td>
-                      <td className={cn(CELULA_FIXA, "px-3 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: LARGURA_DO_MENU }}>
+                      )}
+                      <td className={cn(CELULA_FIXA, "px-3 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: larguraDaSelecao + larguraDoMenu }}>
                         <AcoesDaLinha centralizada>
                           {principais.map((a) => (
                             <AcaoDaLinha key={a.id} icone={a.icone} rotulo={a.rotulo} aoClicar={a.aoClicar} tom={a.tom} indisponivelPorque={a.indisponivelPorque} />
@@ -756,7 +878,15 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   <td aria-hidden="true" className="p-0" />
                 </tr>
                 );
-                return [tituloDoGrupo, recolhido ? null : linhaEl];
+                const emDetalhe =
+                  detalhe && ramo && !ramo.recolhida ? (
+                    <tr key={`detalhe:${idDaLinha(linha)}`} className="border-t border-borda bg-fundo-suave">
+                      <td colSpan={visiveis.length + colunasDeAcao + 1} className="px-3 py-3">
+                        {detalhe(linha)}
+                      </td>
+                    </tr>
+                  ) : null;
+                return [tituloDoGrupo, recolhido ? null : linhaEl, recolhido ? null : emDetalhe];
               })}
             </tbody>
           </table>

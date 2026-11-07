@@ -3209,18 +3209,26 @@ export interface components {
             uf: null | string;
             ativo: boolean;
         };
-        SaldoResumoDto: {
+        SaldoDoTamanhoDto: {
             /** Format: uuid */
             skuId: string;
+            tamanho: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
+        SaldoResumoDto: {
             /** Format: uuid */
             produtoId: string;
             referencia: string;
             produto: string;
             marca: string;
-            tamanho: string;
+            grade: string;
+            categoria: null | string;
+            imagemUrl: null | string;
             /** Format: int32 */
-            quantidade: number | string;
+            total: number | string;
             ativo: boolean;
+            tamanhos: components["schemas"]["SaldoDoTamanhoDto"][];
         };
         SessaoAutenticada: {
             accessToken: string;

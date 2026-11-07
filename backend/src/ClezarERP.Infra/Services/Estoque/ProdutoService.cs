@@ -17,7 +17,6 @@ namespace ClezarERP.Infra.Services.Estoque;
 /// </summary>
 public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens armazenamento) : IProdutoService
 {
-    private const string FiltroDeCategoria = "categoriaId";
     private const string PrefixoAutomatico = "REF-";
     private const int DigitosAutomaticos = 5;
 
@@ -50,20 +49,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         var consulta = db.Produtos.AsNoTracking();
         var arvore = await CarregarArvoreAsync(ct);
 
-        // Filtrar por uma categoria traz também os produtos das categorias de baixo; o mapa só sabe comparar igualdade.
-        var filtros = parametros.FiltrosSolicitados().ToList();
-        var porCategoria = filtros.FirstOrDefault(f => f.Coluna.Equals(FiltroDeCategoria, StringComparison.OrdinalIgnoreCase));
-        if (porCategoria is not null)
-        {
-            if (!Guid.TryParse(porCategoria.Valor, out var raiz))
-            {
-                throw new ListagemInvalidaException($"filtro.{FiltroDeCategoria}", $"Valor inválido para o filtro '{FiltroDeCategoria}': {porCategoria.Valor}.");
-            }
-
-            var categorias = arvore.EmOrdemDeArvore().Where(c => arvore.EhDaSubarvore(raiz, c.Id)).Select(c => c.Id).ToList();
-            consulta = consulta.Where(p => p.CategoriaId != null && categorias.Contains(p.CategoriaId.Value));
-            parametros = parametros with { Filtro = [.. filtros.Where(f => f != porCategoria).Select(f => $"{f.Coluna}:{f.Valor}")] };
-        }
+        (consulta, parametros) = FiltroPorCategoria.Aplicar(consulta, parametros, arvore);
 
         var pagina = await consulta.ListarAsync(
             Mapa,

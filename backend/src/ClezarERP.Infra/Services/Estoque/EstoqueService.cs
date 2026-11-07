@@ -1,7 +1,9 @@
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Estoque;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using Microsoft.EntityFrameworkCore;
@@ -13,20 +15,27 @@ namespace ClezarERP.Infra.Services.Estoque;
 /// Saldo e movimentações. O saldo só muda por <see cref="MovimentarAsync"/>, que lança tudo de uma vez ou nada. Duas
 /// movimentações simultâneas no mesmo SKU não se atropelam: a segunda a gravar é recusada (conflito) e a pessoa tenta de novo.
 /// </summary>
-public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos) : IEstoqueService
+public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos, IArmazenamentoDeImagens armazenamento) : IEstoqueService
 {
-    private static readonly MapaDeListagem<Sku> MapaDeSaldos = new MapaDeListagem<Sku>(s => s.Id)
-        .Busca(s => s.Produto.Referencia, s => s.Produto.Nome)
-        .Ordenavel("referencia", s => s.Produto.Referencia, padrao: true)
-        .Ordenavel("produto", s => s.Produto.Nome)
-        .Ordenavel("marca", s => s.Produto.Marca.Nome)
-        .Ordenavel("tamanho", s => s.Tamanho.Ordem)
-        .Ordenavel("quantidade", s => s.Saldo == null ? 0 : s.Saldo.Quantidade)
-        .FiltroTexto("referencia", s => s.Produto.Referencia)
-        .FiltroTexto("produto", s => s.Produto.Nome)
-        .FiltroTexto("tamanho", s => s.Tamanho.Nome)
-        .FiltroIgual("produtoId", s => s.ProdutoId, Identificador)
-        .FiltroIgual("marcaId", s => s.Produto.MarcaId, Identificador);
+    private static readonly MapaDeListagem<Produto> MapaDeSaldos = new MapaDeListagem<Produto>(p => p.Id)
+        .Busca(p => p.Referencia, p => p.Nome)
+        .Ordenavel("referencia", p => p.Referencia, padrao: true)
+        .Ordenavel("produto", p => p.Nome)
+        .Ordenavel("marca", p => p.Marca.Nome)
+        .Ordenavel("quantidade", p => p.Skus.Sum(s => s.Saldo == null ? 0 : s.Saldo.Quantidade))
+        .FiltroTexto("referencia", p => p.Referencia)
+        .FiltroTexto("produto", p => p.Nome)
+        .FiltroIgual("produtoId", p => p.Id, Identificador)
+        .FiltroIgual("grade", p => p.GradeId, Identificador)
+        // Produtos que têm o tamanho (igual, sem diferenciar maiúscula: "4" não traz o "14").
+        .Filtro("tamanho", texto =>
+        {
+            var tamanho = texto.Trim().ToLowerInvariant();
+#pragma warning disable CA1862 // vira lower(...) no SQL; StringComparison não é traduzido pelo EF
+            return p => p.Skus.Any(s => s.Tamanho.Nome.ToLower() == tamanho);
+#pragma warning restore CA1862
+        })
+        .FiltroIgual("marcaId", p => p.MarcaId, Identificador);
 
     private static readonly MapaDeListagem<MovimentacaoEstoque> MapaDeMovimentacoes = new MapaDeListagem<MovimentacaoEstoque>(m => m.Id)
         .Busca(m => m.Sku.Produto.Referencia, m => m.Sku.Produto.Nome, m => m.Observacao)
@@ -46,18 +55,30 @@ public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos)
     public async Task<PaginaDeResultado<SaldoResumoDto>> ListarSaldosAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(parametros);
-        // Sem ordem pedida: por referência e, dentro dela, na ordem dos tamanhos da grade.
-        if (string.IsNullOrWhiteSpace(parametros.Ordenar))
-        {
-            parametros = parametros with { Ordenar = "referencia,tamanho" };
-        }
-
-        return await db.Skus.AsNoTracking().ListarAsync(
+        var arvore = new ArvoreDeCategorias(await db.Categorias.AsNoTracking().ToListAsync(ct));
+        var (consulta, parametrosSemCategoria) = FiltroPorCategoria.Aplicar(db.Produtos.AsNoTracking(), parametros, arvore);
+        var pagina = await consulta.ListarAsync(
             MapaDeSaldos,
-            parametros,
-            s => new SaldoResumoDto(s.Id, s.ProdutoId, s.Produto.Referencia, s.Produto.Nome, s.Produto.Marca.Nome, s.Tamanho.Nome, s.Saldo == null ? 0 : s.Saldo.Quantidade, s.Produto.Ativo),
+            parametrosSemCategoria,
+            p => new LinhaDeSaldo(
+                p.Id,
+                p.Referencia,
+                p.Nome,
+                p.Marca.Nome,
+                p.Grade.Nome,
+                p.CategoriaId,
+                p.Imagens.OrderBy(i => i.Ordem).Select(i => i.Chave).FirstOrDefault(),
+                p.Skus.Sum(s => s.Saldo == null ? 0 : s.Saldo.Quantidade),
+                p.Ativo,
+                p.Skus.OrderBy(s => s.Tamanho.Ordem).Select(s => new SaldoDoTamanhoDto(s.Id, s.Tamanho.Nome, s.Saldo == null ? 0 : s.Saldo.Quantidade)).ToList()),
             ct);
+
+        return new PaginaDeResultado<SaldoResumoDto>(
+            [.. pagina.Itens.Select(l => new SaldoResumoDto(l.ProdutoId, l.Referencia, l.Produto, l.Marca, l.Grade, l.CategoriaId is { } categoria ? arvore.Caminho(categoria) : null, l.ImagemChave is null ? null : armazenamento.UrlDe(l.ImagemChave), l.Total, l.Ativo, l.Tamanhos))],
+            pagina.Total);
     }
+
+    private sealed record LinhaDeSaldo(Guid ProdutoId, string Referencia, string Produto, string Marca, string Grade, Guid? CategoriaId, string? ImagemChave, int Total, bool Ativo, List<SaldoDoTamanhoDto> Tamanhos);
 
     public Task<PaginaDeResultado<MovimentacaoResumoDto>> ListarMovimentacoesAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
         db.Movimentacoes.AsNoTracking().ListarAsync(

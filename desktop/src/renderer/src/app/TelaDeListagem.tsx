@@ -1,4 +1,5 @@
-import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
+import type { ReactNode } from "react";
+import { DataGrid, type AcaoDaGrid, type AcaoEmLote } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { useNavegacao } from "@/app/navegacao";
 
@@ -14,7 +15,7 @@ interface Props<T> {
   colunas: ColunaGrid<T>[];
   carregar: (params: ParamsGrid, sinal: AbortSignal) => Promise<PaginaGrid<T>>;
   idDaLinha: (linha: T) => string;
-  /** Rota aberta (em outra aba) com duplo clique ou Enter na linha (nos cadastros, a edição). Sem ela, a linha não abre nada. */
+  /** Rota aberta (em outra aba) com Enter na linha (ou pelo ícone de abrir da linha) (nos cadastros, a edição). Sem ela, a linha não abre nada. */
   rotaDaLinha?: (linha: T) => string;
   /** Ações da linha (botões na primeira coluna, "mais opções" e menu do botão direito). `recarregar` atualiza a lista. */
   acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
@@ -25,6 +26,10 @@ interface Props<T> {
   mensagemVazia?: string;
   /** Lista em árvore: ver `DataGrid`. */
   arvore?: { nivel: (linha: T) => number };
+  /** Linha expansível: ver `DataGrid`. */
+  detalhe?: (linha: T) => ReactNode;
+  /** Caixas de marcar na primeira coluna e ações sobre as marcadas: ver `DataGrid`. */
+  selecao?: { rotulo: (linha: T) => string; acoes: AcaoEmLote<T>[] };
 }
 
 function chaveDoNome(nome: string): string {
@@ -41,7 +46,7 @@ function chaveDoNome(nome: string): string {
  * visões salvas e colunas, tabela com ordenação e paginação no servidor. Uma tela nova é só configuração:
  * nome, colunas (com seus filtros), como carregar e quais rotas abrir.
  */
-export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, acoes, novo, filtrosIniciais, mensagemVazia, arvore }: Props<T>) {
+export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, acoes, novo, filtrosIniciais, mensagemVazia, arvore, detalhe, selecao }: Props<T>) {
   const { abrir } = useNavegacao();
 
   return (
@@ -58,6 +63,8 @@ export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, r
         novo={novo ? { rotulo: novo.rotulo, aoClicar: () => void abrir(novo.rota) } : undefined}
         filtrosIniciais={filtrosIniciais}
         arvore={arvore}
+        detalhe={detalhe}
+        selecao={selecao}
         mensagemVazia={mensagemVazia ?? (novo ? "Nada cadastrado ainda. Use o botão + para começar." : "Nada encontrado.")}
       />
     </>

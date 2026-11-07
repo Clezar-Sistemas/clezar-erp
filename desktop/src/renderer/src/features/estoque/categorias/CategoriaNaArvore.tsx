@@ -31,7 +31,6 @@ export function CategoriaNaArvore({ categoria, ramo }: { categoria: CategoriaRes
               e.stopPropagation();
               ramo.alternar();
             }}
-            onDoubleClick={(e) => e.stopPropagation()}
           >
             <IconeSeta className={cn("transition-transform", ramo.recolhida && "-rotate-90")} />
           </button>

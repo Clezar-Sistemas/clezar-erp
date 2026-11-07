@@ -3,6 +3,7 @@ import type { ColunaGrid } from "@/shared/grid/logica";
 import { IconeCaixa } from "@/shared/ui/icones";
 import { MovimentarEstoque } from "@/features/estoque/movimentacao/MovimentarEstoque";
 import { ListaDeCadastro } from "@/features/estoque/ListaDeCadastro";
+import { FotoDoProduto } from "./FotoDoProduto";
 import { alterarSituacaoDoProduto, carregarProdutos, type ProdutoResumo } from "./api";
 import { CADASTRO_DE_PRODUTOS } from "./cadastro";
 
@@ -16,7 +17,7 @@ const COLUNAS: ColunaGrid<ProdutoResumo>[] = [
   {
     id: "imagem",
     titulo: "Foto",
-    celula: (p) => (p.imagemUrl ? <img src={p.imagemUrl} alt="" loading="lazy" className="size-9 rounded-padrao border border-borda object-cover" /> : <span aria-hidden="true" className="inline-block size-9 rounded-padrao border border-dashed border-borda" />),
+    celula: (p) => <FotoDoProduto produtoId={p.id} url={p.imagemUrl} referencia={p.referencia} />,
     larguraPadrao: 70,
   },
   { id: "referencia", titulo: "Referência", celula: (p) => p.referencia, larguraPadrao: 140, ordenavel: true, filtro: { tipo: "texto" } },

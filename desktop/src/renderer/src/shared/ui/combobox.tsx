@@ -28,6 +28,12 @@ interface Props {
   placeholder?: string;
   desabilitado?: boolean;
   aoSair?: () => void;
+  /** Versão pequena, em pílula (filtros e rodapé das listas): o campo é baixo e a lista abre larga o bastante para o texto mais longo. */
+  compacto?: boolean;
+  /** A lista abre acima do campo (para campos na base da tela). */
+  abrirParaCima?: boolean;
+  /** Largura e margens da caixa toda (o campo ocupa a largura dela). */
+  className?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }
@@ -38,7 +44,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "
  * Lista de escolha própria do sistema (no lugar do <select> nativo, que usa o menu do macOS/Windows):
  * mesma aparência dos campos, abre logo abaixo, navega pelas setas e, se `digitavel`, filtra enquanto se digita.
  */
-export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto = false, filtrar, placeholder, desabilitado, aoSair, ...aria }: Props) {
+export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto = false, filtrar, placeholder, desabilitado, aoSair, compacto = false, abrirParaCima = false, className, ...aria }: Props) {
   const idLista = useId();
   const [aberta, setAberta] = useState(false);
   const [consulta, setConsulta] = useState<string | null>(null); // null: ainda não digitou, mostra tudo
@@ -100,7 +106,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
   }
 
   return (
-    <div ref={caixa} className="relative">
+    <div ref={caixa} className={cn("relative", className)}>
       <input
         id={id}
         role="combobox"
@@ -128,8 +134,9 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
         }}
         onKeyDown={aoTeclar}
         className={cn(
-          "h-10 w-full rounded-padrao border border-borda-forte bg-fundo pl-3 pr-9 text-sm text-texto placeholder:text-suave focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
-          !digitavel && "cursor-pointer",
+          "w-full border text-texto placeholder:text-suave focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
+          compacto ? "h-8 truncate rounded-full border-transparent bg-fundo-suave pl-3 pr-8 text-xs" : "h-10 rounded-padrao border-borda-forte bg-fundo pl-3 pr-9 text-sm",
+          !digitavel && "cursor-pointer disabled:cursor-not-allowed",
         )}
         {...aria}
       />
@@ -141,7 +148,12 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
           ref={lista}
           id={idLista}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-auto rounded-padrao border border-borda bg-cartao p-1 shadow-lg"
+          className={cn(
+            "absolute left-0 z-30 max-h-60 overflow-auto rounded-padrao border border-borda bg-cartao p-1 shadow-lg",
+            // Compacta: a lista pode ser mais larga que o campo (nomes longos), sem passar de 20rem.
+            compacto ? "w-max min-w-full max-w-80" : "right-0",
+            abrirParaCima ? "bottom-full mb-1" : "top-full mt-1",
+          )}
         >
           {visiveis.map((o, i) => (
             <li
@@ -154,7 +166,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
                 escolher(o);
               }}
               onMouseEnter={() => setAtiva(i)}
-              className={cn("cursor-pointer rounded-padrao px-3 py-2 text-sm", i === ativa && "bg-realce", o.esmaecida && "text-suave", o.valor === valor && "font-medium text-tinta")}
+              className={cn("cursor-pointer rounded-padrao px-3 text-sm", compacto ? "py-1.5 text-xs" : "py-2", i === ativa && "bg-realce", o.esmaecida && "text-suave", o.valor === valor && "font-medium text-tinta")}
             >
               {o.conteudo ?? o.rotulo}
             </li>

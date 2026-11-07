@@ -1,4 +1,5 @@
 import { Button } from "@/shared/ui/button";
+import { Combobox } from "@/shared/ui/combobox";
 import { IconeDireita, IconeEsquerda } from "@/shared/ui/icones";
 import { TAMANHOS_DE_PAGINA, irParaPagina, mudarTamanho, type PaginaGrid, type ParamsGrid } from "./logica";
 
@@ -19,20 +20,18 @@ export function RodapeDaGrid<T>({
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-borda px-3 py-1.5 text-xs text-suave">
       <div className="flex items-center gap-3">
-        <label className="flex items-center gap-2">
-          Itens por página
-          <select
-            className="h-8 rounded-padrao border border-borda-forte bg-fundo px-2 text-texto"
-            value={params.tamanho}
-            onChange={(e) => mudarParams((p) => mudarTamanho(p, Number(e.target.value)))}
-          >
-            {TAMANHOS_DE_PAGINA.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-2">
+          <label htmlFor="itens-por-pagina">Itens por página</label>
+          <Combobox
+            id="itens-por-pagina"
+            compacto
+            abrirParaCima
+            className="w-20"
+            valor={String(params.tamanho)}
+            aoMudar={(v) => mudarParams((p) => mudarTamanho(p, Number(v)))}
+            opcoes={TAMANHOS_DE_PAGINA.map((t) => ({ valor: String(t), rotulo: String(t) }))}
+          />
+        </div>
         <span aria-live="polite">{pagina ? (total === 0 ? "0 itens" : `${(params.pagina - 1) * params.tamanho + 1}-${Math.min(params.pagina * params.tamanho, total)} de ${total} ${total === 1 ? "item" : "itens"}`) : ""}</span>
       </div>
       <div className="flex items-center gap-2">

@@ -53,7 +53,7 @@ export function PessoasLista({ cadastro }: { cadastro: CadastroDePessoa }) {
       idDaLinha={(c) => c.id}
       // Duplo clique e Enter abrem para edição.
       rotaDaLinha={(c) => `${raiz}/${c.id}/editar`}
-      // O ícone abre o cadastro (o mesmo que o duplo clique); o resto vai para o menu de três pontos, com a inativação por último.
+      // O ícone abre o cadastro (o mesmo que o Enter na linha); o resto vai para o menu de três pontos, com a inativação por último.
       acoes={(c, recarregar) => [
         { id: "abrir", rotulo: `Abrir ${c.nome}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, tom: "info", aoClicar: () => void abrir(`${raiz}/${c.id}/editar`) },
         { id: "ver", rotulo: `Visualizar ${c.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${c.id}`) },

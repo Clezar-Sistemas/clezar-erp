@@ -206,21 +206,71 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Lista_o_saldo_de_todo_sku_inclusive_os_zerados_por_referencia_e_na_ordem_dos_tamanhos()
+    public async Task Lista_o_saldo_por_produto_com_o_total_e_os_tamanhos_na_ordem_da_grade_inclusive_os_zerados()
     {
         await ProdutoAsync(_ana, "B-2", ("G", 7));
-        await ProdutoAsync(_ana, "A-1", ("M", 4));
+        await ProdutoAsync(_ana, "A-1", ("M", 4), ("P", 1));
 
         var saldos = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/saldos"));
 
-        Assert.Equal(6, saldos.GetProperty("total").GetInt32());
-        var linhas = saldos.GetProperty("itens").EnumerateArray().Select(s => $"{s.GetProperty("referencia").GetString()} {s.GetProperty("tamanho").GetString()} {s.GetProperty("quantidade").GetInt32()}").ToList();
-        Assert.Equal(["A-1 P 0", "A-1 M 4", "A-1 G 0", "B-2 P 0", "B-2 M 0", "B-2 G 7"], linhas);
+        Assert.Equal(2, saldos.GetProperty("total").GetInt32());
+        var linhas = saldos.GetProperty("itens").EnumerateArray().ToList();
+        Assert.Equal(["A-1", "B-2"], linhas.Select(s => s.GetProperty("referencia").GetString()));
+        Assert.Equal([5, 7], linhas.Select(s => s.GetProperty("total").GetInt32()));
+        Assert.Equal(["P 1", "M 4", "G 0"], linhas[0].GetProperty("tamanhos").EnumerateArray().Select(t => $"{t.GetProperty("tamanho").GetString()} {t.GetProperty("quantidade").GetInt32()}"));
+        Assert.Equal(["P 0", "M 0", "G 7"], linhas[1].GetProperty("tamanhos").EnumerateArray().Select(t => $"{t.GetProperty("tamanho").GetString()} {t.GetProperty("quantidade").GetInt32()}"));
 
         var busca = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/saldos?busca=b-2"));
-        Assert.Equal(3, busca.GetProperty("total").GetInt32());
-        var porTamanho = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/saldos?filtro=tamanho:G"));
-        Assert.Equal(2, porTamanho.GetProperty("total").GetInt32());
+        Assert.Equal(1, busca.GetProperty("total").GetInt32());
+        var porTotal = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/saldos?ordenar=quantidade:desc"));
+        Assert.Equal(["B-2", "A-1"], porTotal.GetProperty("itens").EnumerateArray().Select(s => s.GetProperty("referencia").GetString()));
+    }
+
+    [Fact]
+    public async Task Filtra_o_saldo_pela_grade_e_pelo_tamanho_que_o_produto_tem()
+    {
+        await ProdutoAsync(_ana, "B-2", ("M", 7));
+        await ProdutoAsync(_ana, "A-1", ("M", 4), ("P", 1));
+        var gradeDeA = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos?busca=A-1"))).GetProperty("itens")[0].GetProperty("gradeId").GetGuid();
+
+        async Task<List<string?>> Referencias(string consulta) =>
+            (await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/saldos?{consulta}"))).GetProperty("itens").EnumerateArray().Select(s => s.GetProperty("referencia").GetString()).ToList();
+
+        Assert.Equal(["A-1", "B-2"], await Referencias("filtro=tamanho:m"));
+        Assert.Equal(["A-1"], await Referencias($"filtro=grade:{gradeDeA}"));
+        Assert.Equal(["A-1"], await Referencias($"filtro=grade:{gradeDeA}&filtro=tamanho:P"));
+        Assert.Empty(await Referencias("filtro=tamanho:XG"));
+        Assert.Empty(await Referencias($"filtro=grade:{Guid.NewGuid()}"));
+        var linha = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/saldos?busca=A-1"))).GetProperty("itens")[0];
+        Assert.Equal("AdultoA-1", linha.GetProperty("grade").GetString());
+    }
+
+    [Fact]
+    public async Task Filtra_o_saldo_pela_categoria_e_inclui_as_de_baixo()
+    {
+        var feminino = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Feminino", parentId = (Guid?)null });
+        var adulto = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Adulto", parentId = (Guid?)feminino });
+        var infantil = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Infantil", parentId = (Guid?)null });
+        var marca = await CriarIdAsync(_ana, "/api/marcas", new { nome = "Marca" });
+        var gradeResposta = await _ana.PostAsJsonAsync(U("/api/grades"), new { nome = "Adulto", tamanhos = Tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
+        var grade = Id(await CorpoAsync(gradeResposta));
+
+        async Task CriarAsync(string referencia, Guid? categoria)
+        {
+            var r = await _ana.PostAsJsonAsync(U("/api/produtos"), new { referencia, nome = "Pijama", marcaId = marca, categoriaId = categoria, fechado = false, gradeId = grade, precoVarejo = 10m, precoAtacado = 8m });
+            Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        }
+
+        await CriarAsync("R1", feminino);
+        await CriarAsync("R2", adulto);
+        await CriarAsync("R3", infantil);
+        await CriarAsync("R4", null);
+
+        var doFeminino = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/saldos?filtro=categoriaId:{feminino}"));
+        Assert.Equal(["R1", "R2"], doFeminino.GetProperty("itens").EnumerateArray().Select(s => s.GetProperty("referencia").GetString()));
+        Assert.Equal("Feminino › Adulto", doFeminino.GetProperty("itens")[1].GetProperty("categoria").GetString());
+        Assert.Equal(JsonValueKind.Null, (await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/saldos?busca=R4"))).GetProperty("itens")[0].GetProperty("categoria").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.GetAsync(U("/api/estoque/saldos?filtro=categoriaId:abc"))).StatusCode);
     }
 
     [Fact]

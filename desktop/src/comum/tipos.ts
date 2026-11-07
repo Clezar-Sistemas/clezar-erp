@@ -53,12 +53,27 @@ export interface ClezarBridge {
     /** Municípios de uma UF (IBGE), em ordem alfabética. */
     cidades(uf: string): Promise<ResultadoCidades>;
   };
+  /** Envio de fotos pelo WhatsApp sem API: salva as fotos numa pasta temporária, abre a pasta e a conversa do cliente. */
+  whatsapp: {
+    enviar(pedido: PedidoDeWhatsapp): Promise<ResultadoDeWhatsapp>;
+  };
   atualizacao: {
     estado(): Promise<EstadoAtualizacao>;
     instalar(): Promise<void>;
     aoMudar(ouvinte: (estado: EstadoAtualizacao) => void): () => void;
   };
 }
+
+export interface PedidoDeWhatsapp {
+  /** Telefone do cliente (dígitos, com ou sem o 55). */
+  telefone: string;
+  /** Mensagem que já vem escrita na conversa. */
+  texto: string;
+  /** Fotos na ordem em que aparecem na pasta; `nome` vira o nome do arquivo. */
+  fotos: { url: string; nome: string }[];
+}
+
+export type ResultadoDeWhatsapp = { ok: true; fotos: number; semFoto: string[] } | { ok: false; erro: string };
 
 export type ResultadoCidades = { ok: true; cidades: string[] } | { ok: false; erro: string };
 

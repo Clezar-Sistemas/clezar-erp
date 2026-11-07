@@ -37,6 +37,10 @@
   --sucesso-suave: oklch(0.96 0.03 150);
   --alerta: oklch(0.45 0.1 70);
   --alerta-suave: oklch(0.96 0.04 85);
+  /* Marrom bem claro: etiqueta do tamanho no saldo de estoque. */
+  --tamanho-fundo: oklch(0.965 0.016 65);
+  --tamanho-borda: oklch(0.88 0.05 65);
+  --tamanho-texto: oklch(0.5 0.12 65);
 
   --modulo-texto: oklch(0.99 0 0);
   --raio: 0.75rem;
@@ -71,6 +75,9 @@
   --sucesso-suave: oklch(0.27 0.05 150);
   --alerta: oklch(0.82 0.12 85);
   --alerta-suave: oklch(0.29 0.05 85);
+  --tamanho-fundo: oklch(0.3 0.03 65);
+  --tamanho-borda: oklch(0.42 0.05 65);
+  --tamanho-texto: oklch(0.82 0.1 70);
   --modulo-texto: oklch(0.2 0.004 80);
   --sombra: 0 8px 24px -8px oklch(0 0 0 / 0.55);
 }
@@ -93,6 +100,9 @@
   --color-perigo: var(--perigo);
   --color-perigo-suave: var(--perigo-suave);
   --color-info: var(--info);
+  --color-tamanho: var(--tamanho-fundo);
+  --color-tamanho-borda: var(--tamanho-borda);
+  --color-tamanho-texto: var(--tamanho-texto);
   --color-acao-azul: var(--acao-azul);
   --color-acao-amarelo: var(--acao-amarelo);
   --color-acao-vermelho: var(--acao-vermelho);
@@ -117,6 +127,31 @@ body,
 html,
 body {
   overflow: hidden;
+}
+
+/* Barras de rolagem do sistema (o Chromium usa as do macOS/Windows, grossas e com trilho): finas, arredondadas, sem trilho, na cor do tema,
+   mais escuras ao passar o mouse. Quem esconde a barra (abas, busca global) o faz no próprio elemento e vence esta regra. */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  /* A borda transparente + background-clip deixa a barra mais fina que a área em que se agarra. */
+  background: color-mix(in oklab, var(--texto) 22%, transparent);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--texto) 42%, transparent);
+  background-clip: padding-box;
 }
 
 body {
@@ -324,6 +359,33 @@ dialog::backdrop {
     opacity: 1;
     transform: translateX(0);
   }
+}
+
+/* Lupa do "Consultar" enquanto procura: percorre um pequeno círculo, como quem examina. */
+@keyframes lupa-procurando {
+  0% {
+    transform: translate(0, 0);
+  }
+
+  25% {
+    transform: translate(2px, -2px) rotate(8deg);
+  }
+
+  50% {
+    transform: translate(0, -3px);
+  }
+
+  75% {
+    transform: translate(-2px, -1px) rotate(-8deg);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.lupa-procurando {
+  animation: lupa-procurando 900ms ease-in-out infinite;
 }
 
 .revelar {

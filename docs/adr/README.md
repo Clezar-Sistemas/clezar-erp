@@ -8,5 +8,6 @@
 - [0006 Organização de pastas](0006-organizacao-de-pastas.md)
 - [0007 Catálogo de produtos](0007-catalogo-de-produtos.md)
 - [0008 Armazenamento de imagens](0008-armazenamento-de-imagens.md)
+- [0009 Envio de fotos por WhatsApp sem API](0009-envio-por-whatsapp-sem-api.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).
