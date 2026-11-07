@@ -56,7 +56,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
       idDaLinha={(r) => r.id}
       // Duplo clique e Enter abrem para edição.
       rotaDaLinha={(r) => `${raiz}/${r.id}/editar`}
-      // O ícone abre o registro (o mesmo que o duplo clique); o resto vai para o menu de três pontos, com a inativação por último.
+      // O ícone abre o registro (o mesmo que o Enter na linha); o resto vai para o menu de três pontos, com a inativação por último.
       acoes={(r, recarregar) => [
         { id: "abrir", rotulo: `Abrir ${r.nome}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, tom: "info", aoClicar: () => void abrir(`${raiz}/${r.id}/editar`) },
         ...(acoesExtras?.(r).map((a) => ({ ...a, secundaria: true })) ?? []),

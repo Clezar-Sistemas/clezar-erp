@@ -90,6 +90,14 @@ public sealed class MapaDeListagem<T>
         return this;
     }
 
+    /// <summary>Filtro com condição própria, para o que não é "campo igual a valor" (ex.: produtos que têm um certo tamanho).</summary>
+    public MapaDeListagem<T> Filtro(string nome, Func<string, Expression<Func<T, bool>>> condicao)
+    {
+        ArgumentNullException.ThrowIfNull(condicao);
+        _filtros[nome] = condicao;
+        return this;
+    }
+
     internal IQueryable<T> AplicarFiltro(IQueryable<T> consulta, FiltroSolicitado filtro)
     {
         if (!_filtros.TryGetValue(filtro.Coluna, out var criar))

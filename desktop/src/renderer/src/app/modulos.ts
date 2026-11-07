@@ -51,12 +51,13 @@ export const MODULOS: Modulo[] = [
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
+      // Produto é o cadastro principal do estoque: vem primeiro, os de apoio seguem em ordem alfabética.
+      { id: "estoque/produtos", rotulo: "Produtos", disponivel: true, icone: "produto" },
       { id: "estoque/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
       { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "colecao" },
       { id: "estoque/composicoes", rotulo: "Composições", disponivel: true, icone: "composicao" },
       { id: "estoque/grades", rotulo: "Grades", disponivel: true, icone: "grade" },
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
-      { id: "estoque/produtos", rotulo: "Produtos", disponivel: true, icone: "produto" },
     ],
     registros: [
       { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },

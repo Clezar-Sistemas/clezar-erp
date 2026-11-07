@@ -10,6 +10,7 @@ import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
+import { EnvioDeWhatsapp } from "./whatsapp";
 
 const desenvolvimento = !app.isPackaged;
 
@@ -53,6 +54,12 @@ const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "
 
 let sessao: GerenteDeSessao;
 const localizador = new Localizador(fetch, app.getVersion());
+const whatsapp = new EnvioDeWhatsapp({
+  pastaBase: join(app.getPath("temp"), "clezar-whatsapp"),
+  abrirPasta: (caminho) => shell.openPath(caminho),
+  abrirLink: (url) => (url.startsWith("https://wa.me/") || url.startsWith("whatsapp://send?") ? shell.openExternal(url) : Promise.reject(new Error("Endereço não permitido."))),
+  servidor: () => config.servidor(),
+});
 
 function criarSessao(): GerenteDeSessao {
   return new GerenteDeSessao({
@@ -112,6 +119,7 @@ function registrarCanais(): void {
   canal("endereco:cep", (cep: unknown) => consultarCep(cep));
   canal("endereco:localizar", (endereco: unknown) => localizador.localizar((endereco ?? {}) as Record<string, unknown>));
   canal("endereco:cidades", (uf: unknown) => listarCidades(uf));
+  canal("whatsapp:enviar", (pedido: unknown) => whatsapp.enviar(pedido));
   canal("atualizacao:estado", () => atualizacao.estado());
   canal("atualizacao:instalar", () => atualizacao.instalar());
 }
@@ -192,12 +200,19 @@ app.whenReady().then(async () => {
   protegerSessaoDoNavegador();
   registrarCanais();
   await sessao.restaurar();
+  // As fotos enviadas pelo WhatsApp ficam numa pasta temporária por no máximo 1 hora: limpa ao abrir e de 10 em 10 minutos.
+  void whatsapp.limparAntigas();
+  setInterval(() => void whatsapp.limparAntigas(), 10 * 60 * 1000).unref();
   if (iconeDeDesenvolvimento) app.dock?.setIcon(iconeDeDesenvolvimento);
   criarJanela();
   if (app.isPackaged) atualizacao.iniciar(config.servidor());
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) criarJanela();
   });
+});
+
+app.on("before-quit", () => {
+  whatsapp.limparTudoAoSair();
 });
 
 app.on("window-all-closed", () => {

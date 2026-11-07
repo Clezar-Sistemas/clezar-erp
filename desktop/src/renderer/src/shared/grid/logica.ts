@@ -7,6 +7,8 @@ export interface RamoDaArvore {
   alternar: () => void;
 }
 
+export type OpcaoDeFiltro = { valor: string; rotulo: string };
+
 export interface ColunaGrid<T> {
   id: string;
   titulo: string;
@@ -14,7 +16,11 @@ export interface ColunaGrid<T> {
   ordenavel?: boolean;
   filtro?:
     | { tipo: "texto" }
-    | { tipo: "selecao"; opcoes: { valor: string; rotulo: string }[] }
+    /**
+     * Escolha numa lista. `dependeDe` é o id de outra coluna com filtro: este fica desabilitado até ela ser escolhida,
+     * trocá-la limpa este, e `opcoes` pode ser uma função dos filtros de agora (ex.: os tamanhos da grade escolhida).
+     */
+    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string }
     /** Intervalo de datas, enviado ao servidor como "de..ate" (AAAA-MM-DD; qualquer ponta pode ficar vazia). */
     | { tipo: "periodo" }
     /** Botões de alternar (ex.: "atrasadas", "próximas do prazo"): clicar escolhe o valor, clicar de novo limpa. */
@@ -178,6 +184,15 @@ export function definirFiltro(params: ParamsGrid, coluna: string, valor: string)
   if (valor.trim() === "") delete filtros[coluna];
   else filtros[coluna] = valor;
   return { ...params, filtros, pagina: 1 };
+}
+
+/** Os filtros que só valem com `coluna` escolhida: ao trocar a escolha dela, eles saem (a opção antiga pode nem existir mais). */
+export function limparDependentes<T>(params: ParamsGrid, colunas: ColunaGrid<T>[], coluna: string): ParamsGrid {
+  const dependentes = colunas.filter((c) => c.filtro?.tipo === "selecao" && c.filtro.dependeDe === coluna).map((c) => c.id);
+  if (dependentes.length === 0) return params;
+  const filtros = { ...params.filtros };
+  for (const id of dependentes) delete filtros[id];
+  return { ...params, filtros };
 }
 
 /** Volta aos filtros de partida da grid (por padrão, nenhum). */

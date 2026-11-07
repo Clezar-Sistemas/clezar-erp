@@ -4,8 +4,11 @@ using ClezarERP.Domain.Entities.Estoque;
 
 namespace ClezarERP.Application.Estoque.Movimentacoes;
 
-/// <summary>Linha do saldo: um SKU (produto × tamanho) e quantas peças há.</summary>
-public sealed record SaldoResumoDto(Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Marca, string Tamanho, int Quantidade, bool Ativo);
+/// <summary>Saldo de um tamanho (SKU) do produto.</summary>
+public sealed record SaldoDoTamanhoDto(Guid SkuId, string Tamanho, int Quantidade);
+
+/// <summary>Linha do saldo: um produto, com a foto principal, o total de peças e o saldo de cada tamanho (na ordem da grade).</summary>
+public sealed record SaldoResumoDto(Guid ProdutoId, string Referencia, string Produto, string Marca, string Grade, string? Categoria, string? ImagemUrl, int Total, bool Ativo, IReadOnlyList<SaldoDoTamanhoDto> Tamanhos);
 
 /// <summary>Linha do histórico. <c>Quantidade</c> é a variação, com sinal.</summary>
 public sealed record MovimentacaoResumoDto(

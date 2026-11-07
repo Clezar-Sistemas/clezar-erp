@@ -336,3 +336,10 @@ export const IconeAgrupar = (p: Props) => (
     <path d="M4 14h16M4 18h8" />
   </Icone>
 );
+
+export const IconeEnviar = (p: Props) => (
+  <Icone {...p}>
+    <path d="m21 3-9.5 9.5" />
+    <path d="M21 3 14.5 21l-3-8.5L3 9.5 21 3Z" />
+  </Icone>
+);

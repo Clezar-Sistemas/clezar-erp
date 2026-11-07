@@ -1151,9 +1151,16 @@ describe("Tela de listagem padrão", () => {
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,cadastros/clientes/novo");
   });
 
-  it("o botão + e o duplo clique na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
+  it("o duplo clique na linha não abre o cadastro (é para selecionar e copiar o texto)", async () => {
     montar();
     await userEvent.dblClick(await screen.findByText("Pijama longo"));
+    expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio$/);
+  });
+
+  it("o botão + e o Enter na linha usam a mesma aba de registro (só há uma aba de cada tipo de tela)", async () => {
+    montar();
+    (await screen.findByText("Pijama longo")).closest("tr")!.focus();
+    await userEvent.keyboard("{Enter}");
     expect(screen.getByTestId("abas")).toHaveTextContent("inicio,cadastros/clientes/p2");
     await userEvent.click(screen.getByRole("button", { name: "Novo produto" }));
     expect(screen.getByTestId("abas")).toHaveTextContent(/^inicio,cadastros\/clientes\/novo$/);
@@ -1182,18 +1189,16 @@ describe("Tela de listagem padrão", () => {
     await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { entrega: "2026-10-01..2026-10-31" } }), expect.anything()));
   });
 
-  it("ação da linha não abre o registro; ação indisponível explica o motivo e não dispara", async () => {
+  it("ação da linha dispara ao clicar; ação indisponível explica o motivo e não dispara", async () => {
     const aoClicar = vi.fn();
-    const aoAbrirLinha = vi.fn();
     render(
-      <div onDoubleClick={aoAbrirLinha}>
+      <div>
         <AcaoDaLinha icone={<i />} rotulo="Editar" aoClicar={aoClicar} />
         <AcaoDaLinha icone={<i />} rotulo="Excluir" aoClicar={aoClicar} indisponivelPorque="Já entregue." />
       </div>,
     );
-    await userEvent.dblClick(screen.getByRole("button", { name: "Editar" }));
-    expect(aoAbrirLinha).not.toHaveBeenCalled();
-    expect(aoClicar).toHaveBeenCalledTimes(2); // os dois cliques do duplo clique
+    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    expect(aoClicar).toHaveBeenCalledTimes(1);
     aoClicar.mockClear();
 
     const indisponivel = screen.getByRole("button", { name: "Excluir" });

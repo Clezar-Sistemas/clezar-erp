@@ -7,7 +7,7 @@ export function AcoesDaLinha({ children, centralizada = false }: { children: Rea
 }
 
 /**
- * Botão de ícone de uma linha. Não deixa o clique chegar à linha (que abre o registro no duplo clique).
+ * Botão de ícone de uma linha. Não deixa o clique chegar à linha.
  * Ação indisponível continua visível: `indisponivelPorque` explica o motivo (tooltip e leitor de tela).
  */
 export function AcaoDaLinha({
@@ -47,7 +47,6 @@ export function AcaoDaLinha({
         e.stopPropagation();
         if (!indisponivelPorque) aoClicar(e.currentTarget.getBoundingClientRect(), { x: e.clientX, y: e.clientY });
       }}
-      onDoubleClick={(e) => e.stopPropagation()}
     >
       {icone}
     </button>

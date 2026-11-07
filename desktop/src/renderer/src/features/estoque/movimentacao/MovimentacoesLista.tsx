@@ -14,8 +14,10 @@ const COLUNAS: ColunaGrid<MovimentacaoResumo>[] = [
   { id: "tamanho", titulo: "Tamanho", celula: (m) => m.tamanho, larguraPadrao: 90 },
   { id: "tipo", titulo: "Tipo", celula: (m) => ROTULOS[m.tipo], larguraPadrao: 130, ordenavel: true, filtro: { tipo: "selecao", opcoes: TIPOS } },
   { id: "quantidade", titulo: "Quantidade", celula: (m) => (Number(m.quantidade) > 0 ? `+${m.quantidade}` : String(m.quantidade)), larguraPadrao: 110, ordenavel: true, alinharDireita: true },
+  // O servidor guarda o saldo depois e a variação (com sinal): o de antes é a diferença.
+  { id: "saldoAntes", titulo: "Saldo antes", celula: (m) => Number(m.saldoApos) - Number(m.quantidade), larguraPadrao: 110, alinharDireita: true },
   { id: "saldoApos", titulo: "Saldo depois", celula: (m) => m.saldoApos, larguraPadrao: 120, alinharDireita: true },
-  { id: "observacao", titulo: "Observação", celula: (m) => m.observacao ?? "", larguraPadrao: 260 },
+  { id: "observacao", titulo: "Justificativa", celula: (m) => m.observacao ?? "", larguraPadrao: 260 },
 ];
 
 /** O histórico do estoque, do lançamento mais novo para o mais antigo. Só consulta: o que foi lançado não se edita. */

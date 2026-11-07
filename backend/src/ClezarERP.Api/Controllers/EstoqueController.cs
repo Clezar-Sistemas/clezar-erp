@@ -13,7 +13,7 @@ namespace ClezarERP.Api.Controllers;
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class EstoqueController(IEstoqueService estoque) : ControllerBase
 {
-    /// <summary>Saldo de cada SKU (produto × tamanho), inclusive os que nunca se moveram (saldo zero).</summary>
+    /// <summary>Saldo por produto, com o total e o saldo de cada tamanho (inclusive os que nunca se moveram, com saldo zero).</summary>
     [HttpGet("saldos")]
     public async Task<PaginaDeResultado<SaldoResumoDto>> Saldos([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
         await estoque.ListarSaldosAsync(consulta.ParaParametros(), ct);

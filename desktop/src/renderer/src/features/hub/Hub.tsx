@@ -26,8 +26,8 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
       <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch">
         {FRENTES.map((frente, posicao) => {
           const doModulo = modulo.frentes?.[frente.id] ?? [];
-          // Cadastros ficam em ordem alfabética; as demais frentes seguem a ordem declarada (a das operações importa).
-          const itens = frente.id === "cadastros" ? [...doModulo].sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR")) : doModulo;
+          // Todas as frentes seguem a ordem declarada em modulos.ts (nos cadastros, o principal vem primeiro).
+          const itens = doModulo;
           const destaque = frente.id === "operacoes";
           return (
             <section
