@@ -1,7 +1,7 @@
 import { IconeSeta, IconeSubnivel } from "@/shared/ui/icones";
 import type { RamoDaArvore } from "@/shared/grid/logica";
 import { cn } from "@/shared/lib/utils";
-import type { CategoriaResumo } from "./api";
+import type { ResumoDeCategoria } from "./arvore";
 
 /** Quanto cada nível da árvore recua, em px. */
 const RECUO_POR_NIVEL = 24;
@@ -11,7 +11,7 @@ const RECUO_POR_NIVEL = 24;
  * e as principais em destaque. O caminho inteiro ("Feminino › Adulto › Curto") fica na dica, para quando um filtro tira as
  * categorias de cima da lista (e, numa busca, as de contexto saem esmaecidas). Serve para a lista de categorias e para o seletor de categoria.
  */
-export function CategoriaNaArvore({ categoria, ramo }: { categoria: CategoriaResumo; ramo?: RamoDaArvore }) {
+export function CategoriaNaArvore({ categoria, ramo }: { categoria: ResumoDeCategoria; ramo?: RamoDaArvore }) {
   // O contrato tipa os inteiros como número ou texto.
   const nivel = Number(categoria.nivel);
   const principal = nivel === 1;

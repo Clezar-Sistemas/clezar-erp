@@ -1,5 +1,5 @@
 import type { ColunaGrid } from "@/shared/grid/logica";
-import { ListaDeCadastro } from "@/features/estoque/ListaDeCadastro";
+import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 import { alterarSituacaoDaGrade, carregarGrades, type GradeResumo } from "./api";
 import { CADASTRO_DE_GRADES } from "./cadastro";
 

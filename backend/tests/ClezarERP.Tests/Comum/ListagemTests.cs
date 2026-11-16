@@ -259,7 +259,7 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
         var resposta = await _admin.GetAsync(U($"/api/admin/empresas?{consulta}"));
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
-        Assert.True(JsonDocument.Parse(await resposta.Content.ReadAsStringAsync()).RootElement.TryGetProperty("errors", out _));
+        Assert.True(JsonElement.Parse(await resposta.Content.ReadAsStringAsync()).TryGetProperty("errors", out _));
     }
 
     [Theory]
@@ -272,7 +272,7 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
         var corpo = await resposta.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
-        Assert.True(JsonDocument.Parse(corpo).RootElement.GetProperty("errors").TryGetProperty(campo, out _), corpo);
+        Assert.True(JsonElement.Parse(corpo).GetProperty("errors").TryGetProperty(campo, out _), corpo);
         Assert.DoesNotContain("SELECT", corpo, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Npgsql", corpo, StringComparison.Ordinal);
     }

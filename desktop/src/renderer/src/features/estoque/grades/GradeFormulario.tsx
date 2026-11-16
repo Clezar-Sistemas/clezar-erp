@@ -1,7 +1,7 @@
 import { IconeCadastros } from "@/shared/ui/icones";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
-import { FormularioDeCadastro } from "@/features/estoque/FormularioDeCadastro";
+import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { atualizarGrade, criarGrade, obterGrade } from "./api";
 import { CADASTRO_DE_GRADES } from "./cadastro";
 import { EditorDeTamanhos } from "./EditorDeTamanhos";

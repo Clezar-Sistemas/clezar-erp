@@ -5,7 +5,7 @@ import type { ColunaGrid, OpcaoDeFiltro } from "@/shared/grid/logica";
 import { carregarGrades } from "@/features/estoque/grades/api";
 import { CADASTRO_DE_GRADES } from "@/features/estoque/grades/cadastro";
 import { useOpcoesDeCategoria } from "@/features/estoque/categorias/useOpcoesDeCategoria";
-import { useOpcoesDoCadastro } from "@/features/estoque/produtos/useOpcoesDoCadastro";
+import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { IconeEnviar, IconeMais, IconeSeta } from "@/shared/ui/icones";
 import { EnviarPorWhatsapp, type ItemParaWhatsapp } from "@/app/EnviarPorWhatsapp";
 import { cn } from "@/shared/lib/utils";

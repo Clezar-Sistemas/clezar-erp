@@ -1,5 +1,6 @@
 using ClezarERP.Api.Controllers;
 using ClezarERP.Application.Comum.Cadastros;
+using ClezarERP.Application.Comum.Categorias;
 using ClezarERP.Application.Estoque.Categorias;
 using ClezarERP.Application.Estoque.Colecoes;
 using ClezarERP.Application.Estoque.Composicoes;
@@ -9,6 +10,11 @@ using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Application.Estoque.Marcas;
+using ClezarERP.Application.Financeiro.CategoriasFinanceiras;
+using ClezarERP.Application.Financeiro.ContasBancarias;
+using ClezarERP.Application.Compras.CondicoesDePagamento;
+using ClezarERP.Application.Financeiro.Meios;
+using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Application.Pessoas;
 using ClezarERP.Application.Pessoas.Clientes;
 using ClezarERP.Application.Pessoas.Fornecedores;
@@ -145,10 +151,15 @@ internal abstract class CadastroComNomeRequestValidator<TRequest> : AbstractVali
         RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
 }
 
-internal sealed class CategoriaRequestValidator : AbstractValidator<CategoriaRequest>
+/// <summary>Regras de dados de toda categoria em árvore (de produto, financeira...). Cada categoria só herda e acrescenta o que é dela.</summary>
+internal abstract class CategoriaEmArvoreRequestValidator<TRequest> : AbstractValidator<TRequest>
+    where TRequest : ICategoriaEmArvoreRequest
 {
-    public CategoriaRequestValidator() => RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
+    protected CategoriaEmArvoreRequestValidator() =>
+        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 100);
 }
+
+internal sealed class CategoriaRequestValidator : CategoriaEmArvoreRequestValidator<CategoriaRequest>;
 
 internal sealed class GradeRequestValidator : AbstractValidator<GradeRequest>
 {
@@ -230,3 +241,70 @@ internal sealed class ClienteRequestValidator : PessoaRequestValidator<ClienteRe
 internal sealed class RevendedorRequestValidator : PessoaRequestValidator<RevendedorRequest>;
 
 internal sealed class FornecedorRequestValidator : PessoaRequestValidator<FornecedorRequest>;
+
+internal sealed class ContaBancariaRequestValidator : CadastroComNomeRequestValidator<ContaBancariaRequest>
+{
+    public ContaBancariaRequestValidator()
+    {
+        RuleFor(x => x.Tipo).IsInEnum();
+        RuleFor(x => x.BancoId).NotNull().When(x => x.Tipo == TipoDeConta.ContaCorrente).WithMessage("Informe o banco.");
+        RuleFor(x => x.Agencia).MaximumLength(10);
+        RuleFor(x => x.Numero).MaximumLength(20);
+        RuleFor(x => x.SaldoInicial).InclusiveBetween(-999_999_999_999m, 999_999_999_999m).WithMessage("Saldo inicial fora do limite.");
+    }
+}
+
+internal sealed class CategoriaFinanceiraRequestValidator : CategoriaEmArvoreRequestValidator<CategoriaFinanceiraRequest>
+{
+    public CategoriaFinanceiraRequestValidator() => RuleFor(x => x.Natureza).IsInEnum();
+}
+
+internal sealed class CondicaoDePagamentoRequestValidator : CadastroComNomeRequestValidator<CondicaoDePagamentoRequest>
+{
+    public CondicaoDePagamentoRequestValidator()
+    {
+        RuleFor(x => x.NumeroDeParcelas).InclusiveBetween(1, 60).WithMessage("O número de parcelas vai de 1 a 60.");
+        RuleFor(x => x.PrimeiroVencimentoEmDias).InclusiveBetween(0, 365).WithMessage("O primeiro vencimento vai de 0 a 365 dias.");
+        RuleFor(x => x.IntervaloEmDias).InclusiveBetween(0, 365).WithMessage("O intervalo vai de 0 a 365 dias.");
+        RuleFor(x => x.IntervaloEmDias).GreaterThan(0).When(x => x.NumeroDeParcelas > 1).WithMessage("Informe os dias entre uma parcela e a seguinte.");
+    }
+}
+
+internal sealed class MeioDePagamentoRequestValidator : CadastroComNomeRequestValidator<MeioDePagamentoRequest>
+{
+    /// <summary>Quantas taxas cabem: 11 bandeiras × 24 parcelas é o teto teórico; o resto é segurança.</summary>
+    private const int MaximoDeTaxas = 300;
+
+    public MeioDePagamentoRequestValidator()
+    {
+        RuleFor(x => x.Tipo).IsInEnum();
+        RuleFor(x => x.QuemPagaATaxa).IsInEnum();
+        RuleFor(x => x.Modo).IsInEnum();
+        RuleFor(x => x.PrazoEmDiasUteis).InclusiveBetween(0, 365).WithMessage("O prazo vai de 0 a 365 dias úteis.");
+
+        // Só crédito e boleto podem ser parcelados; dinheiro, PIX, débito e os demais são sempre à vista.
+        RuleFor(x => x.AceitaParcelas).Equal(false).When(x => Enum.IsDefined(x.Tipo) && !x.Tipo.PodeSerParcelado()).WithMessage("Este tipo de meio é sempre à vista.");
+
+        // Só cartão tem tabela de taxas.
+        RuleFor(x => x.Taxas).NotNull().Must(t => t.Count <= MaximoDeTaxas).WithMessage("Tantas taxas não cabem.");
+        RuleFor(x => x.Taxas).Empty().When(x => Enum.IsDefined(x.Tipo) && !x.Tipo.TemTabelaDeTaxas()).WithMessage("Só cartão tem tabela de taxas.");
+        RuleForEach(x => x.Taxas).SetValidator(new TaxaDeCartaoValidator());
+
+        // Débito é uma parcela só.
+        RuleForEach(x => x.Taxas).Must(t => t.Parcelas == 1).When(x => x.Tipo == MetodoDePagamento.CartaoDeDebito).WithMessage("Débito tem 1 parcela.");
+        RuleFor(x => x.Taxas)
+            .Must(t => t.Select(x => (x.Bandeira, x.Parcelas)).Distinct().Count() == t.Count)
+            .When(x => x.Taxas is not null)
+            .WithMessage("Há duas taxas para a mesma bandeira e número de parcelas.");
+    }
+}
+
+internal sealed class TaxaDeCartaoValidator : AbstractValidator<TaxaDeCartaoDto>
+{
+    public TaxaDeCartaoValidator()
+    {
+        RuleFor(x => x.Bandeira).IsInEnum();
+        RuleFor(x => x.Parcelas).InclusiveBetween(1, 24).WithMessage("O número de parcelas vai de 1 a 24.");
+        RuleFor(x => x.TaxaPercentual).InclusiveBetween(0m, 100m).WithMessage("O percentual vai de 0 a 100.");
+    }
+}

@@ -19,6 +19,9 @@ public enum FalhaDeCadastro
 {
     NaoEncontrado,
     NomeEmUso,
+
+    /// <summary>O pedido aponta para um registro que não existe (ou é de outra empresa), como um banco inexistente.</summary>
+    ReferenciaInvalida,
 }
 
 public sealed record ResultadoDeCadastro<T>(T? Valor, FalhaDeCadastro? Falha)

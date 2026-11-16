@@ -1,0 +1,48 @@
+# 0010 — Financeiro
+
+**Status:** aceita (fase 1 implementada)
+
+## Decisão
+Módulo `Financeiro` (pasta própria em Domain, Application e Infra/Services, ADR 0006). Cliente, Fornecedor e Revendedor já existem em `Pessoas` e não mudam; o financeiro só lê deles.
+
+### Cadastros de apoio
+- **Banco:** a lista de bancos do Brasil (código COMPE, ISPB e nome), pronta e igual para todas as empresas (ver "Como ficou a fase 1").
+- **ContaBancaria:** banco, agência, conta, apelido, saldo inicial, ativa. A conta **Caixa** guarda o dinheiro físico.
+- **Meio de pagamento** é **cadastro da empresa, com lista**: ela cria quantos precisar ("Dinheiro", "PIX Itaú", "Crédito Stone", "Crédito Cielo", "Vale-presente"). Cada meio tem um **tipo fiscal** (lista fechada, na classificação da NF-e; ver abaixo) e os parâmetros de como o dinheiro chega: se **aceita parcelas** (só crédito e boleto; dinheiro, PIX, débito e os demais são sempre à vista, e a venda nem mostra as parcelas), **quem paga a taxa** (empresa ou cliente; o efeito na venda e na nota fica para Vendas), se **aguarda conciliação** com o banco, **em que conta cai**, em **quantos dias úteis** e, se parcela, se cai **tudo de uma vez** (antecipado) ou **parcela a parcela**. Tudo é configuração, não regra fixa: hoje a Stone paga em 1 dia útil, mas pode mudar. O nome é único por empresa. A lista vazia oferece **"Criar os meios mais comuns"** (Dinheiro, PIX, Cartão de débito e de crédito, com os padrões de cada tipo), sem duplicar os que já existem.
+- **Taxa de cartão** (dentro do meio de cartão): bandeira × parcelas → percentual. Débito tem 1 parcela; crédito vai de 1 (à vista) a 24. A bandeira `Qualquer` vale quando a venda não informa a bandeira ou não há taxa para ela. Só existe linha para o que foi preenchido. A tela é uma matriz (linhas: parcelas; colunas: bandeiras), com atalhos para copiar e preencher colunas. Como cada meio é de um tipo só, débito e crédito são meios separados, cada um com a sua tabela, e duas operadoras são dois meios. Não há cadastro de maquininha.
+- **Método de pagamento (fiscal):** lista fixa no código, na classificação da NF-e (`tPag`: dinheiro 01, crédito 03, débito 04, boleto 15, PIX 17, transferência 18, outros 99). É o que a nota lê: cada meio da empresa tem exatamente um. Define o comportamento por tipo (parcelas, tabela de taxas, recebimento imediato) e os padrões de um meio novo.
+- **Bandeira:** lista fixa, na classificação da NF-e (`tBand`: Visa 01, Mastercard 02, Amex 03, Sorocred 04, Diners 05, Elo 06, Hipercard 07, Aura 08, Cabal 09, outras 99), mais `Qualquer`.
+- **Na venda não há "forma de pagamento" cadastrada:** o vendedor escolhe o meio (e, no cartão, débito/crédito), as **parcelas que o cliente combinou** e, se quiser, a bandeira. As parcelas da venda é que vão para a nota; o recebimento (um título só, se a operadora antecipa) é outro assunto e nunca se usa para reconstruir as parcelas da venda.
+- **Condição de pagamento** (30/60/90 dias) é cadastro de **Compras**, não do Financeiro: só vale para compra de fornecedor. Guarda o nº de parcelas e o intervalo entre vencimentos. A venda não a usa.
+- **CategoriaFinanceira:** receita ou despesa, **em árvore** (ex.: Despesas › Pessoal › Salários), com a mesma lógica da categoria de produto: as duas herdam de `CategoriaEmArvore` (entidade), usam o mesmo serviço, controller e árvore em memória (ciclo, profundidade máxima de 8 níveis, nome único entre irmãs, caminho) e, no desktop, a mesma lista, seletor e "Nova subcategoria", em `app/categorias`. Cada uma tem a sua tabela. A **natureza é da raiz**: a subcategoria tem a da categoria de cima, e mudar a da raiz (ou mover uma categoria para dentro de outra) muda a de tudo que está abaixo. Sem plano de contas.
+
+### Títulos (polimorfismo, como `Pessoa`)
+Base abstrata `Titulo` (não vira tabela) com a lógica comum: parcela, vencimento, valor, status (`Aberto`, `Parcial`, `Quitado`, `Cancelado`), saldo e cancelamento. "Atrasado" é calculado pelo vencimento, não gravado. Dois filhos, cada um com sua tabela e numeração (CR / CP):
+- **ContaReceber:** cliente ou revendedor, e os campos de cartão (bruto, taxa, líquido previsto, bandeira, cópia da taxa e do prazo usados no dia).
+- **ContaPagar:** fornecedor (opcional: aluguel e luz não têm), categoria.
+
+**Baixa** segue o mesmo desenho: base com `BaixaDeReceber` e `BaixaDePagar`. Parcial ou total; guarda data, valor, juros, multa, desconto, conta e método.
+
+Regras: valores em centavos, resto da divisão na última parcela; prazo em dias úteis sem calendário de feriados; parcelas seguintes mensais com ajuste de fim de semana; a taxa e o prazo são copiados para o título na criação, então mudar a configuração não altera o passado. Origem do título (venda, ficha, compra, manual) fica em tipo + id; Vendas ainda não existe, então o financeiro expõe um serviço de geração de recebíveis que a venda chama depois.
+
+### Extrato e conciliação
+- **LançamentoDeConta:** histórico imutável por conta (como `MovimentacaoEstoque`). Toda baixa, transferência entre contas e ajuste gera um lançamento; o saldo da conta sai daqui.
+- **Conciliação por OFX:** `ExtratoImportado` (arquivo, conta, período) e `TransacaoBancaria`, com chave única `conta + FITID` por empresa. Um crédito do banco se liga a **vários** recebíveis (a Stone deposita um valor por dia). O sistema sugere os recebíveis da maquininha que vencem no dia e cuja soma do líquido previsto bate com o crédito; sobra ou falta vira ajuste de taxa explícito. Baixa em transação serializável contra concorrência.
+
+### Registros e consultas
+Registros: conta a receber e a pagar (com parcelamento), baixa, cancelamento, transferência, importação de OFX e conciliação. Consultas: listas de receber e pagar com filtros e totalizadores (aberto, vencido, a vencer, quitado), extrato por conta, agenda de recebimento do cartão por dia e maquininha, fluxo de caixa projetado e posição financeira no cadastro da pessoa.
+
+### Como ficou a fase 1
+- **Banco é tabela global e só de leitura**, sem `empresa_id` nem RLS: a lista (463 instituições com código de compensação, da lista pública do Banco Central, via BrasilAPI) é a mesma para todas, então não se copia por empresa nem se cadastra à mão. Vem na migration, e a API só lê (`GET /api/bancos`); a role da aplicação perde INSERT/UPDATE/DELETE nela. Itens sem código COMPE (infraestrutura da B3) ficaram de fora. Para atualizar a lista, nova migration. A conta bancária de cada empresa aponta para o banco.
+- **Maquininha saiu**, e a bandeira entrou na taxa: a taxa de cartão muda com a bandeira, as parcelas e débito/crédito, então a tabela é por esses eixos e não por aparelho. Mais de uma operadora é mais de um meio de pagamento.
+- **Método de pagamento** existe só como enum no domínio (`MetodoDePagamento`); ainda não há tela nem uso, porque quem o escolhe é o título (fase 2).
+- Banco (só leitura) tem serviço próprio; conta bancária, meio de pagamento (que grava as taxas junto) e condição de pagamento (esta em Compras) herdam de `CadastroComNome` e usam o mesmo serviço e controller base, com ganchos para os campos próprios.
+
+### Fases
+1. Cadastros de apoio. 2. Títulos, baixas e extrato. 3. Consultas. 4. Importação de OFX e conciliação.
+
+## Fora de escopo por ora
+Crédito do cliente, comissão do revendedor (é das Fichas), plano de contas completo e centro de custo, calendário de feriados, antecipação de recebíveis fora da configuração da taxa.
+
+## Em aberto
+- Compra a prazo de fornecedor (30/60/90) está dentro; venda a prazo para cliente/revendedor por boleto ainda não foi pedida, mas o modelo de forma já comporta.

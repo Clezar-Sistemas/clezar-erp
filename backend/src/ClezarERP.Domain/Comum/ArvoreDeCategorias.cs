@@ -1,23 +1,25 @@
-using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Entities.Comum;
 using ClezarERP.Domain.Textos;
 
-namespace ClezarERP.Domain.Estoque;
+namespace ClezarERP.Domain.Comum;
 
 /// <summary>
 /// As categorias de uma empresa vistas como árvore: caminho, nível, altura, descendentes e a ordem de exibição.
-/// Só leitura sobre o que foi carregado; quem grava decide com base nestas respostas.
+/// Só leitura sobre o que foi carregado; quem grava decide com base nestas respostas. Serve a qualquer categoria em árvore
+/// (<typeparamref name="T"/>), seja de produto, financeira ou outra.
 /// </summary>
-public sealed class ArvoreDeCategorias
+public sealed class ArvoreDeCategorias<T>
+    where T : CategoriaEmArvore
 {
     /// <summary>Quantos níveis a árvore pode ter (a raiz é o nível 1). Limite técnico, não de negócio.</summary>
     public const int ProfundidadeMaxima = 8;
 
     public const string Separador = " › ";
 
-    private readonly Dictionary<Guid, Categoria> _porId;
-    private readonly ILookup<Guid?, Categoria> _filhas;
+    private readonly Dictionary<Guid, T> _porId;
+    private readonly ILookup<Guid?, T> _filhas;
 
-    public ArvoreDeCategorias(IEnumerable<Categoria> categorias)
+    public ArvoreDeCategorias(IEnumerable<T> categorias)
     {
         ArgumentNullException.ThrowIfNull(categorias);
         var lista = categorias.ToList();
@@ -25,10 +27,10 @@ public sealed class ArvoreDeCategorias
         _filhas = lista.ToLookup(c => c.ParentId);
     }
 
-    public Categoria? Obter(Guid id) => _porId.GetValueOrDefault(id);
+    public T? Obter(Guid id) => _porId.GetValueOrDefault(id);
 
     /// <summary>As filhas diretas de uma categoria (ou as raízes, com <c>null</c>), em ordem alfabética.</summary>
-    public IReadOnlyList<Categoria> Filhas(Guid? paiId) => [.. _filhas[paiId].OrderBy(c => c.Nome, Comparer<string>.Create(TextoParaComparar.Comparar)).ThenBy(c => c.Nome, StringComparer.Ordinal)];
+    public IReadOnlyList<T> Filhas(Guid? paiId) => [.. _filhas[paiId].OrderBy(c => c.Nome, Comparer<string>.Create(TextoParaComparar.Comparar)).ThenBy(c => c.Nome, StringComparer.Ordinal)];
 
     /// <summary>1 para a raiz, 2 para as filhas dela, e assim por diante.</summary>
     public int Nivel(Guid id) => Ancestrais(id).Count;
@@ -42,6 +44,9 @@ public sealed class ArvoreDeCategorias
     /// <summary>A própria categoria ou alguma abaixo dela (mover uma categoria para dentro de si mesma faria um ciclo).</summary>
     public bool EhDaSubarvore(Guid raiz, Guid candidata) => Ancestrais(candidata).Any(c => c.Id == raiz);
 
+    /// <summary>Tudo que está abaixo da categoria, em qualquer nível (ela mesma não entra).</summary>
+    public IReadOnlyList<T> Descendentes(Guid id) => [.. EmOrdemDeArvore().Where(c => c.Id != id && EhDaSubarvore(id, c.Id))];
+
     public bool TemFilhasAtivas(Guid id) => _filhas[id].Any(f => f.Ativo);
 
     /// <summary>
@@ -49,7 +54,7 @@ public sealed class ArvoreDeCategorias
     /// <paramref name="abaixoPode"/> aceitar; uma categoria recusada leva junto as que estão abaixo dela). É o que uma busca mostra
     /// para a pessoa ver "Curto" dentro de "Feminino › Adulto", e não solto.
     /// </summary>
-    public HashSet<Guid> NoContexto(IEnumerable<Guid> achadas, Func<Categoria, bool>? abaixoPode = null)
+    public HashSet<Guid> NoContexto(IEnumerable<Guid> achadas, Func<T, bool>? abaixoPode = null)
     {
         ArgumentNullException.ThrowIfNull(achadas);
         var achadasSet = achadas.ToHashSet();
@@ -78,9 +83,9 @@ public sealed class ArvoreDeCategorias
     }
 
     /// <summary>Todas, cada categoria seguida das suas filhas (irmãs em ordem alfabética): a ordem em que a árvore se lê.</summary>
-    public IReadOnlyList<Categoria> EmOrdemDeArvore()
+    public IReadOnlyList<T> EmOrdemDeArvore()
     {
-        var resultado = new List<Categoria>(_porId.Count);
+        var resultado = new List<T>(_porId.Count);
         void Visitar(Guid? paiId)
         {
             foreach (var categoria in Filhas(paiId))
@@ -95,9 +100,9 @@ public sealed class ArvoreDeCategorias
     }
 
     /// <summary>Da raiz até a categoria, nesta ordem.</summary>
-    private List<Categoria> Ancestrais(Guid id)
+    private List<T> Ancestrais(Guid id)
     {
-        var caminho = new List<Categoria>();
+        var caminho = new List<T>();
         var atual = Obter(id);
         while (atual is not null)
         {

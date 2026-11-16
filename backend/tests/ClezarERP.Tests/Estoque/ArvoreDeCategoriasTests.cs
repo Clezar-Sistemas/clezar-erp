@@ -1,5 +1,5 @@
 using ClezarERP.Domain.Entities.Estoque;
-using ClezarERP.Domain.Estoque;
+using ClezarERP.Domain.Comum;
 
 namespace ClezarERP.Tests.Estoque;
 
@@ -14,7 +14,7 @@ public sealed class ArvoreDeCategoriasTests
     private static Categoria Nova(string nome, Categoria? pai = null) => new() { Nome = nome, ParentId = pai?.Id };
 
     // Fora de ordem de propósito: a árvore não pode depender da ordem em que as linhas chegam.
-    private static ArvoreDeCategorias Arvore() => new([Longo, Infantil, Curto, Feminino, Adulto]);
+    private static ArvoreDeCategorias<Categoria> Arvore() => new([Longo, Infantil, Curto, Feminino, Adulto]);
 
     [Fact]
     public void Caminho_e_nivel_seguem_da_raiz_ate_a_categoria()
@@ -107,6 +107,6 @@ public sealed class ArvoreDeCategoriasTests
         var b = Nova("B", a);
         a.ParentId = b.Id;
 
-        Assert.Throws<InvalidOperationException>(() => new ArvoreDeCategorias([a, b]).Nivel(a.Id));
+        Assert.Throws<InvalidOperationException>(() => new ArvoreDeCategorias<Categoria>([a, b]).Nivel(a.Id));
     }
 }
