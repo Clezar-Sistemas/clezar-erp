@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ColunaGrid } from "@/shared/grid/logica";
 import { IconeCaixa } from "@/shared/ui/icones";
 import { MovimentarEstoque } from "@/features/estoque/movimentacao/MovimentarEstoque";
-import { ListaDeCadastro } from "@/features/estoque/ListaDeCadastro";
+import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 import { FotoDoProduto } from "./FotoDoProduto";
 import { alterarSituacaoDoProduto, carregarProdutos, type ProdutoResumo } from "./api";
 import { CADASTRO_DE_PRODUTOS } from "./cadastro";

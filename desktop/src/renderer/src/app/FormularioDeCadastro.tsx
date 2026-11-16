@@ -8,7 +8,7 @@ import { FormularioPadrao, type ResultadoDoSalvar } from "@/shared/form/Formular
 import { classificarResposta, type ErroDeTela } from "@/shared/lib/erros";
 import { useNavegacao } from "@/app/navegacao";
 import { avisarMudanca } from "@/shared/lib/mudancas";
-import type { TextosDoCadastro } from "./cadastro";
+import type { TextosDoCadastro } from "@/app/cadastro";
 
 interface Props<TValores extends FieldValues, TRegistro extends { id: string; nome: string; ativo: boolean; versao: number | string }, TPedido> {
   textos: TextosDoCadastro;

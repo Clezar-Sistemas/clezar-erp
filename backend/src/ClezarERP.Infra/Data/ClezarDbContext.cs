@@ -2,7 +2,9 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Domain.Entities.Comum;
+using ClezarERP.Domain.Entities.Compras;
 using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Domain.Entities.Pessoas;
 using Microsoft.EntityFrameworkCore;
@@ -66,6 +68,18 @@ public class ClezarDbContext : DbContext
     public DbSet<SaldoEstoque> Saldos => Set<SaldoEstoque>();
 
     public DbSet<MovimentacaoEstoque> Movimentacoes => Set<MovimentacaoEstoque>();
+
+    public DbSet<Banco> Bancos => Set<Banco>();
+
+    public DbSet<ContaBancaria> ContasBancarias => Set<ContaBancaria>();
+
+    public DbSet<CategoriaFinanceira> CategoriasFinanceiras => Set<CategoriaFinanceira>();
+
+    public DbSet<CondicaoDePagamento> CondicoesDePagamento => Set<CondicaoDePagamento>();
+
+    public DbSet<MeioDePagamento> MeiosDePagamento => Set<MeioDePagamento>();
+
+    public DbSet<TaxaDeCartao> TaxasDeCartao => Set<TaxaDeCartao>();
 
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;

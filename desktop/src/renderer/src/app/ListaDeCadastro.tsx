@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { IconeAbrir, IconeCopiar, IconeInativar, IconeOlho, IconeReativar } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -6,7 +7,7 @@ import { avisarMudanca } from "@/shared/lib/mudancas";
 import { TelaDeListagem } from "@/app/TelaDeListagem";
 import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
-import type { TextosDoCadastro } from "./cadastro";
+import type { TextosDoCadastro } from "@/app/cadastro";
 
 interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   textos: TextosDoCadastro;
@@ -18,12 +19,14 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   alterarSituacao(id: string, ativo: boolean): Promise<boolean>;
   /** Ações só deste cadastro (ex.: "Nova subcategoria"), no menu de três pontos e do botão direito, antes de visualizar. */
   acoesExtras?: (registro: T) => AcaoDaGrid[];
+  /** Ação oferecida quando a lista está vazia de verdade (ex.: "Criar os meios mais comuns"). `recarregar` atualiza a lista. */
+  acaoVazia?: (recarregar: () => void) => ReactNode;
   /** Cadastro em árvore (categorias): as linhas com subitens podem ser recolhidas. */
   arvore?: { nivel: (registro: T) => number };
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, arvore }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -74,6 +77,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
       ]}
       novo={{ rotulo: textos.novo, rota: `${raiz}/novo` }}
       filtrosIniciais={{ ativo: "true" }}
+      acaoVazia={acaoVazia}
       arvore={arvore}
     />
   );

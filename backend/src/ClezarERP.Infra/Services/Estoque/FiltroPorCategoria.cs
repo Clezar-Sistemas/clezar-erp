@@ -1,6 +1,6 @@
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Domain.Entities.Estoque;
-using ClezarERP.Domain.Estoque;
+using ClezarERP.Domain.Comum;
 using ClezarERP.Infra.Listagem;
 
 namespace ClezarERP.Infra.Services.Estoque;
@@ -13,7 +13,7 @@ internal static class FiltroPorCategoria
 {
     public const string Coluna = "categoriaId";
 
-    public static (IQueryable<Produto> Consulta, ParametrosDeListagem Parametros) Aplicar(IQueryable<Produto> consulta, ParametrosDeListagem parametros, ArvoreDeCategorias arvore)
+    public static (IQueryable<Produto> Consulta, ParametrosDeListagem Parametros) Aplicar(IQueryable<Produto> consulta, ParametrosDeListagem parametros, ArvoreDeCategorias<Categoria> arvore)
     {
         var filtros = parametros.FiltrosSolicitados().ToList();
         var porCategoria = filtros.FirstOrDefault(f => f.Coluna.Equals(Coluna, StringComparison.OrdinalIgnoreCase));

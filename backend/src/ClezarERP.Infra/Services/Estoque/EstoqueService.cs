@@ -3,7 +3,7 @@ using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Domain.Entities.Estoque;
-using ClezarERP.Domain.Estoque;
+using ClezarERP.Domain.Comum;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +55,7 @@ public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos,
     public async Task<PaginaDeResultado<SaldoResumoDto>> ListarSaldosAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(parametros);
-        var arvore = new ArvoreDeCategorias(await db.Categorias.AsNoTracking().ToListAsync(ct));
+        var arvore = new ArvoreDeCategorias<Categoria>(await db.Categorias.AsNoTracking().ToListAsync(ct));
         var (consulta, parametrosSemCategoria) = FiltroPorCategoria.Aplicar(db.Produtos.AsNoTracking(), parametros, arvore);
         var pagina = await consulta.ListarAsync(
             MapaDeSaldos,

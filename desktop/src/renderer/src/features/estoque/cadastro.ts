@@ -12,37 +12,9 @@ export type RegistroResumo = components["schemas"]["MarcaResumoDto"];
 export type PedidoDeRegistro = components["schemas"]["MarcaRequest"];
 export type ResultadoDoRegistro = ResultadoDoSalvar & { registro?: RegistroCompleto };
 
-/** Os nomes e as frases do cadastro: o que muda de um cadastro com nome para outro na tela. */
-export interface TextosDoCadastro {
-  /** "marca" */
-  singular: string;
-  /** "Marcas": nome da lista e da chave das visualizações salvas. */
-  plural: string;
-  /** "Nova marca" */
-  novo: string;
-  /** "Cadastrar marca" */
-  cadastrar: string;
-  /** "Carregando marca" */
-  carregando: string;
-  /** "Dados da marca": título da seção do formulário. */
-  dados: string;
-  /** Aviso no cadastro de quem está desativado. */
-  avisoDesativado: string;
-  /** "Marca inativada." */
-  inativado: string;
-  /** "Marca reativada." */
-  reativado: string;
-  /** Pergunta ao inativar pela lista. */
-  mensagemInativar(nome: string): string;
-}
-
-/** Onde as telas do cadastro ficam na navegação. */
-export interface RotasDoCadastro {
-  /** A raiz das rotas do cadastro ("estoque/marcas"). */
-  raiz: string;
-  /** A rota é de uma tela deste cadastro (lista, novo, consulta, edição, cópia)? */
-  ehRota(rota: string): boolean;
-}
+// Os textos e as rotas são os mesmos em qualquer módulo; ficam em app/cadastro para o Financeiro usar também.
+export type { RotasDoCadastro, TextosDoCadastro } from "@/app/cadastro";
+import type { RotasDoCadastro, TextosDoCadastro } from "@/app/cadastro";
 
 /** O que só lê: quem apenas lista ou busca registros (um seletor, por exemplo) depende só disto. */
 export interface LeituraDoCadastro {

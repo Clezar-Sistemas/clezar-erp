@@ -5,7 +5,7 @@ import { paraBase64 } from "@/shared/lib/imagem";
 import { CampoDuasOpcoes, CampoSelecao, CampoTexto, CampoValor } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { IconeCadastros, IconeEstoque, IconeFoto } from "@/shared/ui/icones";
-import { FormularioDeCadastro } from "@/features/estoque/FormularioDeCadastro";
+import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { carregarMarcas } from "@/features/estoque/marcas/api";
 import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
 import { carregarColecoes } from "@/features/estoque/colecoes/api";
@@ -20,7 +20,7 @@ import { CADASTRO_DE_PRODUTOS } from "./cadastro";
 import { EstoqueInicial } from "./EstoqueInicial";
 import { FotoPrincipalDoProduto, ImagensDoProduto, useFotosDoProduto } from "./ImagensDoProduto";
 import { SkusDoProduto } from "./SkusDoProduto";
-import { useOpcoesDoCadastro } from "./useOpcoesDoCadastro";
+import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { deProdutoParaValores, esquemaDeProduto, paraPedido, VALORES_EM_BRANCO, type ValoresDeProduto } from "./valores";
 
 /** Cadastro, consulta (somente leitura), edição e cópia de um produto (REF), com dados, grade e tamanhos, e fotos em partes separadas por uma linha. */

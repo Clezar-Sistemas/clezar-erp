@@ -47,7 +47,10 @@ export const MODULOS: Modulo[] = [
     cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
   }),
   modulo("compras", "Compras", {
-    cadastros: [{ id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true, icone: "pessoas" }],
+    cadastros: [
+      { id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true, icone: "pessoas" },
+      { id: "compras/condicoes-de-pagamento", rotulo: "Condições de pagamento", disponivel: true, icone: "prancheta" },
+    ],
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
@@ -64,7 +67,13 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/movimentacoes", rotulo: "Movimentações de estoque", disponivel: true, icone: "documento" },
     ],
   }),
-  modulo("financeiro", "Financeiro", {}),
+  modulo("financeiro", "Financeiro", {
+    cadastros: [
+      { id: "financeiro/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
+      { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "caixa" },
+      { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "produto" },
+    ],
+  }),
   modulo("fiscal", "Fiscal", {}),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
 ];
@@ -102,6 +111,10 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "estoque/marcas": { plural: "Marcas", cadastro: "Cadastro de marca" },
   "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
   "estoque/composicoes": { plural: "Composições", cadastro: "Cadastro de composição" },
+  "financeiro/categorias": { plural: "Categorias", cadastro: "Cadastro de categoria" },
+  "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
+  "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },
+  "financeiro/meios-de-pagamento": { plural: "Meios de pagamento", cadastro: "Cadastro de meio de pagamento" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */

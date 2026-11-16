@@ -230,7 +230,7 @@ export function CampoMascarado<T extends FieldValues>({
   placeholder,
   mascara,
   inputMode = "numeric",
-}: Base<T> & { mascara: (texto: string) => string; inputMode?: "numeric" | "text" }) {
+}: Base<T> & { mascara: (texto: string) => string; inputMode?: "numeric" | "decimal" | "text" }) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });

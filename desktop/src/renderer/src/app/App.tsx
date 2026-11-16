@@ -23,6 +23,14 @@ import { CADASTRO_DE_CLIENTES } from "@/features/pessoas/clientes/cadastro";
 import { CADASTRO_DE_FORNECEDORES } from "@/features/pessoas/fornecedores/cadastro";
 import { PessoasRotas } from "@/features/pessoas/PessoasRotas";
 import { CADASTRO_DE_REVENDEDORES } from "@/features/pessoas/revendedores/cadastro";
+import { CADASTRO_DE_CATEGORIAS_FINANCEIRAS } from "@/features/financeiro/categorias/cadastro";
+import { CategoriasFinanceirasRotas } from "@/features/financeiro/categorias/CategoriasFinanceirasRotas";
+import { CADASTRO_DE_CONTAS_BANCARIAS } from "@/features/financeiro/contas/cadastro";
+import { ContasBancariasRotas } from "@/features/financeiro/contas/ContasBancariasRotas";
+import { CADASTRO_DE_CONDICOES_DE_PAGAMENTO } from "@/features/compras/condicoes/cadastro";
+import { CondicoesDePagamentoRotas } from "@/features/compras/condicoes/CondicoesDePagamentoRotas";
+import { CADASTRO_DE_MEIOS } from "@/features/financeiro/meios/cadastro";
+import { MeiosRotas } from "@/features/financeiro/meios/MeiosRotas";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
 import type { EstadoSessao } from "@comum/tipos";
@@ -117,6 +125,10 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_CATEGORIAS.ehRota(rota)) return <CategoriasRotas />;
   const cadastroComNome = CADASTROS_COM_NOME.find((c) => c.ehRota(rota));
   if (cadastroComNome) return <CadastroComNomeRotas cadastro={cadastroComNome} />;
+  if (CADASTRO_DE_CONTAS_BANCARIAS.ehRota(rota)) return <ContasBancariasRotas />;
+  if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
+  if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
+  if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
