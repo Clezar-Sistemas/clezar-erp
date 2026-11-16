@@ -21,7 +21,9 @@ using ClezarERP.Infra.Services.Compras;
 using ClezarERP.Application.Financeiro.Bancos;
 using ClezarERP.Application.Financeiro.CategoriasFinanceiras;
 using ClezarERP.Application.Financeiro.ContasBancarias;
+using ClezarERP.Application.Financeiro.Extrato;
 using ClezarERP.Application.Financeiro.Meios;
+using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Pessoas.Clientes;
 using ClezarERP.Application.Pessoas.Fornecedores;
 using ClezarERP.Application.Pessoas.Revendedores;
@@ -87,6 +89,9 @@ internal static class ServicosDaAplicacao
         services.AddScoped<ICategoriaFinanceiraService, CategoriaFinanceiraService>();
         services.AddScoped<ICondicaoDePagamentoService, CondicaoDePagamentoService>();
         services.AddScoped<IMeioDePagamentoService, MeioDePagamentoService>();
+        services.AddScoped<IContaReceberService, ContaReceberService>();
+        services.AddScoped<IContaPagarService, ContaPagarService>();
+        services.AddScoped<IExtratoService, ExtratoService>();
         services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
         services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 

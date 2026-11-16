@@ -174,6 +174,7 @@ public sealed class AuthService(
             usuario.DeveTrocarSenha,
             usuario.Nome,
             usuario.Login,
+            usuario.AdministradorGlobal,
             empresaAtiva,
             empresas);
     }

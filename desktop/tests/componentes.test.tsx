@@ -893,6 +893,7 @@ describe("Layout", () => {
     autenticado: true,
     usuarioNome: "Ana Teste",
     usuarioLogin: "ana.teste",
+    administrador: false,
     deveTrocarSenha: false,
     empresaAtivaId: "e1",
     empresas: [{ id: "e1", nome: "Empresa A" }, { id: "e2", nome: "Empresa B" }],
@@ -1380,7 +1381,7 @@ describe("Busca global (lupa do topo)", () => {
   it("a lupa do topo abre a busca e Ctrl+K também", async () => {
     render(
       <Provedores>
-        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
+        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", administrador: true, deveTrocarSenha: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
           <p>conteúdo</p>
         </Layout>
       </Provedores>,

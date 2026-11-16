@@ -1,6 +1,6 @@
 # 0010 — Financeiro
 
-**Status:** aceita (fase 1 implementada)
+**Status:** aceita (fases 1 e 2 implementadas)
 
 ## Decisão
 Módulo `Financeiro` (pasta própria em Domain, Application e Infra/Services, ADR 0006). Cliente, Fornecedor e Revendedor já existem em `Pessoas` e não mudam; o financeiro só lê deles.
@@ -37,6 +37,23 @@ Registros: conta a receber e a pagar (com parcelamento), baixa, cancelamento, tr
 - **Maquininha saiu**, e a bandeira entrou na taxa: a taxa de cartão muda com a bandeira, as parcelas e débito/crédito, então a tabela é por esses eixos e não por aparelho. Mais de uma operadora é mais de um meio de pagamento.
 - **Método de pagamento** existe só como enum no domínio (`MetodoDePagamento`); ainda não há tela nem uso, porque quem o escolhe é o título (fase 2).
 - Banco (só leitura) tem serviço próprio; conta bancária, meio de pagamento (que grava as taxas junto) e condição de pagamento (esta em Compras) herdam de `CadastroComNome` e usam o mesmo serviço e controller base, com ganchos para os campos próprios.
+
+### Como ficou a fase 2 (backend)
+- **Títulos** como no desenho: `Titulo` (base abstrata) com `ContaReceber` e `ContaPagar`, uma tabela e uma numeração (CR/CP) para cada. Saldo, baixa e cancelamento ficam na entidade; "atrasado" é calculado. Um parcelamento são vários títulos, um por parcela. As regras de parcelas (centavos, resto na última; mensais com ajuste de fim de semana; condição 30/60/90) e de dias úteis são funções puras em `Domain/Financeiro`.
+- **Receber:** cliente **ou** revendedor (o banco recusa os dois ou nenhum). O meio dá o prazo (dias úteis) e, no cartão, a taxa por bandeira × parcelas, copiada no título junto com o líquido previsto. Cartão de crédito com `TudoJunto` vira **um título só** (a operadora antecipa), com a taxa das parcelas combinadas; com `ParcelaAParcela`, um por mês.
+- **Pagar:** fornecedor opcional, categoria obrigatória e, se quiser, a condição de pagamento de Compras. A categoria precisa ter a natureza do título (receita para receber, despesa para pagar).
+- **Baixa:** `BaixaDeReceber` e `BaixaDePagar`, parcial ou total, com juros, multa e desconto (só mexem no dinheiro que se move, não no saldo do título) e, no recebimento, a taxa retida pela operadora (vazia, usa a copiada no título). A baixa e o lançamento no extrato saem na mesma gravação. Duas baixas ao mesmo tempo no mesmo título: a segunda recebe 409.
+- **Cancelamento** só de título aberto e sem baixa. Estorno de baixa não existe ainda.
+- **Extrato:** `LancamentoDeConta` imutável, com valor de sinal. O saldo da conta é o inicial mais a soma dos lançamentos (nada de saldo gravado para disputar). Transferência gera dois lançamentos ligados; ajuste exige motivo. API: `/api/contas-a-receber`, `/api/contas-a-pagar` (listar com filtros de status, situação, período e pessoa; lançar; baixar; cancelar) e `/api/extrato` (lançamentos, saldos, transferências, ajustes).
+- **Ficou para depois:** totalizadores e agenda (fase 3), OFX e conciliação (fase 4) e estorno de baixa. O "hoje" do atraso usa o fuso do servidor.
+
+### Como ficou a fase 2 (desktop)
+Pasta `features/financeiro/{titulos,extrato}`, módulo Financeiro: **Operações** › Contas a receber e Contas a pagar; **Registros** › Saldo das contas e Extrato das contas.
+- **Listas de títulos** (uma tela para os dois lados): filtros de situação, vencimento (período), status e categoria; ações Receber/Pagar (baixa) e Cancelar. O "+" abre o diálogo de lançamento, não uma aba, porque é uma operação curta; a grade ganhou `recarregarRef` para se atualizar depois do diálogo.
+- **Lançar:** a conta a receber escolhe cliente ou revendedor e só pergunta as parcelas se o meio aceita parcelar (a bandeira, se for cartão); sem data, o vencimento sai do prazo do meio. A conta a pagar tem fornecedor opcional, categoria de despesa obrigatória e, no lugar de parcelas e vencimento, a condição de pagamento de Compras.
+- **Baixar:** mostra as baixas já feitas e, antes de confirmar, quanto entra ou sai da conta (valor + juros + multa − desconto − taxa; no cartão, a taxa copiada no título é a estimativa).
+- **Saldo das contas:** um cartão por conta, a soma das ativas e os atalhos Transferir e Ajustar. O extrato é só consulta.
+- As listas de pessoas e de condições vêm direto da API (`titulos/api.ts`): o financeiro não importa de Pessoas nem de Compras. O filtro de período da grade (`coluna:de..ate`) vale em `vencimento` (títulos) e `data` (extrato).
 
 ### Fases
 1. Cadastros de apoio. 2. Títulos, baixas e extrato. 3. Consultas. 4. Importação de OFX e conciliação.

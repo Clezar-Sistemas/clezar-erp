@@ -1,0 +1,263 @@
+using System.Globalization;
+using System.Linq.Expressions;
+using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Financeiro.Titulos;
+using ClezarERP.Domain.Entities.Financeiro;
+using ClezarERP.Domain.Numeracao;
+using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Listagem;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClezarERP.Infra.Services.Financeiro;
+
+/// <summary>
+/// A lógica que a conta a receber e a conta a pagar têm em comum: listar, ver, gravar parcelas com número, baixar (com o lançamento no
+/// extrato) e cancelar. Cada uma só diz de onde vêm os títulos, como vira DTO e o que é só dela (quem é a pessoa, a taxa do cartão).
+/// A baixa e o lançamento no extrato saem na mesma gravação: ou saem os dois ou nenhum. Duas baixas ao mesmo tempo no mesmo
+/// título não se atropelam: a segunda é recusada (conflito).
+/// </summary>
+public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbContext db, INumeracao numeracao, TimeProvider relogio)
+    : ITituloService<TDto, TRequest>
+    where TTitulo : Titulo
+    where TBaixa : Baixa
+{
+    protected ClezarDbContext Contexto => db;
+
+    protected abstract TipoDeNumeracao TipoDeNumeracao { get; }
+
+    /// <summary>O título com tudo que o DTO mostra (pessoa, categoria...), para leitura.</summary>
+    protected abstract IQueryable<TTitulo> ParaLeitura { get; }
+
+    /// <summary>As baixas do título, com a conta e o meio.</summary>
+    protected abstract IQueryable<TBaixa> BaixasDo(Guid tituloId);
+
+    protected abstract MapaDeListagem<TTitulo> CriarMapa(DateOnly hoje);
+
+    protected abstract TDto Mapear(TTitulo titulo, DateOnly hoje);
+
+    protected abstract BaixaDto Mapear(TBaixa baixa);
+
+    /// <summary>Monta a baixa do título, ou devolve o campo e o motivo se os dados não servem.</summary>
+    protected abstract (TBaixa? Baixa, string? Campo, string? Erro) NovaBaixa(TTitulo titulo, BaixaRequest dados);
+
+    /// <summary>1 se a baixa põe dinheiro na conta (receber), -1 se tira (pagar).</summary>
+    protected abstract int SentidoNaConta { get; }
+
+    public abstract Task<ResultadoDeTitulo<IReadOnlyList<TDto>>> CriarAsync(TRequest dados, CancellationToken ct);
+
+    protected DateOnly Hoje => DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
+
+    public async Task<PaginaDeResultado<TDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
+    {
+        var hoje = Hoje;
+        var pagina = await ParaLeitura.ListarAsync(CriarMapa(hoje), parametros, t => t, ct);
+        return new PaginaDeResultado<TDto>([.. pagina.Itens.Select(t => Mapear(t, hoje))], pagina.Total);
+    }
+
+    public async Task<ResultadoDeTitulo<TDto>> ObterAsync(Guid id, CancellationToken ct)
+    {
+        var titulo = await ParaLeitura.FirstOrDefaultAsync(t => t.Id == id, ct);
+        return titulo is null ? ResultadoDeTitulo.NaoEncontrado<TDto>() : ResultadoDeTitulo.Ok(Mapear(titulo, Hoje));
+    }
+
+    public async Task<ResultadoDeTitulo<IReadOnlyList<BaixaDto>>> BaixasAsync(Guid id, CancellationToken ct)
+    {
+        if (!await db.Set<TTitulo>().AnyAsync(t => t.Id == id, ct))
+        {
+            return ResultadoDeTitulo.NaoEncontrado<IReadOnlyList<BaixaDto>>();
+        }
+
+        var baixas = await BaixasDo(id).OrderBy(b => b.Data).ThenBy(b => b.CriadoEm).ToListAsync(ct);
+        return ResultadoDeTitulo.Ok<IReadOnlyList<BaixaDto>>([.. baixas.Select(Mapear)]);
+    }
+
+    public async Task<ResultadoDeTitulo<TDto>> BaixarAsync(Guid id, BaixaRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        var titulo = await db.Set<TTitulo>().FirstOrDefaultAsync(t => t.Id == id, ct);
+        if (titulo is null)
+        {
+            return ResultadoDeTitulo.NaoEncontrado<TDto>();
+        }
+
+        if (titulo.Status is StatusDoTitulo.Quitado or StatusDoTitulo.Cancelado)
+        {
+            return ResultadoDeTitulo.NaoPermitido<TDto>(titulo.Status == StatusDoTitulo.Quitado ? "O título já está quitado." : "O título está cancelado.");
+        }
+
+        if (dados.Valor > titulo.Saldo)
+        {
+            return ResultadoDeTitulo.Invalido<TDto>("valor", $"O valor passa do saldo do título (R$ {titulo.Saldo.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',')}).");
+        }
+
+        var conta = await db.ContasBancarias.AsNoTracking().FirstOrDefaultAsync(c => c.Id == dados.ContaBancariaId, ct);
+        if (conta is not { Ativo: true })
+        {
+            return ResultadoDeTitulo.Invalido<TDto>("contaBancariaId", conta is null ? "A conta não foi encontrada." : "A conta está desativada.");
+        }
+
+        if (dados.MeioDePagamentoId is { } meioId && !await db.MeiosDePagamento.AnyAsync(m => m.Id == meioId, ct))
+        {
+            return ResultadoDeTitulo.Invalido<TDto>("meioDePagamentoId", "O meio de pagamento não foi encontrado.");
+        }
+
+        var (baixa, campo, erro) = NovaBaixa(titulo, dados);
+        if (baixa is null)
+        {
+            return ResultadoDeTitulo.Invalido<TDto>(campo!, erro!);
+        }
+
+        if (baixa.ValorMovimentado <= 0)
+        {
+            return ResultadoDeTitulo.Invalido<TDto>("desconto", "Desconto e taxa não podem zerar o valor da baixa.");
+        }
+
+        titulo.AbaterSaldo(baixa.Valor);
+        db.Add(baixa);
+        db.LancamentosDeConta.Add(new LancamentoDeConta
+        {
+            ContaBancariaId = conta.Id,
+            Data = baixa.Data,
+            Valor = SentidoNaConta * baixa.ValorMovimentado,
+            Tipo = TipoDeLancamento.Baixa,
+            Descricao = Texto.Limitar($"{Referencia.Formatar(TipoDeNumeracao.PrefixoPadrao(), titulo.Numero)} · {titulo.Descricao}", 200),
+            OrigemTipo = typeof(TBaixa).Name,
+            OrigemId = baixa.Id,
+        });
+
+        if (!await SalvarAsync(ct))
+        {
+            return ResultadoDeTitulo.Conflito<TDto>();
+        }
+
+        return await ObterAsync(id, ct);
+    }
+
+    public async Task<ResultadoDeTitulo<TDto>> CancelarAsync(Guid id, CancellationToken ct)
+    {
+        var titulo = await db.Set<TTitulo>().FirstOrDefaultAsync(t => t.Id == id, ct);
+        if (titulo is null)
+        {
+            return ResultadoDeTitulo.NaoEncontrado<TDto>();
+        }
+
+        if (!titulo.PodeCancelar)
+        {
+            return ResultadoDeTitulo.NaoPermitido<TDto>("Só se cancela título aberto e sem baixa.");
+        }
+
+        titulo.Cancelar();
+        if (!await SalvarAsync(ct))
+        {
+            return ResultadoDeTitulo.Conflito<TDto>();
+        }
+
+        return await ObterAsync(id, ct);
+    }
+
+    /// <summary>Numera e grava os títulos de uma vez (ou nenhum) e devolve cada um já completo, na ordem das parcelas.</summary>
+    protected async Task<ResultadoDeTitulo<IReadOnlyList<TDto>>> GravarAsync(IReadOnlyList<TTitulo> titulos, CancellationToken ct)
+    {
+        await using var transacao = await db.Database.BeginTransactionAsync(ct);
+        foreach (var titulo in titulos)
+        {
+            titulo.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao, ct);
+            db.Add(titulo);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transacao.CommitAsync(ct);
+
+        var ids = titulos.Select(t => t.Id).ToList();
+        db.ChangeTracker.Clear();
+        var hoje = Hoje;
+        var gravados = await ParaLeitura.Where(t => ids.Contains(t.Id)).OrderBy(t => t.Parcela).ToListAsync(ct);
+        return ResultadoDeTitulo.Ok<IReadOnlyList<TDto>>([.. gravados.Select(t => Mapear(t, hoje))]);
+    }
+
+    /// <summary>Confere a categoria: existe, está ativa e tem a natureza do título (receita para receber, despesa para pagar).</summary>
+    protected async Task<(string Campo, string Erro)?> ConferirCategoriaAsync(Guid? categoriaId, NaturezaFinanceira natureza, CancellationToken ct)
+    {
+        if (categoriaId is not { } id)
+        {
+            return null;
+        }
+
+        var categoria = await db.CategoriasFinanceiras.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
+        return categoria switch
+        {
+            null => ("categoriaFinanceiraId", "A categoria não foi encontrada."),
+            { Ativo: false } => ("categoriaFinanceiraId", "A categoria está desativada."),
+            _ when categoria.Natureza != natureza => ("categoriaFinanceiraId", natureza == NaturezaFinanceira.Receita ? "Escolha uma categoria de receita." : "Escolha uma categoria de despesa."),
+            _ => null,
+        };
+    }
+
+    private async Task<bool> SalvarAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Outra baixa ou cancelamento gravou o mesmo título no meio: nada foi aplicado.
+            db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    protected static (bool Ok, Guid Valor) Identificador(string texto) => (Guid.TryParse(texto, out var id), id);
+
+    protected static (bool Ok, StatusDoTitulo Valor) Status(string texto) => (Enum.TryParse<StatusDoTitulo>(texto, true, out var status), status);
+
+    /// <summary>Filtros comuns: status, situação (atrasado ou a vencer), período de vencimento e categoria.</summary>
+    protected static MapaDeListagem<TTitulo> ComFiltrosDeTitulo(MapaDeListagem<TTitulo> mapa, DateOnly hoje) => mapa
+        .Ordenavel("vencimento", t => t.Vencimento, padrao: true)
+        .Ordenavel("numero", t => t.Numero)
+        .Ordenavel("valor", t => t.Valor)
+        .Ordenavel("saldo", t => t.Valor - t.ValorBaixado)
+        .Ordenavel("status", t => t.Status)
+        .Ordenavel("descricao", t => t.Descricao)
+        .FiltroIgual("status", t => t.Status, Status)
+        .FiltroIgual("categoriaId", t => t.CategoriaFinanceiraId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
+        .Filtro("situacao", texto => texto.Trim().ToLowerInvariant() switch
+        {
+            "atrasado" => t => (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial) && t.Vencimento < hoje,
+            "a-vencer" => t => (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial) && t.Vencimento >= hoje,
+            _ => throw new ListagemInvalidaException("filtro.situacao", "A situação é 'atrasado' ou 'a-vencer'."),
+        })
+        .Filtro("de", texto => { var data = Data("de", texto); return t => t.Vencimento >= data; })
+        .Filtro("ate", texto => { var data = Data("ate", texto); return t => t.Vencimento <= data; })
+        // O filtro de período da grade do desktop: "de..ate", com qualquer ponta vazia.
+        .Filtro("vencimento", texto => { var (de, ate) = PeriodoDeDatas.Ler("vencimento", texto); return t => (de == null || t.Vencimento >= de) && (ate == null || t.Vencimento <= ate); });
+
+    protected static DateOnly Data(string filtro, string texto) =>
+        DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
+            ? data
+            : throw new ListagemInvalidaException($"filtro.{filtro}", $"Use a data no formato aaaa-mm-dd no filtro '{filtro}'.");
+}
+
+/// <summary>O período que a grade do desktop envia: "aaaa-mm-dd..aaaa-mm-dd", com qualquer das pontas vazia.</summary>
+internal static class PeriodoDeDatas
+{
+    public static (DateOnly? De, DateOnly? Ate) Ler(string filtro, string texto)
+    {
+        var partes = texto.Split("..", 2);
+        return (Ponta(filtro, partes[0]), partes.Length > 1 ? Ponta(filtro, partes[1]) : null);
+    }
+
+    private static DateOnly? Ponta(string filtro, string texto) =>
+        string.IsNullOrWhiteSpace(texto) ? null
+        : DateOnly.TryParseExact(texto.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data) ? data
+        : throw new ListagemInvalidaException($"filtro.{filtro}", $"Use o período no formato aaaa-mm-dd..aaaa-mm-dd no filtro '{filtro}'.");
+}
+
+internal static class Texto
+{
+    public static string Limitar(string texto, int tamanho) => texto.Length <= tamanho ? texto : texto[..tamanho];
+}

@@ -1,0 +1,178 @@
+using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Domain.Entities.Financeiro;
+
+namespace ClezarERP.Application.Financeiro.Titulos;
+
+public sealed record ContaReceberDto(
+    Guid Id,
+    long Numero,
+    string Referencia,
+    string Descricao,
+    int Parcela,
+    int TotalDeParcelas,
+    DateOnly Vencimento,
+    decimal Valor,
+    decimal ValorBaixado,
+    decimal Saldo,
+    StatusDoTitulo Status,
+    bool Atrasado,
+    Guid? ClienteId,
+    Guid? RevendedorId,
+    string Pessoa,
+    Guid? CategoriaFinanceiraId,
+    string? Categoria,
+    Guid? MeioDePagamentoId,
+    string? MeioDePagamento,
+    BandeiraDeCartao? Bandeira,
+    int? ParcelasNoCartao,
+    decimal? TaxaPercentual,
+    decimal? ValorLiquidoPrevisto,
+    string? OrigemTipo,
+    Guid? OrigemId,
+    string? Observacao);
+
+public sealed record ContaPagarDto(
+    Guid Id,
+    long Numero,
+    string Referencia,
+    string Descricao,
+    int Parcela,
+    int TotalDeParcelas,
+    DateOnly Vencimento,
+    decimal Valor,
+    decimal ValorBaixado,
+    decimal Saldo,
+    StatusDoTitulo Status,
+    bool Atrasado,
+    Guid? FornecedorId,
+    string? Fornecedor,
+    Guid? CategoriaFinanceiraId,
+    string? Categoria,
+    string? OrigemTipo,
+    Guid? OrigemId,
+    string? Observacao);
+
+/// <summary>
+/// Lança uma conta a receber, de um cliente <b>ou</b> de um revendedor. <c>Parcelas</c> é em quantas vezes o cliente combinou pagar.
+/// O vencimento sai de <c>PrimeiroVencimento</c> e, sem ele, da <c>Emissao</c> mais o prazo do meio de pagamento (em dias úteis). Se
+/// o meio recebe tudo de uma vez (cartão com antecipação), vira um título só; senão, um por parcela. No cartão, a taxa da bandeira e
+/// das parcelas é copiada para o título.
+/// </summary>
+public sealed record ContaReceberRequest(
+    Guid? ClienteId,
+    Guid? RevendedorId,
+    string Descricao,
+    decimal Valor,
+    int Parcelas,
+    DateOnly Emissao,
+    DateOnly? PrimeiroVencimento,
+    Guid? MeioDePagamentoId,
+    BandeiraDeCartao? Bandeira,
+    Guid? CategoriaFinanceiraId,
+    string? Observacao);
+
+/// <summary>
+/// Lança uma conta a pagar. Com <c>CondicaoDePagamentoId</c> (30/60/90), as parcelas e os vencimentos vêm dela a partir da
+/// <c>Emissao</c>; sem ela, vale <c>Parcelas</c> (mensais) a partir de <c>PrimeiroVencimento</c>.
+/// </summary>
+public sealed record ContaPagarRequest(
+    Guid? FornecedorId,
+    string Descricao,
+    decimal Valor,
+    int? Parcelas,
+    DateOnly Emissao,
+    DateOnly? PrimeiroVencimento,
+    Guid? CondicaoDePagamentoId,
+    Guid CategoriaFinanceiraId,
+    string? Observacao);
+
+/// <summary>
+/// Um recebimento ou pagamento. <c>Valor</c> abate o título; juros e multa somam e desconto subtrai do dinheiro que se move.
+/// <c>Taxa</c> só vale em conta a receber (o que a operadora reteve); vazia, usa a taxa copiada no título.
+/// </summary>
+public sealed record BaixaRequest(
+    DateOnly Data,
+    decimal Valor,
+    decimal Juros,
+    decimal Multa,
+    decimal Desconto,
+    decimal? Taxa,
+    Guid ContaBancariaId,
+    Guid? MeioDePagamentoId,
+    string? Observacao);
+
+public sealed record BaixaDto(
+    Guid Id,
+    DateOnly Data,
+    decimal Valor,
+    decimal Juros,
+    decimal Multa,
+    decimal Desconto,
+    decimal? Taxa,
+    decimal ValorMovimentado,
+    Guid ContaBancariaId,
+    string Conta,
+    Guid? MeioDePagamentoId,
+    string? MeioDePagamento,
+    string? Observacao);
+
+public enum FalhaDeTitulo
+{
+    NaoEncontrado,
+
+    /// <summary>Dado que não vale (referência inexistente, valor acima do saldo...): <c>Campo</c> e <c>Mensagem</c> dizem qual.</summary>
+    Invalido,
+
+    /// <summary>A regra de negócio recusa (título quitado, cancelamento com baixa...).</summary>
+    NaoPermitido,
+
+    /// <summary>Outra pessoa mexeu no mesmo título no meio: nada foi gravado.</summary>
+    Conflito,
+}
+
+public sealed record ResultadoDeTitulo<T>(T? Valor, FalhaDeTitulo? Falha, string? Campo = null, string? Mensagem = null)
+{
+    public bool Sucesso => Falha is null;
+}
+
+public static class ResultadoDeTitulo
+{
+    public static ResultadoDeTitulo<T> Ok<T>(T valor) => new(valor, null);
+
+    public static ResultadoDeTitulo<T> NaoEncontrado<T>() => new(default, FalhaDeTitulo.NaoEncontrado);
+
+    public static ResultadoDeTitulo<T> Invalido<T>(string campo, string mensagem) => new(default, FalhaDeTitulo.Invalido, campo, mensagem);
+
+    public static ResultadoDeTitulo<T> NaoPermitido<T>(string mensagem) => new(default, FalhaDeTitulo.NaoPermitido, null, mensagem);
+
+    public static ResultadoDeTitulo<T> Conflito<T>() => new(default, FalhaDeTitulo.Conflito);
+}
+
+/// <summary>
+/// O que todo título oferece: listar, ver, lançar (com parcelamento), baixar e cancelar. A conta a receber e a pagar só dizem
+/// quais são os dados de lançamento e de saída.
+/// </summary>
+public interface ITituloService<TDto, TRequest>
+{
+    /// <summary>
+    /// Filtros: <c>status</c>, <c>situacao</c> (<c>atrasado</c> ou <c>a-vencer</c>), <c>de</c>/<c>ate</c> (vencimento, <c>aaaa-mm-dd</c>) e
+    /// os da pessoa. Ordem padrão: vencimento.
+    /// </summary>
+    Task<PaginaDeResultado<TDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
+
+    Task<ResultadoDeTitulo<TDto>> ObterAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Lança o título (ou os títulos, se parcelado) e devolve todos, na ordem das parcelas.</summary>
+    Task<ResultadoDeTitulo<IReadOnlyList<TDto>>> CriarAsync(TRequest dados, CancellationToken ct);
+
+    Task<ResultadoDeTitulo<IReadOnlyList<BaixaDto>>> BaixasAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Registra a baixa, lança no extrato da conta e devolve o título atualizado.</summary>
+    Task<ResultadoDeTitulo<TDto>> BaixarAsync(Guid id, BaixaRequest dados, CancellationToken ct);
+
+    Task<ResultadoDeTitulo<TDto>> CancelarAsync(Guid id, CancellationToken ct);
+}
+
+public interface IContaReceberService : ITituloService<ContaReceberDto, ContaReceberRequest>;
+
+public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>;

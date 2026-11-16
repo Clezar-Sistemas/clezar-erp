@@ -8,6 +8,7 @@ export interface EstadoSessao {
   autenticado: boolean;
   usuarioNome: string;
   usuarioLogin: string;
+  administrador: boolean;
   deveTrocarSenha: boolean;
   empresaAtivaId: string | null;
   empresas: EmpresaResumo[];

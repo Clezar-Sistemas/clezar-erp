@@ -24,6 +24,7 @@ public sealed record SessaoAutenticada(
     bool DeveTrocarSenha,
     string UsuarioNome,
     string UsuarioLogin,
+    bool Administrador,
     Guid? EmpresaAtivaId,
     IReadOnlyList<EmpresaResumo> Empresas);
 

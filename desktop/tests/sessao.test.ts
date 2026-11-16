@@ -15,6 +15,7 @@ function sessaoApi(sufixo: string, extra: Record<string, unknown> = {}) {
     deveTrocarSenha: false,
     usuarioNome: "Ana Teste",
     usuarioLogin: "ana.teste",
+    administrador: false,
     empresaAtivaId: "e1",
     empresas: [{ id: "e1", nome: "Empresa 1" }],
     ...extra,

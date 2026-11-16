@@ -81,6 +81,16 @@ public class ClezarDbContext : DbContext
 
     public DbSet<TaxaDeCartao> TaxasDeCartao => Set<TaxaDeCartao>();
 
+    public DbSet<ContaReceber> ContasAReceber => Set<ContaReceber>();
+
+    public DbSet<ContaPagar> ContasAPagar => Set<ContaPagar>();
+
+    public DbSet<BaixaDeReceber> BaixasDeReceber => Set<BaixaDeReceber>();
+
+    public DbSet<BaixaDePagar> BaixasDePagar => Set<BaixaDePagar>();
+
+    public DbSet<LancamentoDeConta> LancamentosDeConta => Set<LancamentoDeConta>();
+
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
 

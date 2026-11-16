@@ -112,7 +112,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
 export function Inicio({ estado }: { estado: EstadoSessao }) {
   const { irParaModulo } = useAbas();
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
-  const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento);
+  const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento && !m.somenteAdministrador);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">

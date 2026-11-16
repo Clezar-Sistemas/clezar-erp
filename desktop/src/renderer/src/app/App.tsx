@@ -31,6 +31,9 @@ import { CADASTRO_DE_CONDICOES_DE_PAGAMENTO } from "@/features/compras/condicoes
 import { CondicoesDePagamentoRotas } from "@/features/compras/condicoes/CondicoesDePagamentoRotas";
 import { CADASTRO_DE_MEIOS } from "@/features/financeiro/meios/cadastro";
 import { MeiosRotas } from "@/features/financeiro/meios/MeiosRotas";
+import { ContasAPagarLista, ContasAReceberLista } from "@/features/financeiro/titulos/ListaDeTitulos";
+import { ExtratoLista } from "@/features/financeiro/extrato/ExtratoLista";
+import { SaldosDasContas } from "@/features/financeiro/extrato/SaldosDasContas";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
 import type { EstadoSessao } from "@comum/tipos";
@@ -129,11 +132,15 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
   if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;
+  if (rota === "financeiro/contas-a-receber") return <ContasAReceberLista />;
+  if (rota === "financeiro/contas-a-pagar") return <ContasAPagarLista />;
+  if (rota === "financeiro/saldos") return <SaldosDasContas />;
+  if (rota === "financeiro/extrato") return <ExtratoLista />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
       {rota === "inicio" && <Inicio estado={estado} />}
-      {rota === "exemplo" && DESENVOLVIMENTO && <ExemploPadroes />}
+      {rota === "exemplo" && DESENVOLVIMENTO && estado.administrador && <ExemploPadroes />}
       {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </div>
   );

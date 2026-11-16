@@ -26,6 +26,8 @@ export interface Modulo {
   disponivel: boolean;
   /** Só aparece no ambiente de desenvolvimento (telas-modelo). */
   somenteDesenvolvimento?: boolean;
+  /** Só o administrador vê o módulo. */
+  somenteAdministrador?: boolean;
 }
 
 /** Todo módulo abre, mesmo sem nenhuma tela dentro: a tela do módulo mostra só o que existe. */
@@ -73,13 +75,21 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "caixa" },
       { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "produto" },
     ],
+    operacoes: [
+      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "documento" },
+      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: true, icone: "documento" },
+    ],
+    registros: [
+      { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "caixa" },
+      { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "prancheta" },
+    ],
   }),
   modulo("fiscal", "Fiscal", {}),
-  { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
+  { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true, somenteAdministrador: true },
 ];
 
-export function modulosVisiveis(desenvolvimento: boolean): Modulo[] {
-  return MODULOS.filter((m) => desenvolvimento || !m.somenteDesenvolvimento);
+export function modulosVisiveis(desenvolvimento: boolean, administrador: boolean): Modulo[] {
+  return MODULOS.filter((m) => (desenvolvimento || !m.somenteDesenvolvimento) && (administrador || !m.somenteAdministrador));
 }
 
 function todosOsItens(m: Modulo): ItemDeModulo[] {

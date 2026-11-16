@@ -40,7 +40,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   }, [buscaAberta]);
   const principal = useRef<HTMLElement>(null);
   // Estável entre renders: a busca recalcula as entradas (e refaz as linhas) quando esta lista muda de identidade.
-  const modulos = useMemo(() => modulosVisiveis(desenvolvimento), [desenvolvimento]);
+  const modulos = useMemo(() => modulosVisiveis(desenvolvimento, estado.administrador), [desenvolvimento, estado.administrador]);
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
