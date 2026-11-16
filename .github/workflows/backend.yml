@@ -1,13 +1,30 @@
 name: backend
 
+# Só roda na PR: o merge exige PR verde, então repetir na main só gasta minutos.
 on:
-  push:
-    branches: [main]
   pull_request:
 
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-test:
+  # Os testes usam Postgres em container e rodam em fila dentro de cada processo;
+  # dividir por assunto em jobs separados paraleliza sem mexer nos testes.
+  testes:
+    name: testes (${{ matrix.fatia }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fatia: estoque
+            filtro: FullyQualifiedName~ClezarERP.Tests.Estoque
+          - fatia: comum-compras-identidade
+            filtro: FullyQualifiedName~ClezarERP.Tests.Comum|FullyQualifiedName~ClezarERP.Tests.Compras|FullyQualifiedName~ClezarERP.Tests.Identidade
+          # Todo o resto (inclusive assuntos novos) cai aqui, para nenhum teste ficar sem rodar.
+          - fatia: demais
+            filtro: FullyQualifiedName!~ClezarERP.Tests.Estoque&FullyQualifiedName!~ClezarERP.Tests.Comum&FullyQualifiedName!~ClezarERP.Tests.Compras&FullyQualifiedName!~ClezarERP.Tests.Identidade
     defaults:
       run:
         working-directory: backend
@@ -18,4 +35,12 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release
+      - run: dotnet test --no-build -c Release --filter "${{ matrix.filtro }}"
+
+  # Mantém o nome "build-test" para quem exige esse check na proteção da main.
+  build-test:
+    if: always()
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.testes.result }}" = "success"
