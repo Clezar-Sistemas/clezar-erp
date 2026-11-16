@@ -1,9 +1,12 @@
 name: desktop
 
+# Só roda na PR: o merge exige PR verde, então repetir na main só gasta minutos.
 on:
-  push:
-    branches: [main]
   pull_request:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
