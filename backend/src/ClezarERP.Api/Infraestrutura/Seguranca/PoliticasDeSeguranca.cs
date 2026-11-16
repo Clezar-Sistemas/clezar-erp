@@ -5,7 +5,10 @@ namespace ClezarERP.Api.Infraestrutura.Seguranca;
 
 public static class PoliticasDeSeguranca
 {
-    /// <summary>Autenticado e sem pendência de troca de senha. É a política padrão de todo endpoint.</summary>
+    /// <summary>
+    /// Usuário do sistema: autenticado, sem pendência de troca de senha e que não é administrador. É a política padrão de todo
+    /// endpoint; a administração da plataforma tem a sua (<see cref="Administrador"/>) e não alcança os dados de negócio.
+    /// </summary>
     public const string Padrao = "padrao";
 
     /// <summary>Apenas autenticado, mesmo com troca de senha pendente (usada em trocar-senha).</summary>
@@ -23,6 +26,7 @@ public static class PoliticasDeSeguranca
         var padrao = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
             .RequireAssertion(ctx => !ctx.User.HasClaim(ClaimsDoSistema.TrocarSenha, "true"))
+            .RequireAssertion(NaoEhAdministrador)
             .Build();
 
         options.DefaultPolicy = padrao;
@@ -32,6 +36,7 @@ public static class PoliticasDeSeguranca
         options.AddPolicy(ComEmpresa, p => p
             .RequireAuthenticatedUser()
             .RequireAssertion(ctx => !ctx.User.HasClaim(ClaimsDoSistema.TrocarSenha, "true"))
+            .RequireAssertion(NaoEhAdministrador)
             .RequireClaim(ClaimsDoSistema.EmpresaId));
         options.AddPolicy(Administrador, p => p
             .RequireAuthenticatedUser()
@@ -39,4 +44,6 @@ public static class PoliticasDeSeguranca
             .RequireClaim(ClaimsDoSistema.Administrador, "true"));
         return options;
     }
+
+    private static bool NaoEhAdministrador(AuthorizationHandlerContext ctx) => !ctx.User.HasClaim(ClaimsDoSistema.Administrador, "true");
 }

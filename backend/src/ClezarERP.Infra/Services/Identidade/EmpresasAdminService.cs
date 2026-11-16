@@ -14,20 +14,26 @@ public sealed class EmpresasAdminService(ClezarDbContext db) : IEmpresasAdminSer
         .Ordenavel("nome", e => e.Nome, padrao: true)
         .Ordenavel("criadoEm", e => e.CriadoEm)
         .FiltroTexto("nome", e => e.Nome)
-        .FiltroIgual("ativa", e => e.Ativa, ConversoresDeFiltro.Booleano);
+        .FiltroIgual("ativo", e => e.Ativa, ConversoresDeFiltro.Booleano);
 
     public Task<PaginaDeResultado<EmpresaDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
-        db.Empresas.AsNoTracking().ListarAsync(Mapa, parametros, e => new EmpresaDto(e.Id, e.Nome, e.Ativa), ct);
+        db.Empresas.AsNoTracking().ListarAsync(Mapa, parametros, e => new EmpresaDto(e.Id, e.Nome, e.Ativa, e.Version), ct);
+
+    public async Task<ResultadoAdmin<EmpresaDto>> ObterAsync(Guid id, CancellationToken ct)
+    {
+        var empresa = await db.Empresas.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, ct);
+        return empresa is null ? ResultadoAdmin.Erro<EmpresaDto>(FalhaAdmin.NaoEncontrado) : ResultadoAdmin.Ok(Mapear(empresa));
+    }
 
     public async Task<EmpresaDto> CriarAsync(string nome, CancellationToken ct)
     {
         var empresa = new Empresa { Nome = nome.Trim() };
         db.Empresas.Add(empresa);
         await db.SaveChangesAsync(ct);
-        return new EmpresaDto(empresa.Id, empresa.Nome, empresa.Ativa);
+        return Mapear(empresa);
     }
 
-    public async Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, string nome, bool ativa, CancellationToken ct)
+    public async Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, string nome, uint versao, CancellationToken ct)
     {
         var empresa = await db.Empresas.SingleOrDefaultAsync(e => e.Id == id, ct);
         if (empresa is null)
@@ -35,9 +41,24 @@ public sealed class EmpresasAdminService(ClezarDbContext db) : IEmpresasAdminSer
             return ResultadoAdmin.Erro<EmpresaDto>(FalhaAdmin.NaoEncontrado);
         }
 
+        db.Entry(empresa).Property(e => e.Version).OriginalValue = versao;
         empresa.Nome = nome.Trim();
-        empresa.Ativa = ativa;
         await db.SaveChangesAsync(ct);
-        return ResultadoAdmin.Ok(new EmpresaDto(empresa.Id, empresa.Nome, empresa.Ativa));
+        return ResultadoAdmin.Ok(Mapear(empresa));
     }
+
+    public async Task<ResultadoAdmin<EmpresaDto>> AlterarSituacaoAsync(Guid id, bool ativo, CancellationToken ct)
+    {
+        var empresa = await db.Empresas.SingleOrDefaultAsync(e => e.Id == id, ct);
+        if (empresa is null)
+        {
+            return ResultadoAdmin.Erro<EmpresaDto>(FalhaAdmin.NaoEncontrado);
+        }
+
+        empresa.Ativa = ativo;
+        await db.SaveChangesAsync(ct);
+        return ResultadoAdmin.Ok(Mapear(empresa));
+    }
+
+    private static EmpresaDto Mapear(Empresa e) => new(e.Id, e.Nome, e.Ativa, e.Version);
 }

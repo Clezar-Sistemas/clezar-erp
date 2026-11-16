@@ -33,6 +33,7 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   compras: IconeCompras,
   fiscal: IconeFiscal,
   exemplo: IconePadroes,
+  administracao: IconeCadastros,
 };
 
 export function IconeDoModulo({ id }: { id: string }) {

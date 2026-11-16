@@ -16,8 +16,13 @@ public sealed class ArmazenamentoR2 : IArmazenamentoDeImagens, IDisposable
     private readonly AmazonS3Client _cliente;
 
     public ArmazenamentoR2(IOptions<ArmazenamentoOptions> opcoes)
+        : this(opcoes.Value.R2)
     {
-        _r2 = opcoes.Value.R2;
+    }
+
+    public ArmazenamentoR2(R2Options r2)
+    {
+        _r2 = r2;
         _cliente = new AmazonS3Client(
             _r2.AccessKeyId,
             _r2.SecretAccessKey,

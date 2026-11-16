@@ -38,11 +38,11 @@ Só isso. O F5 executa, nesta ordem:
 0. `liberar-api`: encerra API e `dotnet watch` antigos desta pasta que ficaram segurando a porta 8080 (parar a depuração do hot reload pode deixá-los órfãos). Ao parar, o mesmo script roda de novo. Para rodar na mão: `scripts/liberar-api.sh` (com `--simular` mostra o que encerraria). Não toca em programas de outras pastas.
 1. `banco-local`: `docker compose -f infra/compose.dev.yaml up -d --wait`, só o Postgres (porta 5434), com o mesmo init de papéis da produção: dono do schema `clezar_owner` e API conectando como `clezar_app` (sem superusuário, então o isolamento entre empresas funciona).
 2. `preparar-banco`: `dotnet run --project backend/src/ClezarERP.Api -- --migrar --semear`, com a conexão do dono. Aplica as migrations e semeia os dados de exemplo. É idempotente: o que já existe não é duplicado, e empresa que já tem clientes não recebe mais.
-3. A API (com hot reload) e o app Electron (com `npm install` antes, se faltar).
+3. A API (com hot reload) e o app Electron (com `npm install` antes, se faltar) **ao mesmo tempo**: o app não espera a API. Enquanto ela compila e sobe, ele mostra "Conectando ao servidor..." e, quando ela responde, segue para o login (ou retoma a sessão guardada).
 
 Os dados de exemplo **não estão no código**: ficam na seção `Semente` de `backend/src/ClezarERP.Api/appsettings.Development.json` (empresas, usuários com login, senha e empresas, e quantos clientes gerar por empresa). Os clientes são gerados com Bogus (nomes, telefones e cidades brasileiros, CPFs válidos, sempre os mesmos). O `--semear` só roda em `Development`.
 
-O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVIDOR=http://localhost:8080` para o Electron. Entre com `ana.dev` / `Dev-Senha-5678` (duas empresas: a **Empresa Dev A** tem 25 clientes e a **Empresa Dev B** começa vazia, útil para conferir o isolamento), `bia.dev` (só Empresa Dev B, mesma senha) ou `admin` / `admin` (administrador global, nas duas empresas).
+O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVIDOR=http://localhost:8080` para o Electron. Entre com `usuario1` / `demo1234` (as duas empresas: a **Empresa Dev A** tem 25 clientes e a **Empresa Dev B** começa vazia, útil para conferir o isolamento), `usuario2` (só Empresa Dev A) ou `usuario3` (só Empresa Dev B), todos com a mesma senha. `admin` / `admin` é o administrador da plataforma: abre só a **Administração** (empresas e usuários) e não entra em nenhuma empresa (ADR 0011). Usuário que já existe no banco não é alterado pelo seed: para trocar os usuários antigos, recomece o banco (abaixo).
 
 **Configurações de execução** (`.vscode/launch.json`):
 
@@ -56,6 +56,7 @@ O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVID
 
 **Bom saber**
 - Mudou o modelo do banco? Gere a migration; ela é aplicada no próximo F5 (passo `preparar-banco`).
+- Os dados que a plataforma gera (lista de bancos consultada pelo job, chaves que cifram os segredos das integrações) ficam numa pasta da sua máquina (`~/Library/Application Support/ClezarERP/dados` no macOS; mude com `Dados:Pasta`). Entre como `admin` > Administração > Jobs para atualizar a lista de bancos; sem isso vale a lista embutida.
 - Quer outros usuários ou mais clientes de exemplo? Edite `Semente` em `appsettings.Development.json`. Usuário que já existe não é alterado: para recomeçar do zero, `docker compose -f infra/compose.dev.yaml down -v`.
 - As fotos de produto ficam, em desenvolvimento, numa pasta da sua máquina (`~/Library/Application Support/ClezarERP/imagens` no macOS; mude com `Armazenamento:PastaLocal`), servida pela própria API: nada vai para a nuvem. Para ligar o Cloudflare R2 (produção), defina `Armazenamento__Provedor=R2` e `Armazenamento__R2__ServiceUrl`, `__UrlPublica`, `__Bucket`, `__AccessKeyId` e `__SecretAccessKey` por variável de ambiente ou segredo, nunca no repositório (ADR 0008).
 - As configurações só de desenvolvimento (conexão do banco, chave JWT de dev, limite de login) ficam em `appsettings.Development.json`, que só vale com `ASPNETCORE_ENVIRONMENT=Development`. As senhas do compose de desenvolvimento valem só para a sua máquina.

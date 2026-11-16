@@ -13,6 +13,7 @@ function sessaoApi(sufixo: string, extra: Record<string, unknown> = {}) {
     refreshToken: `refresh-${sufixo}`,
     expiraEmSegundos: 600,
     deveTrocarSenha: false,
+    administrador: false,
     usuarioNome: "Ana Teste",
     usuarioLogin: "ana.teste",
     empresaAtivaId: "e1",

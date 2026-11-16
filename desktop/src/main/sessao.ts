@@ -19,6 +19,7 @@ const SEM_SESSAO: Omit<EstadoSessao, "servidor"> = {
   usuarioNome: "",
   usuarioLogin: "",
   deveTrocarSenha: false,
+  administrador: false,
   empresaAtivaId: null,
   empresas: [],
 };
@@ -182,6 +183,7 @@ export class GerenteDeSessao {
       usuarioNome: sessao.usuarioNome,
       usuarioLogin: sessao.usuarioLogin,
       deveTrocarSenha: sessao.deveTrocarSenha,
+      administrador: sessao.administrador,
       empresaAtivaId: sessao.empresaAtivaId ?? null,
       empresas: sessao.empresas,
     };

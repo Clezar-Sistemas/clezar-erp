@@ -1,5 +1,6 @@
 using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Api.Infraestrutura.Armazenamento;
+using ClezarERP.Application.Plataforma.Integracoes;
 using ClezarERP.Infra.Armazenamento;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
@@ -21,11 +22,13 @@ public static class ArmazenamentoDeImagens
         services.AddHttpContextAccessor();
         if (secao.Get<ArmazenamentoOptions>()?.Provedor == ProvedorDeArmazenamento.R2)
         {
-            services.AddSingleton<IArmazenamentoDeImagens, ArmazenamentoR2>();
+            services.AddSingleton<ArmazenamentoR2>();
+            services.AddSingleton<IArmazenamentoDeImagens>(p => new ArmazenamentoComIntegracao(p.GetRequiredService<ArmazenamentoR2>(), p.GetRequiredService<IConfiguracaoDeIntegracoes>()));
         }
         else
         {
-            services.AddSingleton<IArmazenamentoDeImagens, ArmazenamentoLocal>();
+            services.AddSingleton<ArmazenamentoLocal>();
+            services.AddSingleton<IArmazenamentoDeImagens>(p => new ArmazenamentoComIntegracao(p.GetRequiredService<ArmazenamentoLocal>(), p.GetRequiredService<IConfiguracaoDeIntegracoes>()));
         }
 
         return services;

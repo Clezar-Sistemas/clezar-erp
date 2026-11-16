@@ -32,6 +32,29 @@ export function ConfigurarServidor({ servidorAtual, aoVoltar }: { servidorAtual:
   );
 }
 
+/** O app abriu antes do servidor (ou ele está reiniciando): espera sozinho e segue para o login quando ele responder. */
+export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor: string; aoTrocarServidor: () => void }) {
+  return (
+    <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+      <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
+      <ToggleTema className="absolute right-4 top-4" />
+      <Cartao>
+        <div className="flex flex-col items-center text-center">
+          <Mascote className="size-32" />
+          <Marca className="mt-1 text-3xl" />
+          <h1 className="mt-4 text-base font-medium">Conectando ao servidor...</h1>
+          <p role="status" className="mt-1 text-sm text-suave">
+            Aguardando {servidor} responder. Assim que ele subir, você segue para o login.
+          </p>
+          <button type="button" className="mt-6 text-sm text-tinta underline" onClick={aoTrocarServidor}>
+            Trocar servidor
+          </button>
+        </div>
+      </Cartao>
+    </main>
+  );
+}
+
 export function Login({ servidor, aoTrocarServidor }: { servidor: string; aoTrocarServidor: () => void }) {
   return (
     <Formulario
@@ -112,7 +135,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
 export function Inicio({ estado }: { estado: EstadoSessao }) {
   const { irParaModulo } = useAbas();
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
-  const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento);
+  const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento && !m.somenteAdministrador);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4">

@@ -19,9 +19,14 @@ using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Compras.CondicoesDePagamento;
 using ClezarERP.Infra.Services.Compras;
 using ClezarERP.Application.Financeiro.Bancos;
+using ClezarERP.Application.Plataforma.Dados;
+using Microsoft.AspNetCore.DataProtection;
 using ClezarERP.Application.Financeiro.CategoriasFinanceiras;
 using ClezarERP.Application.Financeiro.ContasBancarias;
 using ClezarERP.Application.Financeiro.Meios;
+using ClezarERP.Application.Plataforma.Integracoes;
+using ClezarERP.Application.Plataforma.Jobs;
+using ClezarERP.Infra.Services.Plataforma;
 using ClezarERP.Application.Pessoas.Clientes;
 using ClezarERP.Application.Pessoas.Fornecedores;
 using ClezarERP.Application.Pessoas.Revendedores;
@@ -64,8 +69,14 @@ internal static class ServicosDaAplicacao
         return services;
     }
 
-    public static IServiceCollection AddServicosDeNegocio(this IServiceCollection services)
+    public static IServiceCollection AddServicosDeNegocio(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddOptions<DadosOptions>().Bind(configuration.GetSection(DadosOptions.Secao));
+        // Os segredos das integrações são cifrados; a chave fica na pasta de dados do servidor.
+        services.AddDataProtection()
+            .SetApplicationName("ClezarERP")
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(configuration.GetSection(DadosOptions.Secao).Get<DadosOptions>()?.PastaEfetiva ?? new DadosOptions().PastaEfetiva, "chaves")));
+        services.AddSingleton<IProtetorDeSegredos, ProtetorDeSegredos>();
         services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
         services.AddSingleton<IEmissorDeToken, EmissorDeTokenJwt>();
         services.AddScoped<IAuthService, AuthService>();
@@ -82,7 +93,14 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IProdutoService, ProdutoService>();
         services.AddScoped<IEstoqueService, EstoqueService>();
         services.AddScoped<IImagemDoProdutoService, ImagemDoProdutoService>();
+        services.AddSingleton<IListaDeBancos, ListaDeBancosEmJson>();
         services.AddScoped<IBancoService, BancoService>();
+        services.AddHttpClient(JobDeBancos.NomeDoCliente, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<IJobDeAdministracao, JobDeBancos>();
+        services.AddScoped<IJobsAdminService, JobsAdminService>();
+        services.AddSingleton<ICatalogoDeIntegracoes, CatalogoDeIntegracoes>();
+        services.AddSingleton<IConfiguracaoDeIntegracoes, ConfiguracaoDeIntegracoes>();
+        services.AddScoped<IIntegracoesAdminService, IntegracoesAdminService>();
         services.AddScoped<IContaBancariaService, ContaBancariaService>();
         services.AddScoped<ICategoriaFinanceiraService, CategoriaFinanceiraService>();
         services.AddScoped<ICondicaoDePagamentoService, CondicaoDePagamentoService>();

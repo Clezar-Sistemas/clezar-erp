@@ -7,7 +7,7 @@ import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
 import { ToggleTema } from "@/app/ToggleTema";
 import { ehMac, useAtalho } from "@/app/atalhos";
-import { moduloAtivo, modulosVisiveis, rotaDoModulo, type Modulo } from "@/app/modulos";
+import { moduloAtivo, modulosVisiveis, rotaDoModulo, rotaInicial, type Modulo } from "@/app/modulos";
 import { useAbas } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
 import { Avatar } from "@/app/Avatar";
@@ -24,7 +24,7 @@ interface Props {
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
   const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo } = useAbas();
-  const rota = abas.find((a) => a.id === ativaId)?.rota ?? "inicio";
+  const rota = abas.find((a) => a.id === ativaId)?.rota ?? rotaInicial(estado.administrador);
   const [menuExpandido, setMenuExpandido] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
   // A coruja do topo tem animações infinitas dentro do SVG (rodam na thread principal, repintando a barra o tempo todo). Enquanto a
@@ -40,7 +40,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   }, [buscaAberta]);
   const principal = useRef<HTMLElement>(null);
   // Estável entre renders: a busca recalcula as entradas (e refaz as linhas) quando esta lista muda de identidade.
-  const modulos = useMemo(() => modulosVisiveis(desenvolvimento), [desenvolvimento]);
+  const modulos = useMemo(() => modulosVisiveis(desenvolvimento, estado.administrador), [desenvolvimento, estado.administrador]);
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
@@ -93,7 +93,9 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         />
 
         <div className="ml-auto flex items-center gap-1">
-          {estado.empresas.length > 1 ? (
+          {estado.administrador ? (
+            <span className="flex h-9 items-center px-2 text-sm font-medium text-suave">Administração da plataforma</span>
+          ) : estado.empresas.length > 1 ? (
             <button
               type="button"
               className="flex h-9 items-center gap-2 rounded-padrao px-2 text-sm font-medium hover:bg-realce"

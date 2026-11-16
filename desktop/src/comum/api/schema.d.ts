@@ -81,7 +81,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmpresaDto"];
+                        "application/json": components["schemas"]["EmpresaDto"];
+                        "text/json": components["schemas"]["EmpresaDto"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -113,6 +136,84 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/empresas/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmpresaDto"];
+                        "application/json": components["schemas"]["EmpresaDto"];
+                        "text/json": components["schemas"]["EmpresaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/empresas/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmpresaDto"];
+                        "application/json": components["schemas"]["EmpresaDto"];
+                        "text/json": components["schemas"]["EmpresaDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -196,7 +297,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UsuarioDto"];
+                        "application/json": components["schemas"]["UsuarioDto"];
+                        "text/json": components["schemas"]["UsuarioDto"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -228,6 +352,84 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/usuarios/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UsuarioDto"];
+                        "application/json": components["schemas"]["UsuarioDto"];
+                        "text/json": components["schemas"]["UsuarioDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/usuarios/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["UsuarioDto"];
+                        "application/json": components["schemas"]["UsuarioDto"];
+                        "text/json": components["schemas"]["UsuarioDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2703,6 +2905,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/integracoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["IntegracaoDto"][];
+                        "application/json": components["schemas"]["IntegracaoDto"][];
+                        "text/json": components["schemas"]["IntegracaoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/integracoes/{chave}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    chave: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["IntegracaoDto"];
+                        "application/json": components["schemas"]["IntegracaoDto"];
+                        "text/json": components["schemas"]["IntegracaoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    chave: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SalvarIntegracaoRequest"];
+                    "text/json": components["schemas"]["SalvarIntegracaoRequest"];
+                    "application/*+json": components["schemas"]["SalvarIntegracaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["IntegracaoDto"];
+                        "application/json": components["schemas"]["IntegracaoDto"];
+                        "text/json": components["schemas"]["IntegracaoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["JobDto"][];
+                        "application/json": components["schemas"]["JobDto"][];
+                        "text/json": components["schemas"]["JobDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/execucoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    chave?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExecucaoDeJobDto"][];
+                        "application/json": components["schemas"]["ExecucaoDeJobDto"][];
+                        "text/json": components["schemas"]["ExecucaoDeJobDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/jobs/{chave}/executar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    chave: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExecucaoDeJobDto"];
+                        "application/json": components["schemas"]["ExecucaoDeJobDto"];
+                        "text/json": components["schemas"]["ExecucaoDeJobDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/marcas": {
         parameters: {
             query?: never;
@@ -3735,8 +4157,9 @@ export interface components {
     schemas: {
         AtualizarUsuarioRequest: {
             nome: string;
-            ativo: boolean;
             empresaIds: string[];
+            /** Format: uint32 */
+            versao?: null | number | string;
         };
         BancoDto: {
             /** Format: uuid */
@@ -3753,6 +4176,15 @@ export interface components {
         };
         /** @enum {unknown} */
         BandeiraDeCartao: "Qualquer" | "Visa" | "Mastercard" | "Elo" | "Hipercard" | "Amex" | "Sorocred" | "Diners" | "Aura" | "Cabal" | "Outras";
+        CampoDaIntegracaoDto: {
+            chave: string;
+            rotulo: string;
+            segredo: boolean;
+            obrigatorio: boolean;
+            ajuda: null | string;
+            valor: null | string;
+            preenchido: boolean;
+        };
         CategoriaDto: {
             /** Format: uuid */
             id: string;
@@ -3992,12 +4424,14 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
-            ativa: boolean;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
         };
         EmpresaRequest: {
             nome: string;
-            /** @default true */
-            ativa: boolean;
+            /** Format: uint32 */
+            versao?: null | number | string;
         };
         EmpresaResumo: {
             /** Format: uuid */
@@ -4008,6 +4442,18 @@ export interface components {
             tamanho: string;
             /** Format: int32 */
             quantidade: number | string;
+        };
+        ExecucaoDeJobDto: {
+            /** Format: uuid */
+            id: string;
+            chave: string;
+            /** Format: date-time */
+            iniciadoEm: string;
+            /** Format: date-time */
+            concluidoEm: null | string;
+            sucesso: boolean;
+            mensagem: string;
+            disparadoPor: string;
         };
         FornecedorDto: {
             /** Format: uuid */
@@ -4093,11 +4539,28 @@ export interface components {
         ImagemRequest: {
             dadosBase64: string;
         };
+        IntegracaoDto: {
+            id: string;
+            nome: string;
+            grupo: string;
+            descricao: string;
+            ativo: boolean;
+            configurada: boolean;
+            campos: components["schemas"]["CampoDaIntegracaoDto"][];
+            /** Format: uint32 */
+            versao: number | string;
+        };
         ItemDeMovimentacaoRequest: {
             /** Format: uuid */
             skuId: string;
             /** Format: int32 */
             quantidade: number | string;
+        };
+        JobDto: {
+            chave: string;
+            nome: string;
+            descricao: string;
+            ultimaExecucao: null | components["schemas"]["ExecucaoDeJobDto"];
         };
         LoginRequest: {
             login: string;
@@ -4449,12 +4912,21 @@ export interface components {
             ativo: boolean;
             tamanhos: components["schemas"]["SaldoDoTamanhoDto"][];
         };
+        SalvarIntegracaoRequest: {
+            ativo: boolean;
+            valores: {
+                [key: string]: string;
+            };
+            /** Format: uint32 */
+            versao?: null | number | string;
+        };
         SessaoAutenticada: {
             accessToken: string;
             refreshToken: string;
             /** Format: int32 */
             expiraEmSegundos: number | string;
             deveTrocarSenha: boolean;
+            administrador: boolean;
             usuarioNome: string;
             usuarioLogin: string;
             /** Format: uuid */
@@ -4507,6 +4979,8 @@ export interface components {
             ativo: boolean;
             administrador: boolean;
             empresaIds: string[];
+            /** Format: uint32 */
+            versao: number | string;
         };
     };
     responses: never;

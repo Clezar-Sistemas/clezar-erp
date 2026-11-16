@@ -1,0 +1,2306 @@
+{
+ "atualizadoEm": "2026-11-07T00:00:00Z",
+ "fonte": "Padrão embutido (lista pública do Banco Central, via BrasilAPI)",
+ "bancos": [
+  {
+   "codigo": "001",
+   "ispb": "00000000",
+   "nome": "Banco do Brasil S.A."
+  },
+  {
+   "codigo": "003",
+   "ispb": "04902979",
+   "nome": "BANCO DA AMAZONIA S.A."
+  },
+  {
+   "codigo": "004",
+   "ispb": "07237373",
+   "nome": "Banco do Nordeste do Brasil S.A."
+  },
+  {
+   "codigo": "007",
+   "ispb": "33657248",
+   "nome": "BANCO NACIONAL DE DESENVOLVIMENTO ECONOMICO E SOCIAL"
+  },
+  {
+   "codigo": "009",
+   "ispb": "00394460",
+   "nome": "Secretaria do Tesouro Nacional - STN"
+  },
+  {
+   "codigo": "010",
+   "ispb": "81723108",
+   "nome": "CREDICOAMO CREDITO RURAL COOPERATIVA"
+  },
+  {
+   "codigo": "011",
+   "ispb": "61809182",
+   "nome": "UBS (BRASIL) CORRETORA DE VALORES S.A."
+  },
+  {
+   "codigo": "012",
+   "ispb": "04866275",
+   "nome": "Banco Inbursa S.A."
+  },
+  {
+   "codigo": "014",
+   "ispb": "09274232",
+   "nome": "STATE STREET BRASIL S.A. - BANCO COMERCIAL"
+  },
+  {
+   "codigo": "015",
+   "ispb": "02819125",
+   "nome": "UBS BB CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "016",
+   "ispb": "04715685",
+   "nome": "COOPERATIVA DE CRÉDITO MÚTUO DOS DESPACHANTES DE TRÂNSITO DE SANTA CATARINA E RIO GRANDE DO SUL - SICOOB CREDITRAN"
+  },
+  {
+   "codigo": "017",
+   "ispb": "42272526",
+   "nome": "BNY Mellon Banco S.A."
+  },
+  {
+   "codigo": "018",
+   "ispb": "57839805",
+   "nome": "Banco Tricury S.A."
+  },
+  {
+   "codigo": "021",
+   "ispb": "28127603",
+   "nome": "BANESTES S.A. BANCO DO ESTADO DO ESPIRITO SANTO"
+  },
+  {
+   "codigo": "023",
+   "ispb": "53720128",
+   "nome": "CONTA SIMPLES SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "024",
+   "ispb": "10866788",
+   "nome": "Banco Bandepe S.A."
+  },
+  {
+   "codigo": "025",
+   "ispb": "03323840",
+   "nome": "Banco Alfa S.A."
+  },
+  {
+   "codigo": "033",
+   "ispb": "90400888",
+   "nome": "BANCO SANTANDER (BRASIL) S.A."
+  },
+  {
+   "codigo": "036",
+   "ispb": "06271464",
+   "nome": "Banco Bradesco BBI S.A."
+  },
+  {
+   "codigo": "037",
+   "ispb": "04913711",
+   "nome": "Banco do Estado do Pará S.A."
+  },
+  {
+   "codigo": "040",
+   "ispb": "03609817",
+   "nome": "Banco Cargill S.A."
+  },
+  {
+   "codigo": "041",
+   "ispb": "92702067",
+   "nome": "Banco do Estado do Rio Grande do Sul S.A."
+  },
+  {
+   "codigo": "047",
+   "ispb": "13009717",
+   "nome": "Banco do Estado de Sergipe S.A."
+  },
+  {
+   "codigo": "060",
+   "ispb": "04913129",
+   "nome": "CONFIDENCE SOCIEDADE CORRETORA DE CAMBIO S.A."
+  },
+  {
+   "codigo": "063",
+   "ispb": "04184779",
+   "nome": "Banco Bradescard S.A."
+  },
+  {
+   "codigo": "064",
+   "ispb": "04332281",
+   "nome": "GOLDMAN SACHS DO BRASIL BANCO MULTIPLO S.A."
+  },
+  {
+   "codigo": "065",
+   "ispb": "48795256",
+   "nome": "Banco AndBank (Brasil) S.A."
+  },
+  {
+   "codigo": "066",
+   "ispb": "02801938",
+   "nome": "BANCO MORGAN STANLEY S.A."
+  },
+  {
+   "codigo": "069",
+   "ispb": "61033106",
+   "nome": "Banco Crefisa S.A."
+  },
+  {
+   "codigo": "070",
+   "ispb": "00000208",
+   "nome": "BRB - BANCO DE BRASILIA S.A."
+  },
+  {
+   "codigo": "074",
+   "ispb": "03017677",
+   "nome": "Banco J. Safra S.A."
+  },
+  {
+   "codigo": "075",
+   "ispb": "03532415",
+   "nome": "BANCO ABN AMRO CLEARING S.A."
+  },
+  {
+   "codigo": "076",
+   "ispb": "07656500",
+   "nome": "Banco KDB do Brasil S.A."
+  },
+  {
+   "codigo": "077",
+   "ispb": "00416968",
+   "nome": "Banco Inter S.A."
+  },
+  {
+   "codigo": "078",
+   "ispb": "34111187",
+   "nome": "Haitong Banco de Investimento do Brasil S.A."
+  },
+  {
+   "codigo": "079",
+   "ispb": "09516419",
+   "nome": "PICPAY BANK - BANCO MÚLTIPLO S.A"
+  },
+  {
+   "codigo": "080",
+   "ispb": "73622748",
+   "nome": "BT CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+   "codigo": "081",
+   "ispb": "10264663",
+   "nome": "BancoSeguro S.A."
+  },
+  {
+   "codigo": "082",
+   "ispb": "07679404",
+   "nome": "BANCO TOPÁZIO S.A."
+  },
+  {
+   "codigo": "083",
+   "ispb": "10690848",
+   "nome": "Banco da China Brasil S.A."
+  },
+  {
+   "codigo": "084",
+   "ispb": "02398976",
+   "nome": "SISPRIME DO BRASIL - COOPERATIVA DE CRÉDITO"
+  },
+  {
+   "codigo": "085",
+   "ispb": "05463212",
+   "nome": "Cooperativa Central de Crédito - Ailos"
+  },
+  {
+   "codigo": "089",
+   "ispb": "62109566",
+   "nome": "CREDISAN COOPERATIVA DE CRÉDITO"
+  },
+  {
+   "codigo": "093",
+   "ispb": "07945233",
+   "nome": "PÓLOCRED   SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+   "codigo": "094",
+   "ispb": "11758741",
+   "nome": "Banco Finaxis S.A."
+  },
+  {
+   "codigo": "095",
+   "ispb": "11703662",
+   "nome": "BANCO TRAVELEX S.A."
+  },
+  {
+   "codigo": "096",
+   "ispb": "00997185",
+   "nome": "Banco B3 S.A."
+  },
+  {
+   "codigo": "097",
+   "ispb": "04632856",
+   "nome": "CREDISIS - CENTRAL DE COOPERATIVAS DE CRÉDITO"
+  },
+  {
+   "codigo": "099",
+   "ispb": "03046391",
+   "nome": "UNIPRIME CENTRAL NACIONAL - CENTRAL NACIONAL DE COOPERATIVA DE CREDITO"
+  },
+  {
+   "codigo": "100",
+   "ispb": "00806535",
+   "nome": "Planner Corretora de Valores S.A."
+  },
+  {
+   "codigo": "101",
+   "ispb": "62287735",
+   "nome": "WARREN RENA DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "102",
+   "ispb": "02332886",
+   "nome": "XP INVESTIMENTOS CORRETORA DE CÂMBIO,TÍTULOS E VALORES MOBILIÁRIOS S/A"
+  },
+  {
+   "codigo": "104",
+   "ispb": "00360305",
+   "nome": "CAIXA ECONOMICA FEDERAL"
+  },
+  {
+   "codigo": "105",
+   "ispb": "07652226",
+   "nome": "Lecca Crédito, Financiamento e Investimento S/A"
+  },
+  {
+   "codigo": "107",
+   "ispb": "15114366",
+   "nome": "Banco Bocom BBM S.A."
+  },
+  {
+   "codigo": "111",
+   "ispb": "36113876",
+   "nome": "OLIVEIRA TRUST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIARIOS S.A."
+  },
+  {
+   "codigo": "113",
+   "ispb": "61723847",
+   "nome": "NEON CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "119",
+   "ispb": "13720915",
+   "nome": "Banco Western Union do Brasil S.A."
+  },
+  {
+   "codigo": "120",
+   "ispb": "33603457",
+   "nome": "BANCO RODOBENS S.A."
+  },
+  {
+   "codigo": "121",
+   "ispb": "10664513",
+   "nome": "Banco Agibank S.A."
+  },
+  {
+   "codigo": "122",
+   "ispb": "33147315",
+   "nome": "Banco Bradesco BERJ S.A."
+  },
+  {
+   "codigo": "124",
+   "ispb": "15357060",
+   "nome": "Banco Woori Bank do Brasil S.A."
+  },
+  {
+   "codigo": "125",
+   "ispb": "45246410",
+   "nome": "BANCO GENIAL S.A."
+  },
+  {
+   "codigo": "126",
+   "ispb": "13220493",
+   "nome": "BR Partners Banco de Investimento S.A."
+  },
+  {
+   "codigo": "127",
+   "ispb": "09512542",
+   "nome": "Codepe Corretora de Valores e Câmbio S.A."
+  },
+  {
+   "codigo": "128",
+   "ispb": "19307785",
+   "nome": "BRAZA BANK S.A. BANCO DE CÂMBIO"
+  },
+  {
+   "codigo": "129",
+   "ispb": "18520834",
+   "nome": "UBS BB BANCO DE INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "130",
+   "ispb": "09313766",
+   "nome": "CARUANA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "131",
+   "ispb": "61747085",
+   "nome": "TULLETT PREBON BRASIL CORRETORA DE VALORES E CÂMBIO LTDA"
+  },
+  {
+   "codigo": "132",
+   "ispb": "17453575",
+   "nome": "ICBC do Brasil Banco Múltiplo S.A."
+  },
+  {
+   "codigo": "133",
+   "ispb": "10398952",
+   "nome": "CONFEDERAÇÃO NACIONAL DAS COOPERATIVAS CENTRAIS DE CRÉDITO E ECONOMIA FAMILIAR E SOLIDÁRIA - CRESOL CONFEDERAÇÃO"
+  },
+  {
+   "codigo": "134",
+   "ispb": "33862244",
+   "nome": "BGC LIQUIDEZ DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "136",
+   "ispb": "00315557",
+   "nome": "COOPERATIVA CENTRAL DE CRÉDITO UNICRED DO BRASIL - UNICRED DO BRASIL"
+  },
+  {
+   "codigo": "138",
+   "ispb": "10853017",
+   "nome": "GET MONEY SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "139",
+   "ispb": "55230916",
+   "nome": "Intesa Sanpaolo Brasil S.A. - Banco Múltiplo"
+  },
+  {
+   "codigo": "140",
+   "ispb": "62169875",
+   "nome": "NU INVESTIMENTOS S.A. - CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS"
+  },
+  {
+   "codigo": "141",
+   "ispb": "09526594",
+   "nome": "BANCO MASTER DE INVESTIMENTO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "142",
+   "ispb": "16944141",
+   "nome": "Broker Brasil Corretora de Câmbio Ltda."
+  },
+  {
+   "codigo": "143",
+   "ispb": "02992317",
+   "nome": "INTEX BANK BANCO DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "144",
+   "ispb": "13059145",
+   "nome": "EBURY BANCO DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "145",
+   "ispb": "50579044",
+   "nome": "LEVYCAM - CORRETORA DE CAMBIO E VALORES LTDA."
+  },
+  {
+   "codigo": "146",
+   "ispb": "24074692",
+   "nome": "GUITTA CORRETORA DE CAMBIO LTDA."
+  },
+  {
+   "codigo": "149",
+   "ispb": "15581638",
+   "nome": "Facta Financeira S.A. - Crédito Financiamento e Investimento"
+  },
+  {
+   "codigo": "157",
+   "ispb": "09105360",
+   "nome": "ICAP do Brasil Corretora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+   "codigo": "159",
+   "ispb": "05442029",
+   "nome": "Casa do Crédito S.A. Sociedade de Crédito ao Microempreendedor"
+  },
+  {
+   "codigo": "173",
+   "ispb": "13486793",
+   "nome": "APEX GROUP DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "174",
+   "ispb": "43180355",
+   "nome": "PEFISA S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "180",
+   "ispb": "02685483",
+   "nome": "CM CAPITAL MARKETS CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "183",
+   "ispb": "09210106",
+   "nome": "SOCRED S.A. - SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE"
+  },
+  {
+   "codigo": "188",
+   "ispb": "33775974",
+   "nome": "ATIVA INVESTIMENTOS S.A. CORRETORA DE TÍTULOS, CÂMBIO E VALORES"
+  },
+  {
+   "codigo": "189",
+   "ispb": "07512441",
+   "nome": "HS FINANCEIRA S/A CREDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+   "codigo": "190",
+   "ispb": "03973814",
+   "nome": "SERVICOOP - COOPERATIVA DE CRÉDITO DOS SERVIDORES PÚBLICOS ESTADUAIS E MUNICIPAIS DO RIO GRANDE DO SUL"
+  },
+  {
+   "codigo": "191",
+   "ispb": "04257795",
+   "nome": "Nova Futura Corretora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+   "codigo": "194",
+   "ispb": "20155248",
+   "nome": "UNIDA DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "195",
+   "ispb": "07799277",
+   "nome": "VALOR S/A SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "196",
+   "ispb": "32648370",
+   "nome": "FAIR SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "197",
+   "ispb": "16501555",
+   "nome": "STONE INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "208",
+   "ispb": "30306294",
+   "nome": "Banco BTG Pactual S.A."
+  },
+  {
+   "codigo": "212",
+   "ispb": "92894922",
+   "nome": "Banco Original S.A."
+  },
+  {
+   "codigo": "213",
+   "ispb": "54403563",
+   "nome": "Banco Arbi S.A."
+  },
+  {
+   "codigo": "217",
+   "ispb": "91884981",
+   "nome": "Banco John Deere S.A."
+  },
+  {
+   "codigo": "218",
+   "ispb": "71027866",
+   "nome": "Banco BS2 S.A."
+  },
+  {
+   "codigo": "222",
+   "ispb": "75647891",
+   "nome": "BANCO CRÉDIT AGRICOLE BRASIL S.A."
+  },
+  {
+   "codigo": "224",
+   "ispb": "58616418",
+   "nome": "Banco Fibra S.A."
+  },
+  {
+   "codigo": "233",
+   "ispb": "62421979",
+   "nome": "BANCO BMG SOLUÇÕES FINANCEIRAS S.A."
+  },
+  {
+   "codigo": "237",
+   "ispb": "60746948",
+   "nome": "Banco Bradesco S.A."
+  },
+  {
+   "codigo": "241",
+   "ispb": "31597552",
+   "nome": "BANCO CLASSICO S.A."
+  },
+  {
+   "codigo": "243",
+   "ispb": "33923798",
+   "nome": "BANCO MASTER S/A - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "246",
+   "ispb": "28195667",
+   "nome": "Banco ABC Brasil S.A."
+  },
+  {
+   "codigo": "249",
+   "ispb": "61182408",
+   "nome": "Banco Investcred Unibanco S.A."
+  },
+  {
+   "codigo": "250",
+   "ispb": "50585090",
+   "nome": "BANCO BMG CONSIGNADO S.A."
+  },
+  {
+   "codigo": "254",
+   "ispb": "14388334",
+   "nome": "PARANÁ BANCO S.A."
+  },
+  {
+   "codigo": "259",
+   "ispb": "08609934",
+   "nome": "MONEYCORP BANCO DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "260",
+   "ispb": "18236120",
+   "nome": "NU PAGAMENTOS S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+   "codigo": "265",
+   "ispb": "33644196",
+   "nome": "Banco Fator S.A."
+  },
+  {
+   "codigo": "266",
+   "ispb": "33132044",
+   "nome": "BANCO CEDULA S.A."
+  },
+  {
+   "codigo": "268",
+   "ispb": "14511781",
+   "nome": "BARI COMPANHIA HIPOTECÁRIA"
+  },
+  {
+   "codigo": "269",
+   "ispb": "53518684",
+   "nome": "BANCO HSBC S.A."
+  },
+  {
+   "codigo": "271",
+   "ispb": "27842177",
+   "nome": "BPY CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "272",
+   "ispb": "00250699",
+   "nome": "AGK CORRETORA DE CAMBIO S.A."
+  },
+  {
+   "codigo": "273",
+   "ispb": "08253539",
+   "nome": "COOPERATIVA DE CREDITO SULCREDI AMPLEA"
+  },
+  {
+   "codigo": "274",
+   "ispb": "11581339",
+   "nome": "BMP SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E A EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+   "codigo": "276",
+   "ispb": "11970623",
+   "nome": "BANCO SENFF S.A."
+  },
+  {
+   "codigo": "280",
+   "ispb": "23862762",
+   "nome": "WILL FINANCEIRA S.A. CRÉDITO, FINANCIAMENTO E INVESTIMENTO - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "281",
+   "ispb": "76461557",
+   "nome": "Cooperativa de Crédito Rural Coopavel"
+  },
+  {
+   "codigo": "283",
+   "ispb": "89960090",
+   "nome": "RB INVESTIMENTOS DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LIMITADA"
+  },
+  {
+   "codigo": "288",
+   "ispb": "62237649",
+   "nome": "CAROL DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA."
+  },
+  {
+   "codigo": "289",
+   "ispb": "94968518",
+   "nome": "EFX CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+   "codigo": "290",
+   "ispb": "08561701",
+   "nome": "PAGSEGURO INTERNET INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "292",
+   "ispb": "28650236",
+   "nome": "GALAPAGOS CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "293",
+   "ispb": "71590442",
+   "nome": "Lastro RDV Distribuidora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+   "codigo": "296",
+   "ispb": "04062902",
+   "nome": "OZ SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "298",
+   "ispb": "17772370",
+   "nome": "VIPS CORRETORA DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "299",
+   "ispb": "04814563",
+   "nome": "BANCO AFINZ S.A. - BANCO MÚLTIPLO"
+  },
+  {
+   "codigo": "300",
+   "ispb": "33042151",
+   "nome": "Banco de la Nacion Argentina"
+  },
+  {
+   "codigo": "301",
+   "ispb": "13370835",
+   "nome": "DOCK INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "305",
+   "ispb": "40353377",
+   "nome": "FOURTRADE CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+   "codigo": "307",
+   "ispb": "03751794",
+   "nome": "Terra Investimentos Distribuidora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+   "codigo": "310",
+   "ispb": "22610500",
+   "nome": "VORTX DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA."
+  },
+  {
+   "codigo": "312",
+   "ispb": "07693858",
+   "nome": "HSCM - SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+   "codigo": "318",
+   "ispb": "61186680",
+   "nome": "Banco BMG S.A."
+  },
+  {
+   "codigo": "319",
+   "ispb": "11495073",
+   "nome": "OM DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "320",
+   "ispb": "07450604",
+   "nome": "BANK OF CHINA (BRASIL) BANCO MÚLTIPLO S/A"
+  },
+  {
+   "codigo": "321",
+   "ispb": "18188384",
+   "nome": "CREFAZ SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E A EMPRESA DE PEQUENO PORTE S.A."
+  },
+  {
+   "codigo": "322",
+   "ispb": "01073966",
+   "nome": "Cooperativa de Crédito Rural de Abelardo Luz - Sulcredi/Crediluz"
+  },
+  {
+   "codigo": "323",
+   "ispb": "10573521",
+   "nome": "MERCADO PAGO INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "324",
+   "ispb": "21332862",
+   "nome": "CARTOS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "326",
+   "ispb": "03311443",
+   "nome": "MEUTUDO S.A - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "329",
+   "ispb": "32402502",
+   "nome": "QI Sociedade de Crédito Direto S.A."
+  },
+  {
+   "codigo": "330",
+   "ispb": "00556603",
+   "nome": "BANCO BARI DE INVESTIMENTOS E FINANCIAMENTOS S.A."
+  },
+  {
+   "codigo": "331",
+   "ispb": "13673855",
+   "nome": "OSLO CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A"
+  },
+  {
+   "codigo": "332",
+   "ispb": "13140088",
+   "nome": "ACESSO SOLUÇÕES DE PAGAMENTO S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+   "codigo": "334",
+   "ispb": "15124464",
+   "nome": "BANCO BESA S.A."
+  },
+  {
+   "codigo": "335",
+   "ispb": "27098060",
+   "nome": "Banco Digio S.A."
+  },
+  {
+   "codigo": "336",
+   "ispb": "31872495",
+   "nome": "Banco C6 S.A."
+  },
+  {
+   "codigo": "341",
+   "ispb": "60701190",
+   "nome": "ITAÚ UNIBANCO S.A."
+  },
+  {
+   "codigo": "342",
+   "ispb": "32997490",
+   "nome": "Creditas Sociedade de Crédito Direto S.A."
+  },
+  {
+   "codigo": "348",
+   "ispb": "33264668",
+   "nome": "Banco XP S.A."
+  },
+  {
+   "codigo": "349",
+   "ispb": "27214112",
+   "nome": "AL5 S.A. SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "350",
+   "ispb": "01330387",
+   "nome": "COOPERATIVA DE CRÉDITO POPULAR DO BRASIL - CREHNOR"
+  },
+  {
+   "codigo": "352",
+   "ispb": "29162769",
+   "nome": "SANTANDER CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "355",
+   "ispb": "34335592",
+   "nome": "ÓTIMO SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "358",
+   "ispb": "09464032",
+   "nome": "MIDWAY S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "359",
+   "ispb": "05351887",
+   "nome": "ZEMA CRÉDITO, FINANCIAMENTO E INVESTIMENTO S/A"
+  },
+  {
+   "codigo": "360",
+   "ispb": "02276653",
+   "nome": "TRINUS CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "362",
+   "ispb": "01027058",
+   "nome": "CIELO S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+   "codigo": "363",
+   "ispb": "62285390",
+   "nome": "QI CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "364",
+   "ispb": "09089356",
+   "nome": "EFÍ S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+   "codigo": "365",
+   "ispb": "68757681",
+   "nome": "BINANCE BRASIL CORRETORA DE CÂMBIO E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "366",
+   "ispb": "61533584",
+   "nome": "BANCO SOCIETE GENERALE BRASIL S.A."
+  },
+  {
+   "codigo": "368",
+   "ispb": "08357240",
+   "nome": "Banco CSF S.A."
+  },
+  {
+   "codigo": "370",
+   "ispb": "61088183",
+   "nome": "Banco Mizuho do Brasil S.A."
+  },
+  {
+   "codigo": "373",
+   "ispb": "35977097",
+   "nome": "UP.P SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+   "codigo": "374",
+   "ispb": "27351731",
+   "nome": "REALIZE SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "376",
+   "ispb": "33172537",
+   "nome": "BANCO J.P. MORGAN S.A."
+  },
+  {
+   "codigo": "377",
+   "ispb": "17826860",
+   "nome": "BMS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "378",
+   "ispb": "01852137",
+   "nome": "BANCO BRASILEIRO DE CRÉDITO SOCIEDADE ANÔNIMA"
+  },
+  {
+   "codigo": "379",
+   "ispb": "01658426",
+   "nome": "COOPERFORTE COOPERATIVA DE CRÉDITO E INVESTIMENTOS LTDA"
+  },
+  {
+   "codigo": "380",
+   "ispb": "22896431",
+   "nome": "PICPAY INSTITUIçãO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "381",
+   "ispb": "60814191",
+   "nome": "BANCO MERCEDES-BENZ DO BRASIL S.A."
+  },
+  {
+   "codigo": "382",
+   "ispb": "04307598",
+   "nome": "FIDÚCIA SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LIMITADA."
+  },
+  {
+   "codigo": "383",
+   "ispb": "21018182",
+   "nome": "EBANX INSTITUICAO DE PAGAMENTOS LTDA."
+  },
+  {
+   "codigo": "384",
+   "ispb": "11165756",
+   "nome": "GLOBAL FINANÇAS SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+   "codigo": "385",
+   "ispb": "03844699",
+   "nome": "COOPERATIVA DE ECONOMIA E CREDITO MUTUO DOS TRABALHADORES PORTUARIOS DA GRANDE VITORIA - CREDESTIVA."
+  },
+  {
+   "codigo": "386",
+   "ispb": "30680829",
+   "nome": "NU FINANCEIRA S.A. - Sociedade de Crédito, Financiamento e Investimento"
+  },
+  {
+   "codigo": "387",
+   "ispb": "03215790",
+   "nome": "Banco Toyota do Brasil S.A."
+  },
+  {
+   "codigo": "389",
+   "ispb": "17184037",
+   "nome": "Banco Mercantil do Brasil S.A."
+  },
+  {
+   "codigo": "390",
+   "ispb": "59274605",
+   "nome": "BANCO GM S.A."
+  },
+  {
+   "codigo": "391",
+   "ispb": "08240446",
+   "nome": "COOPERATIVA DE CREDITO RURAL DE IBIAM - SULCREDI/IBIAM"
+  },
+  {
+   "codigo": "393",
+   "ispb": "59109165",
+   "nome": "Banco Volkswagen S.A."
+  },
+  {
+   "codigo": "394",
+   "ispb": "07207996",
+   "nome": "Banco Bradesco Financiamentos S.A."
+  },
+  {
+   "codigo": "395",
+   "ispb": "08673569",
+   "nome": "F.D'GOLD - DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "396",
+   "ispb": "13884775",
+   "nome": "MAGALUPAY INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "397",
+   "ispb": "34088029",
+   "nome": "LISTO SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+   "codigo": "398",
+   "ispb": "31749596",
+   "nome": "IDEAL CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "399",
+   "ispb": "01701201",
+   "nome": "Kirton Bank S.A. - Banco Múltiplo"
+  },
+  {
+   "codigo": "400",
+   "ispb": "05491616",
+   "nome": "COOPERATIVA DE CRÉDITO, POUPANÇA E SERVIÇOS FINANCEIROS - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "401",
+   "ispb": "15111975",
+   "nome": "IUGU INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "402",
+   "ispb": "36947229",
+   "nome": "COBUCCIO S/A - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+   "codigo": "403",
+   "ispb": "37880206",
+   "nome": "CORA SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "404",
+   "ispb": "37241230",
+   "nome": "SUMUP SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "406",
+   "ispb": "37715993",
+   "nome": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "407",
+   "ispb": "00329598",
+   "nome": "SEFER INVESTIMENTOS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "408",
+   "ispb": "36586946",
+   "nome": "BONUSPAGO SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "410",
+   "ispb": "05684234",
+   "nome": "PLANNER SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "411",
+   "ispb": "05192316",
+   "nome": "Via Certa Financiadora S.A. - Crédito, Financiamento e Investimentos"
+  },
+  {
+   "codigo": "412",
+   "ispb": "15173776",
+   "nome": "SOCIAL BANK BANCO MÚLTIPLO S/A"
+  },
+  {
+   "codigo": "413",
+   "ispb": "01858774",
+   "nome": "BANCO BV S.A."
+  },
+  {
+   "codigo": "414",
+   "ispb": "37526080",
+   "nome": "LEND SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "415",
+   "ispb": "17157777",
+   "nome": "BANCO NACIONAL S.A."
+  },
+  {
+   "codigo": "416",
+   "ispb": "19324634",
+   "nome": "LAMARA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "418",
+   "ispb": "37414009",
+   "nome": "ZIPDIN SOLUÇÕES DIGITAIS SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "419",
+   "ispb": "38129006",
+   "nome": "NUMBRS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "421",
+   "ispb": "39343350",
+   "nome": "LAR COOPERATIVA DE CRÉDITO - LAR CREDI"
+  },
+  {
+   "codigo": "422",
+   "ispb": "58160789",
+   "nome": "Banco Safra S.A."
+  },
+  {
+   "codigo": "423",
+   "ispb": "00460065",
+   "nome": "COLUNA S/A DISTRIBUIDORA DE TITULOS E VALORES MOBILIÁRIOS"
+  },
+  {
+   "codigo": "425",
+   "ispb": "03881423",
+   "nome": "SOCINAL S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "426",
+   "ispb": "11285104",
+   "nome": "NEON FINANCEIRA - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A"
+  },
+  {
+   "codigo": "427",
+   "ispb": "27302181",
+   "nome": "COOPERATIVA DE CRÉDITO DOS SERVIDORES DA UNIVERSIDADE FEDERAL DO ESPIRITO SANTO"
+  },
+  {
+   "codigo": "428",
+   "ispb": "39664698",
+   "nome": "CREDSYSTEM SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "430",
+   "ispb": "00204963",
+   "nome": "COOPERATIVA DE CREDITO RURAL SEARA - CREDISEARA"
+  },
+  {
+   "codigo": "433",
+   "ispb": "44077014",
+   "nome": "BR-CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "435",
+   "ispb": "38224857",
+   "nome": "DELFINANCE SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+   "codigo": "438",
+   "ispb": "67030395",
+   "nome": "TRUSTEE DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "439",
+   "ispb": "16695922",
+   "nome": "ID CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "440",
+   "ispb": "82096447",
+   "nome": "CREDI&GENTE - COOPERATIVA DE CRÉDITO E INVESTIMENTOS"
+  },
+  {
+   "codigo": "443",
+   "ispb": "39416705",
+   "nome": "OCTA SOCIEDADE DE CRÉDITO DIRETO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "444",
+   "ispb": "40654622",
+   "nome": "TRINUS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "445",
+   "ispb": "35551187",
+   "nome": "PLANTAE S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "447",
+   "ispb": "12392983",
+   "nome": "MIRAE ASSET (BRASIL) CORRETORA DE CÂMBIO, TÍTULOS  E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "448",
+   "ispb": "39669186",
+   "nome": "HEMERA DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "449",
+   "ispb": "37555231",
+   "nome": "DM SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "450",
+   "ispb": "13203354",
+   "nome": "FITS INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "451",
+   "ispb": "40475846",
+   "nome": "J17 - SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "452",
+   "ispb": "39676772",
+   "nome": "CREDIFIT SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "454",
+   "ispb": "41592532",
+   "nome": "MÉRITO DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "456",
+   "ispb": "60498557",
+   "nome": "Banco MUFG Brasil S.A."
+  },
+  {
+   "codigo": "457",
+   "ispb": "39587424",
+   "nome": "UY3 SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "458",
+   "ispb": "07253654",
+   "nome": "HEDGE INVESTMENTS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "460",
+   "ispb": "42047025",
+   "nome": "UNAVANTI SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "461",
+   "ispb": "19540550",
+   "nome": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "462",
+   "ispb": "39908427",
+   "nome": "STARK SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "463",
+   "ispb": "40434681",
+   "nome": "AZUMI DISTRIBUIDORA DE TíTULOS E VALORES MOBILIáRIOS LTDA."
+  },
+  {
+   "codigo": "464",
+   "ispb": "60518222",
+   "nome": "Banco Sumitomo Mitsui Brasileiro S.A."
+  },
+  {
+   "codigo": "465",
+   "ispb": "40083667",
+   "nome": "CAPITAL CONSIG SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "467",
+   "ispb": "33886862",
+   "nome": "MASTER S/A CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "468",
+   "ispb": "04862600",
+   "nome": "PORTOSEG S.A. - CREDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "469",
+   "ispb": "07138049",
+   "nome": "PICPAY INVEST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "470",
+   "ispb": "18394228",
+   "nome": "CDC SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "473",
+   "ispb": "33466988",
+   "nome": "Banco Caixa Geral - Brasil S.A."
+  },
+  {
+   "codigo": "475",
+   "ispb": "10371492",
+   "nome": "Banco Yamaha Motor do Brasil S.A."
+  },
+  {
+   "codigo": "476",
+   "ispb": "45860531",
+   "nome": "IDEA MAKER INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "477",
+   "ispb": "33042953",
+   "nome": "Citibank N.A."
+  },
+  {
+   "codigo": "478",
+   "ispb": "11760553",
+   "nome": "GAZINCRED S.A. SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "479",
+   "ispb": "60394079",
+   "nome": "Banco ItauBank S.A."
+  },
+  {
+   "codigo": "481",
+   "ispb": "43599047",
+   "nome": "SUPERLÓGICA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "482",
+   "ispb": "42259084",
+   "nome": "ARTTA SOCIEDADE DE CRÉDITO DIRETO S.A"
+  },
+  {
+   "codigo": "484",
+   "ispb": "36864992",
+   "nome": "APEX DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "487",
+   "ispb": "62331228",
+   "nome": "DEUTSCHE BANK S.A. - BANCO ALEMAO"
+  },
+  {
+   "codigo": "488",
+   "ispb": "46518205",
+   "nome": "JPMorgan Chase Bank, National Association"
+  },
+  {
+   "codigo": "495",
+   "ispb": "44189447",
+   "nome": "Banco de La Provincia de Buenos Aires"
+  },
+  {
+   "codigo": "496",
+   "ispb": "45283173",
+   "nome": "BBVA BRASIL BANCO DE INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "505",
+   "ispb": "32062580",
+   "nome": "BANCO UBS (BRASIL) S.A."
+  },
+  {
+   "codigo": "506",
+   "ispb": "42066258",
+   "nome": "RJI CORRETORA DE TITULOS E VALORES MOBILIARIOS LTDA"
+  },
+  {
+   "codigo": "507",
+   "ispb": "37229413",
+   "nome": "SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO EFÍ S.A."
+  },
+  {
+   "codigo": "508",
+   "ispb": "61384004",
+   "nome": "AVENUE SECURITIES BANCO DE INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "509",
+   "ispb": "13935893",
+   "nome": "CELCOIN INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "510",
+   "ispb": "39738065",
+   "nome": "FFCRED SOCIEDADE DE CRÉDITO DIRETO S.A.."
+  },
+  {
+   "codigo": "511",
+   "ispb": "44683140",
+   "nome": "MAGNUM SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "512",
+   "ispb": "36266751",
+   "nome": "FINVEST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "513",
+   "ispb": "44728700",
+   "nome": "ATF SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "514",
+   "ispb": "73302408",
+   "nome": "EXIM SOCIEDADE CORRETORA DE CÂMBIO LTDA"
+  },
+  {
+   "codigo": "516",
+   "ispb": "36583700",
+   "nome": "PLACARPAY S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "517",
+   "ispb": "03816413",
+   "nome": "PAGUEVELOZ INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "518",
+   "ispb": "37679449",
+   "nome": "MERCADO CRÉDITO SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "519",
+   "ispb": "40768766",
+   "nome": "LIONS TRUST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "520",
+   "ispb": "44705774",
+   "nome": "SOMAPAY SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "521",
+   "ispb": "44019481",
+   "nome": "PEAK SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+   "codigo": "522",
+   "ispb": "47593544",
+   "nome": "RED SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "523",
+   "ispb": "44292580",
+   "nome": "HR DIGITAL - SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "524",
+   "ispb": "45854066",
+   "nome": "WNT CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "526",
+   "ispb": "46026562",
+   "nome": "MONETARIE SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "527",
+   "ispb": "44478623",
+   "nome": "ATICCA - SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "528",
+   "ispb": "34829992",
+   "nome": "CBSF DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.- EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "529",
+   "ispb": "17079937",
+   "nome": "PINBANK BRASIL INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "530",
+   "ispb": "47873449",
+   "nome": "SER FINANCE SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "531",
+   "ispb": "34337707",
+   "nome": "BMP SOCIEDADE DE CRÉDITO DIRETO S.A"
+  },
+  {
+   "codigo": "532",
+   "ispb": "45745537",
+   "nome": "FUTURO SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "533",
+   "ispb": "22575466",
+   "nome": "SRM BANK INSTITUIÇÃO DE PAGAMENTO S/A"
+  },
+  {
+   "codigo": "534",
+   "ispb": "00714671",
+   "nome": "EWALLY INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "535",
+   "ispb": "39519944",
+   "nome": "OPEA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "536",
+   "ispb": "20855875",
+   "nome": "NEON PAGAMENTOS S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+   "codigo": "537",
+   "ispb": "45756448",
+   "nome": "SELECT CREDIT SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+   "codigo": "538",
+   "ispb": "20251847",
+   "nome": "SUDACRED SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "539",
+   "ispb": "00122327",
+   "nome": "SANTINVEST S.A. - CREDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+   "codigo": "540",
+   "ispb": "04849745",
+   "nome": "HBI SOCIEDADE DE CRÉDITO DIRETO S/A."
+  },
+  {
+   "codigo": "541",
+   "ispb": "00954288",
+   "nome": "FUNDO GARANTIDOR DE CREDITOS - FGC"
+  },
+  {
+   "codigo": "542",
+   "ispb": "18189547",
+   "nome": "CLOUDWALK INSTITUIÇÃO DE PAGAMENTO E SERVICOS LTDA"
+  },
+  {
+   "codigo": "543",
+   "ispb": "92825397",
+   "nome": "COOPERATIVA DE ECONOMIA E CRÉDITO MÚTUO DOS ELETRICITÁRIOS E DOS TRABALHADORES DAS EMPRESAS DO SETOR DE ENERGIA - COOPCRECE"
+  },
+  {
+   "codigo": "544",
+   "ispb": "38593706",
+   "nome": "MULTICRED SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "546",
+   "ispb": "30980539",
+   "nome": "OKTO INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "547",
+   "ispb": "45331622",
+   "nome": "BNK DIGITAL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "548",
+   "ispb": "06249129",
+   "nome": "RPW S/A SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "550",
+   "ispb": "32074986",
+   "nome": "BEETELLER INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "551",
+   "ispb": "48967968",
+   "nome": "VERT DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "552",
+   "ispb": "32192325",
+   "nome": "UZZIPAY INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "553",
+   "ispb": "48707451",
+   "nome": "PERCAPITAL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "554",
+   "ispb": "28811341",
+   "nome": "BANCO STONEX S.A."
+  },
+  {
+   "codigo": "555",
+   "ispb": "02682287",
+   "nome": "PAN FINANCEIRA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+   "codigo": "556",
+   "ispb": "40333582",
+   "nome": "SAYGO SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "557",
+   "ispb": "30944783",
+   "nome": "PAGPRIME INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "559",
+   "ispb": "49288113",
+   "nome": "KANASTRA FINANCEIRA S.A, CREDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "560",
+   "ispb": "21995256",
+   "nome": "MAG INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "561",
+   "ispb": "20757199",
+   "nome": "PAY4FUN INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "562",
+   "ispb": "18684408",
+   "nome": "AZIMUT BRASIL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "563",
+   "ispb": "40276692",
+   "nome": "PROTEGE CASH INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "564",
+   "ispb": "63019146",
+   "nome": "ANKOR CAPITAL - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S/A"
+  },
+  {
+   "codigo": "565",
+   "ispb": "74014747",
+   "nome": "ÁGORA CORRETORA DE TITULOS E VALORES MOBILIARIOS S.A."
+  },
+  {
+   "codigo": "566",
+   "ispb": "23114447",
+   "nome": "FLAGSHIP INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "567",
+   "ispb": "33040601",
+   "nome": "MERCANTIL FINANCEIRA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO."
+  },
+  {
+   "codigo": "569",
+   "ispb": "12473687",
+   "nome": "CONTA PRONTA INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "571",
+   "ispb": "50489148",
+   "nome": "MONTE BRAVO CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "572",
+   "ispb": "51414521",
+   "nome": "ALL IN CRED SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+   "codigo": "573",
+   "ispb": "18282093",
+   "nome": "OXY COMPANHIA HIPOTECÁRIA"
+  },
+  {
+   "codigo": "574",
+   "ispb": "48756121",
+   "nome": "A55 SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "575",
+   "ispb": "48584954",
+   "nome": "DGBK CREDIT S.A. - SOCIEDADE DE CRÉDITO DIRETO."
+  },
+  {
+   "codigo": "576",
+   "ispb": "11351086",
+   "nome": "MERCADO BITCOIN INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "577",
+   "ispb": "10663610",
+   "nome": "DESENVOLVE SP - AGÊNCIA DE FOMENTO DO ESTADO DE SÃO PAULO S.A."
+  },
+  {
+   "codigo": "579",
+   "ispb": "49555647",
+   "nome": "QUADRA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "585",
+   "ispb": "50946592",
+   "nome": "SETHI SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "586",
+   "ispb": "35810871",
+   "nome": "Z1 INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "587",
+   "ispb": "37678915",
+   "nome": "FIDD DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "588",
+   "ispb": "20308187",
+   "nome": "AVANCARD PROVER INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "589",
+   "ispb": "51212088",
+   "nome": "G5 SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "590",
+   "ispb": "40473435",
+   "nome": "REPASSES FINANCEIROS E SOLUCOES TECNOLOGICAS INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "591",
+   "ispb": "02671743",
+   "nome": "BANVOX DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "592",
+   "ispb": "45548763",
+   "nome": "INSTITUIÇÃO DE PAGAMENTOS MAPS LTDA."
+  },
+  {
+   "codigo": "593",
+   "ispb": "27084098",
+   "nome": "TRANSFEERA INSTITUIÇÃO DE PAGAMENTO S.A"
+  },
+  {
+   "codigo": "594",
+   "ispb": "48703388",
+   "nome": "ASA SOCIEDADE DE CRÉDITO FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "595",
+   "ispb": "19468242",
+   "nome": "IFOOD PAGO INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "596",
+   "ispb": "39696395",
+   "nome": "CACTVS INSTITUICAO DE PAGAMENTO S.A"
+  },
+  {
+   "codigo": "597",
+   "ispb": "34747388",
+   "nome": "ISSUER INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "598",
+   "ispb": "50626276",
+   "nome": "KONECT SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "599",
+   "ispb": "36321990",
+   "nome": "AGORACRED S/A SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "600",
+   "ispb": "59118133",
+   "nome": "Banco Luso Brasileiro S.A."
+  },
+  {
+   "codigo": "604",
+   "ispb": "31895683",
+   "nome": "Banco Industrial do Brasil S.A."
+  },
+  {
+   "codigo": "610",
+   "ispb": "78626983",
+   "nome": "Banco VR S.A."
+  },
+  {
+   "codigo": "611",
+   "ispb": "61820817",
+   "nome": "Banco Paulista S.A."
+  },
+  {
+   "codigo": "612",
+   "ispb": "31880826",
+   "nome": "Banco Guanabara S.A."
+  },
+  {
+   "codigo": "613",
+   "ispb": "60850229",
+   "nome": "Omni Banco S.A."
+  },
+  {
+   "codigo": "614",
+   "ispb": "52440987",
+   "nome": "SANTS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "615",
+   "ispb": "37470405",
+   "nome": "SMART SOLUTIONS GROUP INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "619",
+   "ispb": "49931906",
+   "nome": "TRIO INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "620",
+   "ispb": "51342763",
+   "nome": "REVOLUT SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "623",
+   "ispb": "59285411",
+   "nome": "Banco Pan S.A."
+  },
+  {
+   "codigo": "626",
+   "ispb": "61348538",
+   "nome": "BANCO C6 CONSIGNADO S.A."
+  },
+  {
+   "codigo": "630",
+   "ispb": "58497702",
+   "nome": "BANCO LETSBANK S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "632",
+   "ispb": "52586293",
+   "nome": "Z-ON SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "633",
+   "ispb": "68900810",
+   "nome": "Banco Rendimento S.A."
+  },
+  {
+   "codigo": "634",
+   "ispb": "17351180",
+   "nome": "BANCO TRIANGULO S.A."
+  },
+  {
+   "codigo": "636",
+   "ispb": "40112555",
+   "nome": "GIRO - SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "637",
+   "ispb": "60889128",
+   "nome": "BANCO SOFISA S.A."
+  },
+  {
+   "codigo": "643",
+   "ispb": "62144175",
+   "nome": "Banco Pine S.A."
+  },
+  {
+   "codigo": "644",
+   "ispb": "54647259",
+   "nome": "321 SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "646",
+   "ispb": "91669747",
+   "nome": "DM SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A"
+  },
+  {
+   "codigo": "651",
+   "ispb": "25104230",
+   "nome": "PAGARE INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "653",
+   "ispb": "61024352",
+   "nome": "BANCO PLENO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "654",
+   "ispb": "92874270",
+   "nome": "BANCO DIGIMAIS S.A."
+  },
+  {
+   "codigo": "655",
+   "ispb": "59588111",
+   "nome": "Banco Votorantim S.A."
+  },
+  {
+   "codigo": "659",
+   "ispb": "35210410",
+   "nome": "ONEKEY PAYMENTS INSTITUICAO DE PAGAMENTO SA"
+  },
+  {
+   "codigo": "660",
+   "ispb": "34471744",
+   "nome": "PAGME INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "661",
+   "ispb": "55428859",
+   "nome": "FREEX SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+   "codigo": "662",
+   "ispb": "32708748",
+   "nome": "WE PAY OUT INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "663",
+   "ispb": "44782130",
+   "nome": "ACTUAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+   "codigo": "665",
+   "ispb": "20018183",
+   "nome": "STARK BANK S.A. - INSTITUICAO DE PAGAMENTO"
+  },
+  {
+   "codigo": "668",
+   "ispb": "48632754",
+   "nome": "CELCOIN SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "669",
+   "ispb": "47133056",
+   "nome": "TRANSFERO INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "670",
+   "ispb": "11491029",
+   "nome": "BSN PAGAMENTOS INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "671",
+   "ispb": "26264220",
+   "nome": "ZERO INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "672",
+   "ispb": "53505601",
+   "nome": "STONE SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "673",
+   "ispb": "08482873",
+   "nome": "COOPERATIVA DE CRÉDITO RURAL DO AGRESTE ALAGOANO - COOPERAGRE"
+  },
+  {
+   "codigo": "674",
+   "ispb": "27970567",
+   "nome": "HINOVA PAY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "675",
+   "ispb": "30723871",
+   "nome": "CASAS BAHIA PAY INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "676",
+   "ispb": "35479592",
+   "nome": "DUFRIO FINANCEIRA, CRÉDITO, FINANCIAMENTO E INVESTIMENTOS S.A."
+  },
+  {
+   "codigo": "677",
+   "ispb": "33630661",
+   "nome": "GOWD INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "678",
+   "ispb": "45716916",
+   "nome": "FIDEM SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "679",
+   "ispb": "36690516",
+   "nome": "PAY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "680",
+   "ispb": "55823094",
+   "nome": "DELTA GLOBAL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "681",
+   "ispb": "50871921",
+   "nome": "MT INSTITUICAO DE PAGAMENTO SA"
+  },
+  {
+   "codigo": "682",
+   "ispb": "46505612",
+   "nome": "MONERY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "683",
+   "ispb": "30507541",
+   "nome": "BRASIL CASH INSTITUICAO DE PAGAMENTO S.A"
+  },
+  {
+   "codigo": "684",
+   "ispb": "56392166",
+   "nome": "HARMOS S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "685",
+   "ispb": "26615279",
+   "nome": "TYCOON TECHNOLOGY INSTITUICAO DE PAGAMENTO S.A"
+  },
+  {
+   "codigo": "686",
+   "ispb": "12481100",
+   "nome": "BIZ INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "687",
+   "ispb": "35340796",
+   "nome": "INCO SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+   "codigo": "688",
+   "ispb": "43978697",
+   "nome": "KIKAI SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "690",
+   "ispb": "16814330",
+   "nome": "BK INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "692",
+   "ispb": "56198117",
+   "nome": "ZYDI SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "693",
+   "ispb": "32820711",
+   "nome": "EFEX INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "694",
+   "ispb": "54811417",
+   "nome": "WOOVI INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "695",
+   "ispb": "35523352",
+   "nome": "BEES INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "696",
+   "ispb": "50032584",
+   "nome": "LOAN BRASIL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "697",
+   "ispb": "45056494",
+   "nome": "JM CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+   "codigo": "698",
+   "ispb": "58367961",
+   "nome": "BIT SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "699",
+   "ispb": "59396084",
+   "nome": "BFC SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "700",
+   "ispb": "53822116",
+   "nome": "MW INSTITUICAO DE PAGAMENTO LTDA - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "701",
+   "ispb": "51118615",
+   "nome": "INTEGRAÇÃO DE CRÉDITO E COBRANÇA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "703",
+   "ispb": "10440482",
+   "nome": "GETNET ADQUIRÊNCIA E SERVIÇOS PARA MEIOS DE PAGAMENTO S.A. INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+   "codigo": "704",
+   "ispb": "44663846",
+   "nome": "FESTOR INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "707",
+   "ispb": "62232889",
+   "nome": "Banco Daycoval S.A."
+  },
+  {
+   "codigo": "708",
+   "ispb": "33588252",
+   "nome": "BANCO INDUSCRED DE INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "712",
+   "ispb": "78632767",
+   "nome": "OURIBANK S.A. BANCO MÚLTIPLO"
+  },
+  {
+   "codigo": "714",
+   "ispb": "00411939",
+   "nome": "FINAMAX S.A. - CREDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "719",
+   "ispb": "33884941",
+   "nome": "BANCO MASTER MÚLTIPLO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "741",
+   "ispb": "00517645",
+   "nome": "BANCO RIBEIRAO PRETO S.A."
+  },
+  {
+   "codigo": "743",
+   "ispb": "00795423",
+   "nome": "Banco Semear S.A."
+  },
+  {
+   "codigo": "745",
+   "ispb": "33479023",
+   "nome": "Banco Citibank S.A."
+  },
+  {
+   "codigo": "747",
+   "ispb": "01023570",
+   "nome": "Banco Rabobank International Brasil S.A."
+  },
+  {
+   "codigo": "748",
+   "ispb": "01181521",
+   "nome": "BANCO COOPERATIVO SICREDI S.A."
+  },
+  {
+   "codigo": "751",
+   "ispb": "29030467",
+   "nome": "Scotiabank Brasil S.A. Banco Múltiplo"
+  },
+  {
+   "codigo": "752",
+   "ispb": "01522368",
+   "nome": "Banco BNP Paribas Brasil S.A."
+  },
+  {
+   "codigo": "753",
+   "ispb": "74828799",
+   "nome": "Novo Banco Continental S.A. - Banco Múltiplo"
+  },
+  {
+   "codigo": "754",
+   "ispb": "76543115",
+   "nome": "Banco Sistema S.A."
+  },
+  {
+   "codigo": "755",
+   "ispb": "62073200",
+   "nome": "Bank of America Merrill Lynch Banco Múltiplo S.A."
+  },
+  {
+   "codigo": "756",
+   "ispb": "02038232",
+   "nome": "BANCO COOPERATIVO SICOOB S.A. - BANCO SICOOB"
+  },
+  {
+   "codigo": "757",
+   "ispb": "02318507",
+   "nome": "BANCO KEB HANA DO BRASIL S.A."
+  },
+  {
+   "codigo": "759",
+   "ispb": "42963742",
+   "nome": "BANSUR JM SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+   "codigo": "760",
+   "ispb": "34139916",
+   "nome": "EMCASH SERVIÇOS FINANCEIROS SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+   "codigo": "761",
+   "ispb": "53842122",
+   "nome": "URBANO S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "763",
+   "ispb": "56106523",
+   "nome": "VUE INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "764",
+   "ispb": "04306351",
+   "nome": "INDEPENDÊNCIA COOPERATIVA DE CRÉDITO E INVESTIMENTO - INDEPENDÊNCIA COOPERATIVA DE CRÉDITO"
+  },
+  {
+   "codigo": "765",
+   "ispb": "37753531",
+   "nome": "PAGSMILE INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "766",
+   "ispb": "52833288",
+   "nome": "LB PAY INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "767",
+   "ispb": "62264924",
+   "nome": "QORE DISTRIBUIDORA DE TITULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+   "codigo": "768",
+   "ispb": "20443996",
+   "nome": "BECKER FINANCEIRA S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "769",
+   "ispb": "24313102",
+   "nome": "99PAY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "770",
+   "ispb": "38320462",
+   "nome": "V3 INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "771",
+   "ispb": "57824223",
+   "nome": "WX INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "772",
+   "ispb": "20833992",
+   "nome": "COOPERATIVA DE CRÉDITO MÚTUO DOS EMPREGADOS DO CENTRO UNIVERSITÁRIO NEWTON PAIVA LTDA. - CREDIPAIVA - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+   "codigo": "773",
+   "ispb": "53908413",
+   "nome": "KIWIFY INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "774",
+   "ispb": "33959738",
+   "nome": "MOVA SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+   "codigo": "775",
+   "ispb": "47381104",
+   "nome": "CONTAAZUL INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+   "codigo": "778",
+   "ispb": "58674454",
+   "nome": "PB SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+   "codigo": "780",
+   "ispb": "12102128",
+   "nome": "SAFETYPAY BRASIL INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "781",
+   "ispb": "58006471",
+   "nome": "BASE DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+   "codigo": "783",
+   "ispb": "31680151",
+   "nome": "SWAP INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "785",
+   "ispb": "53058329",
+   "nome": "LA FINTECA INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "786",
+   "ispb": "52076716",
+   "nome": "AWX BRASIL  INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "787",
+   "ispb": "10789035",
+   "nome": "ATTRUS INSTITUIÇÃO DE PAGAMENTO S/A"
+  },
+  {
+   "codigo": "788",
+   "ispb": "35713491",
+   "nome": "PROTOTYPE INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "789",
+   "ispb": "57654096",
+   "nome": "APUSDIGITAL INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "790",
+   "ispb": "54024532",
+   "nome": "MAX INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+   "codigo": "791",
+   "ispb": "62448932",
+   "nome": "MULTIPLIKE FINANCEIRA S.A. SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+   "codigo": "792",
+   "ispb": "44921281",
+   "nome": "NIXFIN SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+   "codigo": "793",
+   "ispb": "61021673",
+   "nome": "MAGALUPAY - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+   "codigo": "794",
+   "ispb": "44323831",
+   "nome": "ATUAL SOCIEDADE CORRETORA DE CÂMBIO LTDA"
+  },
+  {
+   "codigo": "795",
+   "ispb": "52067630",
+   "nome": "BANCO TRATON BRASIL S.A."
+  },
+  {
+   "codigo": "803",
+   "ispb": "25021356",
+   "nome": "DLOCAL BRASIL INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "804",
+   "ispb": "32343119",
+   "nome": "MÊNTORE INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+   "codigo": "805",
+   "ispb": "38486817",
+   "nome": "BANCO DE DESENVOLVIMENTO DE MINAS GERAIS S.A.-BDMG"
+  }
+ ]
+}
