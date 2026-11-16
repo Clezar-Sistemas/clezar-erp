@@ -92,8 +92,9 @@ describe("cadastro de categoria financeira", () => {
     await userEvent.type(screen.getByLabelText("Dentro de"), "receitas");
     await userEvent.click(await screen.findByRole("option", { name: /Receitas/ }));
 
-    await waitFor(() => expect(screen.getByLabelText("Natureza")).toBeDisabled());
-    expect(screen.getByLabelText("Natureza")).toHaveValue("Receita");
+    // O valor herdado entra num efeito logo depois de o campo travar: espera por ele, não só pelo travamento.
+    await waitFor(() => expect(screen.getByLabelText("Natureza")).toHaveValue("Receita"));
+    expect(screen.getByLabelText("Natureza")).toBeDisabled();
   });
 
   it("'Nova subcategoria' abre já dentro da escolhida, com a natureza dela, e salva com ela como pai", async () => {
@@ -104,8 +105,8 @@ describe("cadastro de categoria financeira", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.getByLabelText("Natureza")).toBeDisabled());
-    expect(screen.getByLabelText("Natureza")).toHaveValue("Receita");
+    await waitFor(() => expect(screen.getByLabelText("Natureza")).toHaveValue("Receita"));
+    expect(screen.getByLabelText("Natureza")).toBeDisabled();
     expect(screen.getByLabelText("Dentro de")).toHaveValue("Receitas");
 
     await userEvent.type(screen.getByLabelText("Nome"), "Frete");
@@ -126,7 +127,7 @@ describe("cadastro de categoria financeira", () => {
 
     expect(await screen.findByLabelText("Nome")).toHaveValue("Pessoal");
     await waitFor(() => expect(screen.getByLabelText("Dentro de")).toHaveValue("Despesas"));
-    expect(screen.getByLabelText("Natureza")).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText("Natureza")).toBeDisabled());
 
     await userEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(api.atualizarCategoriaFinanceira).toHaveBeenCalledOnce());
