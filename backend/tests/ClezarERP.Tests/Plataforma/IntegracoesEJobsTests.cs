@@ -72,7 +72,7 @@ public sealed class IntegracoesEJobsTests(PostgresFixture postgres) : IAsyncLife
         var corpo = await salvar.Content.ReadAsStringAsync();
         Assert.DoesNotContain("super-secreto", corpo, StringComparison.Ordinal);
 
-        var integracao = JsonDocument.Parse(corpo).RootElement;
+        var integracao = JsonElement.Parse(corpo);
         var secreto = integracao.GetProperty("campos").EnumerateArray().Single(c => c.GetProperty("chave").GetString() == "clientSecret");
         Assert.True(secreto.GetProperty("preenchido").GetBoolean());
         Assert.Equal(JsonValueKind.Null, secreto.GetProperty("valor").ValueKind);
