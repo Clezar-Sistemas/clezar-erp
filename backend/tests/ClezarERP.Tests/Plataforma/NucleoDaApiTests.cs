@@ -127,7 +127,7 @@ public sealed class NucleoDaApiTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var corpo = await resposta.Content.ReadAsStringAsync();
-        Assert.True(JsonDocument.Parse(corpo).RootElement.TryGetProperty("errors", out var erros), corpo);
+        Assert.True(JsonElement.Parse(corpo).TryGetProperty("errors", out var erros), corpo);
         Assert.True(erros.TryGetProperty("Nome", out _));
         Assert.True(erros.TryGetProperty("Login", out _));
         Assert.True(erros.TryGetProperty("SenhaTemporaria", out _));

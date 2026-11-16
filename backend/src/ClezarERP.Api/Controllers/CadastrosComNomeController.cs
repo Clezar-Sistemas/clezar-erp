@@ -60,6 +60,7 @@ public abstract class CadastrosComNomeController<TDto, TResumo, TRequest>(ICadas
             : resultado.Falha switch
             {
                 FalhaDeCadastro.NaoEncontrado => NotFound(),
+                FalhaDeCadastro.ReferenciaInvalida => ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]> { [""] = ["Um dos itens escolhidos não existe mais."] })),
                 _ => new ObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]> { ["nome"] = [MensagemDeNomeEmUso] })
                 {
                     Status = StatusCodes.Status409Conflict,

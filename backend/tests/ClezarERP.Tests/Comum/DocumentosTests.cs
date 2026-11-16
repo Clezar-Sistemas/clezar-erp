@@ -6,7 +6,7 @@ namespace ClezarERP.Tests.Comum;
 /// <summary>Os mesmos casos (docs/testes/documentos.json) rodam no desktop, para os dois lados concordarem.</summary>
 public class DocumentosTests
 {
-    private static readonly JsonElement Casos = JsonDocument.Parse(File.ReadAllText(Caminho())).RootElement;
+    private static readonly JsonElement Casos = JsonElement.Parse(File.ReadAllText(Caminho()));
 
     private static string Caminho()
     {

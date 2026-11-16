@@ -490,6 +490,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bancos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfBancoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfBancoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfBancoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bancos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BancoDto"];
+                        "application/json": components["schemas"]["BancoDto"];
+                        "text/json": components["schemas"]["BancoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categorias": {
         parameters: {
             query?: never;
@@ -733,6 +815,259 @@ export interface paths {
                         "text/plain": components["schemas"]["CategoriaDto"];
                         "application/json": components["schemas"]["CategoriaDto"];
                         "text/json": components["schemas"]["CategoriaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias-financeiras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfCategoriaFinanceiraResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfCategoriaFinanceiraResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfCategoriaFinanceiraResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CategoriaFinanceiraRequest"];
+                    "text/json": components["schemas"]["CategoriaFinanceiraRequest"];
+                    "application/*+json": components["schemas"]["CategoriaFinanceiraRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaFinanceiraDto"];
+                        "application/json": components["schemas"]["CategoriaFinanceiraDto"];
+                        "text/json": components["schemas"]["CategoriaFinanceiraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias-financeiras/arvore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaFinanceiraResumoDto"][];
+                        "application/json": components["schemas"]["CategoriaFinanceiraResumoDto"][];
+                        "text/json": components["schemas"]["CategoriaFinanceiraResumoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias-financeiras/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaFinanceiraDto"];
+                        "application/json": components["schemas"]["CategoriaFinanceiraDto"];
+                        "text/json": components["schemas"]["CategoriaFinanceiraDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CategoriaFinanceiraRequest"];
+                    "text/json": components["schemas"]["CategoriaFinanceiraRequest"];
+                    "application/*+json": components["schemas"]["CategoriaFinanceiraRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaFinanceiraDto"];
+                        "application/json": components["schemas"]["CategoriaFinanceiraDto"];
+                        "text/json": components["schemas"]["CategoriaFinanceiraDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias-financeiras/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaFinanceiraDto"];
+                        "application/json": components["schemas"]["CategoriaFinanceiraDto"];
+                        "text/json": components["schemas"]["CategoriaFinanceiraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorias-financeiras/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CategoriaFinanceiraDto"];
+                        "application/json": components["schemas"]["CategoriaFinanceiraDto"];
+                        "text/json": components["schemas"]["CategoriaFinanceiraDto"];
                     };
                 };
             };
@@ -1381,6 +1716,438 @@ export interface paths {
                         "text/plain": components["schemas"]["ComposicaoDto"];
                         "application/json": components["schemas"]["ComposicaoDto"];
                         "text/json": components["schemas"]["ComposicaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condicoes-de-pagamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfCondicaoDePagamentoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfCondicaoDePagamentoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfCondicaoDePagamentoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CondicaoDePagamentoRequest"];
+                    "text/json": components["schemas"]["CondicaoDePagamentoRequest"];
+                    "application/*+json": components["schemas"]["CondicaoDePagamentoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CondicaoDePagamentoDto"];
+                        "application/json": components["schemas"]["CondicaoDePagamentoDto"];
+                        "text/json": components["schemas"]["CondicaoDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condicoes-de-pagamento/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CondicaoDePagamentoDto"];
+                        "application/json": components["schemas"]["CondicaoDePagamentoDto"];
+                        "text/json": components["schemas"]["CondicaoDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CondicaoDePagamentoRequest"];
+                    "text/json": components["schemas"]["CondicaoDePagamentoRequest"];
+                    "application/*+json": components["schemas"]["CondicaoDePagamentoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CondicaoDePagamentoDto"];
+                        "application/json": components["schemas"]["CondicaoDePagamentoDto"];
+                        "text/json": components["schemas"]["CondicaoDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condicoes-de-pagamento/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CondicaoDePagamentoDto"];
+                        "application/json": components["schemas"]["CondicaoDePagamentoDto"];
+                        "text/json": components["schemas"]["CondicaoDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condicoes-de-pagamento/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CondicaoDePagamentoDto"];
+                        "application/json": components["schemas"]["CondicaoDePagamentoDto"];
+                        "text/json": components["schemas"]["CondicaoDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas-bancarias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfContaBancariaResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfContaBancariaResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfContaBancariaResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContaBancariaRequest"];
+                    "text/json": components["schemas"]["ContaBancariaRequest"];
+                    "application/*+json": components["schemas"]["ContaBancariaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaBancariaDto"];
+                        "application/json": components["schemas"]["ContaBancariaDto"];
+                        "text/json": components["schemas"]["ContaBancariaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas-bancarias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaBancariaDto"];
+                        "application/json": components["schemas"]["ContaBancariaDto"];
+                        "text/json": components["schemas"]["ContaBancariaDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContaBancariaRequest"];
+                    "text/json": components["schemas"]["ContaBancariaRequest"];
+                    "application/*+json": components["schemas"]["ContaBancariaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaBancariaDto"];
+                        "application/json": components["schemas"]["ContaBancariaDto"];
+                        "text/json": components["schemas"]["ContaBancariaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas-bancarias/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaBancariaDto"];
+                        "application/json": components["schemas"]["ContaBancariaDto"];
+                        "text/json": components["schemas"]["ContaBancariaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas-bancarias/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaBancariaDto"];
+                        "application/json": components["schemas"]["ContaBancariaDto"];
+                        "text/json": components["schemas"]["ContaBancariaDto"];
                     };
                 };
             };
@@ -2152,6 +2919,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meios-de-pagamento/comuns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeioDePagamentoResumoDto"][];
+                        "application/json": components["schemas"]["MeioDePagamentoResumoDto"][];
+                        "text/json": components["schemas"]["MeioDePagamentoResumoDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meios-de-pagamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfMeioDePagamentoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfMeioDePagamentoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfMeioDePagamentoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MeioDePagamentoRequest"];
+                    "text/json": components["schemas"]["MeioDePagamentoRequest"];
+                    "application/*+json": components["schemas"]["MeioDePagamentoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeioDePagamentoDto"];
+                        "application/json": components["schemas"]["MeioDePagamentoDto"];
+                        "text/json": components["schemas"]["MeioDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meios-de-pagamento/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeioDePagamentoDto"];
+                        "application/json": components["schemas"]["MeioDePagamentoDto"];
+                        "text/json": components["schemas"]["MeioDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MeioDePagamentoRequest"];
+                    "text/json": components["schemas"]["MeioDePagamentoRequest"];
+                    "application/*+json": components["schemas"]["MeioDePagamentoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeioDePagamentoDto"];
+                        "application/json": components["schemas"]["MeioDePagamentoDto"];
+                        "text/json": components["schemas"]["MeioDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meios-de-pagamento/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeioDePagamentoDto"];
+                        "application/json": components["schemas"]["MeioDePagamentoDto"];
+                        "text/json": components["schemas"]["MeioDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meios-de-pagamento/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MeioDePagamentoDto"];
+                        "application/json": components["schemas"]["MeioDePagamentoDto"];
+                        "text/json": components["schemas"]["MeioDePagamentoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/produtos": {
         parameters: {
             query?: never;
@@ -2718,6 +3738,21 @@ export interface components {
             ativo: boolean;
             empresaIds: string[];
         };
+        BancoDto: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            ispb: string;
+            nome: string;
+        };
+        BancoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            nome: string;
+        };
+        /** @enum {unknown} */
+        BandeiraDeCartao: "Qualquer" | "Visa" | "Mastercard" | "Elo" | "Hipercard" | "Amex" | "Sorocred" | "Diners" | "Aura" | "Cabal" | "Outras";
         CategoriaDto: {
             /** Format: uuid */
             id: string;
@@ -2728,6 +3763,39 @@ export interface components {
             ativo: boolean;
             /** Format: uint32 */
             versao: number | string;
+        };
+        CategoriaFinanceiraDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            natureza: components["schemas"]["NaturezaFinanceira"];
+            /** Format: uuid */
+            parentId: null | string;
+            caminho: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        CategoriaFinanceiraRequest: {
+            nome: string;
+            natureza: components["schemas"]["NaturezaFinanceira"];
+            /** Format: uuid */
+            parentId: null | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        CategoriaFinanceiraResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            natureza: components["schemas"]["NaturezaFinanceira"];
+            caminho: string;
+            /** Format: int32 */
+            nivel: number | string;
+            /** Format: uuid */
+            parentId: null | string;
+            ativo: boolean;
+            encontrada: boolean;
         };
         CategoriaRequest: {
             nome: string;
@@ -2837,6 +3905,81 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
+            ativo: boolean;
+        };
+        CondicaoDePagamentoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int32 */
+            numeroDeParcelas: number | string;
+            /** Format: int32 */
+            primeiroVencimentoEmDias: number | string;
+            /** Format: int32 */
+            intervaloEmDias: number | string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        CondicaoDePagamentoRequest: {
+            nome: string;
+            /** Format: int32 */
+            numeroDeParcelas: number | string;
+            /** Format: int32 */
+            primeiroVencimentoEmDias: number | string;
+            /** Format: int32 */
+            intervaloEmDias: number | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        CondicaoDePagamentoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int32 */
+            numeroDeParcelas: number | string;
+            /** Format: int32 */
+            primeiroVencimentoEmDias: number | string;
+            /** Format: int32 */
+            intervaloEmDias: number | string;
+            ativo: boolean;
+        };
+        ContaBancariaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipo: components["schemas"]["TipoDeConta"];
+            /** Format: uuid */
+            bancoId: null | string;
+            banco: null | string;
+            agencia: null | string;
+            numero: null | string;
+            /** Format: double */
+            saldoInicial: number | string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        ContaBancariaRequest: {
+            nome: string;
+            tipo: components["schemas"]["TipoDeConta"];
+            /** Format: uuid */
+            bancoId: null | string;
+            agencia: null | string;
+            numero: null | string;
+            /** Format: double */
+            saldoInicial: number | string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        ContaBancariaResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipo: components["schemas"]["TipoDeConta"];
+            banco: null | string;
+            agencia: null | string;
+            numero: null | string;
             ativo: boolean;
         };
         CriarUsuarioRequest: {
@@ -2979,6 +4122,53 @@ export interface components {
             nome: string;
             ativo: boolean;
         };
+        MeioDePagamentoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipo: components["schemas"]["MetodoDePagamento"];
+            aceitaParcelas: boolean;
+            quemPagaATaxa: components["schemas"]["QuemPagaATaxa"];
+            aguardaConciliacao: boolean;
+            /** Format: uuid */
+            contaBancariaId: null | string;
+            contaBancaria: null | string;
+            /** Format: int32 */
+            prazoEmDiasUteis: number | string;
+            modo: components["schemas"]["ModoDeRecebimento"];
+            taxas: components["schemas"]["TaxaDeCartaoDto"][];
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        MeioDePagamentoRequest: {
+            nome: string;
+            tipo: components["schemas"]["MetodoDePagamento"];
+            aceitaParcelas: boolean;
+            quemPagaATaxa: components["schemas"]["QuemPagaATaxa"];
+            aguardaConciliacao: boolean;
+            /** Format: uuid */
+            contaBancariaId: null | string;
+            /** Format: int32 */
+            prazoEmDiasUteis: number | string;
+            modo: components["schemas"]["ModoDeRecebimento"];
+            taxas: components["schemas"]["TaxaDeCartaoDto"][];
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        MeioDePagamentoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipo: components["schemas"]["MetodoDePagamento"];
+            contaBancaria: null | string;
+            aceitaParcelas: boolean;
+            ativo: boolean;
+        };
+        /** @enum {unknown} */
+        MetodoDePagamento: "Dinheiro" | "CartaoDeCredito" | "CartaoDeDebito" | "Boleto" | "Pix" | "Transferencia" | "Outros";
+        /** @enum {unknown} */
+        ModoDeRecebimento: "TudoJunto" | "ParcelaAParcela";
         MovimentacaoResumoDto: {
             /** Format: uuid */
             id: string;
@@ -3003,6 +4193,18 @@ export interface components {
             observacao: null | string;
             itens: components["schemas"]["ItemDeMovimentacaoRequest"][];
         };
+        /** @enum {unknown} */
+        NaturezaFinanceira: "Receita" | "Despesa";
+        PaginaDeResultadoOfBancoResumoDto: {
+            itens: components["schemas"]["BancoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfCategoriaFinanceiraResumoDto: {
+            itens: components["schemas"]["CategoriaFinanceiraResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfCategoriaResumoDto: {
             itens: components["schemas"]["CategoriaResumoDto"][];
             /** Format: int32 */
@@ -3023,6 +4225,16 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfCondicaoDePagamentoResumoDto: {
+            itens: components["schemas"]["CondicaoDePagamentoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfContaBancariaResumoDto: {
+            itens: components["schemas"]["ContaBancariaResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfEmpresaDto: {
             itens: components["schemas"]["EmpresaDto"][];
             /** Format: int32 */
@@ -3040,6 +4252,11 @@ export interface components {
         };
         PaginaDeResultadoOfMarcaResumoDto: {
             itens: components["schemas"]["MarcaResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfMeioDePagamentoResumoDto: {
+            itens: components["schemas"]["MeioDePagamentoResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -3150,6 +4367,8 @@ export interface components {
             ativo: boolean;
             imagemUrl: null | string;
         };
+        /** @enum {unknown} */
+        QuemPagaATaxa: "Empresa" | "Cliente";
         RedefinirSenhaRequest: {
             senhaTemporaria: string;
         };
@@ -3261,6 +4480,15 @@ export interface components {
             id: null | string;
             nome: string;
         };
+        TaxaDeCartaoDto: {
+            bandeira: components["schemas"]["BandeiraDeCartao"];
+            /** Format: int32 */
+            parcelas: number | string;
+            /** Format: double */
+            taxaPercentual: number | string;
+        };
+        /** @enum {unknown} */
+        TipoDeConta: "Caixa" | "ContaCorrente";
         /** @enum {unknown} */
         TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Ajuste";
         TrocarEmpresaRequest: {

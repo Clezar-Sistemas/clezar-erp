@@ -1,6 +1,6 @@
 import type { ColunaGrid } from "@/shared/grid/logica";
 import type { CadastroComNome, RegistroResumo } from "./cadastro";
-import { ListaDeCadastro } from "./ListaDeCadastro";
+import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 
 const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 

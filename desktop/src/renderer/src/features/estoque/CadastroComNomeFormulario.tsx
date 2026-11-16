@@ -2,7 +2,7 @@ import { IconeCadastros } from "@/shared/ui/icones";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import type { CadastroComNome } from "./cadastro";
-import { FormularioDeCadastro } from "./FormularioDeCadastro";
+import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { deRegistroParaValores, esquemaDeRegistro, paraPedido, VALORES_EM_BRANCO } from "./valores";
 
 /** Cadastro, consulta (somente leitura), edição e cópia de um registro com nome (marca ou coleção, ver `CadastroComNome`). */

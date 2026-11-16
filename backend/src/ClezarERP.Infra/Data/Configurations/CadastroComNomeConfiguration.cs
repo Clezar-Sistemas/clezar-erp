@@ -16,6 +16,12 @@ internal abstract class CadastroComNomeConfiguration<TCadastro>(string tabela) :
     {
         builder.ToTable(tabela);
         builder.Property(c => c.Nome).HasMaxLength(100).IsRequired();
+        ConfigurarCampos(builder);
+    }
+
+    /// <summary>Os campos próprios do cadastro, além do nome. Padrão: não há.</summary>
+    protected virtual void ConfigurarCampos(EntityTypeBuilder<TCadastro> builder)
+    {
     }
 }
 

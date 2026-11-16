@@ -84,6 +84,8 @@ interface Props<T> {
   /** Ações da linha: primeira coluna da grid e menu do botão direito. `recarregar` atualiza a página atual. */
   acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
   mensagemVazia?: string;
+  /** Ação oferecida quando a lista está vazia de verdade (sem busca nem filtro), por exemplo "Criar os mais comuns". `recarregar` atualiza a lista. */
+  acaoVazia?: (recarregar: () => void) => ReactNode;
   atrasoDaBuscaMs?: number;
   /** Filtros aplicados na primeira vez (por exemplo, só clientes ativos). O usuário pode mudar e salvar em uma visão. */
   filtrosIniciais?: Record<string, string>;
@@ -115,7 +117,7 @@ const LARGURA_DA_SELECAO = 40;
 /** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
 const CELULA_FIXA = "sticky bg-fundo bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
 
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", atrasoDaBuscaMs = 300, filtrosIniciais, novo, arvore, detalhe, selecao }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, arvore, detalhe, selecao }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -630,7 +632,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
               }
             />
           ) : (
-            <EstadoVazio titulo={mensagemVazia} />
+            <EstadoVazio titulo={mensagemVazia} acao={acaoVazia?.(recarregar)} />
           )
         ) : (
           <table className="border-collapse text-sm" style={{ tableLayout: "fixed", width: "100%", minWidth: larguraTotal }}>

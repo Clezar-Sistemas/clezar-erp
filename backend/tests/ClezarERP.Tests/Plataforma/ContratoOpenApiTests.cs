@@ -18,7 +18,7 @@ public class ContratoOpenApiTests(PostgresFixture postgres)
         await using var api = new ApiFactory(postgres.ConnectionStringApp);
         using var http = api.CreateClient();
         var bruto = await http.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative));
-        var atual = JsonSerializer.Serialize(JsonDocument.Parse(bruto).RootElement, Indentado).ReplaceLineEndings("\n") + "\n";
+        var atual = JsonSerializer.Serialize(JsonElement.Parse(bruto), Indentado).ReplaceLineEndings("\n") + "\n";
 
         var arquivo = Path.Combine(RaizDoRepositorio(), "docs", "openapi", "openapi.json");
         if (Environment.GetEnvironmentVariable("ATUALIZAR_CONTRATO") == "1")

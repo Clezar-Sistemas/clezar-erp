@@ -2,7 +2,7 @@ using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Domain.Entities.Estoque;
-using ClezarERP.Domain.Estoque;
+using ClezarERP.Domain.Comum;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using Microsoft.EntityFrameworkCore;
@@ -276,11 +276,11 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
     private static IQueryable<Produto> Completos(IQueryable<Produto> consulta) =>
         consulta.Include(p => p.Marca).Include(p => p.Categoria).Include(p => p.Colecao).Include(p => p.Composicao).Include(p => p.Grade).Include(p => p.Skus).ThenInclude(s => s.Tamanho).Include(p => p.Skus).ThenInclude(s => s.Saldo).Include(p => p.Imagens);
 
-    private async Task<ArvoreDeCategorias> CarregarArvoreAsync(CancellationToken ct) => new(await db.Categorias.AsNoTracking().ToListAsync(ct));
+    private async Task<ArvoreDeCategorias<Categoria>> CarregarArvoreAsync(CancellationToken ct) => new(await db.Categorias.AsNoTracking().ToListAsync(ct));
 
-    private static string? CaminhoDe(ArvoreDeCategorias arvore, Guid? categoriaId) => categoriaId is { } id ? arvore.Caminho(id) : null;
+    private static string? CaminhoDe(ArvoreDeCategorias<Categoria> arvore, Guid? categoriaId) => categoriaId is { } id ? arvore.Caminho(id) : null;
 
-    private ProdutoDto Mapear(Produto p, ArvoreDeCategorias arvore) =>
+    private ProdutoDto Mapear(Produto p, ArvoreDeCategorias<Categoria> arvore) =>
         new(
             p.Id,
             p.Referencia,
