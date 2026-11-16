@@ -4,7 +4,7 @@ import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { Layout } from "@/app/Layout";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
-import { moduloDaRota } from "@/app/modulos";
+import { moduloDaRota, rotaInicial } from "@/app/modulos";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
 import { CADASTRO_DE_PRODUTOS } from "@/features/estoque/produtos/cadastro";
@@ -34,8 +34,16 @@ import { MeiosRotas } from "@/features/financeiro/meios/MeiosRotas";
 import { ContasAPagarLista, ContasAReceberLista } from "@/features/financeiro/titulos/ListaDeTitulos";
 import { ExtratoLista } from "@/features/financeiro/extrato/ExtratoLista";
 import { SaldosDasContas } from "@/features/financeiro/extrato/SaldosDasContas";
+import { CADASTRO_DE_EMPRESAS } from "@/features/administracao/empresas/cadastro";
+import { EmpresasRotas } from "@/features/administracao/empresas/EmpresasRotas";
+import { CADASTRO_DE_USUARIOS } from "@/features/administracao/usuarios/cadastro";
+import { UsuariosRotas } from "@/features/administracao/usuarios/UsuariosRotas";
+import { CADASTRO_DE_INTEGRACOES } from "@/features/administracao/integracoes/cadastro";
+import { IntegracoesRotas } from "@/features/administracao/integracoes/IntegracoesRotas";
+import { JobsTela } from "@/features/administracao/jobs/JobsTela";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
-import { ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
+import { useServidorDisponivel } from "@/app/useServidorDisponivel";
+import { ConectandoAoServidor, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
 import type { EstadoSessao } from "@comum/tipos";
 
 const DESENVOLVIMENTO = import.meta.env.DEV;
@@ -72,21 +80,25 @@ function Sessao() {
     });
   }, []);
 
+  const servidorNoAr = useServidorDisponivel(estado?.servidor ?? null, Boolean(estado && estado.servidor && !estado.autenticado && !editandoServidor));
+
   if (!estado) return null;
 
   let tela;
   if (!estado.servidor || editandoServidor) {
     tela = <ConfigurarServidor servidorAtual={estado.servidor} aoVoltar={estado.servidor ? () => setEditandoServidor(false) : undefined} />;
+  } else if (!estado.autenticado && !servidorNoAr) {
+    tela = <ConectandoAoServidor servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
   } else if (!estado.autenticado) {
     tela = <Login servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
   } else if (estado.deveTrocarSenha) {
     tela = <TrocarSenha />;
-  } else if (!estado.empresaAtivaId || escolhendoEmpresa) {
+  } else if (!estado.administrador && (!estado.empresaAtivaId || escolhendoEmpresa)) {
     tela = <SelecionarEmpresa estado={estado} />;
   } else {
     tela = (
-      // A navegação recomeça no Início a cada troca de empresa ou de usuário.
-      <NavegacaoProvider key={`${estado.usuarioLogin}:${estado.empresaAtivaId}`} inicial="inicio">
+      // A navegação recomeça no Início (ou na Administração, para o administrador) a cada troca de empresa ou de usuário.
+      <NavegacaoProvider key={`${estado.usuarioLogin}:${estado.empresaAtivaId}`} inicial={rotaInicial(estado.administrador)}>
         <AreaLogada estado={estado} aoTrocarEmpresa={() => setEscolhendoEmpresa(true)} />
       </NavegacaoProvider>
     );
@@ -119,6 +131,10 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
 
 const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
+  if (CADASTRO_DE_EMPRESAS.ehRota(rota)) return <EmpresasRotas />;
+  if (CADASTRO_DE_USUARIOS.ehRota(rota)) return <UsuariosRotas />;
+  if (CADASTRO_DE_INTEGRACOES.ehRota(rota)) return <IntegracoesRotas />;
+  if (rota === "administracao/jobs") return <JobsTela />;
   const cadastro = CADASTROS_DE_PESSOA.find((c) => c.ehRota(rota));
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
   if (CADASTRO_DE_GRADES.ehRota(rota)) return <GradesRotas />;

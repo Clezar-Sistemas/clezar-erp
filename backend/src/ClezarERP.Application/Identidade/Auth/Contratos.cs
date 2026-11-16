@@ -22,9 +22,9 @@ public sealed record SessaoAutenticada(
     string RefreshToken,
     int ExpiraEmSegundos,
     bool DeveTrocarSenha,
+    bool Administrador,
     string UsuarioNome,
     string UsuarioLogin,
-    bool Administrador,
     Guid? EmpresaAtivaId,
     IReadOnlyList<EmpresaResumo> Empresas);
 

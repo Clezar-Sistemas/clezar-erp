@@ -220,8 +220,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var usuarios = (await admin.GetFromJsonAsync<ClezarERP.Application.Comum.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/admin/usuarios?filtro=login:{login}")))!;
         var alvo = usuarios.Itens.Single(u => u.Login == login);
 
-        var resposta = await admin.PutAsJsonAsync(
-            U($"/api/admin/usuarios/{alvo.Id}"), new { nome = alvo.Nome, ativo = false, empresaIds = alvo.EmpresaIds });
+        var resposta = await admin.PostAsync(U($"/api/admin/usuarios/{alvo.Id}/desativar"), null);
         resposta.EnsureSuccessStatusCode();
 
         var renovar = await _http.PostAsJsonAsync(U("/api/auth/refresh"), new { refreshToken = sessao.RefreshToken });
@@ -286,5 +285,69 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Contains(HttpStatusCode.TooManyRequests, codigos);
         Assert.Equal(HttpStatusCode.Unauthorized, codigos[0]);
+    }
+
+    [Fact]
+    public async Task Sessao_do_administrador_nao_tem_empresa()
+    {
+        var admin = await LoginAdminAsync();
+
+        Assert.True(admin.Administrador);
+        Assert.Empty(admin.Empresas);
+        Assert.Null(admin.EmpresaAtivaId);
+    }
+
+    [Fact]
+    public async Task Administrador_nao_acessa_dados_de_negocio_nem_entra_em_empresa()
+    {
+        var sessao = await LoginAdminAsync();
+        var cliente = Como(sessao.AccessToken);
+        var empresa = await CriarEmpresaAsync(cliente, $"E {Guid.NewGuid():N}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/clientes"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/marcas"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.PostAsJsonAsync(U("/api/auth/empresa"), new { empresaId = empresa.Id })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Usuario_comum_nao_e_administrador_na_sessao()
+    {
+        var admin = Como((await LoginAdminAsync()).AccessToken);
+        var empresa = await CriarEmpresaAsync(admin, $"E {Guid.NewGuid():N}");
+        var login = await CriarUsuarioAsync(admin, empresa.Id);
+
+        Assert.False((await LoginOkAsync(login, "Temporaria-789")).Administrador);
+    }
+
+    [Fact]
+    public async Task Conta_de_administrador_nao_recebe_empresa_nem_e_desativada()
+    {
+        var admin = Como((await LoginAdminAsync()).AccessToken);
+        var empresa = await CriarEmpresaAsync(admin, $"E {Guid.NewGuid():N}");
+        var contas = (await admin.GetFromJsonAsync<ClezarERP.Application.Comum.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/admin/usuarios?filtro=login:{ApiFactory.AdminLogin}")))!;
+        var conta = contas.Itens.Single(u => u.Login == ApiFactory.AdminLogin);
+
+        var vincular = await admin.PutAsJsonAsync(
+            U($"/api/admin/usuarios/{conta.Id}"), new { nome = conta.Nome, empresaIds = new[] { empresa.Id }, versao = conta.Versao });
+        var desativar = await admin.PostAsync(U($"/api/admin/usuarios/{conta.Id}/desativar"), null);
+
+        Assert.Equal(HttpStatusCode.Conflict, vincular.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, desativar.StatusCode);
+    }
+
+    /// <summary>Entra como administrador, trocando a senha temporária do bootstrap se ainda for a inicial.</summary>
+    private async Task<SessaoAutenticada> LoginAdminAsync()
+    {
+        var inicial = await _http.PostAsJsonAsync(U("/api/auth/login"), new { login = ApiFactory.AdminLogin, senha = ApiFactory.AdminSenhaInicial });
+        if (inicial.StatusCode != HttpStatusCode.OK)
+        {
+            return await LoginOkAsync(ApiFactory.AdminLogin, Senha);
+        }
+
+        var temporaria = (await inicial.Content.ReadFromJsonAsync<SessaoAutenticada>())!;
+        var troca = await Como(temporaria.AccessToken).PostAsJsonAsync(
+            U("/api/auth/trocar-senha"), new { senhaAtual = ApiFactory.AdminSenhaInicial, novaSenha = Senha });
+        troca.EnsureSuccessStatusCode();
+        return (await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!;
     }
 }

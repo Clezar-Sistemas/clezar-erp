@@ -33,15 +33,15 @@ const COLUNAS: ColunaGrid<ClienteExemplo>[] = [
   { id: "saldo", titulo: "Saldo", celula: (c) => formatarCentavos(c.saldoEmCentavos), ordenavel: true, alinharDireita: true },
 ];
 
-type EmpresaDaApi = { id: string; nome: string; ativa: boolean };
+type EmpresaDaApi = { id: string; nome: string; ativo: boolean };
 
 // Colunas com os mesmos nomes que o servidor publica para ordenar e filtrar (ver AdministracaoService).
 const COLUNAS_EMPRESAS: ColunaGrid<EmpresaDaApi>[] = [
   { id: "nome", titulo: "Empresa", celula: (e) => e.nome, ordenavel: true, filtro: { tipo: "texto" } },
   {
-    id: "ativa",
+    id: "ativo",
     titulo: "Situação",
-    celula: (e) => (e.ativa ? "Ativa" : "Inativa"),
+    celula: (e) => (e.ativo ? "Ativa" : "Inativa"),
     filtro: { tipo: "selecao", opcoes: [{ valor: "true", rotulo: "Ativas" }, { valor: "false", rotulo: "Inativas" }] },
   },
 ];
@@ -166,7 +166,7 @@ export function ExemploPadroes() {
         <h2 id="sec-api" className="text-lg font-semibold">
           Grid ligada à API real
         </h2>
-        <p className="text-sm text-suave">Lista as empresas pelo contrato comum de listagem. Só o administrador global tem acesso; outros usuários veem o estado de "sem permissão".</p>
+        <p className="text-sm text-suave">Lista as empresas pelo contrato comum de listagem. Só o administrador da plataforma tem acesso (e ele não usa este módulo); os usuários do sistema veem o estado de "sem permissão".</p>
         <DataGrid
           chave="exemplo-empresas-api"
           titulo="Empresas"

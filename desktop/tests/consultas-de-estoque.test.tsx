@@ -221,18 +221,13 @@ describe("movimentações de estoque", () => {
 });
 
 describe("menu do estoque", () => {
-  it("o menu de padrões aparece só para o administrador", () => {
-    expect(modulosVisiveis(true, true).some((m) => m.id === "exemplo")).toBe(true);
-    expect(modulosVisiveis(true, false).some((m) => m.id === "exemplo")).toBe(false);
-  });
-
   it("Produtos é o primeiro cadastro", () => {
-    const estoque = modulosVisiveis(true, true).find((m) => m.id === "estoque")!;
+    const estoque = modulosVisiveis(true).find((m) => m.id === "estoque")!;
     expect(estoque.frentes?.cadastros?.[0]?.rotulo).toBe("Produtos");
   });
 
   it("a tela do módulo mostra Produtos antes dos demais cadastros", () => {
-    const estoque = modulosVisiveis(true, true).find((m) => m.id === "estoque")!;
+    const estoque = modulosVisiveis(true).find((m) => m.id === "estoque")!;
     render(
       <Provedores>
         <HubDoModulo modulo={estoque} />

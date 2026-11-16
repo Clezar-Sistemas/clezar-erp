@@ -108,8 +108,26 @@ async function definirServidor(entrada: unknown): Promise<ResultadoAcao> {
   return { ok: true };
 }
 
+/**
+ * O servidor responde? Serve à tela "Conectando ao servidor": o app pode abrir antes da API subir (F5 em desenvolvimento, servidor
+ * reiniciando) e espera em vez de mostrar erro no login. Quando responde e há sessão guardada, ela é retomada aqui.
+ */
+async function servidorDisponivel(): Promise<boolean> {
+  const base = config.servidor();
+  if (!base) return false;
+  try {
+    const r = await fetch(`${base}/health/live`, { signal: AbortSignal.timeout(2_000) });
+    if (!r.ok) return false;
+  } catch {
+    return false;
+  }
+  if (!sessao.estado().autenticado) await sessao.restaurar();
+  return true;
+}
+
 function registrarCanais(): void {
   canal("servidor:definir", (url: unknown) => definirServidor(url));
+  canal("servidor:disponivel", () => servidorDisponivel());
   canal("sessao:estado", () => sessao.estado());
   canal("sessao:login", (login: unknown, senha: unknown) => sessao.login(String(login), String(senha)));
   canal("sessao:selecionar-empresa", (id: unknown) => sessao.selecionarEmpresa(String(id)));

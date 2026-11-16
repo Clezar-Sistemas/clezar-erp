@@ -138,28 +138,11 @@
       "problemMatcher": []
     },
     {
-      "label": "esperar-api",
-      "detail": "Espera a API responder em /health (até 5 min) antes de abrir o desktop. Se não responder, abre mesmo assim.",
-      "type": "shell",
-      "command": "for i in $(seq 1 300); do curl -fs http://localhost:8080/health >/dev/null && exit 0; sleep 1; done; echo 'A API não respondeu em 5 minutos; abrindo o desktop mesmo assim.'; exit 0",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "presentation": {
-        "reveal": "silent",
-        "panel": "shared",
-        "clear": true
-      },
-      "problemMatcher": []
-    },
-    {
       "label": "desktop-preparar",
-      "detail": "Instala as dependências do desktop e espera a API ficar de pé antes do F5 do Electron.",
+      "detail": "Instala as dependências do desktop, só se faltarem. Não espera a API: o app mostra \"Conectando ao servidor...\" e segue para o login quando ela subir.",
       "dependsOn": [
-        "desktop-instalar",
-        "esperar-api"
+        "desktop-instalar"
       ],
-      "dependsOrder": "sequence",
       "problemMatcher": []
     }
   ]

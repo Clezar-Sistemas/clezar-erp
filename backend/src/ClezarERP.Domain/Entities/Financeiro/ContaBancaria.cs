@@ -18,9 +18,11 @@ public sealed class ContaBancaria : CadastroComNome
 {
     public TipoDeConta Tipo { get; set; }
 
+    /// <summary>Id do banco na lista de bancos (JSON do servidor, não uma tabela): não há chave estrangeira.</summary>
     public Guid? BancoId { get; set; }
 
-    public Banco? Banco { get; set; }
+    /// <summary>Nome do banco copiado na hora de salvar, para a conta mostrar o banco sem consultar a lista.</summary>
+    public string? BancoNome { get; set; }
 
     public string? Agencia { get; set; }
 

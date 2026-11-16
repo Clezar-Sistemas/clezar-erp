@@ -1018,55 +1018,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.Banco", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("AtualizadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("atualizado_em");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
-                        .HasColumnName("codigo");
-
-                    b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("criado_em");
-
-                    b.Property<string>("Ispb")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("character varying(8)")
-                        .HasColumnName("ispb");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("nome");
-
-                    b.Property<uint>("Version")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
-                    b.HasKey("Id")
-                        .HasName("pk_bancos");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique()
-                        .HasDatabaseName("ix_bancos_codigo");
-
-                    b.ToTable("bancos", (string)null);
-                });
-
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.CategoriaFinanceira", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1148,6 +1099,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("banco_id");
 
+                    b.Property<string>("BancoNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("banco_nome");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
@@ -1186,9 +1142,6 @@ namespace ClezarERP.Infra.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_contas_bancarias");
-
-                    b.HasIndex("BancoId")
-                        .HasDatabaseName("ix_contas_bancarias_banco_id");
 
                     b.ToTable("contas_bancarias", (string)null);
                 });
@@ -2247,6 +2200,112 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Plataforma.ExecucaoDeJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime?>("ConcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("concluido_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("DisparadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("disparado_por");
+
+                    b.Property<DateTime>("IniciadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("iniciado_em");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("mensagem");
+
+                    b.Property<bool>("Sucesso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("sucesso");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_execucoes_de_job");
+
+                    b.HasIndex("Chave", "IniciadoEm")
+                        .HasDatabaseName("ix_execucoes_de_job_chave_iniciado_em");
+
+                    b.ToTable("execucoes_de_job", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Plataforma.Integracao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativa");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("ValoresJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("valores_json");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_integracoes");
+
+                    b.HasIndex("Chave")
+                        .IsUnique()
+                        .HasDatabaseName("ix_integracoes_chave");
+
+                    b.ToTable("integracoes", (string)null);
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Categoria", b =>
                 {
                     b.HasOne("ClezarERP.Domain.Entities.Estoque.Categoria", null)
@@ -2429,17 +2488,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_categorias_financeiras_categorias_financeiras_parent_id");
-                });
-
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", b =>
-                {
-                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.Banco", "Banco")
-                        .WithMany()
-                        .HasForeignKey("BancoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_contas_bancarias_bancos_banco_id");
-
-                    b.Navigation("Banco");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaPagar", b =>

@@ -25,8 +25,14 @@ public sealed class UsuariosAdminService(ClezarDbContext db, IPasswordHasher<Usu
         db.Usuarios.AsNoTracking().ListarAsync(
             Mapa,
             parametros,
-            u => new UsuarioDto(u.Id, u.Nome, u.Login, u.Ativo, u.AdministradorGlobal, u.Empresas.Select(v => v.EmpresaId).ToList()),
+            u => new UsuarioDto(u.Id, u.Nome, u.Login, u.Ativo, u.AdministradorGlobal, u.Empresas.Select(v => v.EmpresaId).ToList(), u.Version),
             ct);
+
+    public async Task<ResultadoAdmin<UsuarioDto>> ObterAsync(Guid id, CancellationToken ct)
+    {
+        var usuario = await db.Usuarios.AsNoTracking().Include(u => u.Empresas).SingleOrDefaultAsync(u => u.Id == id, ct);
+        return usuario is null ? ResultadoAdmin.Erro<UsuarioDto>(FalhaAdmin.NaoEncontrado) : ResultadoAdmin.Ok(Mapear(usuario));
+    }
 
     public async Task<ResultadoAdmin<UsuarioDto>> CriarAsync(
         string nome, string login, string senhaTemporaria, IReadOnlyCollection<Guid> empresaIds, CancellationToken ct)
@@ -60,7 +66,7 @@ public sealed class UsuariosAdminService(ClezarDbContext db, IPasswordHasher<Usu
     }
 
     public async Task<ResultadoAdmin<UsuarioDto>> AtualizarAsync(
-        Guid id, string nome, bool ativo, IReadOnlyCollection<Guid> empresaIds, CancellationToken ct)
+        Guid id, string nome, IReadOnlyCollection<Guid> empresaIds, uint versao, CancellationToken ct)
     {
         var usuario = await db.Usuarios.Include(u => u.Empresas).SingleOrDefaultAsync(u => u.Id == id, ct);
         if (usuario is null)
@@ -68,13 +74,19 @@ public sealed class UsuariosAdminService(ClezarDbContext db, IPasswordHasher<Usu
             return ResultadoAdmin.Erro<UsuarioDto>(FalhaAdmin.NaoEncontrado);
         }
 
+        // O administrador não usa o sistema em si: não tem empresa.
+        if (usuario.AdministradorGlobal && empresaIds.Count > 0)
+        {
+            return ResultadoAdmin.Erro<UsuarioDto>(FalhaAdmin.UsuarioAdministrador);
+        }
+
         if (!await EmpresasExistemAsync(empresaIds, ct))
         {
             return ResultadoAdmin.Erro<UsuarioDto>(FalhaAdmin.EmpresaInvalida);
         }
 
+        db.Entry(usuario).Property(u => u.Version).OriginalValue = versao;
         usuario.Nome = nome.Trim();
-        usuario.Ativo = ativo;
 
         var desejadas = empresaIds.Distinct().ToHashSet();
         foreach (var remover in usuario.Empresas.Where(v => !desejadas.Contains(v.EmpresaId)).ToList())
@@ -87,6 +99,24 @@ public sealed class UsuariosAdminService(ClezarDbContext db, IPasswordHasher<Usu
             usuario.Empresas.Add(new UsuarioEmpresa { EmpresaId = adicionar });
         }
 
+        await db.SaveChangesAsync(ct);
+        return ResultadoAdmin.Ok(Mapear(usuario));
+    }
+
+    public async Task<ResultadoAdmin<UsuarioDto>> AlterarSituacaoAsync(Guid id, bool ativo, CancellationToken ct)
+    {
+        var usuario = await db.Usuarios.Include(u => u.Empresas).SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (usuario is null)
+        {
+            return ResultadoAdmin.Erro<UsuarioDto>(FalhaAdmin.NaoEncontrado);
+        }
+
+        if (usuario.AdministradorGlobal && !ativo)
+        {
+            return ResultadoAdmin.Erro<UsuarioDto>(FalhaAdmin.UsuarioAdministrador);
+        }
+
+        usuario.Ativo = ativo;
         if (!ativo)
         {
             await RevogarSessoesAsync(usuario.Id, ct);
@@ -134,5 +164,5 @@ public sealed class UsuariosAdminService(ClezarDbContext db, IPasswordHasher<Usu
     }
 
     private static UsuarioDto Mapear(Usuario u) =>
-        new(u.Id, u.Nome, u.Login, u.Ativo, u.AdministradorGlobal, u.Empresas.Select(v => v.EmpresaId).ToList());
+        new(u.Id, u.Nome, u.Login, u.Ativo, u.AdministradorGlobal, u.Empresas.Select(v => v.EmpresaId).ToList(), u.Version);
 }

@@ -8,8 +8,9 @@ export interface EstadoSessao {
   autenticado: boolean;
   usuarioNome: string;
   usuarioLogin: string;
-  administrador: boolean;
   deveTrocarSenha: boolean;
+  /** Administrador da plataforma: usa só a administração (empresas e usuários), nunca o sistema de uma empresa. */
+  administrador: boolean;
   empresaAtivaId: string | null;
   empresas: EmpresaResumo[];
 }
@@ -35,6 +36,8 @@ export interface ClezarBridge {
   versao: string;
   servidor: {
     definir(url: string): Promise<ResultadoAcao>;
+    /** O servidor configurado já responde? Se sim e há uma sessão guardada, ela é retomada. */
+    disponivel(): Promise<boolean>;
   };
   sessao: {
     estado(): Promise<EstadoSessao>;

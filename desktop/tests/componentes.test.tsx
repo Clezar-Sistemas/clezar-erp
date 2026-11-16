@@ -893,8 +893,8 @@ describe("Layout", () => {
     autenticado: true,
     usuarioNome: "Ana Teste",
     usuarioLogin: "ana.teste",
-    administrador: false,
     deveTrocarSenha: false,
+    administrador: false,
     empresaAtivaId: "e1",
     empresas: [{ id: "e1", nome: "Empresa A" }, { id: "e2", nome: "Empresa B" }],
   };
@@ -918,6 +918,28 @@ describe("Layout", () => {
     expect(screen.getByRole("button", { name: /Compras/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de fornecedores
     expect(screen.getByRole("button", { name: /Fichas/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de revendedores
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("o administrador vê só a Administração, sem empresa e sem os módulos do sistema", () => {
+    const admin: EstadoSessao = { ...estado, administrador: true, empresaAtivaId: null, empresas: [] };
+    render(
+      <Provedores>
+        <Layout estado={admin} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
+          <p>conteúdo</p>
+        </Layout>
+      </Provedores>,
+    );
+
+    expect(screen.getByRole("button", { name: /Administração/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Estoque/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Início/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Padrões/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Trocar empresa/ })).not.toBeInTheDocument();
+  });
+
+  it("o usuário comum não vê a Administração", () => {
+    render(<Montado />);
+    expect(screen.queryByRole("button", { name: /Administração/ })).not.toBeInTheDocument();
   });
 
   it("o botão do topo mostra e oculta os nomes do menu, que ficam no lugar", async () => {
@@ -1381,7 +1403,7 @@ describe("Busca global (lupa do topo)", () => {
   it("a lupa do topo abre a busca e Ctrl+K também", async () => {
     render(
       <Provedores>
-        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", administrador: true, deveTrocarSenha: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
+        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, administrador: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
           <p>conteúdo</p>
         </Layout>
       </Provedores>,

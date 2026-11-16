@@ -124,7 +124,8 @@ public sealed class AuthService(
     public async Task<ResultadoAuth<SessaoAutenticada>> TrocarEmpresaAsync(Guid usuarioId, Guid empresaId, CancellationToken ct)
     {
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId && u.Ativo, ct);
-        var permitida = usuario is not null && await db.UsuariosEmpresas
+        // O administrador não usa o sistema em si: não entra em empresa nenhuma.
+        var permitida = usuario is { AdministradorGlobal: false } && await db.UsuariosEmpresas
             .AnyAsync(v => v.UsuarioId == usuarioId && v.EmpresaId == empresaId && v.Empresa.Ativa, ct);
 
         if (usuario is null || !permitida)
@@ -139,11 +140,13 @@ public sealed class AuthService(
     private async Task<SessaoAutenticada> CriarSessaoAsync(
         Usuario usuario, Guid? empresaPedida, Guid familiaId, CancellationToken ct, RefreshToken? anterior = null)
     {
-        var empresas = await db.UsuariosEmpresas
-            .Where(v => v.UsuarioId == usuario.Id && v.Empresa.Ativa)
-            .OrderBy(v => v.Empresa.Nome)
-            .Select(v => new EmpresaResumo(v.EmpresaId, v.Empresa.Nome))
-            .ToListAsync(ct);
+        var empresas = usuario.AdministradorGlobal
+            ? []
+            : await db.UsuariosEmpresas
+                .Where(v => v.UsuarioId == usuario.Id && v.Empresa.Ativa)
+                .OrderBy(v => v.Empresa.Nome)
+                .Select(v => new EmpresaResumo(v.EmpresaId, v.Empresa.Nome))
+                .ToListAsync(ct);
 
         Guid? empresaAtiva = empresaPedida is { } pedida && empresas.Any(e => e.Id == pedida)
             ? pedida
@@ -172,9 +175,9 @@ public sealed class AuthService(
             refresh,
             Jwt.AccessMinutos * 60,
             usuario.DeveTrocarSenha,
+            usuario.AdministradorGlobal,
             usuario.Nome,
             usuario.Login,
-            usuario.AdministradorGlobal,
             empresaAtiva,
             empresas);
     }
