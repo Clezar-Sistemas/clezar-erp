@@ -12,6 +12,7 @@ import { mascararCep, mascararDocumento, mascararTelefone, soDigitos, UFS } from
 import { useSomenteLeitura } from "@/shared/form/contexto";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
+import { PosicaoFinanceira } from "./PosicaoFinanceira";
 import { cn } from "@/shared/lib/utils";
 import { dePessoaParaValores, esquemaDePessoa, paraPedido, VALORES_EM_BRANCO, type ValoresDePessoa } from "@/features/pessoas/valores";
 import type { CadastroDePessoa, PessoaCompleta } from "./cadastro";
@@ -92,12 +93,12 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
         return resultado;
       }}
     >
-      {(form) => <CamposDoCliente form={form} />}
+      {(form) => <CamposDoCliente form={form} pessoaId={atualizando ? id : undefined} />}
     </FormularioPadrao>
   );
 }
 
-function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDePessoa> }) {
+function CamposDoCliente({ form, pessoaId }: { form: UseFormReturn<ValoresDePessoa>; pessoaId?: string }) {
   const statusDoCep = useBuscaDeCep(form);
   const uf = form.watch("uf");
   const cidades = useCidades(uf);
@@ -153,6 +154,12 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDePessoa> }) {
           <CampoAreaDeTexto controle={form.control} nome="observacao" rotulo="Observações" />
         </div>
       </SecaoDoFormulario>
+
+      {pessoaId && (
+        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Posição financeira">
+          <PosicaoFinanceira pessoaId={pessoaId} />
+        </SecaoDoFormulario>
+      )}
     </>
   );
 }

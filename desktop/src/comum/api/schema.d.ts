@@ -1928,6 +1928,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conciliacao/extratos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfExtratoImportadoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfExtratoImportadoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfExtratoImportadoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportarExtratoRequest"];
+                    "text/json": components["schemas"]["ImportarExtratoRequest"];
+                    "application/*+json": components["schemas"]["ImportarExtratoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExtratoImportadoDto"];
+                        "application/json": components["schemas"]["ExtratoImportadoDto"];
+                        "text/json": components["schemas"]["ExtratoImportadoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conciliacao/transacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfTransacaoBancariaDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfTransacaoBancariaDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfTransacaoBancariaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conciliacao/transacoes/{id}/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SugestaoDeConciliacaoDto"][];
+                        "application/json": components["schemas"]["SugestaoDeConciliacaoDto"][];
+                        "text/json": components["schemas"]["SugestaoDeConciliacaoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conciliacao/transacoes/{id}/candidatos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CandidatoDeConciliacaoDto"][];
+                        "application/json": components["schemas"]["CandidatoDeConciliacaoDto"][];
+                        "text/json": components["schemas"]["CandidatoDeConciliacaoDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conciliacao/transacoes/{id}/conciliar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConciliarRequest"];
+                    "text/json": components["schemas"]["ConciliarRequest"];
+                    "application/*+json": components["schemas"]["ConciliarRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResultadoDaConciliacaoDto"];
+                        "application/json": components["schemas"]["ResultadoDaConciliacaoDto"];
+                        "text/json": components["schemas"]["ResultadoDaConciliacaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conciliacao/transacoes/{id}/ignorar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IgnorarRequest"];
+                    "text/json": components["schemas"]["IgnorarRequest"];
+                    "application/*+json": components["schemas"]["IgnorarRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransacaoBancariaDto"];
+                        "application/json": components["schemas"]["TransacaoBancariaDto"];
+                        "text/json": components["schemas"]["TransacaoBancariaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conciliacao/transacoes/{id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransacaoBancariaDto"];
+                        "application/json": components["schemas"]["TransacaoBancariaDto"];
+                        "text/json": components["schemas"]["TransacaoBancariaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/condicoes-de-pagamento": {
         parameters: {
             query?: never;
@@ -2138,6 +2458,125 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/financeiro/fluxo-de-caixa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    de?: string;
+                    ate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FluxoDeCaixaDto"];
+                        "application/json": components["schemas"]["FluxoDeCaixaDto"];
+                        "text/json": components["schemas"]["FluxoDeCaixaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/financeiro/agenda-do-cartao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    de?: string;
+                    ate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AgendaDoCartaoDto"];
+                        "application/json": components["schemas"]["AgendaDoCartaoDto"];
+                        "text/json": components["schemas"]["AgendaDoCartaoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/financeiro/posicao/{pessoaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    pessoaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PosicaoFinanceiraDto"];
+                        "application/json": components["schemas"]["PosicaoFinanceiraDto"];
+                        "text/json": components["schemas"]["PosicaoFinanceiraDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4387,6 +4826,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contas-a-receber/totais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TotaisDeTitulosDto"];
+                        "application/json": components["schemas"]["TotaisDeTitulosDto"];
+                        "text/json": components["schemas"]["TotaisDeTitulosDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contas-a-receber/{id}": {
         parameters: {
             query?: never;
@@ -4472,6 +4954,52 @@ export interface paths {
                     "application/json": components["schemas"]["BaixaRequest"];
                     "text/json": components["schemas"]["BaixaRequest"];
                     "application/*+json": components["schemas"]["BaixaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaReceberDto"];
+                        "application/json": components["schemas"]["ContaReceberDto"];
+                        "text/json": components["schemas"]["ContaReceberDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas-a-receber/{id}/baixas/{baixaId}/estornar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    baixaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EstornoRequest"];
+                    "text/json": components["schemas"]["EstornoRequest"];
+                    "application/*+json": components["schemas"]["EstornoRequest"];
                 };
             };
             responses: {
@@ -4603,6 +5131,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contas-a-pagar/totais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TotaisDeTitulosDto"];
+                        "application/json": components["schemas"]["TotaisDeTitulosDto"];
+                        "text/json": components["schemas"]["TotaisDeTitulosDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contas-a-pagar/{id}": {
         parameters: {
             query?: never;
@@ -4710,6 +5281,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contas-a-pagar/{id}/baixas/{baixaId}/estornar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    baixaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EstornoRequest"];
+                    "text/json": components["schemas"]["EstornoRequest"];
+                    "application/*+json": components["schemas"]["EstornoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaPagarDto"];
+                        "application/json": components["schemas"]["ContaPagarDto"];
+                        "text/json": components["schemas"]["ContaPagarDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contas-a-pagar/{id}/cancelar": {
         parameters: {
             query?: never;
@@ -4753,6 +5370,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AgendaDoCartaoDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: double */
+            totalBruto: number | string;
+            /** Format: double */
+            totalTaxa: number | string;
+            /** Format: double */
+            totalLiquido: number | string;
+            dias: components["schemas"]["DiaDaAgendaDoCartaoDto"][];
+        };
         AjusteRequest: {
             /** Format: uuid */
             contaBancariaId: string;
@@ -4792,6 +5422,9 @@ export interface components {
             meioDePagamentoId: null | string;
             meioDePagamento: null | string;
             observacao: null | string;
+            /** Format: date */
+            estornadaEm: null | string;
+            motivoDoEstorno: null | string;
         };
         BaixaRequest: {
             /** Format: date */
@@ -4835,6 +5468,20 @@ export interface components {
             ajuda: null | string;
             valor: null | string;
             preenchido: boolean;
+        };
+        CandidatoDeConciliacaoDto: {
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+            descricao: string;
+            pessoa: null | string;
+            /** Format: date */
+            vencimento: string;
+            /** Format: double */
+            saldo: number | string;
+            /** Format: double */
+            esperado: number | string;
+            meioDePagamento: null | string;
         };
         CategoriaDto: {
             /** Format: uuid */
@@ -4989,6 +5636,9 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        ConciliarRequest: {
+            tituloIds: string[];
         };
         CondicaoDePagamentoDto: {
             /** Format: uuid */
@@ -5186,6 +5836,33 @@ export interface components {
             senhaTemporaria: string;
             empresaIds: string[];
         };
+        DiaDaAgendaDoCartaoDto: {
+            /** Format: date */
+            data: string;
+            /** Format: uuid */
+            meioDePagamentoId: null | string;
+            meioDePagamento: string;
+            /** Format: int32 */
+            titulos: number | string;
+            /** Format: double */
+            bruto: number | string;
+            /** Format: double */
+            taxa: number | string;
+            /** Format: double */
+            liquido: number | string;
+        };
+        DiaDoFluxoDto: {
+            /** Format: date */
+            data: string;
+            /** Format: double */
+            aReceber: number | string;
+            /** Format: double */
+            aPagar: number | string;
+            /** Format: double */
+            saldo: number | string;
+            /** Format: double */
+            saldoAcumulado: number | string;
+        };
         EmpresaDto: {
             /** Format: uuid */
             id: string;
@@ -5209,6 +5886,11 @@ export interface components {
             /** Format: int32 */
             quantidade: number | string;
         };
+        EstornoRequest: {
+            motivo: string;
+            /** Format: date */
+            data: null | string;
+        };
         ExecucaoDeJobDto: {
             /** Format: uuid */
             id: string;
@@ -5220,6 +5902,45 @@ export interface components {
             sucesso: boolean;
             mensagem: string;
             disparadoPor: string;
+        };
+        ExtratoImportadoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contaBancariaId: string;
+            conta: string;
+            nomeDoArquivo: string;
+            /** Format: date */
+            inicio: null | string;
+            /** Format: date */
+            fim: null | string;
+            /** Format: int32 */
+            transacoes: number | string;
+            /** Format: int32 */
+            novas: number | string;
+            /** Format: int32 */
+            repetidas: number | string;
+            /** Format: date-time */
+            importadoEm: string;
+        };
+        FluxoDeCaixaDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: double */
+            saldoAtual: number | string;
+            /** Format: double */
+            atrasadoAReceber: number | string;
+            /** Format: double */
+            atrasadoAPagar: number | string;
+            /** Format: double */
+            totalAReceber: number | string;
+            /** Format: double */
+            totalAPagar: number | string;
+            /** Format: double */
+            saldoProjetado: number | string;
+            dias: components["schemas"]["DiaDoFluxoDto"][];
         };
         FornecedorDto: {
             /** Format: uuid */
@@ -5296,6 +6017,9 @@ export interface components {
             tamanhos: string[];
             ativo: boolean;
         };
+        IgnorarRequest: {
+            motivo: null | string;
+        };
         ImagemDto: {
             /** Format: uuid */
             id: string;
@@ -5304,6 +6028,12 @@ export interface components {
         };
         ImagemRequest: {
             dadosBase64: string;
+        };
+        ImportarExtratoRequest: {
+            /** Format: uuid */
+            contaBancariaId: string;
+            nomeDoArquivo: string;
+            conteudoBase64: string;
         };
         IntegracaoDto: {
             id: string;
@@ -5497,6 +6227,11 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfExtratoImportadoDto: {
+            itens: components["schemas"]["ExtratoImportadoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfFornecedorResumoDto: {
             itens: components["schemas"]["FornecedorResumoDto"][];
             /** Format: int32 */
@@ -5542,10 +6277,31 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfTransacaoBancariaDto: {
+            itens: components["schemas"]["TransacaoBancariaDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfUsuarioDto: {
             itens: components["schemas"]["UsuarioDto"][];
             /** Format: int32 */
             total: number | string;
+        };
+        PosicaoFinanceiraDto: {
+            /** Format: uuid */
+            pessoaId: string;
+            /** Format: double */
+            aReceberAberto: number | string;
+            /** Format: double */
+            aReceberVencido: number | string;
+            /** Format: double */
+            jaRecebido: number | string;
+            /** Format: double */
+            aPagarAberto: number | string;
+            /** Format: double */
+            aPagarVencido: number | string;
+            /** Format: double */
+            jaPago: number | string;
         };
         ProdutoDto: {
             /** Format: uuid */
@@ -5636,6 +6392,18 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken: string;
+        };
+        ResultadoDaConciliacaoDto: {
+            /** Format: uuid */
+            transacaoId: string;
+            /** Format: int32 */
+            baixas: number | string;
+            /** Format: double */
+            esperado: number | string;
+            /** Format: double */
+            movimentado: number | string;
+            /** Format: double */
+            ajuste: number | string;
         };
         RevendedorDto: {
             /** Format: uuid */
@@ -5755,7 +6523,19 @@ export interface components {
             saldo: number | string;
         };
         /** @enum {unknown} */
+        StatusDaTransacao: "Pendente" | "Conciliada" | "Ignorada";
+        /** @enum {unknown} */
         StatusDoTitulo: "Aberto" | "Parcial" | "Quitado" | "Cancelado";
+        SugestaoDeConciliacaoDto: {
+            descricao: string;
+            tituloIds: string[];
+            /** Format: int32 */
+            titulos: number | string;
+            /** Format: double */
+            esperado: number | string;
+            /** Format: double */
+            diferenca: number | string;
+        };
         TamanhoDto: {
             /** Format: uuid */
             id: string;
@@ -5776,9 +6556,38 @@ export interface components {
         /** @enum {unknown} */
         TipoDeConta: "Caixa" | "ContaCorrente";
         /** @enum {unknown} */
-        TipoDeLancamento: "Baixa" | "Transferencia" | "Ajuste";
+        TipoDeLancamento: "Baixa" | "Estorno" | "Transferencia" | "Ajuste";
         /** @enum {unknown} */
         TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Ajuste";
+        TotaisDeTitulosDto: {
+            /** Format: double */
+            aberto: number | string;
+            /** Format: double */
+            vencido: number | string;
+            /** Format: double */
+            aVencer: number | string;
+            /** Format: double */
+            quitado: number | string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
+        TransacaoBancariaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contaBancariaId: string;
+            conta: string;
+            /** Format: date */
+            data: string;
+            /** Format: double */
+            valor: number | string;
+            descricao: string;
+            fitid: string;
+            status: components["schemas"]["StatusDaTransacao"];
+            motivo: null | string;
+            /** Format: date */
+            resolvidaEm: null | string;
+        };
         TransferenciaRequest: {
             /** Format: uuid */
             contaDeOrigemId: string;

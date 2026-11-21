@@ -34,6 +34,9 @@ import { MeiosRotas } from "@/features/financeiro/meios/MeiosRotas";
 import { ContasAPagarLista, ContasAReceberLista } from "@/features/financeiro/titulos/ListaDeTitulos";
 import { ExtratoLista } from "@/features/financeiro/extrato/ExtratoLista";
 import { SaldosDasContas } from "@/features/financeiro/extrato/SaldosDasContas";
+import { ConciliacaoLista } from "@/features/financeiro/conciliacao/ConciliacaoLista";
+import { AgendaDoCartao } from "@/features/financeiro/consultas/AgendaDoCartao";
+import { FluxoDeCaixa } from "@/features/financeiro/consultas/FluxoDeCaixa";
 import { CADASTRO_DE_EMPRESAS } from "@/features/administracao/empresas/cadastro";
 import { EmpresasRotas } from "@/features/administracao/empresas/EmpresasRotas";
 import { CADASTRO_DE_USUARIOS } from "@/features/administracao/usuarios/cadastro";
@@ -152,6 +155,9 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/contas-a-pagar") return <ContasAPagarLista />;
   if (rota === "financeiro/saldos") return <SaldosDasContas />;
   if (rota === "financeiro/extrato") return <ExtratoLista />;
+  if (rota === "financeiro/conciliacao") return <ConciliacaoLista />;
+  if (rota === "financeiro/fluxo-de-caixa") return <FluxoDeCaixa />;
+  if (rota === "financeiro/agenda-do-cartao") return <AgendaDoCartao />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">

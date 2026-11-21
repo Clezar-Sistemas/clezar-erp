@@ -1,6 +1,6 @@
 # 0010 — Financeiro
 
-**Status:** aceita (fases 1 e 2 implementadas)
+**Status:** aceita (fases 1 a 4 e o estorno de baixa implementados)
 
 ## Decisão
 Módulo `Financeiro` (pasta própria em Domain, Application e Infra/Services, ADR 0006). Cliente, Fornecedor e Revendedor já existem em `Pessoas` e não mudam; o financeiro só lê deles.
@@ -43,9 +43,9 @@ Registros: conta a receber e a pagar (com parcelamento), baixa, cancelamento, tr
 - **Receber:** cliente **ou** revendedor (o banco recusa os dois ou nenhum). O meio dá o prazo (dias úteis) e, no cartão, a taxa por bandeira × parcelas, copiada no título junto com o líquido previsto. Cartão de crédito com `TudoJunto` vira **um título só** (a operadora antecipa), com a taxa das parcelas combinadas; com `ParcelaAParcela`, um por mês.
 - **Pagar:** fornecedor opcional, categoria obrigatória e, se quiser, a condição de pagamento de Compras. A categoria precisa ter a natureza do título (receita para receber, despesa para pagar).
 - **Baixa:** `BaixaDeReceber` e `BaixaDePagar`, parcial ou total, com juros, multa e desconto (só mexem no dinheiro que se move, não no saldo do título) e, no recebimento, a taxa retida pela operadora (vazia, usa a copiada no título). A baixa e o lançamento no extrato saem na mesma gravação. Duas baixas ao mesmo tempo no mesmo título: a segunda recebe 409.
-- **Cancelamento** só de título aberto e sem baixa. Estorno de baixa não existe ainda.
+- **Cancelamento** só de título aberto e sem baixa. Baixa lançada errada se **estorna** (ver "Estorno de baixa").
 - **Extrato:** `LancamentoDeConta` imutável, com valor de sinal. O saldo da conta é o inicial mais a soma dos lançamentos (nada de saldo gravado para disputar). Transferência gera dois lançamentos ligados; ajuste exige motivo. API: `/api/contas-a-receber`, `/api/contas-a-pagar` (listar com filtros de status, situação, período e pessoa; lançar; baixar; cancelar) e `/api/extrato` (lançamentos, saldos, transferências, ajustes).
-- **Ficou para depois:** totalizadores e agenda (fase 3), OFX e conciliação (fase 4) e estorno de baixa. O "hoje" do atraso usa o fuso do servidor.
+- O "hoje" do atraso usa o fuso do servidor.
 
 ### Como ficou a fase 2 (desktop)
 Pasta `features/financeiro/{titulos,extrato}`, módulo Financeiro: **Operações** › Contas a receber e Contas a pagar; **Registros** › Saldo das contas e Extrato das contas.
@@ -55,8 +55,25 @@ Pasta `features/financeiro/{titulos,extrato}`, módulo Financeiro: **Operações
 - **Saldo das contas:** um cartão por conta, a soma das ativas e os atalhos Transferir e Ajustar. O extrato é só consulta.
 - As listas de pessoas e de condições vêm direto da API (`titulos/api.ts`): o financeiro não importa de Pessoas nem de Compras. O filtro de período da grade (`coluna:de..ate`) vale em `vencimento` (títulos) e `data` (extrato).
 
+### Estorno de baixa
+`POST .../{id}/baixas/{baixaId}/estornar` (motivo obrigatório, data opcional, padrão hoje). A baixa **não é apagada**: ganha `EstornadaEm` e `MotivoDoEstorno`, o título volta a dever o valor (`DesfazerAbatimento`: aberto se não sobrou baixa, parcial se sobrou) e o extrato da conta ganha um lançamento do tipo `Estorno` com o valor contrário ao da baixa, na mesma conta. Baixa já estornada não se estorna de novo (409); título cancelado não aceita. No desktop, cada baixa da janela de receber/pagar tem "Estornar", que pede o motivo; a estornada aparece riscada com a data.
+
+### Como ficou a fase 3 (consultas)
+- **Totais das listas:** `GET /api/contas-a-receber/totais` e `/api/contas-a-pagar/totais`, com a mesma busca e os mesmos filtros da lista (`ListagemExtensoes.Filtrar`): em aberto (saldo de aberto e parcial), vencido, a vencer e quitado (valor baixado dos quitados). O desktop mostra os quatro acima da lista e os recarrega junto com ela.
+- **Fluxo de caixa projetado:** `GET /api/financeiro/fluxo-de-caixa?de&ate` (padrão: hoje a 30 dias; no máximo 366 dias). Dia a dia, o que vence a receber e a pagar e o saldo acumulado a partir do saldo de hoje das contas **ativas**; o que já venceu antes do início vem à parte (atrasado a receber e a pagar), sem cair em nenhum dia.
+- **Agenda do cartão:** `GET /api/financeiro/agenda-do-cartao?de&ate`: títulos em aberto de meios de cartão, por dia e meio, com bruto, taxa e líquido previsto (proporcional ao que ainda está aberto). Não há "maquininha" (ver fase 1): o eixo é o meio de pagamento, que é uma operadora.
+- **Posição financeira:** `GET /api/financeiro/posicao/{pessoaId}`: a receber em aberto e vencido e o já recebido (cliente ou revendedor), e a pagar em aberto e vencido e o já pago (fornecedor). Aparece no cadastro da pessoa, numa seção só de leitura.
+- Desktop: Financeiro › Registros › **Fluxo de caixa** e **Agenda do cartão** (período de/até; o motivo da recusa do período sai como toast).
+
+### Como ficou a fase 4 (OFX e conciliação)
+- **Importar:** `POST /api/conciliacao/extratos` recebe o arquivo OFX em base64 (a codificação vem no cabeçalho: Latin-1 `CHARSET:1252` ou UTF-8) e uma conta **corrente** (o caixa não tem extrato). O leitor (`OfxLeitor`, função pura em `Domain/Financeiro`) entende o formato antigo (SGML, sem tags de fechamento) e o XML. Grava `ExtratoImportado` (arquivo, período, quantos eram novos e quantos repetidos) e uma `TransacaoBancaria` por lançamento, com chave única **conta + FITID** por empresa: importar o mesmo arquivo de novo não duplica.
+- **Conciliar:** um crédito liga-se a **vários** recebíveis (a operadora deposita um valor por dia); um débito, a contas a pagar. `GET .../transacoes/{id}/sugestoes` procura os grupos de títulos cuja soma do líquido previsto bate com o valor (um título; os do mesmo meio e vencimento; os do mesmo meio acumulados do mais antigo ao mais novo), com tolerância de centavos e, depois, de até 5%. `GET .../candidatos` lista os títulos em aberto para marcar à mão. `POST .../conciliar` baixa os títulos **inteiros** de uma vez: o que se movimenta soma **exatamente** o valor do banco (repartido em centavos, proporcional ao esperado, resto no último); se o banco pagou menos, a diferença é a **taxa** (no receber) ou o **desconto** (no pagar), e se pagou mais, é **juros**. O resultado devolve esse ajuste. Transação **serializável**; duas pessoas conciliando o mesmo lançamento: a segunda recebe 409.
+- **Ignorar/reabrir:** o lançamento que não é da empresa ou já foi lançado à mão fica "Ignorada", com motivo, e pode ser reaberto.
+- **Ficou de fora:** desfazer uma conciliação (hoje se estornam as baixas pelo título e o lançamento continua "Conciliada"), conciliar com uma baixa que já existia e importar de mais de uma conta no mesmo arquivo.
+- Desktop: Financeiro › Registros › **Conciliação bancária** (abre mostrando os pendentes; "+" importa o OFX; ações Conciliar, Ignorar e Reabrir). Tabelas novas com `empresa_id` e RLS: `extratos_importados`, `transacoes_bancarias`, `conciliacoes_de_baixa`.
+
 ### Fases
-1. Cadastros de apoio. 2. Títulos, baixas e extrato. 3. Consultas. 4. Importação de OFX e conciliação.
+1. Cadastros de apoio. 2. Títulos, baixas e extrato. 3. Consultas. 4. Importação de OFX e conciliação. (As quatro estão feitas.)
 
 ## Fora de escopo por ora
 Crédito do cliente, comissão do revendedor (é das Fichas), plano de contas completo e centro de custo, calendário de feriados, antecipação de recebíveis fora da configuração da taxa.

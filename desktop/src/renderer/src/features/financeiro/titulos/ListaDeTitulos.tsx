@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
-import type { ColunaGrid } from "@/shared/grid/logica";
+import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { IconeConfirmar, IconeLixeira } from "@/shared/ui/icones";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
@@ -14,7 +14,10 @@ import {
   type ContaAReceber,
   type LadoDoTitulo,
   type StatusDoTitulo,
+  type TotaisDeTitulos,
+  carregarTotais,
 } from "./api";
+import { TotaisDosTitulos } from "./TotaisDosTitulos";
 import { BaixarTitulo } from "./BaixarTitulo";
 import { NovoTitulo } from "./NovoTitulo";
 import { useCategoriasDaNatureza } from "./useCategoriasDaNatureza";
@@ -78,7 +81,17 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   const [baixando, setBaixando] = useState<Titulo | null>(null);
   const categorias = useCategoriasDaNatureza(lado);
   const colunas = useMemo(() => colunasDeTitulo(lado, categorias.filtro), [lado, categorias.filtro]);
-  const carregar = lado === "receber" ? carregarContasAReceber : carregarContasAPagar;
+  const carregarLista = lado === "receber" ? carregarContasAReceber : carregarContasAPagar;
+  const [totais, setTotais] = useState<TotaisDeTitulos | null>(null);
+  // Cada vez que a lista carrega (busca, filtro, baixa...), os totais vêm junto, com a mesma busca e os mesmos filtros.
+  const carregar = useCallback(
+    async (params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<Titulo>> => {
+      const [pagina, novosTotais] = await Promise.all([carregarLista(params), carregarTotais(lado, params, sinal).catch(() => null)]);
+      if (!sinal.aborted) setTotais(novosTotais);
+      return pagina;
+    },
+    [lado, carregarLista],
+  );
 
   async function cancelar(titulo: Titulo) {
     const ok = await confirmar({
@@ -125,6 +138,9 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   return (
     <>
       <h1 className="sr-only">{textos.nome}</h1>
+      <div className="flex h-full min-h-0 flex-col">
+      <TotaisDosTitulos totais={totais} lado={lado} />
+      <div className="min-h-0 flex-1">
       <DataGrid<Titulo>
         chave={lado === "receber" ? "contas-a-receber" : "contas-a-pagar"}
         titulo={textos.nome}
@@ -136,6 +152,8 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
         recarregarRef={recarregar}
         mensagemVazia={textos.vazio}
       />
+      </div>
+      </div>
       <NovoTitulo lado={lado} aberto={lancando} aoFechar={() => setLancando(false)} aoLancado={() => recarregar.current?.()} />
       <BaixarTitulo lado={lado} titulo={baixando} aoFechar={() => setBaixando(null)} aoBaixado={() => recarregar.current?.()} />
     </>

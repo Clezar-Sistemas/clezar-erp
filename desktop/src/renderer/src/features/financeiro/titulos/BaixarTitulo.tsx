@@ -7,10 +7,11 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
+import { cn } from "@/shared/lib/utils";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { carregarContasBancarias } from "@/features/financeiro/contas/api";
 import { carregarMeios } from "@/features/financeiro/meios/api";
-import { baixarTitulo, carregarBaixas, type Baixa, type ContaAPagar, type ContaAReceber, type LadoDoTitulo } from "./api";
+import { baixarTitulo, carregarBaixas, estornarBaixa, type Baixa, type ContaAPagar, type ContaAReceber, type LadoDoTitulo } from "./api";
 import { Campo } from "./Campo";
 import { centavosDoValor, hojeEmTexto, reais, taxaPeloPercentual, valorMovimentado } from "./valores";
 
@@ -46,6 +47,7 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
   const [observacao, setObservacao] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [baixas, setBaixas] = useState<Baixa[] | null>(null);
+  const [estornando, setEstornando] = useState<Baixa | null>(null);
 
   const contas = useOpcoesDoCadastro(carregarContasBancarias, "", null, "financeiro/contas", "as contas");
   const meios = useOpcoesDoCadastro(carregarMeios, "", null, "financeiro/meios-de-pagamento", "os meios de pagamento");
@@ -115,14 +117,26 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
                 <th className="py-1 font-medium">Data</th>
                 <th className="py-1 font-medium">Conta</th>
                 <th className="py-1 text-right font-medium">Valor</th>
+                <th className="py-1" />
               </tr>
             </thead>
             <tbody>
               {baixas.map((b) => (
                 <tr key={b.id} className="border-t border-borda">
-                  <td className="py-1">{formatarData(b.data)}</td>
-                  <td className="py-1">{b.conta}</td>
-                  <td className="py-1 text-right tabular-nums">{reais(b.valor)}</td>
+                  <td className={cn("py-1", b.estornadaEm && "text-suave line-through")}>{formatarData(b.data)}</td>
+                  <td className={cn("py-1", b.estornadaEm && "text-suave line-through")}>{b.conta}</td>
+                  <td className={cn("py-1 text-right tabular-nums", b.estornadaEm && "text-suave line-through")}>{reais(b.valor)}</td>
+                  <td className="py-1 text-right">
+                    {b.estornadaEm ? (
+                      <span className="text-xs text-suave" title={b.motivoDoEstorno ?? undefined}>
+                        Estornada em {formatarData(b.estornadaEm)}
+                      </span>
+                    ) : (
+                      <Button type="button" tamanho="pequeno" variante="fantasma" aria-label={`Estornar a baixa de ${formatarData(b.data)}`} onClick={() => setEstornando(b)}>
+                        Estornar
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -166,6 +180,66 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
           </Button>
         </div>
       </form>
+      <EstornarUmaBaixa
+        key={estornando?.id ?? "nenhuma"}
+        baixa={estornando}
+        aoFechar={() => setEstornando(null)}
+        aoConfirmar={async (motivo) => {
+          const resultado = await estornarBaixa(lado, titulo.id, estornando!.id, motivo);
+          if (!resultado.ok) {
+            notificar({ tipo: "erro", texto: Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível estornar a baixa." });
+            return;
+          }
+          notificar({ tipo: "sucesso", texto: "Baixa estornada." });
+          aoBaixado();
+          aoFechar();
+        }}
+      />
+    </Dialogo>
+  );
+}
+
+/** Pergunta o motivo antes de estornar: o estorno fica no histórico da baixa e no extrato da conta. */
+function EstornarUmaBaixa({ baixa, aoFechar, aoConfirmar }: { baixa: Baixa | null; aoFechar: () => void; aoConfirmar: (motivo: string) => Promise<void> }) {
+  const [motivo, setMotivo] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const curto = motivo.trim().length < 3;
+
+  async function confirmar() {
+    if (curto || enviando) return;
+    setEnviando(true);
+    try {
+      await aoConfirmar(motivo.trim());
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Dialogo aberto={baixa !== null} aoFechar={aoFechar} titulo="Estornar a baixa" largura="max-w-md">
+      {baixa && (
+        <form
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void confirmar();
+          }}
+        >
+          <p className="text-sm text-suave">
+            A baixa de {reais(baixa.valor)} em {formatarData(baixa.data)} deixa de valer: o título volta a dever esse valor e a conta {baixa.conta} recebe o lançamento contrário. A baixa fica no histórico.
+          </p>
+          <Campo rotulo="Motivo">{(id) => <Input id={id} data-foco-inicial maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}</Campo>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variante="fantasma" onClick={aoFechar}>
+              Voltar
+            </Button>
+            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Estornando..." : curto ? "Explique o motivo do estorno." : undefined}>
+              {enviando ? "Estornando..." : "Estornar baixa"}
+            </Button>
+          </div>
+        </form>
+      )}
     </Dialogo>
   );
 }

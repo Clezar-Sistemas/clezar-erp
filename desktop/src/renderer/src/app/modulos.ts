@@ -82,6 +82,9 @@ export const MODULOS: Modulo[] = [
     registros: [
       { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "caixa" },
       { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "prancheta" },
+      { id: "financeiro/conciliacao", rotulo: "Conciliação bancária", disponivel: true, icone: "prancheta" },
+      { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "documento" },
+      { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "documento" },
     ],
   }),
   modulo("fiscal", "Fiscal", {}),
