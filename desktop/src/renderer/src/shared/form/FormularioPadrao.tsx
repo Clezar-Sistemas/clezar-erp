@@ -1,3 +1,4 @@
+import { mensagensDeErro } from "./erros";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
@@ -63,7 +64,6 @@ export function FormularioPadrao<T extends FieldValues>({
     mode: "onBlur",
   });
   const [salvando, setSalvando] = useState(false);
-  const [erroGeral, setErroGeral] = useState<string | null>(null);
   const confirmar = useConfirmar();
   const notificar = useNotificar();
   const { isDirty } = form.formState;
@@ -81,11 +81,24 @@ export function FormularioPadrao<T extends FieldValues>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitCount, errors]);
 
+  // Toda validação sai como toast (o campo só fica marcado em vermelho). Cada mensagem avisa uma vez enquanto durar; ao tentar salvar de novo
+  // com o mesmo erro, avisa outra vez.
+  const avisadas = useRef(new Set<string>());
+  const ultimaTentativa = useRef(0);
+  useEffect(() => {
+    if (ultimaTentativa.current !== submitCount) {
+      ultimaTentativa.current = submitCount;
+      avisadas.current.clear();
+    }
+    const atuais = mensagensDeErro(errors);
+    for (const mensagem of atuais) if (!avisadas.current.has(mensagem)) notificar({ tipo: "erro", texto: mensagem });
+    avisadas.current = atuais;
+  }, [submitCount, errors, notificar]);
+
   const salvar = form.handleSubmit(async (valores) => {
     if (emAndamento.current) return;
     emAndamento.current = true;
     setSalvando(true);
-    setErroGeral(null);
     try {
       const resultado = await aoSalvar(valores);
       if (resultado.ok) {
@@ -99,7 +112,7 @@ export function FormularioPadrao<T extends FieldValues>({
           message: mensagem,
         });
       }
-      setErroGeral(resultado.erro ?? (resultado.campos ? "Corrija os campos indicados." : "Não foi possível salvar."));
+      if (resultado.erro || !resultado.campos) notificar({ tipo: "erro", texto: resultado.erro ?? "Não foi possível salvar." });
     } finally {
       emAndamento.current = false;
       setSalvando(false);
@@ -115,7 +128,6 @@ export function FormularioPadrao<T extends FieldValues>({
     });
     if (sim) {
       form.reset();
-      setErroGeral(null);
     }
   }
 
@@ -158,7 +170,7 @@ export function FormularioPadrao<T extends FieldValues>({
                       key={s.id}
                       type="button"
                       aria-current={secaoAtual === s.id ? "true" : undefined}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm text-suave transition-colors hover:text-texto aria-current:bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] aria-current:font-medium aria-current:text-tinta [&_svg]:size-4"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm text-suave transition-colors hover:text-texto aria-current:bg-[color-mix(in_oklab,var(--primaria)_8%,transparent)] aria-current:font-medium aria-current:text-tinta [&_svg]:size-4"
                       onClick={() => irParaSecao(s.id)}
                     >
                       {s.icone}
@@ -184,15 +196,10 @@ export function FormularioPadrao<T extends FieldValues>({
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-6 py-6">
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-12 px-6 py-8">
             <h2 className="sr-only">{titulo}</h2>
             {cabecalho}
             {children(form)}
-            {erroGeral && (
-              <p role="alert" className="mt-2 rounded-padrao border border-perigo bg-perigo-suave px-3 py-2 text-sm text-perigo">
-                {erroGeral}
-              </p>
-            )}
           </div>
 
           {/* As ações ficam no rodapé, presas à base da tela quando o formulário é longo: Cancelar e Salvar (na consulta, o que vier

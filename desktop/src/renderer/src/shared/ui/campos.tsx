@@ -6,7 +6,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-padrao border border-borda-forte bg-fundo px-3 text-sm text-texto placeholder:text-suave disabled:opacity-60 aria-[invalid=true]:border-perigo focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none aria-[invalid=true]:focus-visible:border-perigo aria-[invalid=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--perigo)]",
+        "h-10 w-full rounded-lg border border-borda-campo bg-cartao px-3 text-sm text-texto placeholder:text-suave disabled:opacity-60 aria-[invalid=true]:border-perigo focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none aria-[invalid=true]:focus-visible:border-perigo aria-[invalid=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--perigo)]",
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function AreaDeTexto({ className, ...props }: ComponentProps<"textarea">)
     <textarea
       rows={4}
       className={cn(
-        "min-h-24 w-full resize-y whitespace-pre-wrap [overflow-wrap:anywhere] rounded-padrao border border-borda-forte bg-fundo px-3 py-2 text-sm text-texto placeholder:text-suave disabled:resize-none disabled:opacity-60 aria-[invalid=true]:border-perigo focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none aria-[invalid=true]:focus-visible:border-perigo aria-[invalid=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--perigo)]",
+        "min-h-24 w-full resize-y whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg border border-borda-campo bg-cartao px-3 py-2 text-sm text-texto placeholder:text-suave disabled:resize-none disabled:opacity-60 aria-[invalid=true]:border-perigo focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none aria-[invalid=true]:focus-visible:border-perigo aria-[invalid=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--perigo)]",
         className,
       )}
       {...props}

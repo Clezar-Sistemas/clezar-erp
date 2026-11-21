@@ -72,7 +72,7 @@ function CamposDoMeio({ form, registro, meioNovo }: { form: UseFormReturn<Valore
   return (
     <>
       <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_MEIOS.dados}>
-        <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio placeholder="Ex.: Dinheiro, PIX Itaú, Crédito Stone" ajuda="Como o meio aparece na venda. Você pode ter vários do mesmo tipo (um crédito para cada operadora)." />
+        <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio ajuda="Como o meio aparece na venda. Você pode ter vários do mesmo tipo (um crédito para cada operadora)." />
         <CampoSelecao
           controle={form.control}
           nome="tipo"
@@ -90,7 +90,7 @@ function CamposDoMeio({ form, registro, meioNovo }: { form: UseFormReturn<Valore
           opcoes={contas.opcoes}
           digitavel
           somenteDaLista
-          placeholder={contas.carregando ? "Carregando..." : "Escolha a conta"}
+          placeholder={contas.carregando ? "Carregando..." : undefined}
         />
         <CampoMascarado
           controle={form.control}
@@ -129,8 +129,8 @@ function CamposDoMeio({ form, registro, meioNovo }: { form: UseFormReturn<Valore
       </SecaoDoFormulario>
 
       {temTabelaDeTaxas(tipo) && (
-        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Taxas por parcelas e bandeira" descricao="Preencha só o que a operadora cobra. Vazio é sem taxa. Quando a bandeira não é informada na venda, vale a coluna Qualquer bandeira.">
-          <div className="sm:col-span-2">
+        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Taxas por parcelas e bandeira" className="sm:grid-cols-1">
+          <div>
             <TabelaDeTaxas form={form} credito={ehCredito(tipo)} />
           </div>
         </SecaoDoFormulario>

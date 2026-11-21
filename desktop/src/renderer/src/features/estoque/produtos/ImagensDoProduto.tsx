@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/shared/ui/button";
+import { useNotificar } from "@/shared/ui/Toasts";
 import {
   IconeEstrela,
   IconeImagemMais,
@@ -35,7 +36,6 @@ const imagensDoArraste = (e: DragEvent) =>
 export interface FotosDoProduto {
   fotos: Foto[];
   ocupado: boolean;
-  erro: string | null;
   cheio: boolean;
   /** Já está salvo no servidor (produto cadastrado): as ações gravam na hora. */
   adicionar(arquivos: File[]): Promise<void>;
@@ -55,7 +55,11 @@ export function useFotosDoProduto(
 ): FotosDoProduto {
   const [fotos, setFotos] = useState<Foto[]>(() => dasImagens(imagens));
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const notificar = useNotificar();
+  // As recusas (foto grande demais, falha ao enviar...) saem como toast.
+  const setErro = (mensagem: string | null) => {
+    if (mensagem) notificar({ tipo: "erro", texto: mensagem });
+  };
 
   // As prévias do cadastro novo são endereços temporários do navegador: soltam-se ao sair.
   const fotosRef = useRef(fotos);
@@ -144,7 +148,6 @@ export function useFotosDoProduto(
   return {
     fotos,
     ocupado,
-    erro,
     cheio: fotos.length >= MAXIMO_DE_FOTOS,
     adicionar,
     remover,
@@ -377,11 +380,6 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
         {lista.length} de {MAXIMO_DE_FOTOS} fotos
       </p>
 
-      {fotos.erro && (
-        <p role="alert" className="text-xs text-perigo">
-          {fotos.erro}
-        </p>
-      )}
     </section>
   );
 }

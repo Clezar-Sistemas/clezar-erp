@@ -90,7 +90,11 @@ describe("esquema do cliente e conversões", () => {
 describe("SeletorDeCliente", () => {
   function Teste({ buscar, criar, permitirCadastro = false, atrasoMs = 10 }: { buscar: (t: string, s: AbortSignal) => Promise<ClienteResumo[]>; criar?: never; permitirCadastro?: boolean; atrasoMs?: number }) {
     const [valor, setValor] = useState<ClienteResumo | null>(null);
-    return <SeletorDeCliente valor={valor} aoEscolher={setValor} buscar={buscar} atrasoMs={atrasoMs} permitirCadastro={permitirCadastro} criar={criar} />;
+    return (
+      <ToastProvider>
+        <SeletorDeCliente valor={valor} aoEscolher={setValor} buscar={buscar} atrasoMs={atrasoMs} permitirCadastro={permitirCadastro} criar={criar} />
+      </ToastProvider>
+    );
   }
 
   it("abre com os primeiros clientes, escolhe pelas setas e Enter, e mostra o escolhido", async () => {
@@ -168,7 +172,11 @@ describe("SeletorDeCliente", () => {
       const [valor, setValor] = useState<ClienteResumo | null>(null);
       return <SeletorDeCliente valor={valor} aoEscolher={setValor} buscar={async () => []} atrasoMs={10} permitirCadastro criar={criar as never} />;
     }
-    render(<Com />);
+    render(
+      <ToastProvider>
+        <Com />
+      </ToastProvider>,
+    );
     await userEvent.type(screen.getByRole("combobox"), "Maria Nova");
     expect(await screen.findByText(/Cadastrar “Maria Nova”/)).toBeInTheDocument();
 
@@ -190,7 +198,11 @@ describe("SeletorDeCliente", () => {
       const [valor, setValor] = useState<ClienteResumo | null>(null);
       return <SeletorDeCliente valor={valor} aoEscolher={setValor} buscar={async () => []} atrasoMs={10} permitirCadastro criar={criar as never} />;
     }
-    render(<Com />);
+    render(
+      <ToastProvider>
+        <Com />
+      </ToastProvider>,
+    );
     await userEvent.type(screen.getByRole("combobox"), "Jo");
     await screen.findByText(/Cadastrar “Jo”/);
     await userEvent.keyboard("{Enter}");

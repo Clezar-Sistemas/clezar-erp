@@ -35,11 +35,11 @@ function CamposDaConta({ form }: { form: UseFormReturn<ValoresDeConta> }) {
 
   return (
     <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_CONTAS_BANCARIAS.dados}>
-      <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio placeholder="Ex.: Itaú PJ, Caixa da loja" ajuda="Como a conta aparece nas telas e nos relatórios." />
+      <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio ajuda="Como a conta aparece nas telas e nos relatórios." />
       <CampoSelecao controle={form.control} nome="tipo" rotulo="Tipo" obrigatorio opcoes={TIPOS_DE_CONTA} somenteDaLista />
       {tipo === "ContaCorrente" && (
         <>
-          <CampoSelecao controle={form.control} nome="bancoId" rotulo="Banco" obrigatorio opcoes={bancos.opcoes} digitavel somenteDaLista placeholder={bancos.carregando ? "Carregando..." : "Digite o código ou o nome do banco"} />
+          <CampoSelecao controle={form.control} nome="bancoId" rotulo="Banco" obrigatorio opcoes={bancos.opcoes} digitavel somenteDaLista placeholder={bancos.carregando ? "Carregando..." : undefined} />
           <CampoTexto controle={form.control} nome="agencia" rotulo="Agência" />
           <CampoTexto controle={form.control} nome="numero" rotulo="Número da conta" />
         </>

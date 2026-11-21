@@ -6,7 +6,7 @@ export function Campo({ rotulo, children, className }: { rotulo: string; childre
   const id = useId();
   return (
     <div className={className ?? "flex flex-col gap-1.5"}>
-      <Label htmlFor={id} className="text-[0.8rem] text-suave">
+      <Label htmlFor={id} className="text-[0.8125rem] text-texto">
         {rotulo}
       </Label>
       {children(id)}

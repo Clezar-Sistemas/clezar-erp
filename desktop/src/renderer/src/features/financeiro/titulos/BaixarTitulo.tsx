@@ -143,7 +143,7 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
 
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo={receber ? "Conta que recebe" : "Conta que paga"}>
-            {(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas.opcoes} somenteDaLista placeholder="Escolha a conta" />}
+            {(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas.opcoes} somenteDaLista />}
           </Campo>
           <Campo rotulo="Meio (opcional)">
             {(id) => <Combobox id={id} valor={meioId} aoMudar={setMeioId} opcoes={[{ valor: "", rotulo: "Não informado" }, ...meios.opcoes]} somenteDaLista />}

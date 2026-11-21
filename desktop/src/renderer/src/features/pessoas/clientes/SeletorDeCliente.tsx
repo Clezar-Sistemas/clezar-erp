@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/campos";
 import { Dialogo } from "@/shared/ui/Dialogo";
@@ -222,26 +223,24 @@ function descricaoDe(c: ClienteResumo): string {
 function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { aberto: boolean; nomeInicial: string; criar: Criar; aoFechar: () => void; aoCriar: (c: ClienteResumo) => void }) {
   const [nome, setNome] = useState(nomeInicial);
   const [telefone, setTelefone] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+  const notificar = useNotificar();
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (aberto) {
       setNome(nomeInicial);
       setTelefone("");
-      setErro(null);
     }
   }, [aberto, nomeInicial]);
 
   async function salvar() {
-    if (nome.trim().length < 2) return setErro("Informe o nome (mínimo 2 letras).");
-    if (telefone.trim() !== "" && !telefoneValido(telefone)) return setErro("Telefone inválido. Informe o DDD e o número.");
+    if (nome.trim().length < 2) return notificar({ tipo: "erro", texto: "Informe o nome (mínimo 2 letras)." });
+    if (telefone.trim() !== "" && !telefoneValido(telefone)) return notificar({ tipo: "erro", texto: "Telefone inválido. Informe o DDD e o número." });
     setSalvando(true);
-    setErro(null);
     const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone) }, null));
     setSalvando(false);
     if (resultado.ok && resultado.cliente) aoCriar(resumoDe(resultado.cliente));
-    else setErro(!resultado.ok ? (Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível cadastrar.") : "Não foi possível cadastrar.");
+    else notificar({ tipo: "erro", texto: !resultado.ok ? (Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível cadastrar.") : "Não foi possível cadastrar." });
   }
 
   return (
@@ -261,11 +260,6 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
           <Label htmlFor="rapido-telefone">Telefone (opcional)</Label>
           <Input id="rapido-telefone" inputMode="numeric" value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} />
         </div>
-        {erro && (
-          <p role="alert" className="text-sm text-perigo">
-            {erro}
-          </p>
-        )}
         <div className="mt-2 flex justify-end gap-2">
           <Button type="button" variante="contorno" onClick={aoFechar}>
             Cancelar

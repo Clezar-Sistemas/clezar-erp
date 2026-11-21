@@ -148,7 +148,7 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
         )}
 
         <Campo rotulo={receber ? (tipoDePessoa === "cliente" ? "Cliente" : "Revendedor") : "Fornecedor (opcional)"}>
-          {(id) => <Combobox id={id} valor={pessoaId} aoMudar={setPessoaId} opcoes={pessoas} digitavel somenteDaLista vazioSemTexto placeholder={receber ? "Escolha" : "Sem fornecedor (aluguel, luz...)"} />}
+          {(id) => <Combobox id={id} valor={pessoaId} aoMudar={setPessoaId} opcoes={pessoas} digitavel somenteDaLista vazioSemTexto />}
         </Campo>
 
         <Campo rotulo="Descrição">{(id) => <Input id={id} data-foco-inicial maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />}</Campo>

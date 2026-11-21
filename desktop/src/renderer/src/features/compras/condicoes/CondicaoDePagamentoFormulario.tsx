@@ -39,7 +39,7 @@ function CamposDaCondicao({ form }: { form: UseFormReturn<ValoresDeCondicao> }) 
   return (
     <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_CONDICOES_DE_PAGAMENTO.dados}>
       <div className="sm:col-span-2">
-        <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio placeholder="Ex.: À vista, 3x, 30/60/90 dias" />
+        <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
       </div>
       <CampoMascarado controle={form.control} nome="numeroDeParcelas" rotulo="Parcelas" obrigatorio mascara={soDigitos} ajuda="À vista é 1 parcela." />
       <CampoMascarado controle={form.control} nome="primeiroVencimentoEmDias" rotulo="Primeiro vencimento (dias)" obrigatorio mascara={soDigitos} ajuda="Dias entre a operação e a primeira parcela. Zero é no mesmo dia." />

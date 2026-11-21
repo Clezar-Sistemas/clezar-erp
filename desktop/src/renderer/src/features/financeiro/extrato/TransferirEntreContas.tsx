@@ -65,8 +65,8 @@ function Formulario({ contas, aoFechar, aoTransferido }: Props) {
           void transferir();
         }}
       >
-        <Campo rotulo="Sai da conta">{(id) => <Combobox id={id} valor={origem} aoMudar={setOrigem} opcoes={contas} somenteDaLista placeholder="Escolha a conta" />}</Campo>
-        <Campo rotulo="Entra na conta">{(id) => <Combobox id={id} valor={destino} aoMudar={setDestino} opcoes={contas} somenteDaLista placeholder="Escolha a conta" />}</Campo>
+        <Campo rotulo="Sai da conta">{(id) => <Combobox id={id} valor={origem} aoMudar={setOrigem} opcoes={contas} somenteDaLista />}</Campo>
+        <Campo rotulo="Entra na conta">{(id) => <Combobox id={id} valor={destino} aoMudar={setDestino} opcoes={contas} somenteDaLista />}</Campo>
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Data">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Valor">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>

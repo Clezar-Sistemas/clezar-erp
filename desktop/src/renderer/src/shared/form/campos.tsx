@@ -19,8 +19,6 @@ interface Base<T extends FieldValues> {
   rotuloOculto?: boolean;
   /** Marca o rótulo com um asterisco vermelho: o campo é obrigatório. (O servidor e o esquema é que exigem; isto só avisa.) */
   obrigatorio?: boolean;
-  /** Não mostra a mensagem de erro embaixo do campo (o campo continua marcado como inválido): para quem junta as mensagens em outro lugar. */
-  semMensagemDeErro?: boolean;
   /** Ajusta o texto enquanto se digita (ex.: pôr em maiúsculas). Vale para quem digita e para quem cola; o cursor fica onde estava. */
   transformar?: (texto: string) => string;
 }
@@ -28,32 +26,27 @@ interface Base<T extends FieldValues> {
 /** O asterisco dos campos obrigatórios sai de CSS, para não entrar no texto do rótulo (leitores de tela e buscas pelo rótulo seguem lendo "Nome"). */
 const ASTERISCO = "after:ml-0.5 after:text-perigo after:content-['*']";
 
-function Moldura({ id, rotulo, ajuda, erro, rotuloOculto, obrigatorio, children }: { id: string; rotulo: string; ajuda?: string; erro?: string; rotuloOculto?: boolean; obrigatorio?: boolean; children: ReactNode }) {
+function Moldura({ id, rotulo, ajuda, rotuloOculto, obrigatorio, children }: { id: string; rotulo: string; ajuda?: string; rotuloOculto?: boolean; obrigatorio?: boolean; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       {/* O texto de apoio (`ajuda`) vira um "i" ao lado do rótulo, com a explicação em tooltip: não ocupa a tela o tempo todo. */}
       <div className="flex items-center gap-1.5">
-        <Label htmlFor={id} className={rotuloOculto ? "sr-only" : cn("text-[0.8rem] text-suave", obrigatorio && ASTERISCO)}>
+        <Label htmlFor={id} className={rotuloOculto ? "sr-only" : cn("text-[0.8125rem] text-texto", obrigatorio && ASTERISCO)}>
           {rotulo}
         </Label>
         {ajuda && !rotuloOculto && <DicaDeAjuda texto={ajuda} id={`${id}-ajuda`} />}
       </div>
       {children}
-      {erro && (
-        <p id={`${id}-erro`} role="alert" className="text-xs text-perigo">
-          {erro}
-        </p>
-      )}
     </div>
   );
 }
 
-export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder, rotuloOculto, semMensagemDeErro, transformar, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" }) {
+export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder, rotuloOculto, transformar, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" }) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
   return (
-    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda} erro={semMensagemDeErro ? undefined : fieldState.error?.message} rotuloOculto={rotuloOculto}>
+    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda} rotuloOculto={rotuloOculto}>
       <Input
         id={id}
         type={tipo}
@@ -73,7 +66,7 @@ export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obri
         }
         disabled={somenteLeitura}
         aria-invalid={fieldState.invalid || undefined}
-        aria-describedby={fieldState.error && !semMensagemDeErro ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
+        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
       />
     </Moldura>
   );
@@ -85,7 +78,7 @@ export function CampoAreaDeTexto<T extends FieldValues>({ controle, nome, rotulo
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
   return (
-    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda} erro={fieldState.error?.message}>
+    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda}>
       <AreaDeTexto
         id={id}
         placeholder={placeholder}
@@ -93,7 +86,7 @@ export function CampoAreaDeTexto<T extends FieldValues>({ controle, nome, rotulo
         value={field.value ?? ""}
         disabled={somenteLeitura}
         aria-invalid={fieldState.invalid || undefined}
-        aria-describedby={fieldState.error ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
+        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
       />
     </Moldura>
   );
@@ -104,7 +97,7 @@ export function CampoValor<T extends FieldValues>({ controle, nome, rotulo, obri
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
   return (
-    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda} erro={fieldState.error?.message}>
+    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda}>
       <CampoMoeda
         id={id}
         valor={Number(field.value ?? 0)}
@@ -112,7 +105,6 @@ export function CampoValor<T extends FieldValues>({ controle, nome, rotulo, obri
         onBlur={field.onBlur}
         disabled={somenteLeitura}
         aria-invalid={fieldState.invalid || undefined}
-        aria-describedby={fieldState.error ? `${id}-erro` : undefined}
       />
     </Moldura>
   );
@@ -124,7 +116,8 @@ export function CampoFlag<T extends FieldValues>({ controle, nome, rotulo, ajuda
   const somenteLeitura = useSomenteLeitura();
   const { field } = useController({ control: controle, name: nome });
   return (
-    <div className="flex h-full flex-col justify-end gap-1.5 pb-2">
+    // A dica fica na mesma linha da caixa, logo depois do texto.
+    <div className="flex h-full items-end gap-2 pb-2">
       <label htmlFor={id} className="flex w-fit cursor-pointer items-center gap-2 text-sm has-disabled:cursor-default">
         <input
           id={id}
@@ -157,7 +150,7 @@ export function CampoDuasOpcoes<T extends FieldValues>({ controle, nome, rotulo,
   ];
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={id} className={cn("text-[0.8rem] font-medium text-suave", obrigatorio && ASTERISCO)}>
+      <span id={id} className={cn("text-[0.8125rem] text-texto", obrigatorio && ASTERISCO)}>
         {rotulo}
       </span>
       <div role="radiogroup" aria-labelledby={id} className="grid grid-cols-2 gap-2">
@@ -211,11 +204,6 @@ export function CampoQuantidades<T extends FieldValues>({
         compacto={compacto}
         aoMudar={(tamanho, quantidade) => field.onChange({ ...valores, [tamanho]: quantidade })}
       />
-      {fieldState.error?.message && (
-        <p role="alert" className="text-xs text-perigo">
-          {fieldState.error.message}
-        </p>
-      )}
     </div>
   );
 }
@@ -235,7 +223,7 @@ export function CampoMascarado<T extends FieldValues>({
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
   return (
-    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda} erro={fieldState.error?.message}>
+    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda}>
       <Input
         id={id}
         inputMode={inputMode}
@@ -246,7 +234,7 @@ export function CampoMascarado<T extends FieldValues>({
         onChange={(e) => field.onChange(mascara(e.target.value))}
         disabled={somenteLeitura}
         aria-invalid={fieldState.invalid || undefined}
-        aria-describedby={fieldState.error ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
+        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
       />
     </Moldura>
   );
@@ -271,7 +259,7 @@ export function CampoSelecao<T extends FieldValues>({
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
   return (
-    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda} erro={fieldState.error?.message}>
+    <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda}>
       <Combobox
         id={id}
         valor={field.value ?? ""}
@@ -285,7 +273,7 @@ export function CampoSelecao<T extends FieldValues>({
         placeholder={placeholder}
         desabilitado={somenteLeitura || desabilitado}
         aria-invalid={fieldState.invalid || undefined}
-        aria-describedby={fieldState.error ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
+        aria-describedby={ajuda ? `${id}-ajuda` : undefined}
       />
     </Moldura>
   );

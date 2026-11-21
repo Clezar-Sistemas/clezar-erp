@@ -71,7 +71,7 @@ function Formulario({ contas, contaInicial = "", aoFechar, aoAjustado }: Props) 
           void ajustar();
         }}
       >
-        <Campo rotulo="Conta">{(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas} somenteDaLista placeholder="Escolha a conta" />}</Campo>
+        <Campo rotulo="Conta">{(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas} somenteDaLista />}</Campo>
         <div role="group" aria-label="Sentido do ajuste" className="flex items-center gap-2">
           {(
             [
@@ -89,7 +89,7 @@ function Formulario({ contas, contaInicial = "", aoFechar, aoAjustado }: Props) 
           <Campo rotulo="Data">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Valor">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
         </div>
-        <Campo rotulo="Motivo">{(id) => <Input id={id} maxLength={150} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: diferença na contagem do caixa" />}</Campo>
+        <Campo rotulo="Motivo">{(id) => <Input id={id} maxLength={150} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}</Campo>
         <div className="flex justify-end gap-3">
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar

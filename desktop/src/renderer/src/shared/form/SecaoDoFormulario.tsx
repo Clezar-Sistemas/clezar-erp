@@ -11,7 +11,7 @@ const DURACAO_DA_ANIMACAO_MS = 200;
  * cartão nem caixa em volta (a separação entre partes é a linha). Cada seção aparece nas abas do topo do formulário e pode ser
  * recolhida pela seta no fim da linha: de início, só a primeira vem aberta, e a aba do topo, além de ir até a seção, abre.
  * Recolhida, a seção continua montada (só escondida): o que foi digitado, e as fotos escolhidas, não se perdem.
- * Os campos se organizam numa grade de 12 colunas (`.col-span-*` nos filhos); por padrão, 2 colunas em tela larga.
+ * Os campos se organizam numa grade de 12 colunas (`.col-span-*` nos filhos); por padrão, 2 colunas de 22rem em tela larga, juntas à esquerda (o que sobra à direita fica livre). Em toda seção o conteúdo termina onde terminam as duas colunas (`sm:max-w-[49.5rem]`: o recuo, as duas colunas e o vão entre elas), mesmo nas que têm grade própria ou uma coluna só (uma tabela, as fotos): `className="sm:grid-cols-1"`. Em toda seção, de qualquer tela, o conteúdo entra 3rem à direita do título (`sm:pl-12`), para a linha do título não competir com os campos; as grades próprias (12 colunas) só trocam as colunas e mantêm o recuo.
  */
 export function SecaoDoFormulario({
   icone,
@@ -76,9 +76,9 @@ export function SecaoDoFormulario({
             abriuPelaSeta.current = !aberta;
             controle?.alternar(id);
           }}
-          className="flex w-full cursor-pointer items-center gap-2.5 pb-2.5 text-left font-semibold leading-tight"
+          className="flex w-full cursor-pointer items-center gap-2.5 pb-3 text-left text-[0.95rem] font-medium leading-tight"
         >
-          <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center text-primaria [&_svg]:size-[18px]">
+          <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center text-suave [&_svg]:size-[18px]">
             {icone}
           </span>
           {titulo}
@@ -98,7 +98,7 @@ export function SecaoDoFormulario({
       >
         {/* O respiro de cima e as folgas laterais ficam dentro da área cortada: animam junto e não cortam o anel de foco dos campos. */}
         <div className={cn("-mx-1 min-h-0 px-1", !assentada && "overflow-hidden")}>
-          <div className={cn("grid gap-x-5 gap-y-5 pb-1 pt-5 sm:grid-cols-2", className)}>{children}</div>
+          <div className={cn("grid gap-x-10 gap-y-7 pb-1 pt-6 sm:max-w-[49.5rem] sm:pl-12 sm:grid-cols-[minmax(0,22rem)_minmax(0,22rem)]", className)}>{children}</div>
         </div>
       </div>
     </section>

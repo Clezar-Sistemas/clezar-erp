@@ -10,6 +10,7 @@ import { FormularioPadrao } from "@/shared/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/shared/lib/erros";
 import { mascararCep, mascararDocumento, mascararTelefone, soDigitos, UFS } from "@/shared/lib/documentos";
 import { useSomenteLeitura } from "@/shared/form/contexto";
+import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
 import { dePessoaParaValores, esquemaDePessoa, paraPedido, VALORES_EM_BRANCO, type ValoresDePessoa } from "@/features/pessoas/valores";
@@ -115,14 +116,14 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDePessoa> }) {
         <div className="sm:col-span-2 lg:col-span-3">
           <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
         </div>
-        <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" placeholder="(00) 00000-0000" mascara={mascararTelefone} />
-        <CampoTexto controle={form.control} nome="email" rotulo="E-mail" placeholder="nome@exemplo.com" tipo="email" />
-        <CampoMascarado controle={form.control} nome="documento" rotulo="CPF ou CNPJ" placeholder="Opcional" mascara={mascararDocumento} />
+        <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" mascara={mascararTelefone} />
+        <CampoTexto controle={form.control} nome="email" rotulo="E-mail" tipo="email" />
+        <CampoMascarado controle={form.control} nome="documento" rotulo="CPF ou CNPJ" mascara={mascararDocumento} />
       </SecaoDoFormulario>
 
       <SecaoDoFormulario icone={<IconePino />} titulo="Endereço" className="sm:grid-cols-12">
         <div className="sm:col-span-3">
-          <CampoMascarado controle={form.control} nome="cep" rotulo="CEP" placeholder="00000-000" mascara={mascararCep} />
+          <CampoMascarado controle={form.control} nome="cep" rotulo="CEP" mascara={mascararCep} />
         </div>
         <div className="sm:col-span-7">
           <CampoTexto controle={form.control} nome="logradouro" rotulo="Rua" />
@@ -140,7 +141,7 @@ function CamposDoCliente({ form }: { form: UseFormReturn<ValoresDePessoa> }) {
           <CampoSelecao controle={form.control} nome="uf" rotulo="UF" vazio="—" digitavel opcoes={UFS.map((u) => ({ valor: u, rotulo: u }))} />
         </div>
         <div className="sm:col-span-9">
-          <CampoSelecao controle={form.control} nome="cidade" rotulo="Cidade" digitavel placeholder={uf ? "Digite para filtrar" : "Escolha a UF ou digite a cidade"} opcoes={cidades.map((c) => ({ valor: c, rotulo: c }))} />
+          <CampoSelecao controle={form.control} nome="cidade" rotulo="Cidade" digitavel opcoes={cidades.map((c) => ({ valor: c, rotulo: c }))} />
         </div>
         <div className="sm:col-span-12">
           <LocalizacaoDoEndereco form={form} statusDoCep={statusDoCep} />
@@ -162,6 +163,7 @@ const ATRASO_DO_MAPA_MS = 900;
 /** Botão "Localizar no mapa" (OpenStreetMap), o mapa com o alfinete e a mensagem da busca de CEP. */
 function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<ValoresDePessoa>; statusDoCep: StatusDaBusca }) {
   const somenteLeitura = useSomenteLeitura();
+  const notificar = useNotificar();
   const [busca, setBusca] = useState<StatusDaBusca>({ tipo: "ocioso" });
   const [oculto, setOculto] = useState(false);
   const cidade = form.watch("cidade");
@@ -171,6 +173,11 @@ function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<Valo
   const longitude = Number(form.watch("longitude"));
   const temPosicao = form.watch("latitude") !== "" && form.watch("longitude") !== "" && Number.isFinite(latitude) && Number.isFinite(longitude);
   const mensagem = busca.tipo === "buscando" || busca.tipo === "erro" ? busca : statusDoCep;
+  // O erro da busca (CEP não achado, mapa indisponível) sai como toast.
+  const erroDaBusca = mensagem.tipo === "erro" ? mensagem.mensagem : null;
+  useEffect(() => {
+    if (erroDaBusca) notificar({ tipo: "erro", texto: erroDaBusca });
+  }, [erroDaBusca, notificar]);
 
   const pedido = useRef(0);
 
@@ -290,8 +297,8 @@ function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<Valo
           {!somenteLeitura && busca.tipo !== "buscando" && <span className="text-sm text-suave">{motivoSemEndereco ?? "Clique para localizar."}</span>}
         </button>
       )}
-      <p role="status" className={mensagem.tipo === "erro" ? "text-sm text-perigo" : "text-sm text-suave"}>
-        {statusDoCep.tipo === "buscando" && busca.tipo !== "buscando" ? "Buscando o CEP..." : mensagem.tipo === "buscando" ? "Localizando..." : mensagem.tipo === "erro" ? mensagem.mensagem : ""}
+      <p role="status" className="text-sm text-suave">
+        {statusDoCep.tipo === "buscando" && busca.tipo !== "buscando" ? "Buscando o CEP..." : mensagem.tipo === "buscando" ? "Localizando..." : ""}
       </p>
     </div>
   );

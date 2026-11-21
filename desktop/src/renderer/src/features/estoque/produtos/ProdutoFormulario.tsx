@@ -86,9 +86,9 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
           <div className="sm:col-span-2">
             <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
           </div>
-          <CampoTexto controle={form.control} nome="referencia" rotulo="Referência" placeholder="Ex.: 1024" />
+          <CampoTexto controle={form.control} nome="referencia" rotulo="Referência" />
 
-          <CampoSelecao controle={form.control} nome="marcaId" rotulo="Marca" obrigatorio digitavel somenteDaLista placeholder="Informe a marca" opcoes={marcas.opcoes} />
+          <CampoSelecao controle={form.control} nome="marcaId" rotulo="Marca" obrigatorio digitavel somenteDaLista opcoes={marcas.opcoes} />
           <CampoSelecao controle={form.control} nome="colecaoId" rotulo="Coleção" vazio="Sem coleção" digitavel somenteDaLista vazioSemTexto opcoes={colecoes.opcoes} />
           <CampoSelecao controle={form.control} nome="composicaoId" rotulo="Composição" vazio="Sem composição" digitavel somenteDaLista vazioSemTexto opcoes={composicoes.opcoes} />
 
@@ -116,7 +116,6 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
             obrigatorio
             digitavel
             somenteDaLista
-            placeholder="Informe a grade"
             opcoes={grades.opcoes}
             // A grade se escolhe na criação; depois dela saem os SKUs e ela não muda mais.
             desabilitado={atualizando}
