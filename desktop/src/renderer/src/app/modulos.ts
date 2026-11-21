@@ -4,7 +4,7 @@ export interface ItemDeModulo {
   rotulo: string;
   /** Telas ainda não desenvolvidas aparecem na tela do módulo, esmaecidas, com o motivo. */
   disponivel: boolean;
-  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto";
+  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto" | "banco" | "cartao" | "receber" | "pagar" | "carteira" | "extrato" | "conciliacao" | "fluxo" | "agenda";
 }
 
 /** As quatro frentes de cada módulo, na ordem em que aparecem na tela do módulo. */
@@ -72,19 +72,21 @@ export const MODULOS: Modulo[] = [
   modulo("financeiro", "Financeiro", {
     cadastros: [
       { id: "financeiro/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
-      { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "caixa" },
-      { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "produto" },
+      { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "banco" },
+      { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "cartao" },
     ],
     operacoes: [
-      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "documento" },
-      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: true, icone: "documento" },
+      { id: "financeiro/contas-a-receber/novo", rotulo: "Novo contas a receber", disponivel: true, icone: "mais" },
+      { id: "financeiro/contas-a-pagar/novo", rotulo: "Novo contas a pagar", disponivel: true, icone: "mais" },
     ],
     registros: [
-      { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "caixa" },
-      { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "prancheta" },
-      { id: "financeiro/conciliacao", rotulo: "Conciliação bancária", disponivel: true, icone: "prancheta" },
-      { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "documento" },
-      { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "documento" },
+      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "receber" },
+      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: true, icone: "pagar" },
+      { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "carteira" },
+      { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "extrato" },
+      { id: "financeiro/conciliacao", rotulo: "Conciliação bancária", disponivel: true, icone: "conciliacao" },
+      { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "fluxo" },
+      { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "agenda" },
     ],
   }),
   modulo("fiscal", "Fiscal", {}),

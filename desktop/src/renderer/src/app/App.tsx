@@ -32,6 +32,7 @@ import { CondicoesDePagamentoRotas } from "@/features/compras/condicoes/Condicoe
 import { CADASTRO_DE_MEIOS } from "@/features/financeiro/meios/cadastro";
 import { MeiosRotas } from "@/features/financeiro/meios/MeiosRotas";
 import { ContasAPagarLista, ContasAReceberLista } from "@/features/financeiro/titulos/ListaDeTitulos";
+import { NovoTituloNaAba } from "@/features/financeiro/titulos/NovoTituloNaAba";
 import { ExtratoLista } from "@/features/financeiro/extrato/ExtratoLista";
 import { SaldosDasContas } from "@/features/financeiro/extrato/SaldosDasContas";
 import { ConciliacaoLista } from "@/features/financeiro/conciliacao/ConciliacaoLista";
@@ -151,6 +152,8 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
   if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;
+  if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
+  if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;
   if (rota === "financeiro/contas-a-receber") return <ContasAReceberLista />;
   if (rota === "financeiro/contas-a-pagar") return <ContasAPagarLista />;
   if (rota === "financeiro/saldos") return <SaldosDasContas />;

@@ -6,6 +6,7 @@ import { IconeConfirmar, IconeLixeira } from "@/shared/ui/icones";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarData } from "@/shared/lib/formatos";
+import { useAoMudar } from "@/shared/lib/mudancas";
 import {
   cancelarTitulo,
   carregarContasAPagar,
@@ -21,7 +22,7 @@ import { TotaisDosTitulos } from "./TotaisDosTitulos";
 import { BaixarTitulo } from "./BaixarTitulo";
 import { NovoTitulo } from "./NovoTitulo";
 import { useCategoriasDaNatureza } from "./useCategoriasDaNatureza";
-import { podeBaixar, podeCancelar, reais, rotuloDoStatus, STATUS_DO_TITULO, textoDaParcela, type TituloNaTela } from "./valores";
+import { podeBaixar, podeCancelar, RAIZ_DO_TITULO, reais, rotuloDoStatus, STATUS_DO_TITULO, textoDaParcela, type TituloNaTela } from "./valores";
 
 type Titulo = ContaAReceber | ContaAPagar;
 
@@ -79,6 +80,9 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   const recarregar = useRef<(() => void) | null>(null);
   const [lancando, setLancando] = useState(false);
   const [baixando, setBaixando] = useState<Titulo | null>(null);
+  const aoMudarOsTitulos = useCallback(() => recarregar.current?.(), []);
+  // Lançar numa aba "Novo ..." (ou em outra tela) atualiza esta lista.
+  useAoMudar(RAIZ_DO_TITULO[lado], aoMudarOsTitulos);
   const categorias = useCategoriasDaNatureza(lado);
   const colunas = useMemo(() => colunasDeTitulo(lado, categorias.filtro), [lado, categorias.filtro]);
   const carregarLista = lado === "receber" ? carregarContasAReceber : carregarContasAPagar;

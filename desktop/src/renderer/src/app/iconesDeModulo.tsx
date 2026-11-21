@@ -1,8 +1,17 @@
 import type { ComponentType, SVGProps } from "react";
 import type { ItemDeModulo } from "@/app/modulos";
 import {
+  IconeAgenda,
+  IconeBanco,
   IconeCadastros,
   IconeCaixa,
+  IconeCarteira,
+  IconeCartao,
+  IconeConciliacao,
+  IconeExtrato,
+  IconeFluxo,
+  IconePagar,
+  IconeReceber,
   IconeCategoria,
   IconeColecao,
   IconeComposicao,
@@ -53,6 +62,15 @@ const ICONES_DE_ITEM = {
   colecao: IconeColecao,
   composicao: IconeComposicao,
   produto: IconeProduto,
+  banco: IconeBanco,
+  cartao: IconeCartao,
+  receber: IconeReceber,
+  pagar: IconePagar,
+  carteira: IconeCarteira,
+  extrato: IconeExtrato,
+  conciliacao: IconeConciliacao,
+  fluxo: IconeFluxo,
+  agenda: IconeAgenda,
 };
 
 /** Ícone de uma tela de módulo (nova, consultar, cadastro...). Sem ícone declarado, usa o de documento. */
