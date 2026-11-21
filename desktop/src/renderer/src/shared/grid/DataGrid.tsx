@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Popover } from "@/shared/ui/Popover";
@@ -91,6 +91,8 @@ interface Props<T> {
   filtrosIniciais?: Record<string, string>;
   /** Botão redondo de criar registro, na barra da grid (abre o cadastro). */
   novo?: { rotulo: string; aoClicar: () => void };
+  /** Recebe a função que recarrega a lista: para quem muda os dados fora da grid (um diálogo que lança ou baixa) e precisa atualizá-la. */
+  recarregarRef?: MutableRefObject<(() => void) | null>;
   /**
    * Lista em árvore (a linha vem logo antes das suas subitens, com `nivel` maior): cada linha com subitens pode ser recolhida.
    * Só vale na ordem natural, sem ordenar nem agrupar, que é a única em que a árvore se mantém.
@@ -117,7 +119,7 @@ const LARGURA_DA_SELECAO = 40;
 /** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
 const CELULA_FIXA = "sticky bg-fundo bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
 
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, arvore, detalhe, selecao }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, recarregarRef, arvore, detalhe, selecao }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -143,6 +145,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   }, [buscaDigitada, atrasoDaBuscaMs]);
 
   const { pagina, carregando, erro, recarregar } = useCargaDaGrid(carregar, params, config.agrupar ?? null);
+  useEffect(() => {
+    if (!recarregarRef) return;
+    recarregarRef.current = recarregar;
+    return () => {
+      recarregarRef.current = null;
+    };
+  }, [recarregarRef, recarregar]);
 
   const visiveis = useMemo(() => colunasVisiveis(colunas, config), [colunas, config]);
   const colunaDoGrupo = config.agrupar ? colunas.find((c) => c.id === config.agrupar && c.agrupavel) : undefined;

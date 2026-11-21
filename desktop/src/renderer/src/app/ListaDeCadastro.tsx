@@ -23,10 +23,12 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   acaoVazia?: (recarregar: () => void) => ReactNode;
   /** Cadastro em árvore (categorias): as linhas com subitens podem ser recolhidas. */
   arvore?: { nivel: (registro: T) => number };
+  /** Falso tira "Duplicar" do menu: cadastros de identidade única (usuário) não se copiam. */
+  duplicavel?: boolean;
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -64,7 +66,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
         { id: "abrir", rotulo: `Abrir ${r.nome}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, tom: "info", aoClicar: () => void abrir(`${raiz}/${r.id}/editar`) },
         ...(acoesExtras?.(r).map((a) => ({ ...a, secundaria: true })) ?? []),
         { id: "ver", rotulo: `Visualizar ${r.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}`) },
-        { id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}/duplicar`) },
+        ...(duplicavel ? [{ id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}/duplicar`) }] : []),
         {
           id: "situacao",
           rotulo: r.ativo ? `Inativar ${r.nome}` : `Reativar ${r.nome}`,

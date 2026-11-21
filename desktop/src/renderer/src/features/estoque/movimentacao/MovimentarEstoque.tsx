@@ -43,7 +43,6 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
   const [observacao, setObservacao] = useState("");
   const [quantidades, setQuantidades] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     setProduto(null);
@@ -51,7 +50,6 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
     setTipo("Entrada");
     setObservacao("");
     setQuantidades({});
-    setErro(null);
     if (!produtoId) return;
     let atual = true;
     obterProduto(produtoId)
@@ -74,7 +72,6 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
   async function lancar() {
     if (!produto || motivoDeNaoLancar || salvando) return;
     setSalvando(true);
-    setErro(null);
     try {
       const resultado = await movimentarEstoque({ produtoId: produto.id, tipo, observacao: observacao.trim() === "" ? null : observacao.trim(), itens });
       if (resultado.ok) {
@@ -83,7 +80,7 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
         aoFechar();
         return;
       }
-      setErro(resultado.campos?.itens ?? resultado.campos?.observacao ?? resultado.erro ?? "Não foi possível lançar a movimentação.");
+      notificar({ tipo: "erro", texto: resultado.campos?.itens ?? resultado.campos?.observacao ?? resultado.erro ?? "Não foi possível lançar a movimentação." });
     } finally {
       setSalvando(false);
     }
@@ -157,14 +154,8 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
             <Label htmlFor="observacao-da-movimentacao" className="text-[0.8rem] text-suave">
               {tipo === "Ajuste" ? "Motivo" : "Observação (opcional)"}
             </Label>
-            <Input id="observacao-da-movimentacao" maxLength={200} value={observacao} onChange={(e) => setObservacao(e.target.value)} placeholder={tipo === "Ajuste" ? "Ex.: contagem de inventário" : "Ex.: compra do fornecedor X"} />
+            <Input id="observacao-da-movimentacao" maxLength={200} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
           </div>
-
-          {erro && (
-            <p role="alert" className="rounded-padrao border border-perigo bg-perigo-suave px-3 py-2 text-sm text-perigo">
-              {erro}
-            </p>
-          )}
 
           <div className="flex justify-end gap-3">
             <Button type="button" variante="fantasma" onClick={aoFechar}>

@@ -146,6 +146,11 @@ export const IconeColunas = (p: Props) => (
     <path d="M9 4v16M15 4v16" />
   </Icone>
 );
+export const IconeConfirmar = (p: Props) => (
+  <Icone {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icone>
+);
 export const IconeMais = (p: Props) => (
   <Icone {...p} strokeWidth="2.5">
     <path d="M12 5v14M5 12h14" />

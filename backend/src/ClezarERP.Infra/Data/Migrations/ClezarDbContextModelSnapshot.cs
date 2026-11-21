@@ -17,7 +17,7 @@ namespace ClezarERP.Infra.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
@@ -839,7 +839,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.Banco", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.BaixaDePagar", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -850,27 +850,54 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
 
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
-                        .HasColumnName("codigo");
+                    b.Property<Guid>("ContaBancariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_bancaria_id");
+
+                    b.Property<Guid>("ContaPagarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_pagar_id");
 
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
 
-                    b.Property<string>("Ispb")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("character varying(8)")
-                        .HasColumnName("ispb");
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
 
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("nome");
+                    b.Property<decimal>("Desconto")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("desconto");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<decimal>("Juros")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("juros");
+
+                    b.Property<Guid?>("MeioDePagamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("meio_de_pagamento_id");
+
+                    b.Property<decimal>("Multa")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("multa");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("observacao");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -879,13 +906,116 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id")
-                        .HasName("pk_bancos");
+                        .HasName("pk_baixas_de_pagar");
 
-                    b.HasIndex("Codigo")
-                        .IsUnique()
-                        .HasDatabaseName("ix_bancos_codigo");
+                    b.HasIndex("ContaBancariaId")
+                        .HasDatabaseName("ix_baixas_de_pagar_conta_bancaria_id");
 
-                    b.ToTable("bancos", (string)null);
+                    b.HasIndex("ContaPagarId")
+                        .HasDatabaseName("ix_baixas_de_pagar_conta_pagar_id");
+
+                    b.HasIndex("MeioDePagamentoId")
+                        .HasDatabaseName("ix_baixas_de_pagar_meio_de_pagamento_id");
+
+                    b.ToTable("baixas_de_pagar", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_baixas_de_pagar_acrescimos", "juros >= 0 AND multa >= 0 AND desconto >= 0");
+
+                            t.HasCheckConstraint("ck_baixas_de_pagar_valor", "valor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.BaixaDeReceber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid>("ContaBancariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_bancaria_id");
+
+                    b.Property<Guid>("ContaReceberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_receber_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<decimal>("Desconto")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("desconto");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<decimal>("Juros")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("juros");
+
+                    b.Property<Guid?>("MeioDePagamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("meio_de_pagamento_id");
+
+                    b.Property<decimal>("Multa")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("multa");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("observacao");
+
+                    b.Property<decimal>("Taxa")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("taxa");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_baixas_de_receber");
+
+                    b.HasIndex("ContaBancariaId")
+                        .HasDatabaseName("ix_baixas_de_receber_conta_bancaria_id");
+
+                    b.HasIndex("ContaReceberId")
+                        .HasDatabaseName("ix_baixas_de_receber_conta_receber_id");
+
+                    b.HasIndex("MeioDePagamentoId")
+                        .HasDatabaseName("ix_baixas_de_receber_meio_de_pagamento_id");
+
+                    b.ToTable("baixas_de_receber", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_baixas_de_receber_acrescimos", "juros >= 0 AND multa >= 0 AND desconto >= 0");
+
+                            t.HasCheckConstraint("ck_baixas_de_receber_taxa", "taxa >= 0");
+
+                            t.HasCheckConstraint("ck_baixas_de_receber_valor", "valor > 0");
+                        });
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.CategoriaFinanceira", b =>
@@ -969,6 +1099,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("banco_id");
 
+                    b.Property<string>("BancoNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("banco_nome");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
@@ -1008,10 +1143,357 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_contas_bancarias");
 
-                    b.HasIndex("BancoId")
-                        .HasDatabaseName("ix_contas_bancarias_banco_id");
-
                     b.ToTable("contas_bancarias", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaPagar", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("CategoriaFinanceiraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_financeira_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid?>("FornecedorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fornecedor_id");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacao");
+
+                    b.Property<Guid?>("OrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origem_id");
+
+                    b.Property<string>("OrigemTipo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("origem_tipo");
+
+                    b.Property<int>("Parcela")
+                        .HasColumnType("integer")
+                        .HasColumnName("parcela");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TotalDeParcelas")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_de_parcelas");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<decimal>("ValorBaixado")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_baixado");
+
+                    b.Property<DateOnly>("Vencimento")
+                        .HasColumnType("date")
+                        .HasColumnName("vencimento");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contas_a_pagar");
+
+                    b.HasIndex("CategoriaFinanceiraId")
+                        .HasDatabaseName("ix_contas_a_pagar_categoria_financeira_id");
+
+                    b.HasIndex("FornecedorId")
+                        .HasDatabaseName("ix_contas_a_pagar_fornecedor_id");
+
+                    b.HasIndex("EmpresaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contas_a_pagar_empresa_id_numero");
+
+                    b.HasIndex("EmpresaId", "OrigemTipo", "OrigemId")
+                        .HasDatabaseName("ix_contas_a_pagar_empresa_id_origem_tipo_origem_id");
+
+                    b.HasIndex("EmpresaId", "Status", "Vencimento")
+                        .HasDatabaseName("ix_contas_a_pagar_empresa_id_status_vencimento");
+
+                    b.ToTable("contas_a_pagar", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contas_a_pagar_baixado", "valor_baixado >= 0 AND valor_baixado <= valor");
+
+                            t.HasCheckConstraint("ck_contas_a_pagar_parcela", "total_de_parcelas >= 1 AND parcela BETWEEN 1 AND total_de_parcelas");
+
+                            t.HasCheckConstraint("ck_contas_a_pagar_status", "status IN ('Aberto', 'Parcial', 'Quitado', 'Cancelado')");
+
+                            t.HasCheckConstraint("ck_contas_a_pagar_valor", "valor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaReceber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Bandeira")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("bandeira");
+
+                    b.Property<Guid?>("CategoriaFinanceiraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_financeira_id");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid?>("MeioDePagamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("meio_de_pagamento_id");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacao");
+
+                    b.Property<Guid?>("OrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origem_id");
+
+                    b.Property<string>("OrigemTipo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("origem_tipo");
+
+                    b.Property<int>("Parcela")
+                        .HasColumnType("integer")
+                        .HasColumnName("parcela");
+
+                    b.Property<int?>("ParcelasNoCartao")
+                        .HasColumnType("integer")
+                        .HasColumnName("parcelas_no_cartao");
+
+                    b.Property<Guid?>("RevendedorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revendedor_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("TaxaPercentual")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("taxa_percentual");
+
+                    b.Property<int>("TotalDeParcelas")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_de_parcelas");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<decimal>("ValorBaixado")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_baixado");
+
+                    b.Property<decimal?>("ValorLiquidoPrevisto")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_liquido_previsto");
+
+                    b.Property<DateOnly>("Vencimento")
+                        .HasColumnType("date")
+                        .HasColumnName("vencimento");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contas_a_receber");
+
+                    b.HasIndex("CategoriaFinanceiraId")
+                        .HasDatabaseName("ix_contas_a_receber_categoria_financeira_id");
+
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("ix_contas_a_receber_cliente_id");
+
+                    b.HasIndex("MeioDePagamentoId")
+                        .HasDatabaseName("ix_contas_a_receber_meio_de_pagamento_id");
+
+                    b.HasIndex("RevendedorId")
+                        .HasDatabaseName("ix_contas_a_receber_revendedor_id");
+
+                    b.HasIndex("EmpresaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contas_a_receber_empresa_id_numero");
+
+                    b.HasIndex("EmpresaId", "OrigemTipo", "OrigemId")
+                        .HasDatabaseName("ix_contas_a_receber_empresa_id_origem_tipo_origem_id");
+
+                    b.HasIndex("EmpresaId", "Status", "Vencimento")
+                        .HasDatabaseName("ix_contas_a_receber_empresa_id_status_vencimento");
+
+                    b.ToTable("contas_a_receber", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contas_a_receber_baixado", "valor_baixado >= 0 AND valor_baixado <= valor");
+
+                            t.HasCheckConstraint("ck_contas_a_receber_parcela", "total_de_parcelas >= 1 AND parcela BETWEEN 1 AND total_de_parcelas");
+
+                            t.HasCheckConstraint("ck_contas_a_receber_pessoa", "(cliente_id IS NULL) <> (revendedor_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_contas_a_receber_status", "status IN ('Aberto', 'Parcial', 'Quitado', 'Cancelado')");
+
+                            t.HasCheckConstraint("ck_contas_a_receber_taxa", "taxa_percentual IS NULL OR taxa_percentual BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_contas_a_receber_valor", "valor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.LancamentoDeConta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid>("ContaBancariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_bancaria_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid?>("OrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origem_id");
+
+                    b.Property<string>("OrigemTipo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("origem_tipo");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<Guid?>("TransferenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transferencia_id");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lancamentos_de_conta");
+
+                    b.HasIndex("ContaBancariaId")
+                        .HasDatabaseName("ix_lancamentos_de_conta_conta_bancaria_id");
+
+                    b.HasIndex("EmpresaId", "ContaBancariaId", "Data")
+                        .HasDatabaseName("ix_lancamentos_de_conta_empresa_id_conta_bancaria_id_data");
+
+                    b.HasIndex("EmpresaId", "OrigemTipo", "OrigemId")
+                        .HasDatabaseName("ix_lancamentos_de_conta_empresa_id_origem_tipo_origem_id");
+
+                    b.ToTable("lancamentos_de_conta", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lancamentos_de_conta_valor", "valor <> 0");
+                        });
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.MeioDePagamento", b =>
@@ -1718,6 +2200,112 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Plataforma.ExecucaoDeJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime?>("ConcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("concluido_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("DisparadoPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("disparado_por");
+
+                    b.Property<DateTime>("IniciadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("iniciado_em");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("mensagem");
+
+                    b.Property<bool>("Sucesso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("sucesso");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_execucoes_de_job");
+
+                    b.HasIndex("Chave", "IniciadoEm")
+                        .HasDatabaseName("ix_execucoes_de_job_chave_iniciado_em");
+
+                    b.ToTable("execucoes_de_job", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Plataforma.Integracao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativa");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("ValoresJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("valores_json");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_integracoes");
+
+                    b.HasIndex("Chave")
+                        .IsUnique()
+                        .HasDatabaseName("ix_integracoes_chave");
+
+                    b.ToTable("integracoes", (string)null);
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Categoria", b =>
                 {
                     b.HasOne("ClezarERP.Domain.Entities.Estoque.Categoria", null)
@@ -1835,6 +2423,64 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasConstraintName("fk_tamanhos_grades_grade_id");
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.BaixaDePagar", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", "ContaBancaria")
+                        .WithMany()
+                        .HasForeignKey("ContaBancariaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_baixas_de_pagar_contas_bancarias_conta_bancaria_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaPagar", "ContaPagar")
+                        .WithMany("Baixas")
+                        .HasForeignKey("ContaPagarId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_baixas_de_pagar_contas_a_pagar_conta_pagar_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.MeioDePagamento", "MeioDePagamento")
+                        .WithMany()
+                        .HasForeignKey("MeioDePagamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_baixas_de_pagar_meios_de_pagamento_meio_de_pagamento_id");
+
+                    b.Navigation("ContaBancaria");
+
+                    b.Navigation("ContaPagar");
+
+                    b.Navigation("MeioDePagamento");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.BaixaDeReceber", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", "ContaBancaria")
+                        .WithMany()
+                        .HasForeignKey("ContaBancariaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_baixas_de_receber_contas_bancarias_conta_bancaria_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaReceber", "ContaReceber")
+                        .WithMany("Baixas")
+                        .HasForeignKey("ContaReceberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_baixas_de_receber_contas_a_receber_conta_receber_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.MeioDePagamento", "MeioDePagamento")
+                        .WithMany()
+                        .HasForeignKey("MeioDePagamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_baixas_de_receber_meios_de_pagamento_meio_de_pagamento_id");
+
+                    b.Navigation("ContaBancaria");
+
+                    b.Navigation("ContaReceber");
+
+                    b.Navigation("MeioDePagamento");
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.CategoriaFinanceira", b =>
                 {
                     b.HasOne("ClezarERP.Domain.Entities.Financeiro.CategoriaFinanceira", null)
@@ -1844,15 +2490,70 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasConstraintName("fk_categorias_financeiras_categorias_financeiras_parent_id");
                 });
 
-            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", b =>
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaPagar", b =>
                 {
-                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.Banco", "Banco")
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.CategoriaFinanceira", "CategoriaFinanceira")
                         .WithMany()
-                        .HasForeignKey("BancoId")
+                        .HasForeignKey("CategoriaFinanceiraId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_contas_bancarias_bancos_banco_id");
+                        .HasConstraintName("fk_contas_a_pagar_categorias_financeiras_categoria_financeira_");
 
-                    b.Navigation("Banco");
+                    b.HasOne("ClezarERP.Domain.Entities.Pessoas.Fornecedor", "Fornecedor")
+                        .WithMany()
+                        .HasForeignKey("FornecedorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contas_a_pagar_fornecedores_fornecedor_id");
+
+                    b.Navigation("CategoriaFinanceira");
+
+                    b.Navigation("Fornecedor");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaReceber", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.CategoriaFinanceira", "CategoriaFinanceira")
+                        .WithMany()
+                        .HasForeignKey("CategoriaFinanceiraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contas_a_receber_categorias_financeiras_categoria_financeir");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Pessoas.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contas_a_receber_clientes_cliente_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.MeioDePagamento", "MeioDePagamento")
+                        .WithMany()
+                        .HasForeignKey("MeioDePagamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contas_a_receber_meios_de_pagamento_meio_de_pagamento_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Pessoas.Revendedor", "Revendedor")
+                        .WithMany()
+                        .HasForeignKey("RevendedorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contas_a_receber_revendedores_revendedor_id");
+
+                    b.Navigation("CategoriaFinanceira");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("MeioDePagamento");
+
+                    b.Navigation("Revendedor");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.LancamentoDeConta", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", "ContaBancaria")
+                        .WithMany()
+                        .HasForeignKey("ContaBancariaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lancamentos_de_conta_contas_bancarias_conta_bancaria_id");
+
+                    b.Navigation("ContaBancaria");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.MeioDePagamento", b =>
@@ -1924,6 +2625,16 @@ namespace ClezarERP.Infra.Data.Migrations
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Sku", b =>
                 {
                     b.Navigation("Saldo");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaPagar", b =>
+                {
+                    b.Navigation("Baixas");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaReceber", b =>
+                {
+                    b.Navigation("Baixas");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.MeioDePagamento", b =>

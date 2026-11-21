@@ -27,7 +27,7 @@ export function GradeFormulario({ id, editar, duplicar }: { id?: string; editar?
         <>
           <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_GRADES.dados}>
             <div className="sm:col-span-2">
-              <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio placeholder="Ex.: Adulto, Infantil" />
+              <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
             </div>
           </SecaoDoFormulario>
           <SecaoDoFormulario icone={<IconeCadastros />} titulo="Tamanhos">

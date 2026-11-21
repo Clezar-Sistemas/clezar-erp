@@ -7,6 +7,7 @@ using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Domain.Entities.Pessoas;
+using ClezarERP.Domain.Entities.Plataforma;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -69,7 +70,9 @@ public class ClezarDbContext : DbContext
 
     public DbSet<MovimentacaoEstoque> Movimentacoes => Set<MovimentacaoEstoque>();
 
-    public DbSet<Banco> Bancos => Set<Banco>();
+    public DbSet<Integracao> Integracoes => Set<Integracao>();
+
+    public DbSet<ExecucaoDeJob> ExecucoesDeJob => Set<ExecucaoDeJob>();
 
     public DbSet<ContaBancaria> ContasBancarias => Set<ContaBancaria>();
 
@@ -80,6 +83,16 @@ public class ClezarDbContext : DbContext
     public DbSet<MeioDePagamento> MeiosDePagamento => Set<MeioDePagamento>();
 
     public DbSet<TaxaDeCartao> TaxasDeCartao => Set<TaxaDeCartao>();
+
+    public DbSet<ContaReceber> ContasAReceber => Set<ContaReceber>();
+
+    public DbSet<ContaPagar> ContasAPagar => Set<ContaPagar>();
+
+    public DbSet<BaixaDeReceber> BaixasDeReceber => Set<BaixaDeReceber>();
+
+    public DbSet<BaixaDePagar> BaixasDePagar => Set<BaixaDePagar>();
+
+    public DbSet<LancamentoDeConta> LancamentosDeConta => Set<LancamentoDeConta>();
 
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
@@ -173,7 +186,7 @@ public class ClezarDbContext : DbContext
         GerarAuditoria(agora);
     }
 
-    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(IdempotencyRecord)];
+    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(IdempotencyRecord), typeof(Integracao), typeof(ExecucaoDeJob)];
 
     // Nunca vão para a auditoria: segredos e metadados que mudam a cada gravação.
     private static readonly HashSet<string> CamposOmitidos =

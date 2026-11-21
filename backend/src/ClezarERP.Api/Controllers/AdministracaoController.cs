@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ClezarERP.Api.Controllers;
 
-public sealed record EmpresaRequest(string Nome, bool Ativa = true);
+/// <summary>`Versao` é obrigatória ao atualizar (concorrência otimista) e ignorada ao criar.</summary>
+public sealed record EmpresaRequest(string Nome, uint? Versao = null);
 
 public sealed record CriarUsuarioRequest(
     string Nome,
@@ -17,8 +18,8 @@ public sealed record CriarUsuarioRequest(
 
 public sealed record AtualizarUsuarioRequest(
     string Nome,
-    bool Ativo,
-    IReadOnlyList<Guid> EmpresaIds);
+    IReadOnlyList<Guid> EmpresaIds,
+    uint? Versao = null);
 
 public sealed record RedefinirSenhaRequest(string SenhaTemporaria);
 
@@ -31,6 +32,9 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
     public async Task<PaginaDeResultado<EmpresaDto>> ListarEmpresas([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
         await empresas.ListarAsync(consulta.ParaParametros(), ct);
 
+    [HttpGet("empresas/{id:guid}")]
+    public async Task<ActionResult<EmpresaDto>> ObterEmpresa(Guid id, CancellationToken ct) => Responder(await empresas.ObterAsync(id, ct));
+
     [HttpPost("empresas")]
     [Idempotente]
     public async Task<ActionResult<EmpresaDto>> CriarEmpresa(EmpresaRequest request, CancellationToken ct) =>
@@ -38,11 +42,22 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
 
     [HttpPut("empresas/{id:guid}")]
     public async Task<ActionResult<EmpresaDto>> AtualizarEmpresa(Guid id, EmpresaRequest request, CancellationToken ct) =>
-        Responder(await empresas.AtualizarAsync(id, request.Nome, request.Ativa, ct));
+        request.Versao is { } versao
+            ? Responder(await empresas.AtualizarAsync(id, request.Nome, versao, ct))
+            : VersaoObrigatoria<EmpresaDto>();
+
+    [HttpPost("empresas/{id:guid}/desativar")]
+    public async Task<ActionResult<EmpresaDto>> DesativarEmpresa(Guid id, CancellationToken ct) => Responder(await empresas.AlterarSituacaoAsync(id, false, ct));
+
+    [HttpPost("empresas/{id:guid}/reativar")]
+    public async Task<ActionResult<EmpresaDto>> ReativarEmpresa(Guid id, CancellationToken ct) => Responder(await empresas.AlterarSituacaoAsync(id, true, ct));
 
     [HttpGet("usuarios")]
     public async Task<PaginaDeResultado<UsuarioDto>> ListarUsuarios([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
         await usuarios.ListarAsync(consulta.ParaParametros(), ct);
+
+    [HttpGet("usuarios/{id:guid}")]
+    public async Task<ActionResult<UsuarioDto>> ObterUsuario(Guid id, CancellationToken ct) => Responder(await usuarios.ObterAsync(id, ct));
 
     [HttpPost("usuarios")]
     [Idempotente]
@@ -51,11 +66,25 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
 
     [HttpPut("usuarios/{id:guid}")]
     public async Task<ActionResult<UsuarioDto>> AtualizarUsuario(Guid id, AtualizarUsuarioRequest request, CancellationToken ct) =>
-        Responder(await usuarios.AtualizarAsync(id, request.Nome, request.Ativo, request.EmpresaIds, ct));
+        request.Versao is { } versao
+            ? Responder(await usuarios.AtualizarAsync(id, request.Nome, request.EmpresaIds, versao, ct))
+            : VersaoObrigatoria<UsuarioDto>();
+
+    [HttpPost("usuarios/{id:guid}/desativar")]
+    public async Task<ActionResult<UsuarioDto>> DesativarUsuario(Guid id, CancellationToken ct) => Responder(await usuarios.AlterarSituacaoAsync(id, false, ct));
+
+    [HttpPost("usuarios/{id:guid}/reativar")]
+    public async Task<ActionResult<UsuarioDto>> ReativarUsuario(Guid id, CancellationToken ct) => Responder(await usuarios.AlterarSituacaoAsync(id, true, ct));
 
     [HttpPost("usuarios/{id:guid}/senha-temporaria")]
     public async Task<ActionResult<UsuarioDto>> RedefinirSenha(Guid id, RedefinirSenhaRequest request, CancellationToken ct) =>
         Responder(await usuarios.RedefinirSenhaAsync(id, request.SenhaTemporaria, ct));
+
+    private ActionResult<T> VersaoObrigatoria<T>()
+    {
+        ModelState.AddModelError("versao", "Informe a versão do cadastro que está sendo editada.");
+        return ValidationProblem(ModelState);
+    }
 
     private ActionResult<T> Responder<T>(ResultadoAdmin<T> resultado) =>
         resultado.Sucesso
@@ -64,6 +93,7 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
             {
                 FalhaAdmin.NaoEncontrado => NotFound(),
                 FalhaAdmin.LoginEmUso => Problem(title: "Login já em uso.", statusCode: StatusCodes.Status409Conflict),
+                FalhaAdmin.UsuarioAdministrador => Problem(title: "Conta de administrador não tem empresa e não pode ser desativada.", statusCode: StatusCodes.Status409Conflict),
                 FalhaAdmin.SenhaFraca => Problem(title: "Senha temporária fraca.", statusCode: StatusCodes.Status400BadRequest),
                 _ => Problem(title: "Empresa inválida.", statusCode: StatusCodes.Status400BadRequest),
             };

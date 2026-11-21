@@ -26,6 +26,8 @@ export interface Modulo {
   disponivel: boolean;
   /** Só aparece no ambiente de desenvolvimento (telas-modelo). */
   somenteDesenvolvimento?: boolean;
+  /** Módulo da administração da plataforma: só o administrador o vê, e ele não vê nenhum outro. */
+  somenteAdministrador?: boolean;
 }
 
 /** Todo módulo abre, mesmo sem nenhuma tela dentro: a tela do módulo mostra só o que existe. */
@@ -73,13 +75,38 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "caixa" },
       { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "produto" },
     ],
+    operacoes: [
+      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "documento" },
+      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: true, icone: "documento" },
+    ],
+    registros: [
+      { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "caixa" },
+      { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "prancheta" },
+    ],
   }),
   modulo("fiscal", "Fiscal", {}),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
+  {
+    ...modulo("administracao", "Administração", {
+      cadastros: [
+        { id: "administracao/empresas", rotulo: "Empresas", disponivel: true, icone: "caixa" },
+        { id: "administracao/usuarios", rotulo: "Usuários", disponivel: true, icone: "pessoas" },
+        { id: "administracao/integracoes", rotulo: "Integrações", disponivel: true, icone: "prancheta" },
+      ],
+      operacoes: [{ id: "administracao/jobs", rotulo: "Jobs", disponivel: true, icone: "documento" }],
+    }),
+    somenteAdministrador: true,
+  },
 ];
 
-export function modulosVisiveis(desenvolvimento: boolean): Modulo[] {
-  return MODULOS.filter((m) => desenvolvimento || !m.somenteDesenvolvimento);
+/** O administrador usa só a administração; os demais usuários, só o sistema. */
+export function modulosVisiveis(desenvolvimento: boolean, administrador = false): Modulo[] {
+  return MODULOS.filter((m) => (administrador ? m.somenteAdministrador : !m.somenteAdministrador && (desenvolvimento || !m.somenteDesenvolvimento)));
+}
+
+/** Rota em que a navegação começa: o Início do sistema, ou a Administração para o administrador. */
+export function rotaInicial(administrador: boolean): string {
+  return administrador ? "administracao" : "inicio";
 }
 
 function todosOsItens(m: Modulo): ItemDeModulo[] {
@@ -115,6 +142,10 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },
   "financeiro/meios-de-pagamento": { plural: "Meios de pagamento", cadastro: "Cadastro de meio de pagamento" },
+  "administracao/empresas": { plural: "Empresas", cadastro: "Cadastro de empresa" },
+  "administracao/usuarios": { plural: "Usuários", cadastro: "Cadastro de usuário" },
+  "administracao/integracoes": { plural: "Integrações", cadastro: "Configuração de integração" },
+  "administracao/jobs": { plural: "Jobs", cadastro: "Jobs" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */

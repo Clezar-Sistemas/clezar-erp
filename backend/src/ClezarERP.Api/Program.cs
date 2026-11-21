@@ -10,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseLogDaAplicacao();
 builder.Services
     .AddPersistencia(builder.Configuration)
-    .AddServicosDeNegocio()
+    .AddServicosDeNegocio(builder.Configuration)
     .AddArmazenamentoDeImagens(builder.Configuration)
     .AddSeguranca(builder.Configuration)
     .AddApi();

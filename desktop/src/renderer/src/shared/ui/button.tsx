@@ -3,7 +3,7 @@ import { useId, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const variantes = cva(
-  "inline-flex items-center justify-center rounded-padrao text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+  "inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   {
     variants: {
       variante: {

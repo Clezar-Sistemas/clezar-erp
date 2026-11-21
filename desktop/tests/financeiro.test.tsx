@@ -235,7 +235,7 @@ describe("meio de pagamento", () => {
 
     await userEvent.type(screen.getByLabelText("Nome"), "Crédito Stone");
     await escolherTipo("Cartão de crédito");
-    await userEvent.type(await screen.findByLabelText("À vista, Qualquer bandeira (%)"), "3,1");
+    await userEvent.type(await screen.findByLabelText("À vista, Visa (%)"), "3,1");
     await userEvent.type(screen.getByLabelText("3x, Visa (%)"), "4.5");
     await userEvent.click(screen.getByRole("button", { name: "Cadastrar meio de pagamento" }));
 
@@ -245,7 +245,7 @@ describe("meio de pagamento", () => {
     expect(pedido.taxas).toHaveLength(2);
     expect(pedido.taxas).toEqual(
       expect.arrayContaining([
-        { bandeira: "Qualquer", parcelas: 1, taxaPercentual: 3.1 },
+        { bandeira: "Visa", parcelas: 1, taxaPercentual: 3.1 },
         { bandeira: "Visa", parcelas: 3, taxaPercentual: 4.5 },
       ]),
     );
@@ -258,8 +258,9 @@ describe("meio de pagamento", () => {
     await userEvent.type(await screen.findByLabelText("À vista, Visa (%)"), "101");
     await userEvent.click(screen.getByRole("button", { name: "Cadastrar meio de pagamento" }));
 
-    expect(await screen.findByText("Informe o nome (mínimo 2 letras).")).toBeInTheDocument();
-    expect((await screen.findAllByText("O percentual vai de 0 a 100.")).length).toBeGreaterThan(0);
+    // Toda validação sai como toast (uma vez cada), nunca como texto solto ao lado do campo.
+    await waitFor(() => expect(screen.getAllByText("Informe o nome (mínimo 2 letras).")).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText("O percentual vai de 0 a 100.")).toHaveLength(1));
     expect(meios.criarMeio).not.toHaveBeenCalled();
   });
 
@@ -270,7 +271,8 @@ describe("meio de pagamento", () => {
 
     const visa = await screen.findByLabelText("À vista, Visa (%)");
     expect(visa).toHaveValue("3,2");
-    expect(screen.getByLabelText("À vista, Qualquer bandeira (%)")).toHaveValue("3,1");
+    // "Qualquer bandeira" não tem coluna, mas a taxa que já estava salva nela é mantida no envio (abaixo).
+    expect(screen.queryByLabelText("À vista, Qualquer bandeira (%)")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Nome")).toHaveValue("Crédito Stone");
 
     await userEvent.clear(visa);
@@ -294,11 +296,25 @@ describe("meio de pagamento", () => {
     await userEvent.click(screen.getByRole("button", { name: "Copiar" }));
     expect(screen.getByLabelText("À vista, Mastercard (%)")).toHaveValue("3,2");
 
-    // Preencher a coluna Qualquer bandeira com 2,5.
+    // Preencher a coluna que o seletor mostra de início (Visa) com 2,5.
     await userEvent.type(screen.getByLabelText("Percentual para preencher"), "2,5");
     await userEvent.click(screen.getByRole("button", { name: "Preencher" }));
-    expect(screen.getByLabelText("6x, Qualquer bandeira (%)")).toHaveValue("2,5");
-    expect(screen.getByLabelText("À vista, Qualquer bandeira (%)")).toHaveValue("2,5");
+    expect(screen.getByLabelText("6x, Visa (%)")).toHaveValue("2,5");
+    expect(screen.getByLabelText("À vista, Visa (%)")).toHaveValue("2,5");
+  });
+
+  it("os atalhos não oferecem \"Qualquer bandeira\" e o Hipercard só aparece em \"mostrar todas\"", async () => {
+    meios.obterMeio.mockResolvedValue({ registro: credito(), status: 200 });
+    abrirEdicao();
+    await screen.findByLabelText("À vista, Visa (%)");
+
+    expect(screen.queryByLabelText("À vista, Hipercard (%)")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("combobox", { name: "Preencher a bandeira" }));
+    expect(screen.queryByRole("option", { name: /Qualquer bandeira/ })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: "Mostrar todas as bandeiras" }));
+    expect(screen.getByLabelText("À vista, Hipercard (%)")).toBeInTheDocument();
   });
 
   it("a consulta mostra as taxas sem os atalhos de preenchimento", async () => {

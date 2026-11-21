@@ -30,7 +30,8 @@ public sealed class EmissorDeTokenJwt(IOptions<JwtOptions> opcoes) : IEmissorDeT
             claims.Add(new Claim(ClaimsApp.TrocarSenha, "true"));
         }
 
-        if (empresaId is { } empresa)
+        // Token de administrador nunca carrega empresa, mesmo que alguém peça uma.
+        if (!usuario.AdministradorGlobal && empresaId is { } empresa)
         {
             claims.Add(new Claim(ClaimsApp.EmpresaId, empresa.ToString()));
         }

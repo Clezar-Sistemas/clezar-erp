@@ -1,0 +1,80 @@
+import { clienteApi } from "@/shared/lib/api";
+import { carregarDoServidor } from "@/shared/grid/servidor";
+import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
+import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
+import type { components } from "@comum/api/schema";
+
+export type StatusDoTitulo = components["schemas"]["StatusDoTitulo"];
+export type BandeiraDeCartao = components["schemas"]["BandeiraDeCartao"];
+export type ContaAReceber = components["schemas"]["ContaReceberDto"];
+export type ContaAPagar = components["schemas"]["ContaPagarDto"];
+export type PedidoDeContaAReceber = components["schemas"]["ContaReceberRequest"];
+export type PedidoDeContaAPagar = components["schemas"]["ContaPagarRequest"];
+export type PedidoDeBaixa = components["schemas"]["BaixaRequest"];
+export type Baixa = components["schemas"]["BaixaDto"];
+
+/** Os dois lados do financeiro: o que se recebe e o que se paga. */
+export type LadoDoTitulo = "receber" | "pagar";
+
+/** O resultado de uma chamada que muda um título: o que o servidor devolveu, ou o motivo da recusa. */
+export type ResultadoDoTitulo<T> = { ok: true; registro: T } | Extract<ResultadoDoSalvar, { ok: false }>;
+
+type CorpoDeErro = { title?: string; errors?: Record<string, string[]>; traceId?: string } | undefined;
+
+/**
+ * A recusa de uma regra (409) vem com o motivo no título ("Saldo insuficiente..."): é ele que a pessoa precisa ler. Nos outros
+ * erros vale o tratamento padrão dos formulários.
+ */
+function recusa(status: number, corpo: CorpoDeErro): Extract<ResultadoDoSalvar, { ok: false }> {
+  if (status === 409 && corpo?.title && !corpo.errors) return { ok: false, erro: corpo.title };
+  return paraResultadoDoSalvar(status, corpo) as Extract<ResultadoDoSalvar, { ok: false }>;
+}
+
+const chaveDeIdempotencia = () => ({ "Idempotency-Key": crypto.randomUUID() });
+
+export const carregarContasAReceber = carregarDoServidor<ContaAReceber>((query) => clienteApi().GET("/api/contas-a-receber", { params: { query } }));
+export const carregarContasAPagar = carregarDoServidor<ContaAPagar>((query) => clienteApi().GET("/api/contas-a-pagar", { params: { query } }));
+
+/** Lança o título; se for parcelado, devolve um por parcela. */
+export async function lancarContaAReceber(pedido: PedidoDeContaAReceber): Promise<ResultadoDoTitulo<ContaAReceber[]>> {
+  const { data, error, response } = await clienteApi().POST("/api/contas-a-receber", { body: pedido, headers: chaveDeIdempotencia() });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+export async function lancarContaAPagar(pedido: PedidoDeContaAPagar): Promise<ResultadoDoTitulo<ContaAPagar[]>> {
+  const { data, error, response } = await clienteApi().POST("/api/contas-a-pagar", { body: pedido, headers: chaveDeIdempotencia() });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+/** As baixas já feitas no título, da mais antiga para a mais nova. Nulo se não foi possível carregar. */
+export async function carregarBaixas(lado: LadoDoTitulo, id: string): Promise<Baixa[] | null> {
+  const caminho = { params: { path: { id } } };
+  const { data } = lado === "receber" ? await clienteApi().GET("/api/contas-a-receber/{id}/baixas", caminho) : await clienteApi().GET("/api/contas-a-pagar/{id}/baixas", caminho);
+  return data ?? null;
+}
+
+/** Recebe ou paga (total ou parcial) e lança no extrato da conta. Devolve o título com o saldo novo. */
+export async function baixarTitulo(lado: LadoDoTitulo, id: string, pedido: PedidoDeBaixa): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {
+  const opcoes = { params: { path: { id } }, body: pedido, headers: chaveDeIdempotencia() };
+  const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/baixas", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/baixas", opcoes);
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+export async function cancelarTitulo(lado: LadoDoTitulo, id: string): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {
+  const opcoes = { params: { path: { id } } };
+  const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/cancelar", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/cancelar", opcoes);
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+/** Quem pode estar num título: só o que os seletores precisam. */
+export interface OpcaoDePessoa {
+  id: string;
+  nome: string;
+  ativo: boolean;
+}
+
+// Os seletores do formulário de título leem as listas direto da API: o financeiro não importa de outras features (Pessoas, Compras).
+export const carregarClientesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
+export const carregarRevendedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/revendedores", { params: { query } }));
+export const carregarFornecedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/fornecedores", { params: { query } }));
+export const carregarCondicoesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/condicoes-de-pagamento", { params: { query } }));

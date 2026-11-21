@@ -1,0 +1,37 @@
+using ClezarERP.Domain.Entities.Pessoas;
+
+namespace ClezarERP.Domain.Entities.Financeiro;
+
+/// <summary>
+/// Dinheiro que a empresa tem a receber de um cliente ou de um revendedor (um dos dois). Quando vem de cartão, guarda uma cópia da
+/// taxa do dia: mudar o contrato com a operadora depois não altera o que já foi vendido.
+/// </summary>
+public sealed class ContaReceber : Titulo
+{
+    public Guid? ClienteId { get; set; }
+
+    public Cliente? Cliente { get; set; }
+
+    public Guid? RevendedorId { get; set; }
+
+    public Revendedor? Revendedor { get; set; }
+
+    public Guid? MeioDePagamentoId { get; set; }
+
+    public MeioDePagamento? MeioDePagamento { get; set; }
+
+    public BandeiraDeCartao? Bandeira { get; set; }
+
+    /// <summary>Em quantas vezes o cliente pagou no cartão. O título pode ser um só (a operadora antecipa) ou uma parcela por mês.</summary>
+    public int? ParcelasNoCartao { get; set; }
+
+    /// <summary>Cópia da taxa do cartão no dia da venda (percentual sobre o valor do título).</summary>
+    public decimal? TaxaPercentual { get; set; }
+
+    /// <summary>O que deve cair na conta depois da taxa: <see cref="Titulo.Valor"/> menos a taxa.</summary>
+    public decimal? ValorLiquidoPrevisto { get; set; }
+
+    public List<BaixaDeReceber> Baixas { get; set; } = [];
+
+    public override NaturezaFinanceira Natureza => NaturezaFinanceira.Receita;
+}

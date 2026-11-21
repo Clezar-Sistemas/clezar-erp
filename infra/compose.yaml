@@ -53,8 +53,11 @@ services:
       Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
       # Feed de auto-update do desktop: copie os instaladores gerados no release para infra/updates/.
       Updates__Directory: /updates
+      # Dados que a plataforma gera (lista de bancos consultada pelo job, chaves que cifram os segredos das integrações): precisa sobreviver a reinício.
+      Dados__Pasta: /dados
     volumes:
       - ./updates:/updates:ro
+      - dados:/dados
     # Só no loopback do host: o acesso externo é feito pelo Tailscale Serve (ver ADR 0001).
     ports:
       - "127.0.0.1:8080:8080"
@@ -75,3 +78,4 @@ networks:
 
 volumes:
   pgdata:
+  dados:

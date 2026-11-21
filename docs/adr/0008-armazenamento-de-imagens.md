@@ -12,7 +12,7 @@ Fotos de produto ficam no **Cloudflare R2**, não no mini PC (pouco armazenament
 - Envio em JSON (`dadosBase64`), já reduzido pelo desktop; o servidor confere o tipo pelos primeiros bytes (JPEG, PNG ou WebP), aceita até 3 MB e grava com cache longo (`immutable`: o arquivo nunca muda).
 - A CSP do desktop libera `https:` e `blob:` só em `img-src` (as prévias das fotos escolhidas), nunca para script nem conexão.
 - Chave com prefixo `empresa_id/`, mantendo o isolamento entre empresas.
-- Credenciais do R2 só por configuração/segredo, nunca no repositório.
+- Credenciais do R2 só por configuração/segredo, nunca no repositório. Também podem ser cadastradas na Administração (integração Cloudflare R2, ADR 0011), cifradas no banco; a integração ativa tem prioridade sobre `Armazenamento:Provedor`.
 - Cada Produto tem **uma foto principal e até 4 extras**.
 - O desktop redimensiona e comprime a foto antes do envio (máx. ~1600 px), para reduzir custo e tempo de upload.
 

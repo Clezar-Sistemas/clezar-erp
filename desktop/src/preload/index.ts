@@ -5,6 +5,7 @@ const bridge: ClezarBridge = {
   versao: process.env["npm_package_version"] ?? "",
   servidor: {
     definir: (url) => ipcRenderer.invoke("servidor:definir", url),
+    disponivel: () => ipcRenderer.invoke("servidor:disponivel"),
   },
   sessao: {
     estado: () => ipcRenderer.invoke("sessao:estado"),

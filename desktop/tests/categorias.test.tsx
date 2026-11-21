@@ -197,7 +197,7 @@ describe("cadastro de categoria", () => {
     );
 
     const campo = screen.getByRole("combobox");
-    await waitFor(() => expect(screen.getByPlaceholderText("Digite para filtrar")).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
     await userEvent.click(campo);
 
     const opcoes = await screen.findAllByRole("option");
@@ -221,7 +221,7 @@ describe("cadastro de categoria", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.getByPlaceholderText("Digite para filtrar")).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
     await userEvent.type(screen.getByRole("combobox"), "curto");
 
     const opcoes = await screen.findAllByRole("option");
@@ -244,7 +244,7 @@ describe("cadastro de categoria", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.getByPlaceholderText("Digite para filtrar")).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
     await userEvent.type(screen.getByRole("combobox"), "curto");
     await userEvent.tab();
     // Sem escolher, o que foi digitado some e o campo volta ao que estava (nenhuma: categoria principal, campo vazio).
@@ -281,7 +281,7 @@ describe("cadastro de categoria", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.getByPlaceholderText("Digite para filtrar")).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.click(await screen.findByRole("option", { name: "Nenhuma (categoria principal)" }));
     expect(screen.getByRole("combobox")).toHaveValue("");

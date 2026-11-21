@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { useNotificar } from "@/shared/ui/Toasts";
+import { IconeDoMeio } from "@/shared/ui/IconeDoMeio";
 import { avisarMudanca } from "@/shared/lib/mudancas";
 import type { ColunaGrid } from "@/shared/grid/logica";
 import { ListaDeCadastro } from "@/app/ListaDeCadastro";
@@ -13,7 +14,12 @@ const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "N�
 // Os `id` de nome, tipo e ativo são os nomes que o servidor publica para ordenar e filtrar (ver MeioDePagamentoService).
 const COLUNAS: ColunaGrid<MeioResumo>[] = [
   { id: "nome", titulo: "Meio de pagamento", celula: (m) => m.nome, larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "tipo", titulo: "Tipo", celula: (m) => rotuloDoTipo(m.tipo), larguraPadrao: 180, ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: TIPOS } },
+  { id: "tipo", titulo: "Tipo", celula: (m) => (
+      <span className="inline-flex items-center gap-2">
+        <IconeDoMeio tipo={m.tipo} className="size-4 shrink-0 text-suave" />
+        {rotuloDoTipo(m.tipo)}
+      </span>
+    ), grupo: (m) => rotuloDoTipo(m.tipo), larguraPadrao: 180, ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: TIPOS } },
   { id: "contaBancaria", titulo: "Cai na conta", celula: (m) => m.contaBancaria ?? "—", larguraPadrao: 220 },
   { id: "aceitaParcelas", titulo: "Parcelas", celula: (m) => (m.aceitaParcelas ? "Aceita" : "À vista"), larguraPadrao: 110 },
   { id: "ativo", titulo: "Ativo", celula: (m) => (m.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },

@@ -8,19 +8,6 @@ namespace ClezarERP.Infra.Data.Configurations;
 /// Cadastros de apoio do Financeiro. Os da empresa têm nome único por empresa (sem diferenciar maiúsculas), garantido por índice na
 /// migration, porque o EF não modela índice sobre expressão. Enumerações são gravadas pelo nome.
 /// </summary>
-internal sealed class BancoConfiguration : IEntityTypeConfiguration<Banco>
-{
-    public void Configure(EntityTypeBuilder<Banco> builder)
-    {
-        // Tabela global (sem empresa_id, sem RLS): a lista do Banco Central, carregada pela migration.
-        builder.ToTable("bancos");
-        builder.Property(b => b.Codigo).HasMaxLength(3).IsRequired();
-        builder.Property(b => b.Ispb).HasMaxLength(8).IsRequired();
-        builder.Property(b => b.Nome).HasMaxLength(150).IsRequired();
-        builder.HasIndex(b => b.Codigo).IsUnique();
-    }
-}
-
 internal sealed class ContaBancariaConfiguration : CadastroComNomeConfiguration<ContaBancaria>
 {
     public ContaBancariaConfiguration() : base("contas_bancarias")
@@ -33,7 +20,7 @@ internal sealed class ContaBancariaConfiguration : CadastroComNomeConfiguration<
         builder.Property(c => c.Agencia).HasMaxLength(10);
         builder.Property(c => c.Numero).HasMaxLength(20);
         builder.Property(c => c.SaldoInicial).HasPrecision(14, 2);
-        builder.HasOne(c => c.Banco).WithMany().HasForeignKey(c => c.BancoId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(c => c.BancoNome).HasMaxLength(150);
     }
 }
 

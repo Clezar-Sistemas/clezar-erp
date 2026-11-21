@@ -17,7 +17,7 @@ export const BANDEIRAS: { id: Bandeira; rotulo: string; principal: boolean }[] =
   { id: "Visa", rotulo: "Visa", principal: true },
   { id: "Mastercard", rotulo: "Mastercard", principal: true },
   { id: "Elo", rotulo: "Elo", principal: true },
-  { id: "Hipercard", rotulo: "Hipercard", principal: true },
+  { id: "Hipercard", rotulo: "Hipercard", principal: false },
   { id: "Amex", rotulo: "Amex", principal: true },
   { id: "Sorocred", rotulo: "Sorocred", principal: false },
   { id: "Diners", rotulo: "Diners", principal: false },

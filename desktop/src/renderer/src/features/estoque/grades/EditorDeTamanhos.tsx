@@ -10,25 +10,15 @@ import { emMaiusculas, MAXIMO_DE_TAMANHOS, type ValoresDeGrade } from "./valores
 /** Botão de ícone das fichas: pequeno e discreto (o campo é o que importa). */
 const BOTAO_DA_FICHA = "size-7 px-0 text-suave hover:text-texto [&_svg]:size-4";
 
-/** Todas as mensagens de um erro de lista (a da lista e as de cada campo), sem repetir, sem depender do formato exato. */
-function mensagensDeErro(erro: unknown, achadas = new Set<string>()): Set<string> {
-  if (typeof erro !== "object" || erro === null) return achadas;
-  const { message } = erro as { message?: unknown };
-  if (typeof message === "string" && message) achadas.add(message);
-  for (const [chave, valor] of Object.entries(erro)) if (chave !== "ref" && chave !== "types") mensagensDeErro(valor, achadas);
-  return achadas;
-}
-
 /**
  * Os tamanhos da grade, na ordem em que valem, lado a lado como numa cartela (P, M, G, GG): cada um é uma ficha com o campo
  * estreito e, embaixo, mover para a esquerda ou para a direita e remover. Enter no campo cria o próximo tamanho logo depois,
- * para digitar P, M, G, GG sem tirar a mão do teclado. As mensagens de erro vêm juntas, abaixo das fichas.
+ * para digitar P, M, G, GG sem tirar a mão do teclado. As mensagens de erro saem como toast (o formulário cuida disso).
  */
 export function EditorDeTamanhos({ form }: { form: UseFormReturn<ValoresDeGrade> }) {
   const somenteLeitura = useSomenteLeitura();
   const { fields, insert, remove, move } = useFieldArray({ control: form.control, name: "tamanhos" });
 
-  const mensagens = [...mensagensDeErro(form.formState.errors.tamanhos)];
   const notificar = useNotificar();
 
   /**
@@ -78,7 +68,7 @@ export function EditorDeTamanhos({ form }: { form: UseFormReturn<ValoresDeGrade>
             }}
           >
             <div className="w-20 [&_input]:text-center [&_input]:font-medium">
-              <CampoTexto controle={form.control} nome={`tamanhos.${i}.nome`} rotulo={`Tamanho ${i + 1}`} rotuloOculto semMensagemDeErro placeholder="Ex.: P" transformar={emMaiusculas} />
+              <CampoTexto controle={form.control} nome={`tamanhos.${i}.nome`} rotulo={`Tamanho ${i + 1}`} rotuloOculto placeholder="Ex.: P" transformar={emMaiusculas} />
             </div>
             {!somenteLeitura && (
               <div className="flex items-center">
@@ -124,11 +114,6 @@ export function EditorDeTamanhos({ form }: { form: UseFormReturn<ValoresDeGrade>
         )}
       </ol>
 
-      {mensagens.map((mensagem) => (
-        <p key={mensagem} role="alert" className="text-xs text-perigo">
-          {mensagem}
-        </p>
-      ))}
     </div>
   );
 }

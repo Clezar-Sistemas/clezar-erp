@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SomenteLeituraProvider } from "@/shared/form/contexto";
+import { ToastProvider } from "@/shared/ui/Toasts";
 import type { ImagemDoProduto, ProdutoCompleto } from "@/features/estoque/produtos/api";
 
 const api = vi.hoisted(() => ({ adicionarImagem: vi.fn(), removerImagem: vi.fn(), tornarImagemPrincipal: vi.fn() }));
@@ -32,9 +33,11 @@ function Painel({ produtoId, imagens, pendentes }: { produtoId?: string; imagens
 function abrir(props: { produtoId?: string; imagens?: ImagemDoProduto[]; somenteLeitura?: boolean } = {}) {
   const pendentes = { current: [] as Blob[] };
   render(
-    <SomenteLeituraProvider value={props.somenteLeitura ?? false}>
-      <Painel produtoId={props.produtoId} imagens={props.imagens ?? []} pendentes={pendentes} />
-    </SomenteLeituraProvider>,
+    <ToastProvider>
+      <SomenteLeituraProvider value={props.somenteLeitura ?? false}>
+        <Painel produtoId={props.produtoId} imagens={props.imagens ?? []} pendentes={pendentes} />
+      </SomenteLeituraProvider>
+    </ToastProvider>,
   );
   return { pendentes };
 }

@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Cartao } from "@/shared/ui/cartao";
 import { CampoSenha, Input, Label } from "@/shared/ui/campos";
@@ -26,21 +27,20 @@ interface Props {
 /** Formulário padrão de uma etapa: estado de envio, erro do servidor e bloqueio de duplo clique. */
 export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, validar }: Props) {
   const [valores, setValores] = useState<Record<string, string>>({});
-  const [erro, setErro] = useState<string | null>(null);
+  const notificar = useNotificar();
   const [enviando, setEnviando] = useState(false);
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
     const invalido = validar?.(valores) ?? null;
     if (invalido) {
-      setErro(invalido);
+      notificar({ tipo: "erro", texto: invalido });
       return;
     }
     setEnviando(true);
-    setErro(null);
     const resultado = await aoEnviar(valores);
     setEnviando(false);
-    if (!resultado.ok) setErro(resultado.erro);
+    if (!resultado.ok) notificar({ tipo: "erro", texto: resultado.erro });
   }
 
   return (
@@ -82,11 +82,6 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
               )}
             </div>
           ))}
-          {erro && (
-            <p role="alert" className="text-sm text-perigo">
-              {erro}
-            </p>
-          )}
           <Button type="submit" className="h-11" disabled={enviando}>
             {enviando ? "Aguarde..." : acao}
           </Button>

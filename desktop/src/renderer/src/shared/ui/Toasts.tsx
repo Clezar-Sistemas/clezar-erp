@@ -53,7 +53,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
   const notificar = useCallback((n: Notificacao) => {
     const id = proximo.current++;
-    setItens((atuais) => [...atuais.slice(-3), { ...n, id }]);
+    // O mesmo aviso (mesmo tipo e texto) não se repete na tela: o novo toma o lugar do que já estava, e o tempo recomeça.
+    setItens((atuais) => [...atuais.filter((i) => i.tipo !== n.tipo || i.texto !== n.texto).slice(-3), { ...n, id }]);
   }, []);
 
   return (
