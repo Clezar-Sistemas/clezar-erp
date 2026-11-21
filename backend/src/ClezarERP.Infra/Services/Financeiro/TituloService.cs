@@ -8,6 +8,7 @@ using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
+using ClezarERP.Infra.Services.Comum;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Infra.Services.Financeiro;
@@ -50,7 +51,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
 
     public abstract Task<ResultadoDeTitulo<IReadOnlyList<TDto>>> CriarAsync(TRequest dados, CancellationToken ct);
 
-    protected DateOnly Hoje => DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
+    protected DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
 
     public async Task<PaginaDeResultado<TDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {

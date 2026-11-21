@@ -43,6 +43,19 @@ public sealed class ConciliacaoController(IConciliacaoService conciliacao) : Con
     [Idempotente]
     public async Task<ActionResult<ResultadoDaConciliacaoDto>> Conciliar(Guid id, ConciliarRequest dados, CancellationToken ct) => Responder(await conciliacao.ConciliarAsync(id, dados, ct));
 
+    /// <summary>As baixas já lançadas na conta, de perto da data do lançamento e sem vínculo com o banco (para quem baixou à mão antes de importar).</summary>
+    [HttpGet("transacoes/{id:guid}/baixas-existentes")]
+    public async Task<ActionResult<IReadOnlyList<BaixaExistenteDto>>> BaixasExistentes(Guid id, CancellationToken ct) => Responder(await conciliacao.BaixasExistentesAsync(id, ct));
+
+    /// <summary>Liga o lançamento a baixas que já existem, sem lançar nada: a soma delas tem de bater com o valor do banco.</summary>
+    [HttpPost("transacoes/{id:guid}/vincular")]
+    [Idempotente]
+    public async Task<ActionResult<ResultadoDaConciliacaoDto>> Vincular(Guid id, VincularRequest dados, CancellationToken ct) => Responder(await conciliacao.VincularAsync(id, dados, ct));
+
+    /// <summary>Desfaz a conciliação: estorna as baixas que ela lançou e volta o lançamento a pendente.</summary>
+    [HttpPost("transacoes/{id:guid}/desfazer")]
+    public async Task<ActionResult<TransacaoBancariaDto>> Desfazer(Guid id, DesfazerRequest dados, CancellationToken ct) => Responder(await conciliacao.DesfazerAsync(id, dados, ct));
+
     [HttpPost("transacoes/{id:guid}/ignorar")]
     public async Task<ActionResult<TransacaoBancariaDto>> Ignorar(Guid id, IgnorarRequest dados, CancellationToken ct) => Responder(await conciliacao.IgnorarAsync(id, dados, ct));
 

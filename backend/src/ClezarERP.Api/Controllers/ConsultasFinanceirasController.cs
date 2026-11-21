@@ -22,6 +22,11 @@ public sealed class ConsultasFinanceirasController(IConsultasFinanceirasService 
     public async Task<ActionResult<AgendaDoCartaoDto>> AgendaDoCartao([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, CancellationToken ct) =>
         Responder(await consultas.AgendaDoCartaoAsync(de, ate, ct));
 
+    /// <summary>O resultado do período pelo caixa: o que entrou e saiu por categoria (padrão: do começo do mês até hoje).</summary>
+    [HttpGet("resultado-por-categoria")]
+    public async Task<ActionResult<ResultadoPorCategoriaDto>> ResultadoPorCategoria([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, CancellationToken ct) =>
+        Responder(await consultas.ResultadoPorCategoriaAsync(de, ate, ct));
+
     /// <summary>O que a pessoa (cliente, revendedor ou fornecedor) deve à empresa e o que a empresa deve a ela.</summary>
     [HttpGet("posicao/{pessoaId:guid}")]
     public async Task<PosicaoFinanceiraDto> Posicao(Guid pessoaId, CancellationToken ct) => await consultas.PosicaoDaPessoaAsync(pessoaId, ct);

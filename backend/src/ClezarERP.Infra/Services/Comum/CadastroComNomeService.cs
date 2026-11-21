@@ -139,8 +139,17 @@ public abstract class CadastroComNomeService<TEntidade, TDto, TResumo, TRequest>
             return ResultadoDeCadastro.Erro<TDto>(FalhaDeCadastro.NomeEmUso);
         }
 
+        // O que o DTO mostra de outras tabelas (nome da categoria, do fornecedor...) só vem lendo de novo, com os detalhes.
+        if (RecarregarAoSalvar)
+        {
+            registro = await ComDetalhes(db.Set<TEntidade>().AsNoTracking()).SingleAsync(c => c.Id == registro.Id, ct);
+        }
+
         return ResultadoDeCadastro.Ok(Mapear(registro));
     }
+
+    /// <summary>Verdadeiro quando o DTO mostra dados de outras tabelas (<see cref="ComDetalhes"/>): depois de gravar, o registro é lido de novo com eles.</summary>
+    protected virtual bool RecarregarAoSalvar => false;
 
     private Task<bool> NomeEmUsoAsync(string nome, Guid? ignorarId, CancellationToken ct)
     {

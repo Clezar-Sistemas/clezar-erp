@@ -94,6 +94,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<LancamentoDeConta> LancamentosDeConta => Set<LancamentoDeConta>();
 
+    public DbSet<ContaRecorrente> ContasRecorrentes => Set<ContaRecorrente>();
+
     public DbSet<ExtratoImportado> ExtratosImportados => Set<ExtratoImportado>();
 
     public DbSet<TransacaoBancaria> TransacoesBancarias => Set<TransacaoBancaria>();

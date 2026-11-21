@@ -42,6 +42,15 @@ public sealed record ConciliarRequest(IReadOnlyList<Guid> TituloIds);
 
 public sealed record IgnorarRequest(string? Motivo);
 
+/// <summary>Desfaz uma conciliação: as baixas que ela lançou são estornadas e o lançamento do banco volta a pendente.</summary>
+public sealed record DesfazerRequest(string? Motivo);
+
+/// <summary>Uma baixa que já existe (lançada à mão) e pode ser o que o banco depositou ou debitou.</summary>
+public sealed record BaixaExistenteDto(Guid BaixaId, string Lado, Guid TituloId, string Referencia, string Descricao, string? Pessoa, DateOnly Data, decimal Movimentado);
+
+/// <summary>Liga o lançamento do banco a baixas que já existem, sem lançar nada novo: a soma do que elas movimentaram tem de bater com o banco.</summary>
+public sealed record VincularRequest(IReadOnlyList<Guid> BaixaIds);
+
 /// <summary>
 /// O que a conciliação fez: quantas baixas lançou e a diferença entre o esperado e o que o banco de fato movimentou. <c>Ajuste</c> positivo
 /// é taxa ou desconto a mais (o banco pagou menos que o esperado); negativo é juros (pagou mais).
@@ -66,6 +75,14 @@ public interface IConciliacaoService
 
     /// <summary>Baixa os títulos pelo lançamento, de uma vez: a soma do que se movimenta é exatamente o valor do banco.</summary>
     Task<ResultadoDeTitulo<ResultadoDaConciliacaoDto>> ConciliarAsync(Guid transacaoId, ConciliarRequest dados, CancellationToken ct);
+
+    /// <summary>Baixas já lançadas na conta do lançamento, de perto da data e ainda sem vínculo com o banco: para o caso de ter baixado à mão antes de importar.</summary>
+    Task<ResultadoDeTitulo<IReadOnlyList<BaixaExistenteDto>>> BaixasExistentesAsync(Guid transacaoId, CancellationToken ct);
+
+    Task<ResultadoDeTitulo<ResultadoDaConciliacaoDto>> VincularAsync(Guid transacaoId, VincularRequest dados, CancellationToken ct);
+
+    /// <summary>Desfaz a conciliação: estorna as baixas que ela lançou, solta as que já existiam e volta o lançamento a pendente.</summary>
+    Task<ResultadoDeTitulo<TransacaoBancariaDto>> DesfazerAsync(Guid transacaoId, DesfazerRequest dados, CancellationToken ct);
 
     Task<ResultadoDeTitulo<TransacaoBancariaDto>> IgnorarAsync(Guid transacaoId, IgnorarRequest dados, CancellationToken ct);
 

@@ -8,6 +8,7 @@ using ClezarERP.Domain.Financeiro;
 using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
+using ClezarERP.Infra.Services.Comum;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -41,7 +42,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
         .FiltroIgual("status", t => t.Status, texto => (Enum.TryParse<StatusDaTransacao>(texto, true, out var status), status))
         .Filtro("data", texto => { var (de, ate) = PeriodoDeDatas.Ler("data", texto); return t => (de == null || t.Data >= de) && (ate == null || t.Data <= ate); });
 
-    private DateOnly Hoje => DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
+    private DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
 
     public async Task<ResultadoDeTitulo<ExtratoImportadoDto>> ImportarAsync(ImportarExtratoRequest dados, CancellationToken ct)
     {
@@ -195,6 +196,203 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
             return ResultadoDeTitulo.Conflito<ResultadoDaConciliacaoDto>();
         }
     }
+
+    public async Task<ResultadoDeTitulo<IReadOnlyList<BaixaExistenteDto>>> BaixasExistentesAsync(Guid transacaoId, CancellationToken ct)
+    {
+        var transacao = await db.TransacoesBancarias.AsNoTracking().FirstOrDefaultAsync(t => t.Id == transacaoId, ct);
+        if (transacao is null)
+        {
+            return ResultadoDeTitulo.NaoEncontrado<IReadOnlyList<BaixaExistenteDto>>();
+        }
+
+        if (transacao.Status != StatusDaTransacao.Pendente)
+        {
+            return ResultadoDeTitulo.Ok<IReadOnlyList<BaixaExistenteDto>>([]);
+        }
+
+        return ResultadoDeTitulo.Ok<IReadOnlyList<BaixaExistenteDto>>(await CarregarBaixasLivresAsync(transacao, ct));
+    }
+
+    public async Task<ResultadoDeTitulo<ResultadoDaConciliacaoDto>> VincularAsync(Guid transacaoId, VincularRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        var ids = (dados.BaixaIds ?? []).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return ResultadoDeTitulo.Invalido<ResultadoDaConciliacaoDto>("baixaIds", "Escolha ao menos uma baixa.");
+        }
+
+        await using var transacaoDeBanco = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var transacao = await db.TransacoesBancarias.FirstOrDefaultAsync(t => t.Id == transacaoId, ct);
+            if (transacao is null)
+            {
+                return ResultadoDeTitulo.NaoEncontrado<ResultadoDaConciliacaoDto>();
+            }
+
+            if (transacao.Status != StatusDaTransacao.Pendente)
+            {
+                return ResultadoDeTitulo.NaoPermitido<ResultadoDaConciliacaoDto>(transacao.Status == StatusDaTransacao.Conciliada ? "Este lançamento já foi conciliado." : "Este lançamento foi ignorado. Reabra para conciliar.");
+            }
+
+            // Só vale baixa que o banco poderia ter movimentado: do lado certo, na mesma conta, ainda de pé e sem vínculo.
+            var livres = (await CarregarBaixasLivresAsync(transacao, ct, limite: false)).Where(b => ids.Contains(b.BaixaId)).ToList();
+            if (livres.Count != ids.Count)
+            {
+                return ResultadoDeTitulo.Invalido<ResultadoDaConciliacaoDto>("baixaIds", "Alguma baixa não é desta conta, já foi estornada ou já está ligada a outro lançamento.");
+            }
+
+            var soma = livres.Sum(b => b.Movimentado);
+            var alvo = Math.Abs(transacao.Valor);
+            if (soma != alvo)
+            {
+                return ResultadoDeTitulo.Invalido<ResultadoDaConciliacaoDto>("baixaIds", $"As baixas somam R$ {soma.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',')} e o banco movimentou R$ {alvo.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ',')}.");
+            }
+
+            foreach (var baixa in livres)
+            {
+                db.ConciliacoesDeBaixa.Add(new ConciliacaoDeBaixa { TransacaoBancariaId = transacao.Id, BaixaTipo = baixa.Lado == "Receber" ? nameof(BaixaDeReceber) : nameof(BaixaDePagar), BaixaId = baixa.BaixaId, CriadaPelaConciliacao = false });
+            }
+
+            transacao.Status = StatusDaTransacao.Conciliada;
+            transacao.ResolvidaEm = Hoje;
+            await db.SaveChangesAsync(ct);
+            await transacaoDeBanco.CommitAsync(ct);
+            db.ChangeTracker.Clear();
+            return ResultadoDeTitulo.Ok(new ResultadoDaConciliacaoDto(transacao.Id, livres.Count, soma, alvo, 0m));
+        }
+        catch (Exception erro) when (EhConflito(erro))
+        {
+            db.ChangeTracker.Clear();
+            return ResultadoDeTitulo.Conflito<ResultadoDaConciliacaoDto>();
+        }
+    }
+
+    public async Task<ResultadoDeTitulo<TransacaoBancariaDto>> DesfazerAsync(Guid transacaoId, DesfazerRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        await using var transacaoDeBanco = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var transacao = await db.TransacoesBancarias.Include(t => t.ContaBancaria).Include(t => t.Baixas).FirstOrDefaultAsync(t => t.Id == transacaoId, ct);
+            if (transacao is null)
+            {
+                return ResultadoDeTitulo.NaoEncontrado<TransacaoBancariaDto>();
+            }
+
+            if (transacao.Status != StatusDaTransacao.Conciliada)
+            {
+                return ResultadoDeTitulo.NaoPermitido<TransacaoBancariaDto>("Só se desfaz um lançamento conciliado.");
+            }
+
+            var hoje = Hoje;
+            var motivo = Texto.Limitar(string.IsNullOrWhiteSpace(dados.Motivo) ? "Conciliação desfeita." : $"Conciliação desfeita: {dados.Motivo.Trim()}", 300);
+            foreach (var vinculo in transacao.Baixas.ToList())
+            {
+                if (vinculo.CriadaPelaConciliacao)
+                {
+                    await EstornarAsync(vinculo, motivo, hoje, ct);
+                }
+
+                db.ConciliacoesDeBaixa.Remove(vinculo);
+            }
+
+            transacao.Status = StatusDaTransacao.Pendente;
+            transacao.Motivo = null;
+            transacao.ResolvidaEm = null;
+            await db.SaveChangesAsync(ct);
+            await transacaoDeBanco.CommitAsync(ct);
+            db.ChangeTracker.Clear();
+            return ResultadoDeTitulo.Ok(new TransacaoBancariaDto(transacao.Id, transacao.ContaBancariaId, transacao.ContaBancaria.Nome, transacao.Data, transacao.Valor, transacao.Descricao, transacao.Fitid, transacao.Status, transacao.Motivo, transacao.ResolvidaEm));
+        }
+        catch (Exception erro) when (EhConflito(erro))
+        {
+            db.ChangeTracker.Clear();
+            return ResultadoDeTitulo.Conflito<TransacaoBancariaDto>();
+        }
+    }
+
+    /// <summary>Estorna a baixa que a conciliação lançou: o título volta a dever o valor e o extrato ganha o lançamento contrário. Baixa que já foi estornada pelo título fica como está.</summary>
+    private async Task EstornarAsync(ConciliacaoDeBaixa vinculo, string motivo, DateOnly hoje, CancellationToken ct)
+    {
+        Baixa? baixa;
+        Titulo? titulo;
+        if (vinculo.BaixaTipo == nameof(BaixaDeReceber))
+        {
+            var b = await db.BaixasDeReceber.FirstOrDefaultAsync(x => x.Id == vinculo.BaixaId, ct);
+            baixa = b;
+            titulo = b is null ? null : await db.ContasAReceber.FirstOrDefaultAsync(t => t.Id == b.ContaReceberId, ct);
+        }
+        else
+        {
+            var b = await db.BaixasDePagar.FirstOrDefaultAsync(x => x.Id == vinculo.BaixaId, ct);
+            baixa = b;
+            titulo = b is null ? null : await db.ContasAPagar.FirstOrDefaultAsync(t => t.Id == b.ContaPagarId, ct);
+        }
+
+        if (baixa is null || titulo is null || baixa.Estornada)
+        {
+            return;
+        }
+
+        var original = await db.LancamentosDeConta.AsNoTracking().FirstOrDefaultAsync(l => l.OrigemTipo == vinculo.BaixaTipo && l.OrigemId == vinculo.BaixaId, ct);
+        baixa.EstornadaEm = hoje;
+        baixa.MotivoDoEstorno = motivo;
+        if (titulo.Status != StatusDoTitulo.Cancelado)
+        {
+            titulo.DesfazerAbatimento(baixa.Valor);
+        }
+
+        if (original is not null)
+        {
+            db.LancamentosDeConta.Add(new LancamentoDeConta
+            {
+                ContaBancariaId = original.ContaBancariaId,
+                Data = hoje,
+                Valor = -original.Valor,
+                Tipo = TipoDeLancamento.Estorno,
+                Descricao = Texto.Limitar($"Estorno · {original.Descricao}", 200),
+                OrigemTipo = vinculo.BaixaTipo,
+                OrigemId = vinculo.BaixaId,
+            });
+        }
+    }
+
+    /// <summary>As baixas da conta do lançamento, do lado certo (crédito: recebimentos; débito: pagamentos), de pé, sem vínculo e perto da data.</summary>
+    private async Task<List<BaixaExistenteDto>> CarregarBaixasLivresAsync(TransacaoBancaria transacao, CancellationToken ct, bool limite = true)
+    {
+        var de = transacao.Data.AddDays(-15);
+        var ate = transacao.Data.AddDays(15);
+        var ligadas = db.ConciliacoesDeBaixa.AsNoTracking().Select(c => c.BaixaId);
+        var credito = transacao.Valor > 0;
+
+        if (credito)
+        {
+            var consulta = db.BaixasDeReceber.AsNoTracking()
+                .Where(b => b.ContaBancariaId == transacao.ContaBancariaId && b.EstornadaEm == null && b.Data >= de && b.Data <= ate && !ligadas.Contains(b.Id))
+                .OrderBy(b => b.Data).AsQueryable();
+            var baixas = await (limite ? consulta.Take(MaximoDeCandidatos) : consulta)
+                .Select(b => new { b.Id, b.ContaReceberId, b.ContaReceber.Numero, b.ContaReceber.Descricao, Cliente = b.ContaReceber.Cliente != null ? b.ContaReceber.Cliente.Nome : null, Revendedor = b.ContaReceber.Revendedor != null ? b.ContaReceber.Revendedor.Nome : null, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, b.Taxa })
+                .ToListAsync(ct);
+            return [.. baixas.Select(b => new BaixaExistenteDto(b.Id, "Receber", b.ContaReceberId, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), b.Numero), b.Descricao, b.Cliente ?? b.Revendedor, b.Data, b.Valor + b.Juros + b.Multa - b.Desconto - b.Taxa))];
+        }
+
+        var consultaPagar = db.BaixasDePagar.AsNoTracking()
+            .Where(b => b.ContaBancariaId == transacao.ContaBancariaId && b.EstornadaEm == null && b.Data >= de && b.Data <= ate && !ligadas.Contains(b.Id))
+            .OrderBy(b => b.Data).AsQueryable();
+        var pagas = await (limite ? consultaPagar.Take(MaximoDeCandidatos) : consultaPagar)
+            .Select(b => new { b.Id, b.ContaPagarId, b.ContaPagar.Numero, b.ContaPagar.Descricao, Fornecedor = b.ContaPagar.Fornecedor != null ? b.ContaPagar.Fornecedor.Nome : null, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto })
+            .ToListAsync(ct);
+        return [.. pagas.Select(b => new BaixaExistenteDto(b.Id, "Pagar", b.ContaPagarId, Referencia.Formatar(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), b.Numero), b.Descricao, b.Fornecedor, b.Data, b.Valor + b.Juros + b.Multa - b.Desconto))];
+    }
+
+    private static bool EhConflito(Exception erro) =>
+        erro is DbUpdateConcurrencyException
+        || erro is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.UniqueViolation } }
+        || erro is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure };
 
     public async Task<ResultadoDeTitulo<TransacaoBancariaDto>> IgnorarAsync(Guid transacaoId, IgnorarRequest dados, CancellationToken ct)
     {

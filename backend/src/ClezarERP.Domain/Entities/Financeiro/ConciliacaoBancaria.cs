@@ -67,7 +67,7 @@ public sealed class TransacaoBancaria : EntidadeTenant
     public List<ConciliacaoDeBaixa> Baixas { get; set; } = [];
 }
 
-/// <summary>Uma baixa que a conciliação lançou a partir de uma transação do banco (um crédito pode pagar vários títulos).</summary>
+/// <summary>Uma baixa ligada a uma transação do banco: lançada pela conciliação ou já existente e vinculada (um crédito pode pagar vários títulos).</summary>
 public sealed class ConciliacaoDeBaixa : EntidadeTenant
 {
     public Guid TransacaoBancariaId { get; set; }
@@ -78,4 +78,7 @@ public sealed class ConciliacaoDeBaixa : EntidadeTenant
     public string BaixaTipo { get; set; } = "";
 
     public Guid BaixaId { get; set; }
+
+    /// <summary>Verdadeiro quando a conciliação lançou a baixa (desfazer a conciliação a estorna); falso quando já existia (desfazer só solta o vínculo).</summary>
+    public bool CriadaPelaConciliacao { get; set; } = true;
 }

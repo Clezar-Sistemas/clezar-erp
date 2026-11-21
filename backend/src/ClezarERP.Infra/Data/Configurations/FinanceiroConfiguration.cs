@@ -61,3 +61,23 @@ internal sealed class TaxaDeCartaoConfiguration : IEntityTypeConfiguration<TaxaD
         builder.HasIndex(t => new { t.MeioDePagamentoId, t.Bandeira, t.Parcelas }).IsUnique();
     }
 }
+
+internal sealed class ContaRecorrenteConfiguration : CadastroComNomeConfiguration<ContaRecorrente>
+{
+    public ContaRecorrenteConfiguration() : base("contas_recorrentes")
+    {
+    }
+
+    protected override void ConfigurarCampos(EntityTypeBuilder<ContaRecorrente> builder)
+    {
+        builder.ToTable("contas_recorrentes", t =>
+        {
+            t.HasCheckConstraint("ck_contas_recorrentes_valor", "valor > 0");
+            t.HasCheckConstraint("ck_contas_recorrentes_dia", "dia_do_vencimento between 1 and 31");
+        });
+        builder.Property(c => c.Valor).HasPrecision(14, 2);
+        builder.Property(c => c.Observacao).HasMaxLength(1000);
+        builder.HasOne(c => c.Fornecedor).WithMany().HasForeignKey(c => c.FornecedorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(c => c.CategoriaFinanceira).WithMany().HasForeignKey(c => c.CategoriaFinanceiraId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

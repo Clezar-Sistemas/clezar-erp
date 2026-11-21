@@ -41,8 +41,29 @@ public sealed record PosicaoFinanceiraDto(
     decimal APagarVencido,
     decimal JaPago);
 
+/// <summary>Uma linha do resultado: a categoria (com o caminho: "Despesas › Pessoal › Salários") e quanto se recebeu ou pagou nela.</summary>
+public sealed record LinhaDoResultadoDto(Guid? CategoriaId, string Categoria, decimal Valor);
+
+/// <summary>
+/// O resultado do período pelo regime de <b>caixa</b>: o que entrou e saiu de fato (pelas baixas, pela data da baixa), por categoria.
+/// Receita e despesa contam o que se moveu (valor + juros + multa - desconto); a taxa que as operadoras reteram vem à parte.
+/// <c>Resultado</c> é receitas menos taxas menos despesas.
+/// </summary>
+public sealed record ResultadoPorCategoriaDto(
+    DateOnly De,
+    DateOnly Ate,
+    decimal TotalReceitas,
+    decimal TotalTaxas,
+    decimal TotalDespesas,
+    decimal Resultado,
+    IReadOnlyList<LinhaDoResultadoDto> Receitas,
+    IReadOnlyList<LinhaDoResultadoDto> Despesas);
+
 public interface IConsultasFinanceirasService
 {
+    /// <summary>Resultado por categoria no período (padrão: do começo do mês até hoje). Máximo de 366 dias.</summary>
+    Task<ResultadoDeTitulo<ResultadoPorCategoriaDto>> ResultadoPorCategoriaAsync(DateOnly? de, DateOnly? ate, CancellationToken ct);
+
     /// <summary>Fluxo de caixa do período (padrão: hoje até 30 dias). Máximo de 366 dias.</summary>
     Task<ResultadoDeTitulo<FluxoDeCaixaDto>> FluxoDeCaixaAsync(DateOnly? de, DateOnly? ate, CancellationToken ct);
 

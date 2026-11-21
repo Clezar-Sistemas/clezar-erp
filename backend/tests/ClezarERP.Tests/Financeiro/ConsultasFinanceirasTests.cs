@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClezarERP.Infra.Services.Comum;
 using ClezarERP.Tests.Infra;
 
 namespace ClezarERP.Tests.Financeiro;
@@ -37,7 +38,7 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
 
     private static string Nome(string prefixo) => $"{prefixo} {Guid.NewGuid():N}"[..20];
 
-    private static string Dia(int deslocamento) => DateOnly.FromDateTime(DateTime.Now).AddDays(deslocamento).ToString("yyyy-MM-dd");
+    private static string Dia(int deslocamento) => RelogioDoBrasil.Hoje(RelogioDoBrasil.Instancia).AddDays(deslocamento).ToString("yyyy-MM-dd");
 
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
 

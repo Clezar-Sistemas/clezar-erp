@@ -2,6 +2,7 @@ using ClezarERP.Application.Financeiro.Consultas;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Services.Comum;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Infra.Services.Financeiro;
@@ -15,7 +16,7 @@ public sealed class ConsultasFinanceirasService(ClezarDbContext db, TimeProvider
     private const int DiasPadrao = 30;
     private const int MaximoDeDias = 366;
 
-    private DateOnly Hoje => DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
+    private DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
 
     public async Task<ResultadoDeTitulo<FluxoDeCaixaDto>> FluxoDeCaixaAsync(DateOnly? de, DateOnly? ate, CancellationToken ct)
     {
@@ -61,6 +62,54 @@ public sealed class ConsultasFinanceirasService(ClezarDbContext db, TimeProvider
             pagaPorDia.Values.Sum(),
             acumulado,
             dias));
+    }
+
+    public async Task<ResultadoDeTitulo<ResultadoPorCategoriaDto>> ResultadoPorCategoriaAsync(DateOnly? de, DateOnly? ate, CancellationToken ct)
+    {
+        var hoje = Hoje;
+        var (inicio, fim, erro) = Periodo(de ?? new DateOnly(hoje.Year, hoje.Month, 1), ate ?? hoje);
+        if (erro is not null)
+        {
+            return ResultadoDeTitulo.Invalido<ResultadoPorCategoriaDto>(erro.Value.Campo, erro.Value.Mensagem);
+        }
+
+        var categorias = await db.CategoriasFinanceiras.AsNoTracking().Select(c => new { c.Id, c.Nome, c.ParentId }).ToListAsync(ct);
+        var porId = categorias.ToDictionary(c => c.Id);
+        string Caminho(Guid? id)
+        {
+            if (id is not { } atual || !porId.ContainsKey(atual))
+            {
+                return "Sem categoria";
+            }
+
+            var nomes = new List<string>();
+            for (Guid? passo = atual; passo is { } p && porId.TryGetValue(p, out var c); passo = c.ParentId)
+            {
+                nomes.Insert(0, c.Nome);
+            }
+
+            return string.Join(" › ", nomes);
+        }
+
+        // Baixas de pé (não estornadas) na data do período; a categoria é a do título.
+        var recebidas = await db.BaixasDeReceber.AsNoTracking()
+            .Where(b => b.EstornadaEm == null && b.Data >= inicio && b.Data <= fim)
+            .Select(b => new { b.ContaReceber.CategoriaFinanceiraId, Movido = b.Valor + b.Juros + b.Multa - b.Desconto, b.Taxa })
+            .ToListAsync(ct);
+        var pagas = await db.BaixasDePagar.AsNoTracking()
+            .Where(b => b.EstornadaEm == null && b.Data >= inicio && b.Data <= fim)
+            .Select(b => new { b.ContaPagar.CategoriaFinanceiraId, Movido = b.Valor + b.Juros + b.Multa - b.Desconto })
+            .ToListAsync(ct);
+
+        IReadOnlyList<LinhaDoResultadoDto> Linhas<T>(IEnumerable<T> baixas, Func<T, Guid?> categoria, Func<T, decimal> valor) =>
+            [.. baixas.GroupBy(categoria).Select(g => new LinhaDoResultadoDto(g.Key, Caminho(g.Key), g.Sum(valor))).OrderBy(l => l.Categoria, StringComparer.CurrentCultureIgnoreCase)];
+
+        var receitas = Linhas(recebidas, b => b.CategoriaFinanceiraId, b => b.Movido);
+        var despesas = Linhas(pagas, b => b.CategoriaFinanceiraId, b => b.Movido);
+        var totalReceitas = receitas.Sum(l => l.Valor);
+        var totalTaxas = recebidas.Sum(b => b.Taxa);
+        var totalDespesas = despesas.Sum(l => l.Valor);
+        return ResultadoDeTitulo.Ok(new ResultadoPorCategoriaDto(inicio, fim, totalReceitas, totalTaxas, totalDespesas, totalReceitas - totalTaxas - totalDespesas, receitas, despesas));
     }
 
     public async Task<ResultadoDeTitulo<AgendaDoCartaoDto>> AgendaDoCartaoAsync(DateOnly? de, DateOnly? ate, CancellationToken ct)

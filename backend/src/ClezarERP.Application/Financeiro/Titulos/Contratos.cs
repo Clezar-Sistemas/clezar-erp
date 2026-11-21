@@ -187,4 +187,8 @@ public interface ITituloService<TDto, TRequest>
 
 public interface IContaReceberService : ITituloService<ContaReceberDto, ContaReceberRequest>;
 
-public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>;
+public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>
+{
+    /// <summary>Lança os títulos já ligados a quem os gerou (<c>origemTipo</c> e <c>origemId</c>: uma conta recorrente, uma compra...).</summary>
+    Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarDeOrigemAsync(ContaPagarRequest dados, string origemTipo, Guid origemId, CancellationToken ct);
+}

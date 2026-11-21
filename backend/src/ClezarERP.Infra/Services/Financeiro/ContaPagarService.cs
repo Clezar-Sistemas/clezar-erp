@@ -75,7 +75,12 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
         }, null, null);
     }
 
-    public override async Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarAsync(ContaPagarRequest dados, CancellationToken ct)
+    public override Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarAsync(ContaPagarRequest dados, CancellationToken ct) => CriarComOrigemAsync(dados, null, null, ct);
+
+    public Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarDeOrigemAsync(ContaPagarRequest dados, string origemTipo, Guid origemId, CancellationToken ct) =>
+        CriarComOrigemAsync(dados, origemTipo, origemId, ct);
+
+    private async Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarComOrigemAsync(ContaPagarRequest dados, string? origemTipo, Guid? origemId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dados);
         static ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>> Falha(string campo, string erro) => ResultadoDeTitulo.Invalido<IReadOnlyList<ContaPagarDto>>(campo, erro);
@@ -120,6 +125,8 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
             Vencimento = p.Vencimento,
             Valor = p.Valor,
             CategoriaFinanceiraId = dados.CategoriaFinanceiraId,
+            OrigemTipo = origemTipo,
+            OrigemId = origemId,
             Observacao = dados.Observacao,
         }).ToList();
 

@@ -89,6 +89,23 @@ internal sealed class ConciliarRequestValidator : AbstractValidator<ConciliarReq
     }
 }
 
+internal sealed class DesfazerRequestValidator : AbstractValidator<DesfazerRequest>
+{
+    public DesfazerRequestValidator()
+    {
+        RuleFor(x => x.Motivo).MaximumLength(300);
+    }
+}
+
+internal sealed class VincularRequestValidator : AbstractValidator<VincularRequest>
+{
+    public VincularRequestValidator()
+    {
+        RuleFor(x => x.BaixaIds).NotEmpty().WithMessage("Escolha ao menos uma baixa.");
+        RuleFor(x => x.BaixaIds).Must(ids => ids is null || ids.Count <= 200).WithMessage("No máximo 200 baixas por vez.");
+    }
+}
+
 internal sealed class IgnorarRequestValidator : AbstractValidator<IgnorarRequest>
 {
     public IgnorarRequestValidator()
