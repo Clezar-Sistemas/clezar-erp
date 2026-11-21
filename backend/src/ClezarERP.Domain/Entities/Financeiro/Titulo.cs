@@ -70,6 +70,21 @@ public abstract class Titulo : EntidadeTenant, IEntidadeNumerada
         Status = Saldo == 0 ? StatusDoTitulo.Quitado : StatusDoTitulo.Parcial;
     }
 
+    /// <summary>Devolve ao saldo o valor de uma baixa estornada e acerta o status (volta a aberto se não sobrou nenhuma baixa).</summary>
+    public void DesfazerAbatimento(decimal valor)
+    {
+        if (Status == StatusDoTitulo.Cancelado)
+        {
+            throw new InvalidOperationException("O título está cancelado.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(valor, 0m);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(valor, ValorBaixado);
+
+        ValorBaixado -= valor;
+        Status = ValorBaixado == 0 ? StatusDoTitulo.Aberto : StatusDoTitulo.Parcial;
+    }
+
     public void Cancelar()
     {
         if (!PodeCancelar)

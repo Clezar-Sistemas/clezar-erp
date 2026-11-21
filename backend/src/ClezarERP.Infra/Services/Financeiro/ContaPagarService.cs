@@ -23,6 +23,8 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
     protected override IQueryable<BaixaDePagar> BaixasDo(Guid tituloId) =>
         Contexto.BaixasDePagar.AsNoTracking().Include(b => b.ContaBancaria).Include(b => b.MeioDePagamento).Where(b => b.ContaPagarId == tituloId);
 
+    protected override Guid TituloDaBaixa(BaixaDePagar baixa) => baixa.ContaPagarId;
+
     protected override MapaDeListagem<ContaPagar> CriarMapa(DateOnly hoje) =>
         ComFiltrosDeTitulo(new MapaDeListagem<ContaPagar>(t => t.Id).Busca(t => t.Descricao, t => t.Fornecedor!.Nome), hoje)
             .Ordenavel("fornecedor", t => t.Fornecedor!.Nome)
@@ -50,7 +52,7 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
         t.Observacao);
 
     protected override BaixaDto Mapear(BaixaDePagar b) => new(
-        b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, null, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao);
+        b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, null, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao, b.EstornadaEm, b.MotivoDoEstorno);
 
     protected override (BaixaDePagar? Baixa, string? Campo, string? Erro) NovaBaixa(ContaPagar titulo, BaixaRequest dados)
     {

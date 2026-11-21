@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Financeiro.Consultas;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Numeracao;
@@ -32,6 +33,9 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
     /// <summary>As baixas do título, com a conta e o meio.</summary>
     protected abstract IQueryable<TBaixa> BaixasDo(Guid tituloId);
 
+    /// <summary>A que título a baixa pertence.</summary>
+    protected abstract Guid TituloDaBaixa(TBaixa baixa);
+
     protected abstract MapaDeListagem<TTitulo> CriarMapa(DateOnly hoje);
 
     protected abstract TDto Mapear(TTitulo titulo, DateOnly hoje);
@@ -53,6 +57,20 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
         var hoje = Hoje;
         var pagina = await ParaLeitura.ListarAsync(CriarMapa(hoje), parametros, t => t, ct);
         return new PaginaDeResultado<TDto>([.. pagina.Itens.Select(t => Mapear(t, hoje))], pagina.Total);
+    }
+
+    public async Task<TotaisDeTitulosDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
+    {
+        var hoje = Hoje;
+        var filtrados = db.Set<TTitulo>().AsNoTracking().Filtrar(CriarMapa(hoje), parametros);
+        var abertos = filtrados.Where(t => t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial);
+
+        // Uma consulta por total: cada uma é uma soma simples no banco.
+        var aberto = await abertos.SumAsync(t => (decimal?)(t.Valor - t.ValorBaixado), ct) ?? 0m;
+        var vencido = await abertos.Where(t => t.Vencimento < hoje).SumAsync(t => (decimal?)(t.Valor - t.ValorBaixado), ct) ?? 0m;
+        var quitado = await filtrados.Where(t => t.Status == StatusDoTitulo.Quitado).SumAsync(t => (decimal?)t.ValorBaixado, ct) ?? 0m;
+        var quantidade = await filtrados.CountAsync(ct);
+        return new TotaisDeTitulosDto(aberto, vencido, aberto - vencido, quitado, quantidade);
     }
 
     public async Task<ResultadoDeTitulo<TDto>> ObterAsync(Guid id, CancellationToken ct)
@@ -125,6 +143,64 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
             Descricao = Texto.Limitar($"{Referencia.Formatar(TipoDeNumeracao.PrefixoPadrao(), titulo.Numero)} · {titulo.Descricao}", 200),
             OrigemTipo = typeof(TBaixa).Name,
             OrigemId = baixa.Id,
+        });
+
+        if (!await SalvarAsync(ct))
+        {
+            return ResultadoDeTitulo.Conflito<TDto>();
+        }
+
+        return await ObterAsync(id, ct);
+    }
+
+    public async Task<ResultadoDeTitulo<TDto>> EstornarBaixaAsync(Guid id, Guid baixaId, EstornoRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        var titulo = await db.Set<TTitulo>().FirstOrDefaultAsync(t => t.Id == id, ct);
+        var baixa = await db.Set<TBaixa>().FirstOrDefaultAsync(b => b.Id == baixaId, ct);
+        if (titulo is null || baixa is null || TituloDaBaixa(baixa) != id)
+        {
+            return ResultadoDeTitulo.NaoEncontrado<TDto>();
+        }
+
+        if (baixa.Estornada)
+        {
+            return ResultadoDeTitulo.NaoPermitido<TDto>("Esta baixa já foi estornada.");
+        }
+
+        var motivo = dados.Motivo?.Trim() ?? "";
+        if (motivo.Length < 3)
+        {
+            return ResultadoDeTitulo.Invalido<TDto>("motivo", "Explique o motivo do estorno.");
+        }
+
+        if (titulo.Status == StatusDoTitulo.Cancelado)
+        {
+            return ResultadoDeTitulo.NaoPermitido<TDto>("O título está cancelado.");
+        }
+
+        // O lançamento que a baixa fez no extrato: o estorno devolve exatamente o contrário, na mesma conta.
+        var origem = typeof(TBaixa).Name;
+        var original = await db.LancamentosDeConta.AsNoTracking().FirstOrDefaultAsync(l => l.OrigemTipo == origem && l.OrigemId == baixaId, ct);
+        if (original is null)
+        {
+            return ResultadoDeTitulo.NaoPermitido<TDto>("A baixa não tem lançamento no extrato.");
+        }
+
+        var data = dados.Data ?? Hoje;
+        baixa.EstornadaEm = data;
+        baixa.MotivoDoEstorno = Texto.Limitar(motivo, 300);
+        titulo.DesfazerAbatimento(baixa.Valor);
+        db.LancamentosDeConta.Add(new LancamentoDeConta
+        {
+            ContaBancariaId = original.ContaBancariaId,
+            Data = data,
+            Valor = -original.Valor,
+            Tipo = TipoDeLancamento.Estorno,
+            Descricao = Texto.Limitar($"Estorno · {original.Descricao}", 200),
+            OrigemTipo = origem,
+            OrigemId = baixaId,
         });
 
         if (!await SalvarAsync(ct))

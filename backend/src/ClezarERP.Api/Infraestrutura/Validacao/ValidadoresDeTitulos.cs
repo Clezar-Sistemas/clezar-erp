@@ -1,4 +1,5 @@
 using ClezarERP.Application.Financeiro.Extrato;
+using ClezarERP.Application.Financeiro.Conciliacao;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Financeiro;
@@ -58,6 +59,41 @@ internal sealed class BaixaRequestValidator : AbstractValidator<BaixaRequest>
         RuleFor(x => x.Taxa!.Value).GreaterThanOrEqualTo(0).WithMessage("Não pode ser negativa.").Dinheiro().When(x => x.Taxa is not null);
         RuleFor(x => x.ContaBancariaId).NotEmpty().WithMessage("Informe a conta.");
         RuleFor(x => x.Observacao).MaximumLength(500);
+    }
+}
+
+internal sealed class EstornoRequestValidator : AbstractValidator<EstornoRequest>
+{
+    public EstornoRequestValidator()
+    {
+        RuleFor(x => x.Motivo).NotEmpty().WithMessage("Explique o motivo do estorno.").MaximumLength(300);
+    }
+}
+
+internal sealed class ImportarExtratoRequestValidator : AbstractValidator<ImportarExtratoRequest>
+{
+    public ImportarExtratoRequestValidator()
+    {
+        RuleFor(x => x.ContaBancariaId).NotEmpty().WithMessage("Escolha a conta do extrato.");
+        RuleFor(x => x.NomeDoArquivo).MaximumLength(200);
+        RuleFor(x => x.ConteudoBase64).NotEmpty().WithMessage("Escolha o arquivo OFX.");
+    }
+}
+
+internal sealed class ConciliarRequestValidator : AbstractValidator<ConciliarRequest>
+{
+    public ConciliarRequestValidator()
+    {
+        RuleFor(x => x.TituloIds).NotEmpty().WithMessage("Escolha ao menos um título.");
+        RuleFor(x => x.TituloIds).Must(ids => ids is null || ids.Count <= 200).WithMessage("No máximo 200 títulos por conciliação.");
+    }
+}
+
+internal sealed class IgnorarRequestValidator : AbstractValidator<IgnorarRequest>
+{
+    public IgnorarRequestValidator()
+    {
+        RuleFor(x => x.Motivo).MaximumLength(300);
     }
 }
 
