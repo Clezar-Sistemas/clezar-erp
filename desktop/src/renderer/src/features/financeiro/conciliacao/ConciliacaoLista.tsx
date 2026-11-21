@@ -13,7 +13,7 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { carregarContasBancarias } from "@/features/financeiro/contas/api";
 import { Campo } from "@/features/financeiro/titulos/Campo";
 import { reais } from "@/features/financeiro/titulos/valores";
-import { carregarTransacoes, ignorarTransacao, reabrirTransacao, type StatusDaTransacao, type TransacaoBancaria } from "./api";
+import { carregarTransacoes, desfazerConciliacao, ignorarTransacao, reabrirTransacao, type StatusDaTransacao, type TransacaoBancaria } from "./api";
 import { ConciliarTransacao } from "./ConciliarTransacao";
 import { ImportarExtrato } from "./ImportarExtrato";
 
@@ -62,6 +62,7 @@ export function ConciliacaoLista() {
   const [importando, setImportando] = useState(false);
   const [conciliando, setConciliando] = useState<TransacaoBancaria | null>(null);
   const [ignorando, setIgnorando] = useState<TransacaoBancaria | null>(null);
+  const [desfazendo, setDesfazendo] = useState<TransacaoBancaria | null>(null);
 
   async function reabrir(t: TransacaoBancaria) {
     const resultado = await reabrirTransacao(t.id);
@@ -76,6 +77,9 @@ export function ConciliacaoLista() {
   function acoes(t: TransacaoBancaria): AcaoDaGrid[] {
     if (t.status === "Ignorada") {
       return [{ id: "reabrir", rotulo: `Reabrir o lançamento de ${formatarData(t.data)}`, rotuloDoMenu: "Reabrir", icone: <IconeConfirmar />, aoClicar: () => void reabrir(t) }];
+    }
+    if (t.status === "Conciliada") {
+      return [{ id: "desfazer", rotulo: `Desfazer a conciliação de ${formatarData(t.data)}`, rotuloDoMenu: "Desfazer conciliação", icone: <IconeLixeira />, tom: "perigo", aoClicar: () => setDesfazendo(t) }];
     }
     const pendente = t.status === "Pendente";
     return [
@@ -117,6 +121,7 @@ export function ConciliacaoLista() {
       />
       <ImportarExtrato aberto={importando} aoFechar={() => setImportando(false)} aoImportado={() => recarregar.current?.()} />
       <ConciliarTransacao transacao={conciliando} aoFechar={() => setConciliando(null)} aoConciliado={() => recarregar.current?.()} />
+      <DesfazerLancamento transacao={desfazendo} aoFechar={() => setDesfazendo(null)} aoDesfeito={() => recarregar.current?.()} />
       <IgnorarLancamento transacao={ignorando} aoFechar={() => setIgnorando(null)} aoIgnorado={() => recarregar.current?.()} />
     </>
   );
@@ -165,6 +170,58 @@ function IgnorarLancamento({ transacao, aoFechar, aoIgnorado }: { transacao: Tra
             </Button>
             <Button type="submit" motivoDesabilitado={enviando ? "Ignorando..." : undefined}>
               {enviando ? "Ignorando..." : "Ignorar"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Dialogo>
+  );
+}
+
+/** Pergunta antes de desfazer: as baixas que a conciliação lançou são estornadas e o lançamento volta a pendente. */
+function DesfazerLancamento({ transacao, aoFechar, aoDesfeito }: { transacao: TransacaoBancaria | null; aoFechar: () => void; aoDesfeito: () => void }) {
+  const notificar = useNotificar();
+  const [motivo, setMotivo] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function desfazer() {
+    if (!transacao || enviando) return;
+    setEnviando(true);
+    try {
+      const resultado = await desfazerConciliacao(transacao.id, motivo.trim() || null);
+      if (!resultado.ok) {
+        notificar({ tipo: "erro", texto: resultado.erro ?? "Não foi possível desfazer a conciliação." });
+        return;
+      }
+      notificar({ tipo: "sucesso", texto: "Conciliação desfeita: o lançamento voltou a pendente." });
+      aoDesfeito();
+      aoFechar();
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Dialogo aberto={transacao !== null} aoFechar={aoFechar} titulo="Desfazer a conciliação" largura="max-w-md" key={transacao?.id ?? "nenhum"}>
+      {transacao && (
+        <form
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void desfazer();
+          }}
+        >
+          <p className="text-sm text-suave">
+            {transacao.descricao} ({reais(transacao.valor)}): as baixas que a conciliação lançou são estornadas (os títulos voltam a dever o valor e a conta recebe o lançamento contrário). As baixas que já existiam só deixam de estar ligadas ao banco.
+          </p>
+          <Campo rotulo="Motivo (opcional)">{(id) => <Input id={id} data-foco-inicial maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}</Campo>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variante="fantasma" onClick={aoFechar}>
+              Voltar
+            </Button>
+            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Desfazendo..." : undefined}>
+              {enviando ? "Desfazendo..." : "Desfazer conciliação"}
             </Button>
           </div>
         </form>

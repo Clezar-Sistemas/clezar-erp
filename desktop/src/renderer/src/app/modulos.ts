@@ -74,10 +74,12 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
       { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "banco" },
       { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "cartao" },
+      { id: "financeiro/contas-recorrentes", rotulo: "Contas recorrentes", disponivel: true, icone: "agenda" },
     ],
     operacoes: [
       { id: "financeiro/contas-a-receber/novo", rotulo: "Novo contas a receber", disponivel: true, icone: "mais" },
       { id: "financeiro/contas-a-pagar/novo", rotulo: "Novo contas a pagar", disponivel: true, icone: "mais" },
+      { id: "financeiro/gerar-contas-recorrentes", rotulo: "Gerar contas recorrentes", disponivel: true, icone: "agenda" },
     ],
     registros: [
       { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "receber" },
@@ -88,6 +90,7 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "fluxo" },
       { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "agenda" },
     ],
+    relatorios: [{ id: "financeiro/resultado-por-categoria", rotulo: "Resultado por categoria", disponivel: true, icone: "fluxo" }],
   }),
   modulo("fiscal", "Fiscal", {}),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
@@ -147,6 +150,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },
   "financeiro/meios-de-pagamento": { plural: "Meios de pagamento", cadastro: "Cadastro de meio de pagamento" },
+  "financeiro/contas-recorrentes": { plural: "Contas recorrentes", cadastro: "Cadastro de conta recorrente" },
   "administracao/empresas": { plural: "Empresas", cadastro: "Cadastro de empresa" },
   "administracao/usuarios": { plural: "Usuários", cadastro: "Cadastro de usuário" },
   "administracao/integracoes": { plural: "Integrações", cadastro: "Configuração de integração" },

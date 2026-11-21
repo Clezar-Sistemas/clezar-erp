@@ -17,10 +17,10 @@ export function diaDaquiA(dias: number): string {
  * O estado de uma consulta por período (de/até): carrega ao abrir e a cada "Atualizar". O motivo da recusa do servidor (período
  * invertido, longo demais) sai como toast, e a tela segue com os últimos dados bons.
  */
-export function useConsultaDePeriodo<T>(buscar: (de: string, ate: string) => Promise<ResultadoDaConsulta<T>>) {
+export function useConsultaDePeriodo<T>(buscar: (de: string, ate: string) => Promise<ResultadoDaConsulta<T>>, inicial?: { de: string; ate: string }) {
   const notificar = useNotificar();
-  const [de, setDe] = useState(diaDaquiA(0));
-  const [ate, setAte] = useState(diaDaquiA(30));
+  const [de, setDe] = useState(inicial?.de ?? diaDaquiA(0));
+  const [ate, setAte] = useState(inicial?.ate ?? diaDaquiA(30));
   const [dados, setDados] = useState<T | null>(null);
   const [carregando, setCarregando] = useState(true);
 

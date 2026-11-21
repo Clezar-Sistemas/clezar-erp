@@ -35,6 +35,10 @@ import { ContasAPagarLista, ContasAReceberLista } from "@/features/financeiro/ti
 import { NovoTituloNaAba } from "@/features/financeiro/titulos/NovoTituloNaAba";
 import { ExtratoLista } from "@/features/financeiro/extrato/ExtratoLista";
 import { SaldosDasContas } from "@/features/financeiro/extrato/SaldosDasContas";
+import { ContasRecorrentesRotas } from "@/features/financeiro/recorrentes/ContasRecorrentesRotas";
+import { CADASTRO_DE_CONTAS_RECORRENTES } from "@/features/financeiro/recorrentes/cadastro";
+import { GerarContasRecorrentes } from "@/features/financeiro/recorrentes/GerarContasRecorrentes";
+import { ResultadoPorCategoria } from "@/features/financeiro/consultas/ResultadoPorCategoria";
 import { ConciliacaoLista } from "@/features/financeiro/conciliacao/ConciliacaoLista";
 import { AgendaDoCartao } from "@/features/financeiro/consultas/AgendaDoCartao";
 import { FluxoDeCaixa } from "@/features/financeiro/consultas/FluxoDeCaixa";
@@ -149,6 +153,9 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   const cadastroComNome = CADASTROS_COM_NOME.find((c) => c.ehRota(rota));
   if (cadastroComNome) return <CadastroComNomeRotas cadastro={cadastroComNome} />;
   if (CADASTRO_DE_CONTAS_BANCARIAS.ehRota(rota)) return <ContasBancariasRotas />;
+  if (CADASTRO_DE_CONTAS_RECORRENTES.ehRota(rota)) return <ContasRecorrentesRotas />;
+  if (rota === "financeiro/gerar-contas-recorrentes") return <GerarContasRecorrentes />;
+  if (rota === "financeiro/resultado-por-categoria") return <ResultadoPorCategoria />;
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
   if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;

@@ -6,7 +6,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarData } from "@/shared/lib/formatos";
 import { cn } from "@/shared/lib/utils";
 import { reais } from "@/features/financeiro/titulos/valores";
-import { carregarCandidatos, carregarSugestoes, conciliar, type CandidatoDeConciliacao, type SugestaoDeConciliacao, type TransacaoBancaria } from "./api";
+import { carregarBaixasExistentes, carregarCandidatos, carregarSugestoes, conciliar, vincularBaixas, type BaixaExistente, type CandidatoDeConciliacao, type SugestaoDeConciliacao, type TransacaoBancaria } from "./api";
 
 interface Props {
   /** O lançamento do banco a conciliar; nulo fecha o diálogo. */
@@ -33,12 +33,15 @@ function Formulario({ transacao, aoFechar, aoConciliado }: Props & { transacao: 
   const [sugestoes, setSugestoes] = useState<SugestaoDeConciliacao[] | null>(null);
   const [candidatos, setCandidatos] = useState<CandidatoDeConciliacao[] | null>(null);
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
+  const [baixas, setBaixas] = useState<BaixaExistente[]>([]);
+  const [vinculadas, setVinculadas] = useState<Set<string>>(new Set());
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     let atual = true;
     void carregarSugestoes(transacao.id).then((s) => atual && setSugestoes(s ?? []));
     void carregarCandidatos(transacao.id).then((c) => atual && setCandidatos(c ?? []));
+    void carregarBaixasExistentes(transacao.id).then((b) => atual && setBaixas(b ?? []));
     return () => {
       atual = false;
     };
@@ -47,6 +50,8 @@ function Formulario({ transacao, aoFechar, aoConciliado }: Props & { transacao: 
   const esperado = useMemo(() => (candidatos ?? []).filter((c) => marcados.has(c.id)).reduce((soma, c) => soma + centavos(c.esperado), 0), [candidatos, marcados]);
   const diferenca = esperado - alvo;
   const motivoDeNaoConciliar = marcados.size === 0 ? "Marque ao menos um título." : undefined;
+  const somaDasBaixas = baixas.filter((b) => vinculadas.has(b.baixaId)).reduce((soma, b) => soma + centavos(b.movimentado), 0);
+  const motivoDeNaoVincular = vinculadas.size === 0 ? "Marque ao menos uma baixa." : somaDasBaixas !== alvo ? `As baixas somam ${reais(somaDasBaixas / 100)} e o banco movimentou ${reais(alvo / 100)}.` : undefined;
 
   function alternar(id: string) {
     setMarcados((atuais) => {
@@ -54,6 +59,31 @@ function Formulario({ transacao, aoFechar, aoConciliado }: Props & { transacao: 
       if (!novos.delete(id)) novos.add(id);
       return novos;
     });
+  }
+
+  function alternarBaixa(id: string) {
+    setVinculadas((atuais) => {
+      const novos = new Set(atuais);
+      if (!novos.delete(id)) novos.add(id);
+      return novos;
+    });
+  }
+
+  async function vincular() {
+    if (motivoDeNaoVincular || salvando) return;
+    setSalvando(true);
+    try {
+      const resultado = await vincularBaixas(transacao.id, [...vinculadas]);
+      if (!resultado.ok) {
+        notificar({ tipo: "erro", texto: Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível vincular as baixas." });
+        return;
+      }
+      notificar({ tipo: "sucesso", texto: "Lançamento ligado às baixas que já existiam." });
+      aoConciliado();
+      aoFechar();
+    } finally {
+      setSalvando(false);
+    }
   }
 
   async function confirmar() {
@@ -149,6 +179,31 @@ function Formulario({ transacao, aoFechar, aoConciliado }: Props & { transacao: 
             </div>
           )}
         </section>
+
+        {baixas.length > 0 && (
+          <section aria-label="Baixas já lançadas" className="flex flex-col gap-2">
+            <h3 className="text-sm font-medium">Já baixou à mão? Ligue o lançamento a estas baixas</h3>
+            <ul className="flex max-h-40 flex-col gap-1 overflow-auto">
+              {baixas.map((b) => (
+                <li key={b.baixaId}>
+                  <label className="flex cursor-pointer items-center gap-3 rounded-padrao border border-borda px-3 py-1.5 text-sm">
+                    <input type="checkbox" aria-label={`Vincular a baixa de ${b.referencia}`} checked={vinculadas.has(b.baixaId)} onChange={() => alternarBaixa(b.baixaId)} />
+                    <span className="flex-1">
+                      {b.referencia} · {b.descricao}
+                      {b.pessoa && <span className="text-suave"> · {b.pessoa}</span>} · <span className="tabular-nums">{formatarData(b.data)}</span>
+                    </span>
+                    <span className="tabular-nums">{reais(b.movimentado)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-end">
+              <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => void vincular()} motivoDesabilitado={salvando ? "Ligando..." : motivoDeNaoVincular}>
+                Ligar às baixas marcadas
+              </Button>
+            </div>
+          </section>
+        )}
 
         <p className="text-sm" aria-live="polite">
           Marcados: <strong className="tabular-nums">{reais(esperado / 100)}</strong> · banco: <strong className="tabular-nums">{reais(alvo / 100)}</strong>

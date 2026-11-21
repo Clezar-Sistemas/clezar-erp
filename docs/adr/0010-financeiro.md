@@ -72,6 +72,11 @@ Pasta `features/financeiro/{titulos,extrato}`, módulo Financeiro: **Operações
 - **Ficou de fora:** desfazer uma conciliação (hoje se estornam as baixas pelo título e o lançamento continua "Conciliada"), conciliar com uma baixa que já existia e importar de mais de uma conta no mesmo arquivo.
 - Desktop: Financeiro › Registros › **Conciliação bancária** (abre mostrando os pendentes; "+" importa o OFX; ações Conciliar, Ignorar e Reabrir). Tabelas novas com `empresa_id` e RLS: `extratos_importados`, `transacoes_bancarias`, `conciliacoes_de_baixa`.
 
+### Melhorias depois das quatro fases
+- **Resultado por categoria** (relatório): `GET /api/financeiro/resultado-por-categoria?de&ate` (padrão: do começo do mês até hoje), pelo regime de **caixa**: baixas de pé (não estornadas), na data da baixa, por categoria do título (com o caminho na árvore; "Sem categoria" se não tem). Receita e despesa contam o que se moveu (valor + juros + multa - desconto); a **taxa** das operadoras vem à parte, e o resultado é receitas menos taxas menos despesas. Fica em Relatórios, no módulo.
+- **Contas recorrentes:** cadastro (`ContaRecorrente`, com nome único por empresa) da despesa mensal: valor, dia do vencimento (31 vira o último dia em mês curto), categoria de **despesa**, fornecedor opcional, mês de início e de fim. `POST /api/contas-recorrentes/gerar?ate` cria as contas a pagar dos meses que ainda não saíram até o mês pedido (padrão: o de hoje; no máximo 12 meses à frente; no máximo 24 meses por conta numa rodada). Cada título sai com origem `ContaRecorrente` + id (`IContaPagarService.CriarDeOrigemAsync`), e o marco `UltimaCompetencia` só avança depois que o título foi gravado: rodar de novo ou depois de uma falha não duplica nem pula mês. A geração é **sob demanda** (Operações › Gerar contas recorrentes); um job diário fica para depois.
+- **"Hoje" de Brasília:** `RelogioDoBrasil` (um `TimeProvider` com o fuso America/Sao_Paulo) é o relógio do sistema; o atraso, o fluxo de caixa e as gerações usam o dia de Brasília, não o do servidor (em nuvem, UTC viraria o dia às 21h).
+
 ### Fases
 1. Cadastros de apoio. 2. Títulos, baixas e extrato. 3. Consultas. 4. Importação de OFX e conciliação. (As quatro estão feitas.)
 

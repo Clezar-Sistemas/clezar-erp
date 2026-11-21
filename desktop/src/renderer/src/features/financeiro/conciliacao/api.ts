@@ -9,6 +9,7 @@ export type StatusDaTransacao = components["schemas"]["StatusDaTransacao"];
 export type ExtratoImportado = components["schemas"]["ExtratoImportadoDto"];
 export type SugestaoDeConciliacao = components["schemas"]["SugestaoDeConciliacaoDto"];
 export type CandidatoDeConciliacao = components["schemas"]["CandidatoDeConciliacaoDto"];
+export type BaixaExistente = components["schemas"]["BaixaExistenteDto"];
 export type ResultadoDaConciliacao = components["schemas"]["ResultadoDaConciliacaoDto"];
 
 type CorpoDeErro = { title?: string; errors?: Record<string, string[]>; traceId?: string } | undefined;
@@ -48,6 +49,23 @@ export async function carregarSugestoes(id: string): Promise<SugestaoDeConciliac
 export async function carregarCandidatos(id: string): Promise<CandidatoDeConciliacao[] | null> {
   const { data } = await clienteApi().GET("/api/conciliacao/transacoes/{id}/candidatos", { params: { path: { id } } });
   return data ?? null;
+}
+
+export async function carregarBaixasExistentes(id: string): Promise<BaixaExistente[] | null> {
+  const { data } = await clienteApi().GET("/api/conciliacao/transacoes/{id}/baixas-existentes", { params: { path: { id } } });
+  return data ?? null;
+}
+
+/** Liga o lançamento a baixas que já existem, sem lançar nada: a soma delas tem de bater com o valor do banco. */
+export async function vincularBaixas(id: string, baixaIds: string[]): Promise<Resultado<ResultadoDaConciliacao>> {
+  const { data, error, response } = await clienteApi().POST("/api/conciliacao/transacoes/{id}/vincular", { params: { path: { id } }, body: { baixaIds }, headers: chaveDeIdempotencia() });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+/** Desfaz a conciliação: estorna as baixas que ela lançou, solta as que já existiam e volta o lançamento a pendente. */
+export async function desfazerConciliacao(id: string, motivo: string | null): Promise<Resultado<TransacaoBancaria>> {
+  const { data, error, response } = await clienteApi().POST("/api/conciliacao/transacoes/{id}/desfazer", { params: { path: { id } }, body: { motivo } });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
 export async function conciliar(id: string, tituloIds: string[]): Promise<Resultado<ResultadoDaConciliacao>> {
