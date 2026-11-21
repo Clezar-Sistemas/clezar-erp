@@ -88,3 +88,6 @@ export function valorMovimentado({ valor, juros, multa, desconto, taxa }: Dinhei
 export function taxaPeloPercentual(valorEmCentavos: number, percentual: number | string | null | undefined): number {
   return Math.round((valorEmCentavos * Number(percentual ?? 0)) / 100);
 }
+
+/** A rota de cada lista de títulos: é a "chave" que avisa as telas abertas de que os títulos mudaram. */
+export const RAIZ_DO_TITULO = { receber: "financeiro/contas-a-receber", pagar: "financeiro/contas-a-pagar" } as const;

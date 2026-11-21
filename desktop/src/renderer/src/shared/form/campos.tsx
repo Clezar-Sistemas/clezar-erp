@@ -41,7 +41,7 @@ function Moldura({ id, rotulo, ajuda, rotuloOculto, obrigatorio, children }: { i
   );
 }
 
-export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder, rotuloOculto, transformar, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" }) {
+export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder, rotuloOculto, transformar, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" | "month" }) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });

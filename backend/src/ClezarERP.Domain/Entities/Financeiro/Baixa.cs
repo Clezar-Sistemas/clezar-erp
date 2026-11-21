@@ -4,7 +4,7 @@ namespace ClezarERP.Domain.Entities.Financeiro;
 
 /// <summary>
 /// Um recebimento ou pagamento (total ou parcial) de um título: <see cref="BaixaDeReceber"/> e <see cref="BaixaDePagar"/>, cada uma
-/// com a sua tabela. É histórico: não se edita nem se apaga. <see cref="Valor"/> é o quanto abate do título; juros, multa e
+/// com a sua tabela. É histórico: não se edita nem se apaga (para desfazer, estorna-se: ver <see cref="EstornadaEm"/>). <see cref="Valor"/> é o quanto abate do título; juros, multa e
 /// desconto mexem só no dinheiro que de fato se move (<see cref="ValorMovimentado"/>).
 /// </summary>
 public abstract class Baixa : EntidadeTenant
@@ -29,6 +29,13 @@ public abstract class Baixa : EntidadeTenant
     public MeioDePagamento? MeioDePagamento { get; set; }
 
     public string? Observacao { get; set; }
+
+    /// <summary>Quando a baixa foi estornada. A baixa continua no histórico, mas deixa de abater o título (o extrato ganha o lançamento contrário).</summary>
+    public DateOnly? EstornadaEm { get; set; }
+
+    public string? MotivoDoEstorno { get; set; }
+
+    public bool Estornada => EstornadaEm is not null;
 
     /// <summary>O dinheiro que de fato entra ou sai da conta, sempre positivo.</summary>
     public virtual decimal ValorMovimentado => Valor + Juros + Multa - Desconto;

@@ -348,3 +348,61 @@ export const IconeEnviar = (p: Props) => (
     <path d="M21 3 14.5 21l-3-8.5L3 9.5 21 3Z" />
   </Icone>
 );
+
+// Ícones das telas do Financeiro, no mesmo traço dos outros.
+export const IconeBanco = (p: Props) => (
+  <Icone {...p}>
+    <path d="M3 10 12 4l9 6" />
+    <path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5" />
+    <path d="M3 20.5h18" />
+  </Icone>
+);
+export const IconeCartao = (p: Props) => (
+  <Icone {...p}>
+    <rect x="2.5" y="5" width="19" height="14" rx="3" />
+    <path d="M2.5 10h19M6.5 15h4" />
+  </Icone>
+);
+export const IconeReceber = (p: Props) => (
+  <Icone {...p}>
+    <path d="M12 4v11m0 0-4-4m4 4 4-4" />
+    <path d="M5 19.5h14" />
+  </Icone>
+);
+export const IconePagar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M12 15V4m0 0L8 8m4-4 4 4" />
+    <path d="M5 19.5h14" />
+  </Icone>
+);
+export const IconeCarteira = (p: Props) => (
+  <Icone {...p}>
+    <path d="M17.5 8V6.5A1.5 1.5 0 0 0 16 5H6a2.5 2.5 0 0 0-2.5 2.5" />
+    <rect x="3" y="7.5" width="18" height="12" rx="3" />
+    <path d="M21 12h-3.5a2 2 0 0 0 0 4H21" />
+  </Icone>
+);
+export const IconeExtrato = (p: Props) => (
+  <Icone {...p}>
+    <path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" />
+    <path d="M9.5 8.5h5M9.5 12.5h5" />
+  </Icone>
+);
+export const IconeConciliacao = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="8.8" cy="12" r="5.3" />
+    <circle cx="15.2" cy="12" r="5.3" />
+  </Icone>
+);
+export const IconeFluxo = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4 4.5v15h16" />
+    <path d="m7.5 15 3.5-4 3 3 5-6" />
+  </Icone>
+);
+export const IconeAgenda = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4M7.5 14.5h4" />
+  </Icone>
+);

@@ -27,6 +27,27 @@ public static class ListagemExtensoes
             throw new ListagemInvalidaException("tamanho", $"O tamanho da página deve ficar entre 1 e {ParametrosDeListagem.TamanhoMaximo}.");
         }
 
+        var consulta = origem.Filtrar(mapa, parametros);
+
+        var total = await consulta.CountAsync(ct);
+        var itens = await mapa.AplicarOrdem(consulta, parametros.OrdensSolicitadas())
+            .Skip(parametros.Deslocamento())
+            .Take(parametros.Tamanho)
+            .Select(projecao)
+            .ToListAsync(ct);
+
+        return new PaginaDeResultado<TDto>(itens, total);
+    }
+
+    /// <summary>
+    /// Só a busca e os filtros do contrato comum, sem ordenar nem paginar: para quem precisa do conjunto filtrado inteiro (totais, resumos).
+    /// </summary>
+    public static IQueryable<T> Filtrar<T>(this IQueryable<T> origem, MapaDeListagem<T> mapa, ParametrosDeListagem parametros)
+    {
+        ArgumentNullException.ThrowIfNull(origem);
+        ArgumentNullException.ThrowIfNull(mapa);
+        ArgumentNullException.ThrowIfNull(parametros);
+
         var consulta = origem;
 
         var busca = (parametros.Busca ?? "").Trim();
@@ -55,14 +76,7 @@ public static class ListagemExtensoes
             consulta = mapa.AplicarFiltro(consulta, filtro);
         }
 
-        var total = await consulta.CountAsync(ct);
-        var itens = await mapa.AplicarOrdem(consulta, parametros.OrdensSolicitadas())
-            .Skip(parametros.Deslocamento())
-            .Take(parametros.Tamanho)
-            .Select(projecao)
-            .ToListAsync(ct);
-
-        return new PaginaDeResultado<TDto>(itens, total);
+        return consulta;
     }
 
     /// <summary>Só dígitos e símbolos de máscara, com pelo menos 3 dígitos.</summary>

@@ -1,6 +1,7 @@
 using ClezarERP.Api.Infraestrutura.Idempotencia;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Financeiro.Consultas;
 using ClezarERP.Application.Financeiro.Titulos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClezarERP.Api.Controllers;
 
 /// <summary>
-/// Os endpoints de todo título (a receber e a pagar): listar, ver, lançar, baixar e cancelar. Cada um só dá a rota e o serviço.
+/// Os endpoints de todo título (a receber e a pagar): listar, ver, lançar, baixar, estornar a baixa e cancelar. Cada um só dá a rota e o serviço.
 /// </summary>
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
@@ -17,6 +18,11 @@ public abstract class TitulosController<TDto, TRequest>(ITituloService<TDto, TRe
     [HttpGet]
     public async Task<PaginaDeResultado<TDto>> Listar([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
         await servico.ListarAsync(consulta.ParaParametros(), ct);
+
+    /// <summary>Os totais do que a lista mostra (aberto, vencido, a vencer e quitado), com os mesmos filtros e busca dela.</summary>
+    [HttpGet("totais")]
+    public async Task<TotaisDeTitulosDto> Totais([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
+        await servico.TotaisAsync(consulta.ParaParametros(), ct);
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TDto>> Obter(Guid id, CancellationToken ct) => Responder(await servico.ObterAsync(id, ct));
@@ -37,6 +43,11 @@ public abstract class TitulosController<TDto, TRequest>(ITituloService<TDto, TRe
     [HttpPost("{id:guid}/baixas")]
     [Idempotente]
     public async Task<ActionResult<TDto>> Baixar(Guid id, BaixaRequest dados, CancellationToken ct) => Responder(await servico.BaixarAsync(id, dados, ct));
+
+    /// <summary>Desfaz uma baixa: o título volta a dever o valor e o extrato da conta ganha o lançamento contrário. Exige o motivo.</summary>
+    [HttpPost("{id:guid}/baixas/{baixaId:guid}/estornar")]
+    [Idempotente]
+    public async Task<ActionResult<TDto>> Estornar(Guid id, Guid baixaId, EstornoRequest dados, CancellationToken ct) => Responder(await servico.EstornarBaixaAsync(id, baixaId, dados, ct));
 
     [HttpPost("{id:guid}/cancelar")]
     public async Task<ActionResult<TDto>> Cancelar(Guid id, CancellationToken ct) => Responder(await servico.CancelarAsync(id, ct));

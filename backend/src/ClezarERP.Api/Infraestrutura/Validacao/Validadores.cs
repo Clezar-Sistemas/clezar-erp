@@ -12,6 +12,7 @@ using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Financeiro.CategoriasFinanceiras;
 using ClezarERP.Application.Financeiro.ContasBancarias;
+using ClezarERP.Application.Financeiro.ContasRecorrentes;
 using ClezarERP.Application.Compras.CondicoesDePagamento;
 using ClezarERP.Application.Financeiro.Meios;
 using ClezarERP.Domain.Entities.Financeiro;
@@ -251,6 +252,19 @@ internal sealed class ContaBancariaRequestValidator : CadastroComNomeRequestVali
         RuleFor(x => x.Agencia).MaximumLength(10);
         RuleFor(x => x.Numero).MaximumLength(20);
         RuleFor(x => x.SaldoInicial).InclusiveBetween(-999_999_999_999m, 999_999_999_999m).WithMessage("Saldo inicial fora do limite.");
+    }
+}
+
+internal sealed class ContaRecorrenteRequestValidator : CadastroComNomeRequestValidator<ContaRecorrenteRequest>
+{
+    public ContaRecorrenteRequestValidator()
+    {
+        RuleFor(x => x.Valor).GreaterThan(0).WithMessage("Informe o valor.").LessThanOrEqualTo(999_999_999m).WithMessage("Valor fora do limite.");
+        RuleFor(x => x.DiaDoVencimento).InclusiveBetween(1, 31).WithMessage("O dia vai de 1 a 31.");
+        RuleFor(x => x.CategoriaFinanceiraId).NotEmpty().WithMessage("Escolha a categoria.");
+        RuleFor(x => x.Inicio).NotEmpty().WithMessage("Informe o mês em que começa.");
+        RuleFor(x => x.Fim!.Value).GreaterThanOrEqualTo(x => x.Inicio).WithMessage("O fim não pode ser antes do início.").When(x => x.Fim is not null);
+        RuleFor(x => x.Observacao).MaximumLength(1000);
     }
 }
 

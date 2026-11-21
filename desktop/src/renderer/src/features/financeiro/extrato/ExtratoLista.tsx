@@ -8,7 +8,7 @@ import { carregarContasBancarias } from "@/features/financeiro/contas/api";
 import { reais } from "@/features/financeiro/titulos/valores";
 import { carregarExtrato, type Lancamento, type TipoDeLancamento } from "./api";
 
-const ROTULOS: Record<TipoDeLancamento, string> = { Baixa: "Baixa de título", Transferencia: "Transferência", Ajuste: "Ajuste" };
+const ROTULOS: Record<TipoDeLancamento, string> = { Baixa: "Baixa de título", Estorno: "Estorno de baixa", Transferencia: "Transferência", Ajuste: "Ajuste" };
 const TIPOS = (Object.keys(ROTULOS) as TipoDeLancamento[]).map((valor) => ({ valor, rotulo: ROTULOS[valor] }));
 
 function colunas(contas: { valor: string; rotulo: string }[]): ColunaGrid<Lancamento>[] {

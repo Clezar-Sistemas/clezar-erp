@@ -23,6 +23,8 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
     protected override IQueryable<BaixaDePagar> BaixasDo(Guid tituloId) =>
         Contexto.BaixasDePagar.AsNoTracking().Include(b => b.ContaBancaria).Include(b => b.MeioDePagamento).Where(b => b.ContaPagarId == tituloId);
 
+    protected override Guid TituloDaBaixa(BaixaDePagar baixa) => baixa.ContaPagarId;
+
     protected override MapaDeListagem<ContaPagar> CriarMapa(DateOnly hoje) =>
         ComFiltrosDeTitulo(new MapaDeListagem<ContaPagar>(t => t.Id).Busca(t => t.Descricao, t => t.Fornecedor!.Nome), hoje)
             .Ordenavel("fornecedor", t => t.Fornecedor!.Nome)
@@ -50,7 +52,7 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
         t.Observacao);
 
     protected override BaixaDto Mapear(BaixaDePagar b) => new(
-        b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, null, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao);
+        b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, null, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao, b.EstornadaEm, b.MotivoDoEstorno);
 
     protected override (BaixaDePagar? Baixa, string? Campo, string? Erro) NovaBaixa(ContaPagar titulo, BaixaRequest dados)
     {
@@ -73,7 +75,12 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
         }, null, null);
     }
 
-    public override async Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarAsync(ContaPagarRequest dados, CancellationToken ct)
+    public override Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarAsync(ContaPagarRequest dados, CancellationToken ct) => CriarComOrigemAsync(dados, null, null, ct);
+
+    public Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarDeOrigemAsync(ContaPagarRequest dados, string origemTipo, Guid origemId, CancellationToken ct) =>
+        CriarComOrigemAsync(dados, origemTipo, origemId, ct);
+
+    private async Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarComOrigemAsync(ContaPagarRequest dados, string? origemTipo, Guid? origemId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dados);
         static ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>> Falha(string campo, string erro) => ResultadoDeTitulo.Invalido<IReadOnlyList<ContaPagarDto>>(campo, erro);
@@ -118,6 +125,8 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
             Vencimento = p.Vencimento,
             Valor = p.Valor,
             CategoriaFinanceiraId = dados.CategoriaFinanceiraId,
+            OrigemTipo = origemTipo,
+            OrigemId = origemId,
             Observacao = dados.Observacao,
         }).ToList();
 

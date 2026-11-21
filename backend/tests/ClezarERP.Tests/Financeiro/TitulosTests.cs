@@ -298,6 +298,69 @@ public sealed class TitulosTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Estorno_devolve_o_saldo_ao_titulo_e_lanca_o_contrario_no_extrato()
+    {
+        var conta = await ContaAsync(_ana, saldoInicial: 100m);
+        var cliente = await ClienteAsync(_ana);
+        var id = (await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 50m, 1, "2026-11-16"))))[0].GetProperty("id").GetGuid();
+        var quitado = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas"), Baixa(conta, 50m)));
+        Assert.Equal("Quitado", quitado.GetProperty("status").GetString());
+        Assert.Equal(150m, await SaldoAsync(_ana, conta));
+        var baixaId = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{id}/baixas"))))[0].GetProperty("id").GetGuid();
+
+        var estorno = await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas/{baixaId}/estornar"), new { motivo = "Lançada na conta errada", data = "2026-11-17" });
+        Assert.Equal(HttpStatusCode.OK, estorno.StatusCode);
+        var titulo = await CorpoAsync(estorno);
+        Assert.Equal("Aberto", titulo.GetProperty("status").GetString());
+        Assert.Equal(50m, titulo.GetProperty("saldo").GetDecimal());
+        Assert.Equal(100m, await SaldoAsync(_ana, conta));
+
+        // A baixa continua no histórico, marcada; e o extrato ganhou o lançamento contrário (nada foi apagado).
+        var baixa = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{id}/baixas"))))[0];
+        Assert.Equal("2026-11-17", baixa.GetProperty("estornadaEm").GetString());
+        Assert.Equal("Lançada na conta errada", baixa.GetProperty("motivoDoEstorno").GetString());
+        var extrato = await CorpoAsync(await _ana.GetAsync(U($"/api/extrato?filtro=conta:{conta}")));
+        Assert.Equal(2, extrato.GetProperty("total").GetInt32());
+        Assert.Contains(extrato.GetProperty("itens").EnumerateArray(), l => l.GetProperty("tipo").GetString() == "Estorno" && l.GetProperty("valor").GetDecimal() == -50m);
+
+        // Não se estorna duas vezes, e o título pode receber de novo.
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas/{baixaId}/estornar"), new { motivo = "Outra vez" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas"), Baixa(conta, 50m))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Estorno_de_baixa_parcial_deixa_o_titulo_parcial_e_exige_o_motivo()
+    {
+        var conta = await ContaAsync(_ana);
+        var categoria = await CategoriaAsync(_ana, "Despesa");
+        var id = (await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-pagar"), new { descricao = "Luz", valor = 100m, emissao = "2026-11-16", categoriaFinanceiraId = categoria })))[0].GetProperty("id").GetGuid();
+        await _ana.PostAsJsonAsync(U($"/api/contas-a-pagar/{id}/baixas"), Baixa(conta, 30m));
+        await _ana.PostAsJsonAsync(U($"/api/contas-a-pagar/{id}/baixas"), Baixa(conta, 20m));
+        var primeira = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-pagar/{id}/baixas"))))[0].GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U($"/api/contas-a-pagar/{id}/baixas/{primeira}/estornar"), new { motivo = "" })).StatusCode);
+
+        var depois = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/contas-a-pagar/{id}/baixas/{primeira}/estornar"), new { motivo = "Valor errado" }));
+        Assert.Equal("Parcial", depois.GetProperty("status").GetString());
+        Assert.Equal(80m, depois.GetProperty("saldo").GetDecimal());
+        Assert.Equal(-20m, await SaldoAsync(_ana, conta));
+    }
+
+    [Fact]
+    public async Task Estorno_de_baixa_de_outra_empresa_ou_de_outro_titulo_nao_existe()
+    {
+        var conta = await ContaAsync(_ana);
+        var cliente = await ClienteAsync(_ana);
+        var a = (await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 50m, 1, "2026-11-16"))))[0].GetProperty("id").GetGuid();
+        var b = (await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 50m, 1, "2026-11-16"))))[0].GetProperty("id").GetGuid();
+        await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{a}/baixas"), Baixa(conta, 10m));
+        var baixaDeA = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{a}/baixas"))))[0].GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{b}/baixas/{baixaDeA}/estornar"), new { motivo = "Troca" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsJsonAsync(U($"/api/contas-a-receber/{a}/baixas/{baixaDeA}/estornar"), new { motivo = "Troca" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Lista_filtra_por_situacao_e_por_periodo_de_vencimento()
     {
         var cliente = await ClienteAsync(_ana);

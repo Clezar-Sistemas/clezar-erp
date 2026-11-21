@@ -1,4 +1,5 @@
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Financeiro.Consultas;
 using ClezarERP.Domain.Entities.Financeiro;
 
 namespace ClezarERP.Application.Financeiro.Titulos;
@@ -114,7 +115,12 @@ public sealed record BaixaDto(
     string Conta,
     Guid? MeioDePagamentoId,
     string? MeioDePagamento,
-    string? Observacao);
+    string? Observacao,
+    DateOnly? EstornadaEm,
+    string? MotivoDoEstorno);
+
+/// <summary>Estorna uma baixa: o título volta a dever o valor dela e a conta ganha o lançamento contrário. O motivo é obrigatório; sem data, vale hoje.</summary>
+public sealed record EstornoRequest(string Motivo, DateOnly? Data);
 
 public enum FalhaDeTitulo
 {
@@ -149,7 +155,7 @@ public static class ResultadoDeTitulo
 }
 
 /// <summary>
-/// O que todo título oferece: listar, ver, lançar (com parcelamento), baixar e cancelar. A conta a receber e a pagar só dizem
+/// O que todo título oferece: listar, ver, lançar (com parcelamento), baixar, estornar a baixa e cancelar. A conta a receber e a pagar só dizem
 /// quais são os dados de lançamento e de saída.
 /// </summary>
 public interface ITituloService<TDto, TRequest>
@@ -159,6 +165,9 @@ public interface ITituloService<TDto, TRequest>
     /// os da pessoa. Ordem padrão: vencimento.
     /// </summary>
     Task<PaginaDeResultado<TDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
+
+    /// <summary>Os totais do que a lista mostra: aberto, vencido, a vencer e quitado. Aceita os mesmos filtros e a busca da lista.</summary>
+    Task<TotaisDeTitulosDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
     Task<ResultadoDeTitulo<TDto>> ObterAsync(Guid id, CancellationToken ct);
 
@@ -171,8 +180,15 @@ public interface ITituloService<TDto, TRequest>
     Task<ResultadoDeTitulo<TDto>> BaixarAsync(Guid id, BaixaRequest dados, CancellationToken ct);
 
     Task<ResultadoDeTitulo<TDto>> CancelarAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Estorna uma baixa do título: devolve o valor ao saldo e lança o contrário no extrato. Baixa já estornada não se estorna de novo.</summary>
+    Task<ResultadoDeTitulo<TDto>> EstornarBaixaAsync(Guid id, Guid baixaId, EstornoRequest dados, CancellationToken ct);
 }
 
 public interface IContaReceberService : ITituloService<ContaReceberDto, ContaReceberRequest>;
 
-public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>;
+public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>
+{
+    /// <summary>Lança os títulos já ligados a quem os gerou (<c>origemTipo</c> e <c>origemId</c>: uma conta recorrente, uma compra...).</summary>
+    Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarDeOrigemAsync(ContaPagarRequest dados, string origemTipo, Guid origemId, CancellationToken ct);
+}

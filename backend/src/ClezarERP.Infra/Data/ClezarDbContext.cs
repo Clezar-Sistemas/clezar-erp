@@ -94,6 +94,14 @@ public class ClezarDbContext : DbContext
 
     public DbSet<LancamentoDeConta> LancamentosDeConta => Set<LancamentoDeConta>();
 
+    public DbSet<ContaRecorrente> ContasRecorrentes => Set<ContaRecorrente>();
+
+    public DbSet<ExtratoImportado> ExtratosImportados => Set<ExtratoImportado>();
+
+    public DbSet<TransacaoBancaria> TransacoesBancarias => Set<TransacaoBancaria>();
+
+    public DbSet<ConciliacaoDeBaixa> ConciliacoesDeBaixa => Set<ConciliacaoDeBaixa>();
+
     /// <summary>Empresa da sessão, usada pelo filtro global. Sem empresa, o filtro não retorna nada.</summary>
     internal Guid? EmpresaAtual => _tenant.EmpresaId;
 

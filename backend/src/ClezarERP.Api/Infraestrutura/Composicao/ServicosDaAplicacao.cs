@@ -23,6 +23,9 @@ using ClezarERP.Application.Plataforma.Dados;
 using Microsoft.AspNetCore.DataProtection;
 using ClezarERP.Application.Financeiro.CategoriasFinanceiras;
 using ClezarERP.Application.Financeiro.ContasBancarias;
+using ClezarERP.Application.Financeiro.Conciliacao;
+using ClezarERP.Application.Financeiro.Consultas;
+using ClezarERP.Application.Financeiro.ContasRecorrentes;
 using ClezarERP.Application.Financeiro.Extrato;
 using ClezarERP.Application.Financeiro.Meios;
 using ClezarERP.Application.Financeiro.Titulos;
@@ -58,7 +61,8 @@ internal static class ServicosDaAplicacao
     public static IServiceCollection AddPersistencia(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
-        services.AddSingleton(TimeProvider.System);
+        // O "hoje" do sistema é o de Brasília, não o do servidor.
+        services.AddSingleton<TimeProvider>(RelogioDoBrasil.Instancia);
         services.AddScoped<ITenantContext, HttpTenantContext>();
         services.AddScoped<TenantConnectionInterceptor>();
         services.AddDbContext<ClezarDbContext>((provedor, options) =>
@@ -104,12 +108,15 @@ internal static class ServicosDaAplicacao
         services.AddSingleton<IConfiguracaoDeIntegracoes, ConfiguracaoDeIntegracoes>();
         services.AddScoped<IIntegracoesAdminService, IntegracoesAdminService>();
         services.AddScoped<IContaBancariaService, ContaBancariaService>();
+        services.AddScoped<IContaRecorrenteService, ContaRecorrenteService>();
         services.AddScoped<ICategoriaFinanceiraService, CategoriaFinanceiraService>();
         services.AddScoped<ICondicaoDePagamentoService, CondicaoDePagamentoService>();
         services.AddScoped<IMeioDePagamentoService, MeioDePagamentoService>();
         services.AddScoped<IContaReceberService, ContaReceberService>();
         services.AddScoped<IContaPagarService, ContaPagarService>();
         services.AddScoped<IExtratoService, ExtratoService>();
+        services.AddScoped<IConsultasFinanceirasService, ConsultasFinanceirasService>();
+        services.AddScoped<IConciliacaoService, ConciliacaoService>();
         services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
         services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 

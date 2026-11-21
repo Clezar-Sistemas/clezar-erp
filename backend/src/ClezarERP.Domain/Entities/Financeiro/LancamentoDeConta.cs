@@ -7,6 +7,9 @@ public enum TipoDeLancamento
     /// <summary>Recebimento ou pagamento de um título.</summary>
     Baixa,
 
+    /// <summary>O lançamento contrário de uma baixa estornada: devolve à conta o que a baixa moveu.</summary>
+    Estorno,
+
     /// <summary>Dinheiro que sai de uma conta e entra em outra: dois lançamentos com a mesma <see cref="LancamentoDeConta.TransferenciaId"/>.</summary>
     Transferencia,
 

@@ -1,5 +1,6 @@
 import { clienteApi } from "@/shared/lib/api";
-import { carregarDoServidor } from "@/shared/grid/servidor";
+import { carregarDoServidor, paraConsulta } from "@/shared/grid/servidor";
+import type { ParamsGrid } from "@/shared/grid/logica";
 import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { components } from "@comum/api/schema";
@@ -12,6 +13,7 @@ export type PedidoDeContaAReceber = components["schemas"]["ContaReceberRequest"]
 export type PedidoDeContaAPagar = components["schemas"]["ContaPagarRequest"];
 export type PedidoDeBaixa = components["schemas"]["BaixaRequest"];
 export type Baixa = components["schemas"]["BaixaDto"];
+export type TotaisDeTitulos = components["schemas"]["TotaisDeTitulosDto"];
 
 /** Os dois lados do financeiro: o que se recebe e o que se paga. */
 export type LadoDoTitulo = "receber" | "pagar";
@@ -58,6 +60,22 @@ export async function baixarTitulo(lado: LadoDoTitulo, id: string, pedido: Pedid
   const opcoes = { params: { path: { id } }, body: pedido, headers: chaveDeIdempotencia() };
   const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/baixas", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/baixas", opcoes);
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+/** Estorna uma baixa: o título volta a dever o valor e o extrato da conta ganha o lançamento contrário. */
+export async function estornarBaixa(lado: LadoDoTitulo, id: string, baixaId: string, motivo: string): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {
+  const opcoes = { params: { path: { id, baixaId } }, body: { motivo, data: null }, headers: chaveDeIdempotencia() };
+  const { data, error, response } =
+    lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/baixas/{baixaId}/estornar", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/baixas/{baixaId}/estornar", opcoes);
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+/** Os totais do que a lista mostra (aberto, vencido, a vencer, quitado), com a mesma busca e os mesmos filtros dela. Nulo se falhou. */
+export async function carregarTotais(lado: LadoDoTitulo, params: ParamsGrid, sinal?: AbortSignal): Promise<TotaisDeTitulos | null> {
+  const { pagina: _pagina, tamanho: _tamanho, ordenar: _ordenar, ...consulta } = paraConsulta(params);
+  const opcoes = { params: { query: consulta }, signal: sinal };
+  const { data } = lado === "receber" ? await clienteApi().GET("/api/contas-a-receber/totais", opcoes) : await clienteApi().GET("/api/contas-a-pagar/totais", opcoes);
+  return data ?? null;
 }
 
 export async function cancelarTitulo(lado: LadoDoTitulo, id: string): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {

@@ -7,6 +7,8 @@ import type { ContaAPagar, ContaAReceber } from "@/features/financeiro/titulos/a
 
 const titulos = vi.hoisted(() => ({
   baixarTitulo: vi.fn(),
+  estornarBaixa: vi.fn(),
+  carregarTotais: vi.fn(),
   carregarBaixas: vi.fn(),
   lancarContaAPagar: vi.fn(),
   lancarContaAReceber: vi.fn(),
@@ -128,6 +130,53 @@ describe("baixa de título", () => {
     );
     expect(screen.queryByLabelText("Taxa da operadora")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Valor pago")).toBeInTheDocument();
+  });
+});
+
+describe("estorno de baixa", () => {
+  const baixa = { id: "b1", data: "2026-11-16", valor: 40, juros: 0, multa: 0, desconto: 0, taxa: 0, valorMovimentado: 40, contaBancariaId: "c1", conta: "Itaú PJ", meioDePagamentoId: null, meioDePagamento: null, observacao: null, estornadaEm: null, motivoDoEstorno: null };
+
+  async function abrir(aoBaixado = vi.fn()) {
+    titulos.carregarBaixas.mockResolvedValue([baixa, { ...baixa, id: "b0", valor: 10, estornadaEm: "2026-11-17", motivoDoEstorno: "Errada" }]);
+    render(
+      <Tela>
+        <BaixarTitulo lado="receber" titulo={{ ...aReceber(), valorBaixado: 40, saldo: 60, status: "Parcial" }} aoFechar={vi.fn()} aoBaixado={aoBaixado} />
+      </Tela>,
+    );
+    return aoBaixado;
+  }
+
+  it("só a baixa que ainda vale tem o botão de estornar; a estornada mostra quando", async () => {
+    await abrir();
+    expect(await screen.findByRole("button", { name: /Estornar a baixa de/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Estornar a baixa de/ })).toHaveLength(1);
+    expect(screen.getByText(/Estornada em/)).toBeInTheDocument();
+  });
+
+  it("exige o motivo e estorna: o título volta a dever o valor e a lista se atualiza", async () => {
+    titulos.estornarBaixa.mockResolvedValue({ ok: true, registro: aReceber() });
+    const aoBaixado = await abrir();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Estornar a baixa de/ }));
+    const confirmar = await screen.findByRole("button", { name: "Estornar baixa" });
+    expect(confirmar).toHaveAttribute("aria-disabled", "true");
+    await userEvent.type(screen.getByLabelText("Motivo"), "Conta errada");
+    await userEvent.click(screen.getByRole("button", { name: "Estornar baixa" }));
+
+    await waitFor(() => expect(titulos.estornarBaixa).toHaveBeenCalledWith("receber", "t1", "b1", "Conta errada"));
+    expect(aoBaixado).toHaveBeenCalledOnce();
+  });
+
+  it("a recusa do servidor aparece como aviso e a lista não se atualiza", async () => {
+    titulos.estornarBaixa.mockResolvedValue({ ok: false, erro: "Esta baixa já foi estornada." });
+    const aoBaixado = await abrir();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Estornar a baixa de/ }));
+    await userEvent.type(await screen.findByLabelText("Motivo"), "Tentativa");
+    await userEvent.click(screen.getByRole("button", { name: "Estornar baixa" }));
+
+    expect(await screen.findByText("Esta baixa já foi estornada.")).toBeInTheDocument();
+    expect(aoBaixado).not.toHaveBeenCalled();
   });
 });
 

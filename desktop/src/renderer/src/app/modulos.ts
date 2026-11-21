@@ -4,7 +4,7 @@ export interface ItemDeModulo {
   rotulo: string;
   /** Telas ainda não desenvolvidas aparecem na tela do módulo, esmaecidas, com o motivo. */
   disponivel: boolean;
-  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto";
+  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto" | "banco" | "cartao" | "receber" | "pagar" | "carteira" | "extrato" | "conciliacao" | "fluxo" | "agenda";
 }
 
 /** As quatro frentes de cada módulo, na ordem em que aparecem na tela do módulo. */
@@ -72,17 +72,25 @@ export const MODULOS: Modulo[] = [
   modulo("financeiro", "Financeiro", {
     cadastros: [
       { id: "financeiro/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
-      { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "caixa" },
-      { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "produto" },
+      { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "banco" },
+      { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "cartao" },
+      { id: "financeiro/contas-recorrentes", rotulo: "Contas recorrentes", disponivel: true, icone: "agenda" },
     ],
     operacoes: [
-      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "documento" },
-      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: true, icone: "documento" },
+      { id: "financeiro/contas-a-receber/novo", rotulo: "Novo contas a receber", disponivel: true, icone: "mais" },
+      { id: "financeiro/contas-a-pagar/novo", rotulo: "Novo contas a pagar", disponivel: true, icone: "mais" },
+      { id: "financeiro/gerar-contas-recorrentes", rotulo: "Gerar contas recorrentes", disponivel: true, icone: "agenda" },
     ],
     registros: [
-      { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "caixa" },
-      { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "prancheta" },
+      { id: "financeiro/contas-a-receber", rotulo: "Contas a receber", disponivel: true, icone: "receber" },
+      { id: "financeiro/contas-a-pagar", rotulo: "Contas a pagar", disponivel: true, icone: "pagar" },
+      { id: "financeiro/saldos", rotulo: "Saldo das contas", disponivel: true, icone: "carteira" },
+      { id: "financeiro/extrato", rotulo: "Extrato das contas", disponivel: true, icone: "extrato" },
+      { id: "financeiro/conciliacao", rotulo: "Conciliação bancária", disponivel: true, icone: "conciliacao" },
+      { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "fluxo" },
+      { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "agenda" },
     ],
+    relatorios: [{ id: "financeiro/resultado-por-categoria", rotulo: "Resultado por categoria", disponivel: true, icone: "fluxo" }],
   }),
   modulo("fiscal", "Fiscal", {}),
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
@@ -142,6 +150,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },
   "financeiro/meios-de-pagamento": { plural: "Meios de pagamento", cadastro: "Cadastro de meio de pagamento" },
+  "financeiro/contas-recorrentes": { plural: "Contas recorrentes", cadastro: "Cadastro de conta recorrente" },
   "administracao/empresas": { plural: "Empresas", cadastro: "Cadastro de empresa" },
   "administracao/usuarios": { plural: "Usuários", cadastro: "Cadastro de usuário" },
   "administracao/integracoes": { plural: "Integrações", cadastro: "Configuração de integração" },

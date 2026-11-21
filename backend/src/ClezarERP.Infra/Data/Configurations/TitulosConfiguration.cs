@@ -99,6 +99,8 @@ internal abstract class BaixaConfiguration<TBaixa>(string tabela) : IEntityTypeC
         builder.Property(b => b.Desconto).HasPrecision(14, 2);
         builder.Property(b => b.Observacao).HasMaxLength(500);
         builder.Ignore(b => b.ValorMovimentado);
+        builder.Ignore(b => b.Estornada);
+        builder.Property(b => b.MotivoDoEstorno).HasMaxLength(300);
         builder.HasOne(b => b.ContaBancaria).WithMany().HasForeignKey(b => b.ContaBancariaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(b => b.MeioDePagamento).WithMany().HasForeignKey(b => b.MeioDePagamentoId).OnDelete(DeleteBehavior.Restrict);
 
@@ -139,5 +141,47 @@ internal sealed class LancamentoDeContaConfiguration : IEntityTypeConfiguration<
         // O extrato anda por conta e data; a baixa e a transferência se acham pela origem.
         builder.HasIndex(l => new { l.EmpresaId, l.ContaBancariaId, l.Data });
         builder.HasIndex(l => new { l.EmpresaId, l.OrigemTipo, l.OrigemId });
+    }
+}
+
+internal sealed class ExtratoImportadoConfiguration : IEntityTypeConfiguration<ExtratoImportado>
+{
+    public void Configure(EntityTypeBuilder<ExtratoImportado> builder)
+    {
+        builder.ToTable("extratos_importados");
+        builder.Property(e => e.NomeDoArquivo).HasMaxLength(200).IsRequired();
+        builder.HasOne(e => e.ContaBancaria).WithMany().HasForeignKey(e => e.ContaBancariaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.EmpresaId, e.ContaBancariaId, e.CriadoEm });
+    }
+}
+
+internal sealed class TransacaoBancariaConfiguration : IEntityTypeConfiguration<TransacaoBancaria>
+{
+    public void Configure(EntityTypeBuilder<TransacaoBancaria> builder)
+    {
+        builder.ToTable("transacoes_bancarias", t => t.HasCheckConstraint("ck_transacoes_bancarias_valor", "valor <> 0"));
+        builder.Property(t => t.Fitid).HasMaxLength(100).IsRequired();
+        builder.Property(t => t.Valor).HasPrecision(14, 2);
+        builder.Property(t => t.Descricao).HasMaxLength(200).IsRequired();
+        builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.Motivo).HasMaxLength(300);
+        builder.HasOne(t => t.ExtratoImportado).WithMany().HasForeignKey(t => t.ExtratoImportadoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(t => t.ContaBancaria).WithMany().HasForeignKey(t => t.ContaBancariaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(t => t.Baixas).WithOne(b => b.TransacaoBancaria).HasForeignKey(b => b.TransacaoBancariaId).OnDelete(DeleteBehavior.Restrict);
+
+        // Importar o mesmo arquivo duas vezes não duplica: o banco garante, por empresa, um lançamento por conta + FITID.
+        builder.HasIndex(t => new { t.EmpresaId, t.ContaBancariaId, t.Fitid }).IsUnique();
+        builder.HasIndex(t => new { t.EmpresaId, t.ContaBancariaId, t.Status, t.Data });
+    }
+}
+
+internal sealed class ConciliacaoDeBaixaConfiguration : IEntityTypeConfiguration<ConciliacaoDeBaixa>
+{
+    public void Configure(EntityTypeBuilder<ConciliacaoDeBaixa> builder)
+    {
+        builder.ToTable("conciliacoes_de_baixa");
+        builder.Property(c => c.BaixaTipo).HasMaxLength(40).IsRequired();
+        // Uma baixa só nasce de uma conciliação.
+        builder.HasIndex(c => new { c.EmpresaId, c.BaixaTipo, c.BaixaId }).IsUnique();
     }
 }
