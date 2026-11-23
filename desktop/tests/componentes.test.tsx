@@ -1313,7 +1313,7 @@ describe("Busca global (lupa do topo)", () => {
   it("acha módulos e telas ignorando acento e maiúsculas, com as palavras em qualquer ordem entre título e trilha", () => {
     expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true, trilha: "Vendas · Abrir módulo", moduloId: "vendas" });
     expect(pesquisar(entradas, "cadastros fichas").map((e) => e.titulo)).toEqual(["Revendedores"]);
-    expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes"]);
+    expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes", "Configurações de venda"]);
     expect(pesquisar(entradas, "fornecedores").map((e) => e.trilha)).toEqual(["Compras · Cadastros"]);
     expect(pesquisar(entradas, "xyzxyz")).toEqual([]);
   });

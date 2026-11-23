@@ -1,0 +1,84 @@
+import { useCallback, useMemo, useRef, useState } from "react";
+import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
+import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
+import { Selo, type TomDoSelo } from "@/shared/ui/selo";
+import { IconeAbrir } from "@/shared/ui/icones";
+import { formatarCentavos } from "@/shared/inputs/dinheiro";
+import { formatarData } from "@/shared/lib/formatos";
+import { useAoMudar } from "@/shared/lib/mudancas";
+import { useNavegacao } from "@/app/navegacao";
+import { carregarTotaisDeVendas, carregarVendas, type StatusDaVenda, type TotaisDeVendas, type VendaResumo } from "./api";
+import { DetalheDaVenda } from "./DetalheDaVenda";
+import { TotaisDasVendas } from "./TotaisDasVendas";
+import { ORIGENS_DA_VENDA, RAIZ_DAS_VENDAS, rotuloDaOrigem, rotuloDoStatus, STATUS_DA_VENDA } from "./valores";
+
+const TOM_DO_STATUS: Record<StatusDaVenda, TomDoSelo> = { Gerada: "sucesso", Cancelada: "neutro" };
+
+const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
+
+const COLUNAS: ColunaGrid<VendaResumo>[] = [
+  { id: "numero", titulo: "Número", celula: (v) => v.referencia, larguraPadrao: 120, ordenavel: true },
+  { id: "data", titulo: "Data", celula: (v) => formatarData(v.data), larguraPadrao: 120, ordenavel: true, filtro: { tipo: "periodo" } },
+  { id: "pessoa", titulo: "Cliente", celula: (v) => v.pessoa, larguraPadrao: 240, ordenavel: true },
+  { id: "origem", titulo: "Origem", celula: (v) => rotuloDaOrigem(v.origem), larguraPadrao: 120, filtro: { tipo: "selecao", opcoes: ORIGENS_DA_VENDA } },
+  { id: "pecas", titulo: "Peças", celula: (v) => Number(v.pecas), larguraPadrao: 90, alinharDireita: true },
+  { id: "total", titulo: "Total", celula: (v) => emReais(v.total), larguraPadrao: 140, ordenavel: true, alinharDireita: true },
+  {
+    id: "status",
+    titulo: "Situação",
+    celula: (v) => <Selo tom={TOM_DO_STATUS[v.status]}>{rotuloDoStatus(v.status)}</Selo>,
+    larguraPadrao: 130,
+    ordenavel: true,
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_VENDA },
+  },
+];
+
+/** A lista de vendas: busca por cliente e pelo número (VEN-000001), filtros por período, origem e situação, totais, consulta e cancelamento. */
+export function VendasLista() {
+  const recarregar = useRef<(() => void) | null>(null);
+  const { abrir } = useNavegacao();
+  const [aberta, setAberta] = useState<string | null>(null);
+  const aoMudarAsVendas = useCallback(() => recarregar.current?.(), []);
+  // Registrar na aba "Nova venda" atualiza esta lista.
+  useAoMudar(RAIZ_DAS_VENDAS, aoMudarAsVendas);
+
+  const [totais, setTotais] = useState<TotaisDeVendas | null>(null);
+  // Cada vez que a lista carrega (busca, filtro, cancelamento...), os totais vêm junto, com a mesma busca e os mesmos filtros.
+  const carregar = useCallback(async (params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<VendaResumo>> => {
+    const [pagina, novosTotais] = await Promise.all([carregarVendas(params), carregarTotaisDeVendas(params, sinal).catch(() => null)]);
+    if (!sinal.aborted) setTotais(novosTotais);
+    return pagina;
+  }, []);
+
+  const acoes = useMemo(
+    () =>
+      (venda: VendaResumo): AcaoDaGrid[] => [
+        { id: "abrir", rotulo: `Abrir ${venda.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta(venda.id) },
+      ],
+    [],
+  );
+
+  return (
+    <>
+      <h1 className="sr-only">Vendas</h1>
+      <div className="flex h-full min-h-0 flex-col">
+        <TotaisDasVendas totais={totais} />
+        <div className="min-h-0 flex-1">
+          <DataGrid<VendaResumo>
+            chave="vendas"
+            titulo="Vendas"
+            colunas={COLUNAS}
+            carregar={carregar}
+            idDaLinha={(v) => v.id}
+            aoAbrir={(v) => setAberta(v.id)}
+            acoes={acoes}
+            novo={{ rotulo: "Nova venda", aoClicar: () => void abrir("vendas/vendas/nova") }}
+            recarregarRef={recarregar}
+            mensagemVazia="Nenhuma venda registrada ainda. Use o botão + para vender."
+          />
+        </div>
+      </div>
+      <DetalheDaVenda vendaId={aberta} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
+    </>
+  );
+}

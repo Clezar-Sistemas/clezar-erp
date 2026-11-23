@@ -27,6 +27,11 @@ import { CADASTRO_DE_CATEGORIAS_FINANCEIRAS } from "@/features/financeiro/catego
 import { CategoriasFinanceirasRotas } from "@/features/financeiro/categorias/CategoriasFinanceirasRotas";
 import { CADASTRO_DE_CONTAS_BANCARIAS } from "@/features/financeiro/contas/cadastro";
 import { ContasBancariasRotas } from "@/features/financeiro/contas/ContasBancariasRotas";
+import { ConfiguracaoDeVendas } from "@/features/vendas/configuracao/ConfiguracaoDeVendas";
+import { NovaVendaNaAba } from "@/features/vendas/registros/NovaVendaNaAba";
+import { VendasLista } from "@/features/vendas/registros/VendasLista";
+import { VendasPorProduto } from "@/features/vendas/registros/VendasPorProduto";
+import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
 import { ComprasLista } from "@/features/compras/registros/ComprasLista";
 import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
 import { DetalheDaCompraNaAba } from "@/features/compras/registros/DetalheDaCompraNaAba";
@@ -162,6 +167,10 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/resultado-por-categoria") return <ResultadoPorCategoria />;
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
+  if (rota === "vendas/configuracao") return <ConfiguracaoDeVendas />;
+  if (rota === "vendas/vendas/nova") return <NovaVendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
+  if (rota === "vendas/vendas") return <VendasLista />;
+  if (rota === "vendas/por-produto") return <VendasPorProduto />;
   if (rota === "compras/compras/nova") return <NovaCompraNaAba />;
   if (rota === "compras/compras") return <ComprasLista />;
   if (rota.startsWith("compras/compras/")) return <DetalheDaCompraNaAba key={rota} compraId={rota.slice("compras/compras/".length)} />;

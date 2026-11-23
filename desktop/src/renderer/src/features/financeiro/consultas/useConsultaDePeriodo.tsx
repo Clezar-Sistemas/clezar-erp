@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { Campo } from "@/features/financeiro/titulos/Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { hojeEmTexto } from "@/features/financeiro/titulos/valores";
 import type { ResultadoDaConsulta } from "./api";
 

@@ -4,6 +4,7 @@ import { ehRotaDeClientes, raizDosClientes } from "./raiz";
 
 export const CADASTRO_DE_CLIENTES: CadastroDePessoa = {
   singular: "cliente",
+  comVendas: true,
   plural: "Clientes",
   novo: "Novo cliente",
   cadastrar: "Cadastrar cliente",

@@ -11,7 +11,7 @@ import { formatarData } from "@/shared/lib/formatos";
 import { cn } from "@/shared/lib/utils";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { carregarContasBancarias } from "@/features/financeiro/contas/api";
-import { Campo } from "@/features/financeiro/titulos/Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { reais } from "@/features/financeiro/titulos/valores";
 import { carregarTransacoes, desfazerConciliacao, ignorarTransacao, reabrirTransacao, type StatusDaTransacao, type TransacaoBancaria } from "./api";
 import { ConciliarTransacao } from "./ConciliarTransacao";

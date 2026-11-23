@@ -38,7 +38,13 @@ function modulo(id: string, rotulo: string, frentes: Modulo["frentes"]): Modulo 
 export const MODULOS: Modulo[] = [
   { id: "inicio", rotulo: "Início", disponivel: true },
   modulo("vendas", "Vendas", {
-    cadastros: [{ id: "cadastros/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
+    cadastros: [
+      { id: "cadastros/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" },
+      { id: "vendas/configuracao", rotulo: "Configurações de venda", disponivel: true, icone: "prancheta" },
+    ],
+    operacoes: [{ id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" }],
+    registros: [{ id: "vendas/vendas", rotulo: "Vendas", disponivel: true, icone: "documento" }],
+    relatorios: [{ id: "vendas/por-produto", rotulo: "Vendas por produto", disponivel: true, icone: "fluxo" }],
   }),
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).

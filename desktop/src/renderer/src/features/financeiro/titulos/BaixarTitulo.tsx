@@ -12,7 +12,7 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { carregarContasBancarias } from "@/features/financeiro/contas/api";
 import { carregarMeios } from "@/features/financeiro/meios/api";
 import { baixarTitulo, carregarBaixas, estornarBaixa, type Baixa, type ContaAPagar, type ContaAReceber, type LadoDoTitulo } from "./api";
-import { Campo } from "./Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { centavosDoValor, hojeEmTexto, reais, taxaPeloPercentual, valorMovimentado } from "./valores";
 
 type Titulo = ContaAReceber | ContaAPagar;

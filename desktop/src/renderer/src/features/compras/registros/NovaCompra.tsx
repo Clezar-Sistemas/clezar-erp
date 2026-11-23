@@ -17,7 +17,7 @@ import {
   carregarMeiosParaCompra,
   registrarCompra,
 } from "./api";
-import { Campo } from "./Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { ehAVista, itemEmBranco, previaDasParcelas, quantidadeDoItem, totaisDaCompra, totalDoItemEmCentavos, valorUnitarioDoItem, type ItemEmEdicao } from "./valores";
 
 interface Props {

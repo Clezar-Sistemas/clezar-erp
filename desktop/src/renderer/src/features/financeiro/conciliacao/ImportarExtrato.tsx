@@ -6,7 +6,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { Input } from "@/shared/ui/campos";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { carregarContasBancarias } from "@/features/financeiro/contas/api";
-import { Campo } from "@/features/financeiro/titulos/Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { importarExtrato } from "./api";
 
 interface Props {

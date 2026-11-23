@@ -1,0 +1,280 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/shared/ui/Toasts";
+import type { Venda } from "@/features/vendas/registros/api";
+
+const api = vi.hoisted(() => ({
+  carregarVendas: vi.fn(),
+  obterVenda: vi.fn(),
+  registrarVenda: vi.fn(),
+  cancelarVenda: vi.fn(),
+  carregarTotaisDeVendas: vi.fn(),
+  buscarProdutosParaVenda: vi.fn(),
+  carregarVendasPorProduto: vi.fn(),
+  obterConfiguracaoDeVendas: vi.fn(),
+  salvarConfiguracaoDeVendas: vi.fn(),
+  carregarMeiosParaVenda: vi.fn(),
+}));
+
+vi.mock("@/features/vendas/registros/api", () => api);
+
+const { NovaVenda } = await import("@/features/vendas/registros/NovaVenda");
+const { DetalheDaVenda } = await import("@/features/vendas/registros/DetalheDaVenda");
+const { TotaisDasVendas } = await import("@/features/vendas/registros/TotaisDasVendas");
+const { ConfiguracaoDeVendas } = await import("@/features/vendas/configuracao/ConfiguracaoDeVendas");
+
+function Tela({ children }: { children: React.ReactNode }) {
+  return <ToastProvider>{children}</ToastProvider>;
+}
+
+const config = { permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "Parcial {cliente}", mensagemDeEncomendaConcluida: "Pronta {referencia}" };
+
+function umaVenda(sobre: Partial<Venda> = {}): Venda {
+  return {
+    id: "v1", numero: 1, referencia: "VEN-000001", data: "2026-11-16", clienteId: null, revendedorId: null, pessoa: "Consumidor final", origem: "Balcao", tipoDePreco: "Varejo",
+    subtotal: 100, desconto: 0, total: 100, observacao: null, status: "Gerada", canceladaEm: null, motivoDoCancelamento: null,
+    itens: [{ id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", quantidade: 2, precoUnitario: 50, desconto: 0, total: 100, origem: "Estoque" }],
+    pagamentos: [{ tituloId: "t1", referencia: "CR-000001", meio: "Crédito Stone", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-18", valor: 100, taxaPercentual: 3, valorLiquido: 97, status: "Aberto" }],
+    recebimento: { bruto: 100, taxa: 3, liquido: 97, previsaoDeRecebimento: "2026-11-18" },
+    ...sobre,
+  };
+}
+
+beforeEach(() => {
+  for (const f of Object.values(api)) f.mockReset();
+  api.obterConfiguracaoDeVendas.mockResolvedValue(config);
+  api.carregarMeiosParaVenda.mockResolvedValue({
+    itens: [
+      { id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true },
+      { id: "m2", nome: "Crédito Stone", tipo: "CartaoDeCredito", contaBancaria: "Itaú", aceitaParcelas: true, ativo: true },
+    ],
+    total: 2,
+  });
+  api.buscarProdutosParaVenda.mockResolvedValue([
+    { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 10 }, { skuId: "s-m", tamanho: "M", saldo: 1 }] },
+  ]);
+});
+
+function abrirPdv(aoRegistrada = vi.fn()) {
+  render(
+    <Tela>
+      <NovaVenda aoRegistrada={aoRegistrada} seletorDeCliente={(escolher) => <button type="button" onClick={() => escolher("c1")}>Escolher cliente</button>} />
+    </Tela>,
+  );
+  return aoRegistrada;
+}
+
+async function escolherEPor(quantidadeP: string) {
+  const busca = screen.getByLabelText("Buscar produto");
+  await screen.findByText("R1", { exact: false });
+  await userEvent.type(busca, "{Enter}");
+  const campoP = await screen.findByLabelText("Quantidades de R1, tamanho P");
+  await userEvent.type(campoP, `${quantidadeP}{Enter}`);
+  await userEvent.keyboard("{Enter}");
+}
+
+describe("nova venda (PDV)", () => {
+  it("busca, quantidades por tamanho com Enter, carrinho, pagamento que fecha e registro", async () => {
+    api.registrarVenda.mockResolvedValue({ ok: true, registro: umaVenda() });
+    const aoRegistrada = abrirPdv();
+
+    await escolherEPor("2");
+    expect(await screen.findByLabelText("Quantidade de R1 P")).toHaveValue("2");
+    expect(screen.getByText("R$ 100,00", { selector: "dd" })).toBeInTheDocument();
+
+    // O primeiro pagamento já nasce com o total: só falta escolher o meio.
+    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Pago por inteiro");
+
+    await userEvent.click(screen.getByRole("button", { name: "Registrar venda" }));
+
+    await waitFor(() => expect(api.registrarVenda).toHaveBeenCalledOnce());
+    expect(api.registrarVenda).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clienteId: null,
+        origem: "Balcao",
+        tipoDePreco: "Varejo",
+        itens: [{ skuId: "s-p", quantidade: 2, precoUnitario: "50.00", desconto: "0.00" }],
+        pagamentos: [{ meioDePagamentoId: "m1", valor: "100.00", parcelas: 1, bandeira: null, primeiroVencimento: null }],
+      }),
+    );
+    expect(aoRegistrada).toHaveBeenCalledOnce();
+  });
+
+  it("leva o cliente escolhido pelo seletor que o app entrega", async () => {
+    api.registrarVenda.mockResolvedValue({ ok: true, registro: umaVenda() });
+    abrirPdv();
+
+    await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
+    await escolherEPor("1");
+    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+    await userEvent.click(screen.getByRole("button", { name: "Registrar venda" }));
+
+    await waitFor(() => expect(api.registrarVenda).toHaveBeenCalledWith(expect.objectContaining({ clienteId: "c1" })));
+  });
+
+  it("não registra com o pagamento que não fecha, e diz quanto falta", async () => {
+    abrirPdv();
+    await escolherEPor("2");
+
+    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+    await userEvent.clear(screen.getByLabelText("Valor do pagamento 1"));
+    await userEvent.type(screen.getByLabelText("Valor do pagamento 1"), "60");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Falta R$ 40,00");
+    const registrar = screen.getByRole("button", { name: "Registrar venda" });
+    expect(registrar).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(registrar);
+    expect(api.registrarVenda).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando a quantidade passa do saldo mostrado", async () => {
+    abrirPdv();
+    await escolherEPor("11");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/R1 P/);
+  });
+
+  it("só pergunta parcelas e bandeira quando o meio pede", async () => {
+    abrirPdv();
+    await escolherEPor("2");
+
+    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+    expect(screen.queryByLabelText("Parcelas do pagamento 1")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Crédito Stone" }));
+    expect(screen.getByLabelText("Parcelas do pagamento 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Bandeira do pagamento 1")).toBeInTheDocument();
+  });
+
+  it("a recusa do servidor (sem saldo) aparece como aviso e a tela continua aberta", async () => {
+    api.registrarVenda.mockResolvedValue({ ok: false, erro: "Sem saldo: R1 M (há 1, pediu 2)." });
+    const aoRegistrada = abrirPdv();
+    await escolherEPor("2");
+    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Registrar venda" }));
+
+    expect(await screen.findByText("Sem saldo: R1 M (há 1, pediu 2).")).toBeInTheDocument();
+    expect(aoRegistrada).not.toHaveBeenCalled();
+  });
+});
+
+describe("detalhe da venda", () => {
+  it("mostra itens, pagamentos e o resumo do recebimento, e cancela com o motivo", async () => {
+    api.obterVenda.mockResolvedValue({ registro: umaVenda(), status: 200 });
+    api.cancelarVenda.mockResolvedValue({ ok: true, registro: umaVenda({ status: "Cancelada", motivoDoCancelamento: "Cliente desistiu", canceladaEm: "2026-11-17" }) });
+    const aoCancelada = vi.fn();
+    render(
+      <Tela>
+        <DetalheDaVenda vendaId="v1" aoFechar={vi.fn()} aoCancelada={aoCancelada} />
+      </Tela>,
+    );
+
+    expect(await screen.findByText("VEN-000001 · Consumidor final")).toBeInTheDocument();
+    expect(screen.getByText(/Crédito Stone/)).toBeInTheDocument();
+    const resumo = screen.getByLabelText("Resumo do recebimento");
+    expect(resumo).toHaveTextContent("R$ 97,00");
+    expect(resumo).toHaveTextContent("-R$ 3,00");
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar venda" }));
+    expect(screen.getAllByRole("button", { name: "Cancelar venda" }).at(-1)).toHaveAttribute("aria-disabled", "true");
+    await userEvent.type(screen.getByLabelText("Motivo do cancelamento"), "Cliente desistiu");
+    await userEvent.click(screen.getAllByRole("button", { name: "Cancelar venda" }).at(-1)!);
+
+    await waitFor(() => expect(api.cancelarVenda).toHaveBeenCalledWith("v1", "Cliente desistiu"));
+    expect(aoCancelada).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/Cancelada em 17\/11\/2026: Cliente desistiu/)).toBeInTheDocument();
+  });
+
+  it("a recusa do cancelamento (recebido depois) aparece como aviso", async () => {
+    api.obterVenda.mockResolvedValue({ registro: umaVenda(), status: 200 });
+    api.cancelarVenda.mockResolvedValue({ ok: false, erro: "Há parcela já recebida depois do lançamento. Estorne essas baixas antes de cancelar." });
+    render(
+      <Tela>
+        <DetalheDaVenda vendaId="v1" aoFechar={vi.fn()} aoCancelada={vi.fn()} />
+      </Tela>,
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: "Cancelar venda" }));
+    await userEvent.type(screen.getByLabelText("Motivo do cancelamento"), "Erro de digitação");
+    await userEvent.click(screen.getAllByRole("button", { name: "Cancelar venda" }).at(-1)!);
+
+    expect(await screen.findByText(/Estorne essas baixas antes de cancelar/)).toBeInTheDocument();
+  });
+
+  it("venda cancelada não oferece cancelar de novo", async () => {
+    api.obterVenda.mockResolvedValue({ registro: umaVenda({ status: "Cancelada", motivoDoCancelamento: "Erro", canceladaEm: "2026-11-17" }), status: 200 });
+    render(
+      <Tela>
+        <DetalheDaVenda vendaId="v1" aoFechar={vi.fn()} aoCancelada={vi.fn()} />
+      </Tela>,
+    );
+
+    await screen.findByText("VEN-000001 · Consumidor final");
+    expect(screen.queryByRole("button", { name: "Cancelar venda" })).not.toBeInTheDocument();
+  });
+});
+
+describe("totais da lista de vendas", () => {
+  it("mostra o vendido com vendas e peças, e o cancelado", () => {
+    render(<TotaisDasVendas totais={{ vendido: 180, vendas: 2, pecas: 4, cancelado: 130, canceladas: 1 }} />);
+
+    const totais = screen.getByLabelText("Totais da lista");
+    expect(totais).toHaveTextContent("R$ 180,00");
+    expect(totais).toHaveTextContent("2 vendas · 4 peças");
+    expect(totais).toHaveTextContent("R$ 130,00");
+    expect(totais).toHaveTextContent("1 venda");
+  });
+});
+
+describe("configurações de venda", () => {
+  it("carrega, salva as escolhas e volta ao padrão com mensagem vazia", async () => {
+    api.salvarConfiguracaoDeVendas.mockResolvedValue({ ok: true, registro: { ...config, permitirVendaSemEstoque: true, diasDeAlertaDeEncomenda: 5 } });
+    render(
+      <Tela>
+        <ConfiguracaoDeVendas />
+      </Tela>,
+    );
+
+    await userEvent.click(await screen.findByLabelText(/Permitir vender mais do que há em saldo/));
+    await userEvent.clear(screen.getByLabelText("Dias antes da entrega para marcar como próxima do prazo"));
+    await userEvent.type(screen.getByLabelText("Dias antes da entrega para marcar como próxima do prazo"), "5");
+    await userEvent.clear(screen.getByLabelText("Mensagem de WhatsApp: encomenda parcialmente pronta"));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(api.salvarConfiguracaoDeVendas).toHaveBeenCalledOnce());
+    expect(api.salvarConfiguracaoDeVendas).toHaveBeenCalledWith({
+      permitirVendaSemEstoque: true,
+      avisarVendaSemEstoque: true,
+      destacarTamanhosSemEstoque: true,
+      diasDeAlertaDeEncomenda: 5,
+      mensagemDeEncomendaParcial: null,
+      mensagemDeEncomendaConcluida: "Pronta {referencia}",
+    });
+    expect(await screen.findByText("Configuração salva.")).toBeInTheDocument();
+  });
+
+  it("não salva com o alerta fora da faixa", async () => {
+    render(
+      <Tela>
+        <ConfiguracaoDeVendas />
+      </Tela>,
+    );
+
+    await userEvent.clear(await screen.findByLabelText("Dias antes da entrega para marcar como próxima do prazo"));
+
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+    expect(salvar).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(salvar);
+    expect(api.salvarConfiguracaoDeVendas).not.toHaveBeenCalled();
+  });
+});

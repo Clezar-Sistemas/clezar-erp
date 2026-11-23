@@ -7,7 +7,7 @@ import { Carregando } from "@/shared/ui/Estados";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
-import { Campo } from "./Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { cancelarCompra, obterCompra, type Compra, type StatusDaCompra } from "./api";
 import { rotuloDoStatus } from "./valores";
 

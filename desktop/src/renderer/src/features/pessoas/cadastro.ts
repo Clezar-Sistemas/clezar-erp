@@ -55,4 +55,6 @@ export interface GravacaoDoCadastro {
 export interface CadastroDePessoa extends TextosDoCadastro, RotasDoCadastro, LeituraDoCadastro, GravacaoDoCadastro {
   /** Mostra, no cadastro, quanto já se comprou da pessoa (só o fornecedor). */
   comCompras?: boolean;
+  /** Mostra, no cadastro, quanto a pessoa já comprou (cliente e revendedor). */
+  comVendas?: boolean;
 }

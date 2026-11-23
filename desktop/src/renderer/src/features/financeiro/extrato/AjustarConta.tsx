@@ -7,7 +7,7 @@ import { Dialogo } from "@/shared/ui/Dialogo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
-import { Campo } from "@/features/financeiro/titulos/Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { hojeEmTexto } from "@/features/financeiro/titulos/valores";
 import { ajustarConta } from "./api";
 
