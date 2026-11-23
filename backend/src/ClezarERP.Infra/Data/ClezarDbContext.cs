@@ -6,6 +6,7 @@ using ClezarERP.Domain.Entities.Compras;
 using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Identidade;
+using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Domain.Entities.Plataforma;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,8 @@ public class ClezarDbContext : DbContext
     public DbSet<CategoriaFinanceira> CategoriasFinanceiras => Set<CategoriaFinanceira>();
 
     public DbSet<CondicaoDePagamento> CondicoesDePagamento => Set<CondicaoDePagamento>();
+
+    public DbSet<ConfiguracaoDeVendas> ConfiguracoesDeVendas => Set<ConfiguracaoDeVendas>();
 
     public DbSet<Compra> Compras => Set<Compra>();
 

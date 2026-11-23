@@ -20,4 +20,9 @@ public sealed class MovimentacaoEstoque : EntidadeTenant
     public int SaldoApos { get; set; }
 
     public string? Observacao { get; set; }
+
+    /// <summary>De onde veio a movimentação (uma venda, uma ficha...), em tipo e id. Vazio quando foi lançada à mão.</summary>
+    public string? OrigemTipo { get; set; }
+
+    public Guid? OrigemId { get; set; }
 }

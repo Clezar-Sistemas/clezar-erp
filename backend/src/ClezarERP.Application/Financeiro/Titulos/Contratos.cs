@@ -185,7 +185,30 @@ public interface ITituloService<TDto, TRequest>
     Task<ResultadoDeTitulo<TDto>> EstornarBaixaAsync(Guid id, Guid baixaId, EstornoRequest dados, CancellationToken ct);
 }
 
-public interface IContaReceberService : ITituloService<ContaReceberDto, ContaReceberRequest>;
+public interface IContaReceberService : ITituloService<ContaReceberDto, ContaReceberRequest>
+{
+    /// <summary>Lança os títulos já ligados a quem os gerou (<c>origemTipo</c> e <c>origemId</c>: uma venda, uma encomenda, uma ficha...).</summary>
+    Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarDeOrigemAsync(ContaReceberRequest dados, string origemTipo, Guid origemId, CancellationToken ct);
+
+    /// <summary>
+    /// Recebe o título na hora, como parte do documento de origem (dinheiro e PIX da venda). A baixa nasce <b>automática</b>: cancelar o
+    /// documento a estorna sozinho.
+    /// </summary>
+    Task<ResultadoDeTitulo<ContaReceberDto>> BaixarDaOrigemAsync(Guid id, BaixaRequest dados, CancellationToken ct);
+
+    /// <summary>
+    /// Cancela todos os títulos de uma origem. As baixas automáticas são estornadas antes (com o motivo e a data dados); se algum título
+    /// tem outra baixa (lançada depois, à mão ou pela conciliação), não cancela nenhum: devolve não permitido, e essas baixas precisam
+    /// ser estornadas antes. Título já cancelado é ignorado; devolve quantos foram cancelados.
+    /// </summary>
+    Task<ResultadoDeTitulo<int>> CancelarDeOrigemAsync(string origemTipo, Guid origemId, DateOnly data, string motivo, CancellationToken ct);
+
+    /// <summary>
+    /// Passa os títulos de uma origem para outra (a encomenda que vira venda), mantendo baixas e conciliação. Com <c>soOsTitulos</c>,
+    /// só esses; sem, todos os que não estão cancelados. Devolve quantos foram passados.
+    /// </summary>
+    Task<ResultadoDeTitulo<int>> TransferirOrigemAsync(string deTipo, Guid deId, string paraTipo, Guid paraId, IReadOnlyCollection<Guid>? soOsTitulos, CancellationToken ct);
+}
 
 public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>
 {

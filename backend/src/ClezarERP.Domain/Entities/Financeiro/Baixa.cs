@@ -30,6 +30,9 @@ public abstract class Baixa : EntidadeTenant
 
     public string? Observacao { get; set; }
 
+    /// <summary>Nasceu junto com o documento de origem (dinheiro e PIX da venda): cancelar o documento a estorna sozinho. As baixas lançadas depois, à mão ou pela conciliação, não são automáticas.</summary>
+    public bool Automatica { get; set; }
+
     /// <summary>Quando a baixa foi estornada. A baixa continua no histórico, mas deixa de abater o título (o extrato ganha o lançamento contrário).</summary>
     public DateOnly? EstornadaEm { get; set; }
 

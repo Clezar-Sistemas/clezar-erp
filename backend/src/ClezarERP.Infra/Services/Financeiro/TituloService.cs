@@ -91,7 +91,10 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
         return ResultadoDeTitulo.Ok<IReadOnlyList<BaixaDto>>([.. baixas.Select(Mapear)]);
     }
 
-    public async Task<ResultadoDeTitulo<TDto>> BaixarAsync(Guid id, BaixaRequest dados, CancellationToken ct)
+    public Task<ResultadoDeTitulo<TDto>> BaixarAsync(Guid id, BaixaRequest dados, CancellationToken ct) => BaixarComoAsync(id, dados, false, ct);
+
+    /// <summary>A baixa, lançada à mão (<c>automatica</c> falso) ou junto com o documento de origem (verdadeiro: ele a estorna ao ser cancelado).</summary>
+    protected async Task<ResultadoDeTitulo<TDto>> BaixarComoAsync(Guid id, BaixaRequest dados, bool automatica, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dados);
 
@@ -133,6 +136,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
             return ResultadoDeTitulo.Invalido<TDto>("desconto", "Desconto e taxa não podem zerar o valor da baixa.");
         }
 
+        baixa.Automatica = automatica;
         titulo.AbaterSaldo(baixa.Valor);
         db.Add(baixa);
         db.LancamentosDeConta.Add(new LancamentoDeConta

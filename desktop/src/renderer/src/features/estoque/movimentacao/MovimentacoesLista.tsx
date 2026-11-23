@@ -2,7 +2,7 @@ import { TelaDeListagem } from "@/app/TelaDeListagem";
 import type { ColunaGrid } from "@/shared/grid/logica";
 import { carregarMovimentacoes, type MovimentacaoResumo, type TipoDeMovimentacao } from "./api";
 
-const ROTULOS: Record<TipoDeMovimentacao, string> = { EstoqueInicial: "Estoque inicial", Entrada: "Entrada", Saida: "Saída", Ajuste: "Ajuste" };
+const ROTULOS: Record<TipoDeMovimentacao, string> = { EstoqueInicial: "Estoque inicial", Entrada: "Entrada", Saida: "Saída", Devolucao: "Devolução", Ajuste: "Ajuste" };
 const TIPOS = (Object.keys(ROTULOS) as TipoDeMovimentacao[]).map((valor) => ({ valor, rotulo: ROTULOS[valor] }));
 
 const quando = (data: string) => new Date(data).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });

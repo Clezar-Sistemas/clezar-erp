@@ -86,7 +86,72 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         return (baixa, null, null);
     }
 
-    public override async Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarAsync(ContaReceberRequest dados, CancellationToken ct)
+    public override Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarAsync(ContaReceberRequest dados, CancellationToken ct) => CriarComOrigemAsync(dados, null, null, ct);
+
+    public Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarDeOrigemAsync(ContaReceberRequest dados, string origemTipo, Guid origemId, CancellationToken ct) =>
+        CriarComOrigemAsync(dados, origemTipo, origemId, ct);
+
+    public Task<ResultadoDeTitulo<ContaReceberDto>> BaixarDaOrigemAsync(Guid id, BaixaRequest dados, CancellationToken ct) => BaixarComoAsync(id, dados, true, ct);
+
+    public async Task<ResultadoDeTitulo<int>> CancelarDeOrigemAsync(string origemTipo, Guid origemId, DateOnly data, string motivo, CancellationToken ct)
+    {
+        var texto = motivo?.Trim() ?? "";
+        if (texto.Length < 3)
+        {
+            return ResultadoDeTitulo.Invalido<int>("motivo", "Explique o motivo do cancelamento.");
+        }
+
+        var titulos = await Contexto.ContasAReceber.AsNoTracking()
+            .Include(t => t.Baixas)
+            .Where(t => t.OrigemTipo == origemTipo && t.OrigemId == origemId && t.Status != StatusDoTitulo.Cancelado)
+            .ToListAsync(ct);
+
+        // Baixa lançada depois (à mão ou pela conciliação) não é do documento: quem a fez precisa estorná-la antes.
+        if (titulos.Any(t => t.Baixas.Any(b => !b.Estornada && !b.Automatica)))
+        {
+            return ResultadoDeTitulo.NaoPermitido<int>("Há parcela já recebida depois do lançamento. Estorne essas baixas antes de cancelar.");
+        }
+
+        foreach (var titulo in titulos)
+        {
+            foreach (var baixa in titulo.Baixas.Where(b => !b.Estornada))
+            {
+                var estorno = await EstornarBaixaAsync(titulo.Id, baixa.Id, new EstornoRequest(texto, data), ct);
+                if (!estorno.Sucesso)
+                {
+                    return estorno.Falha == FalhaDeTitulo.Conflito
+                        ? ResultadoDeTitulo.Conflito<int>()
+                        : ResultadoDeTitulo.NaoPermitido<int>(estorno.Mensagem ?? "Não foi possível estornar a baixa automática.");
+                }
+            }
+        }
+
+        var ids = titulos.Select(t => t.Id).ToList();
+        var paraCancelar = await Contexto.ContasAReceber.Where(t => ids.Contains(t.Id)).ToListAsync(ct);
+        paraCancelar.ForEach(t => t.Cancelar());
+        return await SalvarAsync(ct) ? ResultadoDeTitulo.Ok(paraCancelar.Count) : ResultadoDeTitulo.Conflito<int>();
+    }
+
+    public async Task<ResultadoDeTitulo<int>> TransferirOrigemAsync(string deTipo, Guid deId, string paraTipo, Guid paraId, IReadOnlyCollection<Guid>? soOsTitulos, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(paraTipo) || paraTipo.Length > 40)
+        {
+            return ResultadoDeTitulo.Invalido<int>("paraTipo", "Informe a nova origem.");
+        }
+
+        var titulos = await Contexto.ContasAReceber
+            .Where(t => t.OrigemTipo == deTipo && t.OrigemId == deId && t.Status != StatusDoTitulo.Cancelado && (soOsTitulos == null || soOsTitulos.Contains(t.Id)))
+            .ToListAsync(ct);
+        foreach (var titulo in titulos)
+        {
+            titulo.OrigemTipo = paraTipo;
+            titulo.OrigemId = paraId;
+        }
+
+        return await SalvarAsync(ct) ? ResultadoDeTitulo.Ok(titulos.Count) : ResultadoDeTitulo.Conflito<int>();
+    }
+
+    private async Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarComOrigemAsync(ContaReceberRequest dados, string? origemTipo, Guid? origemId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dados);
         static ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>> Falha(string campo, string erro) => ResultadoDeTitulo.Invalido<IReadOnlyList<ContaReceberDto>>(campo, erro);
@@ -155,6 +220,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
             ParcelasNoCartao = ehCartao ? dados.Parcelas : null,
             TaxaPercentual = taxa,
             ValorLiquidoPrevisto = taxa is { } t ? p.Valor - Arredondar(p.Valor * t / 100m) : null,
+            OrigemTipo = origemTipo,
+            OrigemId = origemId,
             Observacao = dados.Observacao,
         }).ToList();
 
