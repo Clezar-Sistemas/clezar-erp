@@ -4853,6 +4853,420 @@
         }
       }
     },
+    "/api/encomendas": {
+      "get": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEncomendaResumoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEncomendaResumoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEncomendaResumoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Encomendas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncomendaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncomendaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EncomendaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/encomendas/totais": {
+      "get": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDeEncomendasDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDeEncomendasDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDeEncomendasDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/encomendas/{id}": {
+      "get": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/encomendas/{id}/producao": {
+      "post": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/encomendas/entregas": {
+      "post": {
+        "tags": [
+          "Encomendas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntregaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntregaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EntregaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaEntregaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaEntregaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaEntregaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/encomendas/{id}/cancelar": {
+      "post": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelamentoDeEncomendaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelamentoDeEncomendaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelamentoDeEncomendaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/estoque/saldos": {
       "get": {
         "tags": [
@@ -9956,6 +10370,29 @@
           }
         }
       },
+      "CancelamentoDeEncomendaRequest": {
+        "required": [
+          "motivo",
+          "data",
+          "gerarEstoque"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "gerarEstoque": {
+            "type": "boolean"
+          }
+        }
+      },
       "CancelamentoDeFichaRequest": {
         "required": [
           "motivo",
@@ -12415,6 +12852,365 @@
           }
         }
       },
+      "EncomendaDto": {
+        "required": [
+          "id",
+          "numero",
+          "referencia",
+          "dataDoPedido",
+          "previsaoDeEntrega",
+          "clienteId",
+          "cliente",
+          "clienteTelefone",
+          "status",
+          "prazo",
+          "observacao",
+          "canceladaEm",
+          "motivoDoCancelamento",
+          "total",
+          "recebido",
+          "itens",
+          "recebiveis",
+          "entregas",
+          "mensagemParaOCliente"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "dataDoPedido": {
+            "type": "string",
+            "format": "date"
+          },
+          "previsaoDeEntrega": {
+            "type": "string",
+            "format": "date"
+          },
+          "clienteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "clienteTelefone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusDaEncomenda"
+          },
+          "prazo": {
+            "$ref": "#/components/schemas/SituacaoDoPrazo"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canceladaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "motivoDoCancelamento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recebido": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeEncomendaDto"
+            }
+          },
+          "recebiveis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecebivelDaEncomendaDto"
+            }
+          },
+          "entregas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntregaDaEncomendaDto"
+            }
+          },
+          "mensagemParaOCliente": {
+            "type": "string"
+          }
+        }
+      },
+      "EncomendaRequest": {
+        "required": [
+          "clienteId",
+          "dataDoPedido",
+          "previsaoDeEntrega",
+          "itens",
+          "pagamentos",
+          "vencimentoDoRestante",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataDoPedido": {
+            "type": "string",
+            "format": "date"
+          },
+          "previsaoDeEntrega": {
+            "type": "string",
+            "format": "date"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeEncomendaRequest"
+            }
+          },
+          "pagamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagamentoDaVendaRequest"
+            }
+          },
+          "vencimentoDoRestante": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EncomendaResumoDto": {
+        "required": [
+          "id",
+          "numero",
+          "referencia",
+          "dataDoPedido",
+          "previsaoDeEntrega",
+          "clienteId",
+          "cliente",
+          "status",
+          "prazo",
+          "pedidas",
+          "fabricadas",
+          "entregues",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "dataDoPedido": {
+            "type": "string",
+            "format": "date"
+          },
+          "previsaoDeEntrega": {
+            "type": "string",
+            "format": "date"
+          },
+          "clienteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusDaEncomenda"
+          },
+          "prazo": {
+            "$ref": "#/components/schemas/SituacaoDoPrazo"
+          },
+          "pedidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fabricadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "entregues": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "EntregaDaEncomendaDto": {
+        "required": [
+          "vendaId",
+          "vendaReferencia",
+          "data",
+          "pecas",
+          "cancelada"
+        ],
+        "type": "object",
+        "properties": {
+          "vendaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendaReferencia": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "pecas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cancelada": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EntregaRequest": {
+        "required": [
+          "clienteId",
+          "data",
+          "itens",
+          "itensDeEstoque",
+          "desconto",
+          "pagamentos",
+          "vencimentoDoRestante",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaEntregaRequest"
+            }
+          },
+          "itensDeEstoque": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeVendaRequest"
+            }
+          },
+          "desconto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "pagamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagamentoDaVendaRequest"
+            }
+          },
+          "vencimentoDoRestante": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EstoqueInicialRequest": {
         "required": [
           "tamanho",
@@ -13428,6 +14224,48 @@
           }
         }
       },
+      "ItemDaEntregaRequest": {
+        "required": [
+          "itemDeEncomendaId",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "itemDeEncomendaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ItemDaProducaoRequest": {
+        "required": [
+          "itemDeEncomendaId",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "itemDeEncomendaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ItemDeCompraDto": {
         "required": [
           "id",
@@ -13513,6 +14351,134 @@
           "valorUnitario": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ItemDeEncomendaDto": {
+        "required": [
+          "id",
+          "ordem",
+          "skuId",
+          "produtoId",
+          "referencia",
+          "produto",
+          "tamanho",
+          "solicitada",
+          "fabricada",
+          "entregue",
+          "disponivel",
+          "precoUnitario",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skuId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "produto": {
+            "type": "string"
+          },
+          "tamanho": {
+            "type": "string"
+          },
+          "solicitada": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fabricada": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "entregue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "disponivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoUnitario": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ItemDeEncomendaRequest": {
+        "required": [
+          "skuId",
+          "quantidade",
+          "precoUnitario"
+        ],
+        "type": "object",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoUnitario": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
               "number",
               "string"
             ],
@@ -14947,6 +15913,29 @@
           }
         }
       },
+      "PaginaDeResultadoOfEncomendaResumoDto": {
+        "required": [
+          "itens",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncomendaResumoDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PaginaDeResultadoOfExtratoImportadoDto": {
         "required": [
           "itens",
@@ -15387,6 +16376,20 @@
           }
         }
       },
+      "ProducaoRequest": {
+        "required": [
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaProducaoRequest"
+            }
+          }
+        }
+      },
       "ProdutoDto": {
         "required": [
           "id",
@@ -15789,6 +16792,78 @@
           "Cliente"
         ]
       },
+      "RecebivelDaEncomendaDto": {
+        "required": [
+          "tituloId",
+          "referencia",
+          "meio",
+          "parcela",
+          "totalDeParcelas",
+          "vencimento",
+          "valor",
+          "valorBaixado",
+          "status",
+          "origem"
+        ],
+        "type": "object",
+        "properties": {
+          "tituloId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "meio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parcela": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalDeParcelas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorBaixado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "origem": {
+            "type": "string"
+          }
+        }
+      },
       "RedefinirSenhaRequest": {
         "required": [
           "senhaTemporaria"
@@ -15856,6 +16931,30 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ResultadoDaEntregaDto": {
+        "required": [
+          "vendaId",
+          "vendaReferencia",
+          "encomendas"
+        ],
+        "type": "object",
+        "properties": {
+          "vendaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendaReferencia": {
+            "type": "string"
+          },
+          "encomendas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -16573,6 +17672,13 @@
           }
         }
       },
+      "SituacaoDoPrazo": {
+        "enum": [
+          "NoPrazo",
+          "Proxima",
+          "Atrasada"
+        ]
+      },
       "SkuDto": {
         "required": [
           "id",
@@ -16606,6 +17712,15 @@
       "StatusDaCompra": {
         "enum": [
           "Registrada",
+          "Cancelada"
+        ]
+      },
+      "StatusDaEncomenda": {
+        "enum": [
+          "Aberta",
+          "EmProducao",
+          "Pronta",
+          "Entregue",
           "Cancelada"
         ]
       },
@@ -16842,6 +17957,58 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "TotaisDeEncomendasDto": {
+        "required": [
+          "emAndamento",
+          "atrasadas",
+          "proximas",
+          "pecasAEntregar",
+          "valorAEntregar"
+        ],
+        "type": "object",
+        "properties": {
+          "emAndamento": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "atrasadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proximas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pecasAEntregar": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorAEntregar": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -17534,6 +18701,9 @@
     },
     {
       "name": "ContasRecorrentes"
+    },
+    {
+      "name": "Encomendas"
     },
     {
       "name": "Estoque"

@@ -110,6 +110,7 @@ public sealed record ItemDeVendaDeDocumento(Guid SkuId, int Quantidade, decimal?
 /// <summary>
 /// A venda que um documento gera: cliente ou revendedor, itens com a origem de cada peça (só os de estoque dão saída de estoque) e
 /// pagamentos que podem cobrir só parte do total: o resto vira uma conta a receber da pessoa, vencendo em <c>VencimentoDoRestante</c>.
+/// <c>ValorJaCoberto</c> é o que já foi cobrado antes por outra via (o sinal da encomenda, cujos recebíveis passam para esta venda): não se cobra de novo.
 /// </summary>
 public sealed record VendaDeDocumento(
     Guid? ClienteId,
@@ -121,7 +122,8 @@ public sealed record VendaDeDocumento(
     decimal Desconto,
     IReadOnlyList<PagamentoDaVendaRequest> Pagamentos,
     DateOnly? VencimentoDoRestante,
-    string? Observacao);
+    string? Observacao,
+    decimal ValorJaCoberto = 0m);
 
 /// <summary>
 /// Gera a venda de um documento (o acerto de uma ficha, a entrega de uma encomenda), dentro da transação do chamador, que a confirma

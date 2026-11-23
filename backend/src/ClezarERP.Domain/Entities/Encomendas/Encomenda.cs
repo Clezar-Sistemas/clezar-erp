@@ -1,0 +1,112 @@
+using ClezarERP.Domain.Entities.Comum;
+using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Entities.Pessoas;
+
+namespace ClezarERP.Domain.Entities.Encomendas;
+
+public enum StatusDaEncomenda
+{
+    /// <summary>Pedida e ainda sem nada fabricado nem entregue.</summary>
+    Aberta,
+
+    /// <summary>Algo já foi fabricado (ou entregue), mas ainda falta fabricar.</summary>
+    EmProducao,
+
+    /// <summary>Tudo foi fabricado, mas ainda falta entregar.</summary>
+    Pronta,
+
+    /// <summary>Tudo foi entregue.</summary>
+    Entregue,
+
+    Cancelada,
+}
+
+/// <summary>
+/// Uma encomenda (<c>ENC</c>): peças que o cliente pede para fabricar, com previsão de entrega. <b>Produção e entrega são independentes</b>,
+/// por item e em várias etapas: o que é fabricado fica reservado para o cliente (não entra no estoque) e sai na entrega, que é uma
+/// venda. O sinal e o restante são contas a receber da encomenda. Não se edita: cancela-se (só sem entrega) e refaz-se.
+/// </summary>
+public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
+{
+    public const string OrigemDosTitulos = "Encomenda";
+
+    public long Numero { get; set; }
+
+    public Guid ClienteId { get; set; }
+
+    public Cliente Cliente { get; set; } = null!;
+
+    public DateOnly DataDoPedido { get; set; }
+
+    public DateOnly PrevisaoDeEntrega { get; set; }
+
+    public string? Observacao { get; set; }
+
+    public StatusDaEncomenda Status { get; private set; } = StatusDaEncomenda.Aberta;
+
+    public DateOnly? CanceladaEm { get; private set; }
+
+    public string? MotivoDoCancelamento { get; private set; }
+
+    public List<ItemDeEncomenda> Itens { get; set; } = [];
+
+    /// <summary>Soma dos itens (quantidade × preço).</summary>
+    public decimal Total => Itens.Sum(i => i.Total);
+
+    /// <summary>Confere o status pelo que há nos itens. Encomenda cancelada não muda.</summary>
+    public void Reavaliar()
+    {
+        if (Status == StatusDaEncomenda.Cancelada)
+        {
+            return;
+        }
+
+        var solicitada = Itens.Sum(i => i.Solicitada);
+        var fabricada = Itens.Sum(i => i.Fabricada);
+        var entregue = Itens.Sum(i => i.Entregue);
+        Status = entregue == solicitada ? StatusDaEncomenda.Entregue
+            : fabricada == solicitada ? StatusDaEncomenda.Pronta
+            : fabricada > 0 || entregue > 0 ? StatusDaEncomenda.EmProducao
+            : StatusDaEncomenda.Aberta;
+    }
+
+    public void Cancelar(DateOnly data, string motivo)
+    {
+        if (Itens.Any(i => i.Entregue > 0) || Status == StatusDaEncomenda.Cancelada)
+        {
+            throw new InvalidOperationException("Só se cancela a encomenda sem nenhuma entrega.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        Status = StatusDaEncomenda.Cancelada;
+        CanceladaEm = data;
+        MotivoDoCancelamento = motivo;
+    }
+}
+
+/// <summary>Uma peça pedida: o SKU, quanto foi pedido, quanto já foi fabricado e quanto já foi entregue. O preço é o combinado no pedido.</summary>
+public sealed class ItemDeEncomenda : EntidadeTenant
+{
+    public Guid EncomendaId { get; set; }
+
+    public Encomenda Encomenda { get; set; } = null!;
+
+    public int Ordem { get; set; }
+
+    public Guid SkuId { get; set; }
+
+    public Sku Sku { get; set; } = null!;
+
+    public int Solicitada { get; set; }
+
+    public int Fabricada { get; set; }
+
+    public int Entregue { get; set; }
+
+    public decimal PrecoUnitario { get; set; }
+
+    /// <summary>Fabricada e ainda não entregue: o que já pode ser entregue.</summary>
+    public int Disponivel => Fabricada - Entregue;
+
+    public decimal Total => Math.Round(Solicitada * PrecoUnitario, 2, MidpointRounding.AwayFromZero);
+}

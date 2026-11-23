@@ -3563,6 +3563,291 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/encomendas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfEncomendaResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfEncomendaResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfEncomendaResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EncomendaRequest"];
+                    "text/json": components["schemas"]["EncomendaRequest"];
+                    "application/*+json": components["schemas"]["EncomendaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/totais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TotaisDeEncomendasDto"];
+                        "application/json": components["schemas"]["TotaisDeEncomendasDto"];
+                        "text/json": components["schemas"]["TotaisDeEncomendasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/{id}/producao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProducaoRequest"];
+                    "text/json": components["schemas"]["ProducaoRequest"];
+                    "application/*+json": components["schemas"]["ProducaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EntregaRequest"];
+                    "text/json": components["schemas"]["EntregaRequest"];
+                    "application/*+json": components["schemas"]["EntregaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResultadoDaEntregaDto"];
+                        "application/json": components["schemas"]["ResultadoDaEntregaDto"];
+                        "text/json": components["schemas"]["ResultadoDaEntregaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelamentoDeEncomendaRequest"];
+                    "text/json": components["schemas"]["CancelamentoDeEncomendaRequest"];
+                    "application/*+json": components["schemas"]["CancelamentoDeEncomendaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/estoque/saldos": {
         parameters: {
             query?: never;
@@ -6876,6 +7161,12 @@ export interface components {
             /** Format: date */
             data: null | string;
         };
+        CancelamentoDeEncomendaRequest: {
+            motivo: string;
+            /** Format: date */
+            data: null | string;
+            gerarEstoque: boolean;
+        };
         CancelamentoDeFichaRequest: {
             motivo: string;
             /** Format: date */
@@ -7459,6 +7750,96 @@ export interface components {
             id: string;
             nome: string;
         };
+        EncomendaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            dataDoPedido: string;
+            /** Format: date */
+            previsaoDeEntrega: string;
+            /** Format: uuid */
+            clienteId: string;
+            cliente: string;
+            clienteTelefone: null | string;
+            status: components["schemas"]["StatusDaEncomenda"];
+            prazo: components["schemas"]["SituacaoDoPrazo"];
+            observacao: null | string;
+            /** Format: date */
+            canceladaEm: null | string;
+            motivoDoCancelamento: null | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: double */
+            recebido: number | string;
+            itens: components["schemas"]["ItemDeEncomendaDto"][];
+            recebiveis: components["schemas"]["RecebivelDaEncomendaDto"][];
+            entregas: components["schemas"]["EntregaDaEncomendaDto"][];
+            mensagemParaOCliente: string;
+        };
+        EncomendaRequest: {
+            /** Format: uuid */
+            clienteId: string;
+            /** Format: date */
+            dataDoPedido: string;
+            /** Format: date */
+            previsaoDeEntrega: string;
+            itens: components["schemas"]["ItemDeEncomendaRequest"][];
+            pagamentos: components["schemas"]["PagamentoDaVendaRequest"][];
+            /** Format: date */
+            vencimentoDoRestante: null | string;
+            observacao: null | string;
+        };
+        EncomendaResumoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            dataDoPedido: string;
+            /** Format: date */
+            previsaoDeEntrega: string;
+            /** Format: uuid */
+            clienteId: string;
+            cliente: string;
+            status: components["schemas"]["StatusDaEncomenda"];
+            prazo: components["schemas"]["SituacaoDoPrazo"];
+            /** Format: int32 */
+            pedidas: number | string;
+            /** Format: int32 */
+            fabricadas: number | string;
+            /** Format: int32 */
+            entregues: number | string;
+            /** Format: double */
+            total: number | string;
+        };
+        EntregaDaEncomendaDto: {
+            /** Format: uuid */
+            vendaId: string;
+            vendaReferencia: string;
+            /** Format: date */
+            data: string;
+            /** Format: int32 */
+            pecas: number | string;
+            cancelada: boolean;
+        };
+        EntregaRequest: {
+            /** Format: uuid */
+            clienteId: string;
+            /** Format: date */
+            data: string;
+            itens: components["schemas"]["ItemDaEntregaRequest"][];
+            itensDeEstoque: components["schemas"]["ItemDeVendaRequest"][];
+            /** Format: double */
+            desconto: number | string;
+            pagamentos: components["schemas"]["PagamentoDaVendaRequest"][];
+            /** Format: date */
+            vencimentoDoRestante: null | string;
+            observacao: null | string;
+        };
         EstoqueInicialRequest: {
             tamanho: string;
             /** Format: int32 */
@@ -7696,6 +8077,18 @@ export interface components {
             /** Format: uint32 */
             versao: number | string;
         };
+        ItemDaEntregaRequest: {
+            /** Format: uuid */
+            itemDeEncomendaId: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
+        ItemDaProducaoRequest: {
+            /** Format: uuid */
+            itemDeEncomendaId: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
         ItemDeCompraDto: {
             /** Format: uuid */
             id: string;
@@ -7717,6 +8110,39 @@ export interface components {
             quantidade: number | string;
             /** Format: double */
             valorUnitario: number | string;
+        };
+        ItemDeEncomendaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            ordem: number | string;
+            /** Format: uuid */
+            skuId: string;
+            /** Format: uuid */
+            produtoId: string;
+            referencia: string;
+            produto: string;
+            tamanho: string;
+            /** Format: int32 */
+            solicitada: number | string;
+            /** Format: int32 */
+            fabricada: number | string;
+            /** Format: int32 */
+            entregue: number | string;
+            /** Format: int32 */
+            disponivel: number | string;
+            /** Format: double */
+            precoUnitario: number | string;
+            /** Format: double */
+            total: number | string;
+        };
+        ItemDeEncomendaRequest: {
+            /** Format: uuid */
+            skuId: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: double */
+            precoUnitario: null | number | string;
         };
         ItemDeFichaDto: {
             /** Format: uuid */
@@ -8070,6 +8496,11 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfEncomendaResumoDto: {
+            itens: components["schemas"]["EncomendaResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfExtratoImportadoDto: {
             itens: components["schemas"]["ExtratoImportadoDto"][];
             /** Format: int32 */
@@ -8170,6 +8601,9 @@ export interface components {
             /** Format: double */
             jaPago: number | string;
         };
+        ProducaoRequest: {
+            itens: components["schemas"]["ItemDaProducaoRequest"][];
+        };
         ProdutoDto: {
             /** Format: uuid */
             id: string;
@@ -8266,6 +8700,24 @@ export interface components {
         };
         /** @enum {unknown} */
         QuemPagaATaxa: "Empresa" | "Cliente";
+        RecebivelDaEncomendaDto: {
+            /** Format: uuid */
+            tituloId: string;
+            referencia: string;
+            meio: null | string;
+            /** Format: int32 */
+            parcela: number | string;
+            /** Format: int32 */
+            totalDeParcelas: number | string;
+            /** Format: date */
+            vencimento: string;
+            /** Format: double */
+            valor: number | string;
+            /** Format: double */
+            valorBaixado: number | string;
+            status: string;
+            origem: string;
+        };
         RedefinirSenhaRequest: {
             senhaTemporaria: string;
         };
@@ -8283,6 +8735,12 @@ export interface components {
             movimentado: number | string;
             /** Format: double */
             ajuste: number | string;
+        };
+        ResultadoDaEntregaDto: {
+            /** Format: uuid */
+            vendaId: string;
+            vendaReferencia: string;
+            encomendas: string[];
         };
         ResultadoDoAcertoDto: {
             ficha: components["schemas"]["FichaDto"];
@@ -8441,6 +8899,8 @@ export interface components {
             empresaAtivaId: null | string;
             empresas: components["schemas"]["EmpresaResumo"][];
         };
+        /** @enum {unknown} */
+        SituacaoDoPrazo: "NoPrazo" | "Proxima" | "Atrasada";
         SkuDto: {
             /** Format: uuid */
             id: string;
@@ -8452,6 +8912,8 @@ export interface components {
         };
         /** @enum {unknown} */
         StatusDaCompra: "Registrada" | "Cancelada";
+        /** @enum {unknown} */
+        StatusDaEncomenda: "Aberta" | "EmProducao" | "Pronta" | "Entregue" | "Cancelada";
         /** @enum {unknown} */
         StatusDaFicha: "Aberta" | "Parcial" | "Finalizada" | "Cancelada";
         /** @enum {unknown} */
@@ -8511,6 +8973,18 @@ export interface components {
             cancelado: number | string;
             /** Format: int32 */
             canceladas: number | string;
+        };
+        TotaisDeEncomendasDto: {
+            /** Format: int32 */
+            emAndamento: number | string;
+            /** Format: int32 */
+            atrasadas: number | string;
+            /** Format: int32 */
+            proximas: number | string;
+            /** Format: int32 */
+            pecasAEntregar: number | string;
+            /** Format: double */
+            valorAEntregar: number | string;
         };
         TotaisDeFichasDto: {
             /** Format: int32 */
