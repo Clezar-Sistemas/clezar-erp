@@ -59,7 +59,8 @@ internal sealed class SaldoEstoqueConfiguration : IEntityTypeConfiguration<Saldo
 {
     public void Configure(EntityTypeBuilder<SaldoEstoque> builder)
     {
-        builder.ToTable("saldos_estoque", t => t.HasCheckConstraint("ck_saldos_estoque_quantidade", "quantidade >= 0"));
+        // O saldo pode ficar negativo quando a empresa permite vender sem estoque; quem recusa o negativo é o serviço (ADR 0013).
+        builder.ToTable("saldos_estoque");
         // Um saldo por SKU (o índice único vem da relação um-para-um).
         builder.HasOne<Sku>().WithOne(s => s.Saldo).HasForeignKey<SaldoEstoque>(x => x.SkuId).OnDelete(DeleteBehavior.Restrict);
     }
@@ -69,11 +70,9 @@ internal sealed class MovimentacaoEstoqueConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<MovimentacaoEstoque> builder)
     {
-        builder.ToTable("movimentacoes_estoque", t =>
-        {
-            t.HasCheckConstraint("ck_movimentacoes_estoque_quantidade", "quantidade <> 0");
-            t.HasCheckConstraint("ck_movimentacoes_estoque_saldo_apos", "saldo_apos >= 0");
-        });
+        builder.ToTable("movimentacoes_estoque", t => t.HasCheckConstraint("ck_movimentacoes_estoque_quantidade", "quantidade <> 0"));
+        builder.Property(m => m.OrigemTipo).HasMaxLength(40);
+        builder.HasIndex(m => new { m.OrigemTipo, m.OrigemId });
         builder.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(20);
         builder.Property(m => m.Observacao).HasMaxLength(200);
         builder.HasOne(m => m.Sku).WithMany().HasForeignKey(m => m.SkuId).OnDelete(DeleteBehavior.Restrict);

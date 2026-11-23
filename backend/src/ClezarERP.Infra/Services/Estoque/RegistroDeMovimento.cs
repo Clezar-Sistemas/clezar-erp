@@ -11,7 +11,7 @@ public static class RegistroDeMovimento
 {
     /// <param name="saldo">O saldo atual do SKU; nulo se ele nunca teve movimentação (nasce aqui).</param>
     /// <returns>O saldo, já com a variação.</returns>
-    public static SaldoEstoque Aplicar(ClezarDbContext db, SaldoEstoque? saldo, Guid skuId, TipoDeMovimentacao tipo, int variacao, string? observacao)
+    public static SaldoEstoque Aplicar(ClezarDbContext db, SaldoEstoque? saldo, Guid skuId, TipoDeMovimentacao tipo, int variacao, string? observacao, string? origemTipo = null, Guid? origemId = null)
     {
         if (saldo is null)
         {
@@ -27,6 +27,8 @@ public static class RegistroDeMovimento
             Quantidade = variacao,
             SaldoApos = saldo.Quantidade,
             Observacao = string.IsNullOrWhiteSpace(observacao) ? null : observacao.Trim(),
+            OrigemTipo = origemTipo,
+            OrigemId = origemId,
         });
         return saldo;
     }

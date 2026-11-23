@@ -8,7 +8,8 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { obterProduto, type ProdutoCompleto } from "@/features/estoque/produtos/api";
 import { movimentarEstoque, type TipoDeMovimentacao } from "./api";
 
-type TipoLancavel = Exclude<TipoDeMovimentacao, "EstoqueInicial">;
+// Estoque inicial e devolução são lançados pelo sistema (cadastro do produto e documentos), nunca à mão.
+type TipoLancavel = Exclude<TipoDeMovimentacao, "EstoqueInicial" | "Devolucao">;
 
 const TIPOS: { valor: TipoLancavel; rotulo: string; ajuda: string }[] = [
   { valor: "Entrada", rotulo: "Entrada", ajuda: "Soma ao saldo (compra, devolução, produção)." },

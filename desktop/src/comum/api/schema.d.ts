@@ -2790,6 +2790,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vendas/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConfiguracaoDeVendasDto"];
+                        "application/json": components["schemas"]["ConfiguracaoDeVendasDto"];
+                        "text/json": components["schemas"]["ConfiguracaoDeVendasDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDeVendasRequest"];
+                    "text/json": components["schemas"]["ConfiguracaoDeVendasRequest"];
+                    "application/*+json": components["schemas"]["ConfiguracaoDeVendasRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConfiguracaoDeVendasDto"];
+                        "application/json": components["schemas"]["ConfiguracaoDeVendasDto"];
+                        "text/json": components["schemas"]["ConfiguracaoDeVendasDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compras/por-fornecedor": {
         parameters: {
             query?: never;
@@ -6475,6 +6539,24 @@ export interface components {
             intervaloEmDias: number | string;
             ativo: boolean;
         };
+        ConfiguracaoDeVendasDto: {
+            permitirVendaSemEstoque: boolean;
+            avisarVendaSemEstoque: boolean;
+            destacarTamanhosSemEstoque: boolean;
+            /** Format: int32 */
+            diasDeAlertaDeEncomenda: number | string;
+            mensagemDeEncomendaParcial: string;
+            mensagemDeEncomendaConcluida: string;
+        };
+        ConfiguracaoDeVendasRequest: {
+            permitirVendaSemEstoque: boolean;
+            avisarVendaSemEstoque: boolean;
+            destacarTamanhosSemEstoque: boolean;
+            /** Format: int32 */
+            diasDeAlertaDeEncomenda: number | string;
+            mensagemDeEncomendaParcial: null | string;
+            mensagemDeEncomendaConcluida: null | string;
+        };
         ContaBancariaDto: {
             /** Format: uuid */
             id: string;
@@ -7526,7 +7608,7 @@ export interface components {
         /** @enum {unknown} */
         TipoDeLancamento: "Baixa" | "Estorno" | "Transferencia" | "Ajuste";
         /** @enum {unknown} */
-        TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Ajuste";
+        TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Devolucao" | "Ajuste";
         TotaisDeComprasDto: {
             /** Format: double */
             comprado: number | string;

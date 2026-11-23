@@ -3862,6 +3862,82 @@
         }
       }
     },
+    "/api/vendas/configuracao": {
+      "get": {
+        "tags": [
+          "ConfiguracaoDeVendas"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeVendasDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeVendasDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeVendasDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ConfiguracaoDeVendas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracaoDeVendasRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracaoDeVendasRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfiguracaoDeVendasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeVendasDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeVendasDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeVendasDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compras/por-fornecedor": {
       "get": {
         "tags": [
@@ -10115,6 +10191,84 @@
           }
         }
       },
+      "ConfiguracaoDeVendasDto": {
+        "required": [
+          "permitirVendaSemEstoque",
+          "avisarVendaSemEstoque",
+          "destacarTamanhosSemEstoque",
+          "diasDeAlertaDeEncomenda",
+          "mensagemDeEncomendaParcial",
+          "mensagemDeEncomendaConcluida"
+        ],
+        "type": "object",
+        "properties": {
+          "permitirVendaSemEstoque": {
+            "type": "boolean"
+          },
+          "avisarVendaSemEstoque": {
+            "type": "boolean"
+          },
+          "destacarTamanhosSemEstoque": {
+            "type": "boolean"
+          },
+          "diasDeAlertaDeEncomenda": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mensagemDeEncomendaParcial": {
+            "type": "string"
+          },
+          "mensagemDeEncomendaConcluida": {
+            "type": "string"
+          }
+        }
+      },
+      "ConfiguracaoDeVendasRequest": {
+        "required": [
+          "permitirVendaSemEstoque",
+          "avisarVendaSemEstoque",
+          "destacarTamanhosSemEstoque",
+          "diasDeAlertaDeEncomenda",
+          "mensagemDeEncomendaParcial",
+          "mensagemDeEncomendaConcluida"
+        ],
+        "type": "object",
+        "properties": {
+          "permitirVendaSemEstoque": {
+            "type": "boolean"
+          },
+          "avisarVendaSemEstoque": {
+            "type": "boolean"
+          },
+          "destacarTamanhosSemEstoque": {
+            "type": "boolean"
+          },
+          "diasDeAlertaDeEncomenda": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mensagemDeEncomendaParcial": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mensagemDeEncomendaConcluida": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ContaBancariaDto": {
         "required": [
           "id",
@@ -14591,6 +14745,7 @@
           "EstoqueInicial",
           "Entrada",
           "Saida",
+          "Devolucao",
           "Ajuste"
         ]
       },
@@ -14911,6 +15066,9 @@
     },
     {
       "name": "CondicoesDePagamento"
+    },
+    {
+      "name": "ConfiguracaoDeVendas"
     },
     {
       "name": "ConsultasDeCompras"

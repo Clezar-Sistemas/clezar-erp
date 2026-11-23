@@ -19,7 +19,9 @@ using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Compras.CondicoesDePagamento;
 using ClezarERP.Application.Compras.Consultas;
 using ClezarERP.Application.Compras.Registros;
+using ClezarERP.Application.Vendas.Configuracao;
 using ClezarERP.Infra.Services.Compras;
+using ClezarERP.Infra.Services.Vendas;
 using ClezarERP.Application.Financeiro.Bancos;
 using ClezarERP.Application.Plataforma.Dados;
 using Microsoft.AspNetCore.DataProtection;
@@ -100,6 +102,8 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IGradeService, GradeService>();
         services.AddScoped<IProdutoService, ProdutoService>();
         services.AddScoped<IEstoqueService, EstoqueService>();
+        services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
+        services.AddScoped<IConfiguracaoDeVendasService, ConfiguracaoDeVendasService>();
         services.AddScoped<IImagemDoProdutoService, ImagemDoProdutoService>();
         services.AddSingleton<IListaDeBancos, ListaDeBancosEmJson>();
         services.AddScoped<IBancoService, BancoService>();

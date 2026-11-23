@@ -685,6 +685,15 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("observacao");
 
+                    b.Property<Guid?>("OrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origem_id");
+
+                    b.Property<string>("OrigemTipo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("origem_tipo");
+
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
@@ -712,14 +721,15 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_movimentacoes_estoque");
 
+                    b.HasIndex("OrigemTipo", "OrigemId")
+                        .HasDatabaseName("ix_movimentacoes_estoque_origem_tipo_origem_id");
+
                     b.HasIndex("SkuId", "CriadoEm")
                         .HasDatabaseName("ix_movimentacoes_estoque_sku_id_criado_em");
 
                     b.ToTable("movimentacoes_estoque", null, t =>
                         {
                             t.HasCheckConstraint("ck_movimentacoes_estoque_quantidade", "quantidade <> 0");
-
-                            t.HasCheckConstraint("ck_movimentacoes_estoque_saldo_apos", "saldo_apos >= 0");
                         });
                 });
 
@@ -928,10 +938,7 @@ namespace ClezarERP.Infra.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_saldos_estoque_sku_id");
 
-                    b.ToTable("saldos_estoque", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_saldos_estoque_quantidade", "quantidade >= 0");
-                        });
+                    b.ToTable("saldos_estoque", (string)null);
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Sku", b =>
@@ -1042,6 +1049,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
 
+                    b.Property<bool>("Automatica")
+                        .HasColumnType("boolean")
+                        .HasColumnName("automatica");
+
                     b.Property<Guid>("ContaBancariaId")
                         .HasColumnType("uuid")
                         .HasColumnName("conta_bancaria_id");
@@ -1136,6 +1147,10 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<DateTime>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
+
+                    b.Property<bool>("Automatica")
+                        .HasColumnType("boolean")
+                        .HasColumnName("automatica");
 
                     b.Property<Guid>("ContaBancariaId")
                         .HasColumnType("uuid")
@@ -2814,6 +2829,70 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasDatabaseName("ix_integracoes_chave");
 
                     b.ToTable("integracoes", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.ConfiguracaoDeVendas", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<bool>("AvisarVendaSemEstoque")
+                        .HasColumnType("boolean")
+                        .HasColumnName("avisar_venda_sem_estoque");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<bool>("DestacarTamanhosSemEstoque")
+                        .HasColumnType("boolean")
+                        .HasColumnName("destacar_tamanhos_sem_estoque");
+
+                    b.Property<int>("DiasDeAlertaDeEncomenda")
+                        .HasColumnType("integer")
+                        .HasColumnName("dias_de_alerta_de_encomenda");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("MensagemDeEncomendaConcluida")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("mensagem_de_encomenda_concluida");
+
+                    b.Property<string>("MensagemDeEncomendaParcial")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("mensagem_de_encomenda_parcial");
+
+                    b.Property<bool>("PermitirVendaSemEstoque")
+                        .HasColumnType("boolean")
+                        .HasColumnName("permitir_venda_sem_estoque");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_configuracoes_de_vendas");
+
+                    b.HasIndex("EmpresaId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_configuracoes_de_vendas_empresa_id");
+
+                    b.ToTable("configuracoes_de_vendas", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_configuracoes_de_vendas_dias", "dias_de_alerta_de_encomenda between 0 and 60");
+                        });
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Compras.Compra", b =>
