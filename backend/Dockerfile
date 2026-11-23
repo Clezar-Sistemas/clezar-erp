@@ -9,7 +9,7 @@ RUN dotnet restore src/ClezarERP.Api/ClezarERP.Api.csproj
 COPY src/ src/
 RUN dotnet publish src/ClezarERP.Api/ClezarERP.Api.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
