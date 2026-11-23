@@ -13,5 +13,6 @@
 - [0011 Administração da plataforma](0011-administracao-da-plataforma.md)
 - [0012 Compras](0012-compras.md)
 - [0013 Fundação de Vendas, Fichas e Encomendas](0013-fundacao-de-vendas.md)
+- [0014 Vendas](0014-vendas.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

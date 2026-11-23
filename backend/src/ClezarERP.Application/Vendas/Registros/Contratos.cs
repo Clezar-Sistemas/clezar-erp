@@ -1,0 +1,159 @@
+using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Domain.Entities.Financeiro;
+using ClezarERP.Domain.Entities.Vendas;
+
+namespace ClezarERP.Application.Vendas.Registros;
+
+/// <summary>
+/// Uma linha da venda. Sem <c>PrecoUnitario</c>, vale o preço do produto (varejo ou atacado, conforme o tipo da venda). <c>Desconto</c> é do
+/// item inteiro, em reais.
+/// </summary>
+public sealed record ItemDeVendaRequest(Guid SkuId, int Quantidade, decimal? PrecoUnitario, decimal Desconto);
+
+/// <summary>
+/// Como o cliente pagou uma parte da venda. Dinheiro e PIX (meios que não aguardam conciliação) são recebidos na hora, na conta do meio;
+/// cartão e boleto ficam a receber. <c>Parcelas</c> é em quantas vezes o cliente combinou pagar (só meios que aceitam parcelas).
+/// </summary>
+public sealed record PagamentoDaVendaRequest(Guid MeioDePagamentoId, decimal Valor, int Parcelas, BandeiraDeCartao? Bandeira, DateOnly? PrimeiroVencimento);
+
+/// <summary>
+/// Registra uma venda de balcão ou de WhatsApp. Os pagamentos têm que somar exatamente o total (sem crediário). Sem cliente, é consumidor final.
+/// </summary>
+public sealed record VendaRequest(
+    Guid? ClienteId,
+    DateOnly Data,
+    OrigemDaVenda Origem,
+    TipoDePreco TipoDePreco,
+    IReadOnlyList<ItemDeVendaRequest> Itens,
+    decimal Desconto,
+    IReadOnlyList<PagamentoDaVendaRequest> Pagamentos,
+    string? Observacao);
+
+/// <summary>Cancela a venda: devolve cada peça ao lugar de origem e cancela o que foi a receber (estornando o recebido na hora). O motivo é obrigatório; sem data, vale hoje.</summary>
+public sealed record CancelamentoDeVendaRequest(string Motivo, DateOnly? Data);
+
+public sealed record VendaResumoDto(
+    Guid Id,
+    long Numero,
+    string Referencia,
+    DateOnly Data,
+    Guid? ClienteId,
+    Guid? RevendedorId,
+    string Pessoa,
+    OrigemDaVenda Origem,
+    int Pecas,
+    decimal Total,
+    StatusDaVenda Status);
+
+public sealed record ItemDeVendaDto(
+    Guid Id,
+    int Ordem,
+    Guid SkuId,
+    Guid ProdutoId,
+    string Referencia,
+    string Produto,
+    string Tamanho,
+    int Quantidade,
+    decimal PrecoUnitario,
+    decimal Desconto,
+    decimal Total,
+    OrigemDoItem Origem);
+
+/// <summary>Uma parcela a receber (ou já recebida) que a venda gerou, com a taxa e o líquido previsto.</summary>
+public sealed record PagamentoDaVendaDto(
+    Guid TituloId,
+    string Referencia,
+    string? Meio,
+    int Parcela,
+    int TotalDeParcelas,
+    DateOnly Vencimento,
+    decimal Valor,
+    decimal? TaxaPercentual,
+    decimal ValorLiquido,
+    StatusDoTitulo Status);
+
+/// <summary>O resumo do dinheiro: o que o cliente pagou (bruto), o que as operadoras retêm, o que deve cair (líquido) e quando termina de cair.</summary>
+public sealed record ResumoDoRecebimentoDto(decimal Bruto, decimal Taxa, decimal Liquido, DateOnly? PrevisaoDeRecebimento);
+
+public sealed record VendaDto(
+    Guid Id,
+    long Numero,
+    string Referencia,
+    DateOnly Data,
+    Guid? ClienteId,
+    Guid? RevendedorId,
+    string Pessoa,
+    OrigemDaVenda Origem,
+    TipoDePreco TipoDePreco,
+    decimal Subtotal,
+    decimal Desconto,
+    decimal Total,
+    string? Observacao,
+    StatusDaVenda Status,
+    DateOnly? CanceladaEm,
+    string? MotivoDoCancelamento,
+    IReadOnlyList<ItemDeVendaDto> Itens,
+    IReadOnlyList<PagamentoDaVendaDto> Pagamentos,
+    ResumoDoRecebimentoDto Recebimento);
+
+/// <summary>Os totais do que a lista mostra: o vendido (geradas) e o cancelado, com a quantidade de vendas e de peças.</summary>
+public sealed record TotaisDeVendasDto(decimal Vendido, int Vendas, int Pecas, decimal Cancelado, int Canceladas);
+
+public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo);
+
+/// <summary>O produto como o PDV precisa: preços, foto e o saldo de cada tamanho.</summary>
+public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos);
+
+public enum FalhaDeVenda
+{
+    NaoEncontrado,
+
+    /// <summary>Dado que não vale (item sem quantidade, pagamento que não fecha...): <c>Campo</c> e <c>Mensagem</c> dizem qual.</summary>
+    Invalido,
+
+    /// <summary>A regra de negócio recusa (venda sem saldo, venda já cancelada, parcela recebida depois...).</summary>
+    NaoPermitido,
+
+    /// <summary>Outra pessoa mexeu no mesmo saldo ou na mesma venda no meio: nada foi gravado.</summary>
+    Conflito,
+}
+
+public sealed record ResultadoDeVenda<T>(T? Valor, FalhaDeVenda? Falha, string? Campo = null, string? Mensagem = null)
+{
+    public bool Sucesso => Falha is null;
+}
+
+public static class ResultadoDeVenda
+{
+    public static ResultadoDeVenda<T> Ok<T>(T valor) => new(valor, null);
+
+    public static ResultadoDeVenda<T> NaoEncontrado<T>() => new(default, FalhaDeVenda.NaoEncontrado);
+
+    public static ResultadoDeVenda<T> Invalido<T>(string campo, string mensagem) => new(default, FalhaDeVenda.Invalido, campo, mensagem);
+
+    public static ResultadoDeVenda<T> NaoPermitido<T>(string mensagem) => new(default, FalhaDeVenda.NaoPermitido, null, mensagem);
+
+    public static ResultadoDeVenda<T> Conflito<T>() => new(default, FalhaDeVenda.Conflito);
+}
+
+public interface IVendaService
+{
+    /// <summary>
+    /// Busca por cliente ou pelo número da venda (<c>VEN-000001</c> ou só <c>1</c>, se existir). Filtros: <c>status</c>, <c>origem</c>,
+    /// <c>clienteId</c> e <c>data</c> (<c>aaaa-mm-dd..aaaa-mm-dd</c>). Ordem padrão: data, da mais nova.
+    /// </summary>
+    Task<PaginaDeResultado<VendaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
+
+    /// <summary>Os totais do que a lista mostra, com a mesma busca e os mesmos filtros dela.</summary>
+    Task<TotaisDeVendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct);
+
+    Task<ResultadoDeVenda<VendaDto>> ObterAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Registra a venda: itens, saída de estoque, contas a receber e o recebimento na hora, na mesma transação.</summary>
+    Task<ResultadoDeVenda<VendaDto>> RegistrarAsync(VendaRequest dados, CancellationToken ct);
+
+    Task<ResultadoDeVenda<VendaDto>> CancelarAsync(Guid id, CancelamentoDeVendaRequest dados, CancellationToken ct);
+
+    /// <summary>Produtos ativos com preços e saldo por tamanho, para o PDV buscar por referência ou nome (no máximo 30).</summary>
+    Task<IReadOnlyList<ProdutoParaVendaDto>> ProdutosParaVendaAsync(string? busca, CancellationToken ct);
+}

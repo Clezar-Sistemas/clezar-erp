@@ -54,8 +54,8 @@ internal sealed class ContaReceberConfiguration() : TituloConfiguration<ContaRec
 {
     protected override void ConfigurarTabela(TableBuilder<ContaReceber> tabela)
     {
-        // Um cliente ou um revendedor, nunca os dois nem nenhum.
-        tabela.HasCheckConstraint("ck_contas_a_receber_pessoa", "(cliente_id IS NULL) <> (revendedor_id IS NULL)");
+        // Um cliente ou um revendedor, nunca os dois. Sem nenhum só o que nasce de um documento (a venda de consumidor final).
+        tabela.HasCheckConstraint("ck_contas_a_receber_pessoa", "NOT (cliente_id IS NOT NULL AND revendedor_id IS NOT NULL)");
         tabela.HasCheckConstraint("ck_contas_a_receber_taxa", "taxa_percentual IS NULL OR taxa_percentual BETWEEN 0 AND 100");
     }
 

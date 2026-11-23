@@ -40,7 +40,7 @@ public sealed class CompraService(ClezarDbContext db, INumeracao numeracao, ICon
 
     public async Task<PaginaDeResultado<CompraResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
-        var (origem, ajustados) = await ComBuscaPorNumeroAsync(parametros, ct);
+        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Compras.AsNoTracking(), parametros, TipoDeNumeracao.Compra, ct);
         var pagina = await origem.ListarAsync(
             Mapa,
             ajustados,
@@ -53,7 +53,7 @@ public sealed class CompraService(ClezarDbContext db, INumeracao numeracao, ICon
 
     public async Task<TotaisDeComprasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
-        var (origem, ajustados) = await ComBuscaPorNumeroAsync(parametros, ct);
+        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Compras.AsNoTracking(), parametros, TipoDeNumeracao.Compra, ct);
         var filtradas = origem.Filtrar(Mapa, ajustados);
 
         // Uma consulta por total: cada uma é uma soma simples no banco.
@@ -64,21 +64,6 @@ public sealed class CompraService(ClezarDbContext db, INumeracao numeracao, ICon
             await registradas.CountAsync(ct),
             await canceladas.SumAsync(c => (decimal?)c.Total, ct) ?? 0m,
             await canceladas.CountAsync(ct));
-    }
-
-    /// <summary>
-    /// A busca que é um número de compra ("CMP-000001", "cmp-1" ou "1") e existe como compra vira filtro por esse número, em vez de busca por
-    /// texto. Se não existe compra com o número, a busca segue normal (por exemplo, "123" acha a nota 123 do fornecedor).
-    /// </summary>
-    private async Task<(IQueryable<Compra> Origem, ParametrosDeListagem Parametros)> ComBuscaPorNumeroAsync(ParametrosDeListagem parametros, CancellationToken ct)
-    {
-        var origem = db.Compras.AsNoTracking();
-        if (Referencia.TentarInterpretar(parametros.Busca, TipoDeNumeracao.Compra.PrefixoPadrao(), out var numero) && await origem.AnyAsync(c => c.Numero == numero, ct))
-        {
-            return (origem.Where(c => c.Numero == numero), parametros with { Busca = null });
-        }
-
-        return (origem, parametros);
     }
 
     public async Task<ResultadoDeCompra<CompraDto>> ObterAsync(Guid id, CancellationToken ct)

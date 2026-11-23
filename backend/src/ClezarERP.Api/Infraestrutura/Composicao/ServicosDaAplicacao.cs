@@ -20,6 +20,8 @@ using ClezarERP.Application.Compras.CondicoesDePagamento;
 using ClezarERP.Application.Compras.Consultas;
 using ClezarERP.Application.Compras.Registros;
 using ClezarERP.Application.Vendas.Configuracao;
+using ClezarERP.Application.Vendas.Consultas;
+using ClezarERP.Application.Vendas.Registros;
 using ClezarERP.Infra.Services.Compras;
 using ClezarERP.Infra.Services.Vendas;
 using ClezarERP.Application.Financeiro.Bancos;
@@ -104,6 +106,8 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IEstoqueService, EstoqueService>();
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
         services.AddScoped<IConfiguracaoDeVendasService, ConfiguracaoDeVendasService>();
+        services.AddScoped<IVendaService, VendaService>();
+        services.AddScoped<IConsultasDeVendasService, ConsultasDeVendasService>();
         services.AddScoped<IImagemDoProdutoService, ImagemDoProdutoService>();
         services.AddSingleton<IListaDeBancos, ListaDeBancosEmJson>();
         services.AddScoped<IBancoService, BancoService>();
