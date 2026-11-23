@@ -36,6 +36,8 @@ interface Props {
   abrirParaCima?: boolean;
   /** Largura e margens da caixa toda (o campo ocupa a largura dela). */
   className?: string;
+  /** O nome do campo quando não há rótulo visível (campos em linha numa tabela ou lista). */
+  "aria-label"?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }

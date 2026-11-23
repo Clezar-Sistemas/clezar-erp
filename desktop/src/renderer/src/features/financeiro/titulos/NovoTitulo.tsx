@@ -19,7 +19,7 @@ import {
   type BandeiraDeCartao,
   type LadoDoTitulo,
 } from "./api";
-import { Campo } from "./Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { useCategoriasDaNatureza } from "./useCategoriasDaNatureza";
 import { BANDEIRAS, hojeEmTexto } from "./valores";
 

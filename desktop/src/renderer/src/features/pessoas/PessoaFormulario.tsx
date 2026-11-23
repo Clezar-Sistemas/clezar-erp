@@ -14,6 +14,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
 import { PosicaoFinanceira } from "./PosicaoFinanceira";
 import { ResumoDeCompras } from "./ResumoDeCompras";
+import { ResumoDeVendas } from "./ResumoDeVendas";
 import { cn } from "@/shared/lib/utils";
 import { dePessoaParaValores, esquemaDePessoa, paraPedido, VALORES_EM_BRANCO, type ValoresDePessoa } from "@/features/pessoas/valores";
 import type { CadastroDePessoa, PessoaCompleta } from "./cadastro";
@@ -94,12 +95,12 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
         return resultado;
       }}
     >
-      {(form) => <CamposDoCliente form={form} pessoaId={atualizando ? id : undefined} comCompras={cadastro.comCompras} />}
+      {(form) => <CamposDoCliente form={form} pessoaId={atualizando ? id : undefined} comCompras={cadastro.comCompras} comVendas={cadastro.comVendas} />}
     </FormularioPadrao>
   );
 }
 
-function CamposDoCliente({ form, pessoaId, comCompras }: { form: UseFormReturn<ValoresDePessoa>; pessoaId?: string; comCompras?: boolean }) {
+function CamposDoCliente({ form, pessoaId, comCompras, comVendas }: { form: UseFormReturn<ValoresDePessoa>; pessoaId?: string; comCompras?: boolean; comVendas?: boolean }) {
   const statusDoCep = useBuscaDeCep(form);
   const uf = form.watch("uf");
   const cidades = useCidades(uf);
@@ -159,6 +160,12 @@ function CamposDoCliente({ form, pessoaId, comCompras }: { form: UseFormReturn<V
       {pessoaId && (
         <SecaoDoFormulario icone={<IconeCadastros />} titulo="Posição financeira">
           <PosicaoFinanceira pessoaId={pessoaId} />
+        </SecaoDoFormulario>
+      )}
+
+      {pessoaId && comVendas && (
+        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Vendas">
+          <ResumoDeVendas pessoaId={pessoaId} />
         </SecaoDoFormulario>
       )}
 

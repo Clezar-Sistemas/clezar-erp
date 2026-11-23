@@ -5,7 +5,7 @@ import { Carregando } from "@/shared/ui/Estados";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
-import { Campo } from "./Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { carregarComprasPorFornecedor, type ComprasPorFornecedor as Consulta } from "./api";
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));

@@ -50,7 +50,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         t.EstaAtrasado(hoje),
         t.ClienteId,
         t.RevendedorId,
-        t.Cliente?.Nome ?? t.Revendedor?.Nome ?? "",
+        t.Cliente?.Nome ?? t.Revendedor?.Nome ?? "Consumidor final",
         t.CategoriaFinanceiraId,
         t.CategoriaFinanceira?.Nome,
         t.MeioDePagamentoId,
@@ -156,7 +156,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         ArgumentNullException.ThrowIfNull(dados);
         static ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>> Falha(string campo, string erro) => ResultadoDeTitulo.Invalido<IReadOnlyList<ContaReceberDto>>(campo, erro);
 
-        if ((dados.ClienteId is null) == (dados.RevendedorId is null))
+        // À mão, é sempre de alguém (um dos dois). Um documento (a venda) pode não ter ninguém: consumidor final.
+        if (dados.ClienteId is not null && dados.RevendedorId is not null || (origemTipo is null && dados.ClienteId is null && dados.RevendedorId is null))
         {
             return Falha("clienteId", "Informe o cliente ou o revendedor (um dos dois).");
         }

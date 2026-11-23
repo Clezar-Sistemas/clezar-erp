@@ -5,7 +5,7 @@ import { Dialogo } from "@/shared/ui/Dialogo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
 import { avisarMudanca } from "@/shared/lib/mudancas";
-import { Campo } from "@/features/financeiro/titulos/Campo";
+import { Campo } from "@/shared/ui/Campo";
 import { hojeEmTexto, RAIZ_DO_TITULO } from "@/features/financeiro/titulos/valores";
 import { gerarContasRecorrentes } from "./api";
 import { CADASTRO_DE_CONTAS_RECORRENTES } from "./cadastro";
