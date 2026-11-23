@@ -17,6 +17,8 @@ using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Compras.CondicoesDePagamento;
+using ClezarERP.Application.Compras.Consultas;
+using ClezarERP.Application.Compras.Registros;
 using ClezarERP.Infra.Services.Compras;
 using ClezarERP.Application.Financeiro.Bancos;
 using ClezarERP.Application.Plataforma.Dados;
@@ -111,6 +113,8 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IContaRecorrenteService, ContaRecorrenteService>();
         services.AddScoped<ICategoriaFinanceiraService, CategoriaFinanceiraService>();
         services.AddScoped<ICondicaoDePagamentoService, CondicaoDePagamentoService>();
+        services.AddScoped<ICompraService, CompraService>();
+        services.AddScoped<IConsultasDeComprasService, ConsultasDeComprasService>();
         services.AddScoped<IMeioDePagamentoService, MeioDePagamentoService>();
         services.AddScoped<IContaReceberService, ContaReceberService>();
         services.AddScoped<IContaPagarService, ContaPagarService>();

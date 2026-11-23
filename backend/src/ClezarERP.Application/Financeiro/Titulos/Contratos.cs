@@ -191,4 +191,10 @@ public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRe
 {
     /// <summary>Lança os títulos já ligados a quem os gerou (<c>origemTipo</c> e <c>origemId</c>: uma conta recorrente, uma compra...).</summary>
     Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarDeOrigemAsync(ContaPagarRequest dados, string origemTipo, Guid origemId, CancellationToken ct);
+
+    /// <summary>
+    /// Cancela todos os títulos de uma origem (a compra que os gerou). Se algum já tem baixa, não cancela nenhum: devolve não permitido,
+    /// e as baixas precisam ser estornadas antes. Título já cancelado é ignorado; devolve quantos foram cancelados.
+    /// </summary>
+    Task<ResultadoDeTitulo<int>> CancelarDeOrigemAsync(string origemTipo, Guid origemId, CancellationToken ct);
 }

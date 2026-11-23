@@ -11,5 +11,6 @@
 - [0009 Envio de fotos por WhatsApp sem API](0009-envio-por-whatsapp-sem-api.md)
 - [0010 Financeiro](0010-financeiro.md)
 - [0011 Administração da plataforma](0011-administracao-da-plataforma.md)
+- [0012 Compras](0012-compras.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).
