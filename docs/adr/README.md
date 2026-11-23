@@ -14,5 +14,6 @@
 - [0012 Compras](0012-compras.md)
 - [0013 Fundação de Vendas, Fichas e Encomendas](0013-fundacao-de-vendas.md)
 - [0014 Vendas](0014-vendas.md)
+- [0015 Fichas](0015-fichas.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

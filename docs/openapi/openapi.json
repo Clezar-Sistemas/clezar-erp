@@ -5282,6 +5282,409 @@
         }
       }
     },
+    "/api/fichas": {
+      "get": {
+        "tags": [
+          "Fichas"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfFichaResumoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfFichaResumoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfFichaResumoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Fichas"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FichaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FichaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/FichaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fichas/totais": {
+      "get": {
+        "tags": [
+          "Fichas"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDeFichasDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDeFichasDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotaisDeFichasDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fichas/em-aberto-por-revendedor": {
+      "get": {
+        "tags": [
+          "Fichas"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinhaDeRevendedorDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinhaDeRevendedorDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinhaDeRevendedorDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fichas/{id}": {
+      "get": {
+        "tags": [
+          "Fichas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fichas/{id}/acertos": {
+      "post": {
+        "tags": [
+          "Fichas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcertoDeFichaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcertoDeFichaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AcertoDeFichaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDoAcertoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDoAcertoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDoAcertoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fichas/{id}/cancelar": {
+      "post": {
+        "tags": [
+          "Fichas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelamentoDeFichaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelamentoDeFichaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelamentoDeFichaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/fornecedores": {
       "get": {
         "tags": [
@@ -8942,6 +9345,143 @@
   },
   "components": {
     "schemas": {
+      "AcertoDeFichaDto": {
+        "required": [
+          "id",
+          "data",
+          "vendidas",
+          "devolvidas",
+          "mantidas",
+          "vendaId",
+          "vendaReferencia",
+          "vendaCancelada",
+          "novaFichaId",
+          "novaFichaReferencia",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "vendidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "devolvidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mantidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "vendaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vendaReferencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vendaCancelada": {
+            "type": "boolean"
+          },
+          "novaFichaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "novaFichaReferencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AcertoDeFichaRequest": {
+        "required": [
+          "data",
+          "itens",
+          "pagamentos",
+          "vencimentoDoRestante",
+          "novaFicha",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoAcertoRequest"
+            }
+          },
+          "pagamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagamentoDaVendaRequest"
+            }
+          },
+          "vencimentoDoRestante": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "novaFicha": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NovaFichaDoAcertoRequest"
+              }
+            ]
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AgendaDoCartaoDto": {
         "required": [
           "de",
@@ -9398,6 +9938,25 @@
         }
       },
       "CancelamentoDeCompraRequest": {
+        "required": [
+          "motivo",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "CancelamentoDeFichaRequest": {
         "required": [
           "motivo",
           "data"
@@ -12009,6 +12568,254 @@
           }
         }
       },
+      "FichaDto": {
+        "required": [
+          "id",
+          "numero",
+          "referencia",
+          "dataDeEnvio",
+          "prazoDeAcerto",
+          "comissaoPercentual",
+          "revendedorId",
+          "revendedor",
+          "status",
+          "atrasada",
+          "observacao",
+          "canceladaEm",
+          "motivoDoCancelamento",
+          "emPoder",
+          "valorEmPoder",
+          "itens",
+          "acertos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "dataDeEnvio": {
+            "type": "string",
+            "format": "date"
+          },
+          "prazoDeAcerto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "comissaoPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "revendedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revendedor": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusDaFicha"
+          },
+          "atrasada": {
+            "type": "boolean"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canceladaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "motivoDoCancelamento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "emPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorEmPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeFichaDto"
+            }
+          },
+          "acertos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcertoDeFichaDto"
+            }
+          }
+        }
+      },
+      "FichaRequest": {
+        "required": [
+          "revendedorId",
+          "dataDeEnvio",
+          "prazoDeAcerto",
+          "comissaoPercentual",
+          "itens",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "revendedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataDeEnvio": {
+            "type": "string",
+            "format": "date"
+          },
+          "prazoDeAcerto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "comissaoPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeFichaRequest"
+            }
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FichaResumoDto": {
+        "required": [
+          "id",
+          "numero",
+          "referencia",
+          "dataDeEnvio",
+          "prazoDeAcerto",
+          "revendedorId",
+          "revendedor",
+          "status",
+          "atrasada",
+          "enviadas",
+          "emPoder",
+          "valorEmPoder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "dataDeEnvio": {
+            "type": "string",
+            "format": "date"
+          },
+          "prazoDeAcerto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "revendedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revendedor": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusDaFicha"
+          },
+          "atrasada": {
+            "type": "boolean"
+          },
+          "enviadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "emPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorEmPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "FluxoDeCaixaDto": {
         "required": [
           "de",
@@ -12713,6 +13520,124 @@
           }
         }
       },
+      "ItemDeFichaDto": {
+        "required": [
+          "id",
+          "ordem",
+          "skuId",
+          "produtoId",
+          "referencia",
+          "produto",
+          "tamanho",
+          "enviada",
+          "vendida",
+          "devolvida",
+          "transferida",
+          "saldo",
+          "precoUnitario"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skuId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "produto": {
+            "type": "string"
+          },
+          "tamanho": {
+            "type": "string"
+          },
+          "enviada": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "vendida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "devolvida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "transferida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "saldo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoUnitario": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ItemDeFichaRequest": {
+        "required": [
+          "skuId",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ItemDeMovimentacaoRequest": {
         "required": [
           "skuId",
@@ -12854,6 +13779,36 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ItemDoAcertoRequest": {
+        "required": [
+          "itemDeFichaId",
+          "vendida",
+          "devolvida"
+        ],
+        "type": "object",
+        "properties": {
+          "itemDeFichaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "devolvida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13027,6 +13982,66 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "LinhaDeRevendedorDto": {
+        "required": [
+          "revendedorId",
+          "revendedor",
+          "fichas",
+          "atrasadas",
+          "pecasEmPoder",
+          "valorEmPoder",
+          "fichaMaisAntiga"
+        ],
+        "type": "object",
+        "properties": {
+          "revendedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revendedor": {
+            "type": "string"
+          },
+          "fichas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "atrasadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pecasEmPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorEmPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fichaMaisAntiga": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -13438,6 +14453,38 @@
           "Receita",
           "Despesa"
         ]
+      },
+      "NovaFichaDoAcertoRequest": {
+        "required": [
+          "prazoDeAcerto",
+          "comissaoPercentual",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "prazoDeAcerto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "comissaoPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeFichaRequest"
+            }
+          }
+        }
       },
       "OrigemDaVenda": {
         "enum": [
@@ -13911,6 +14958,29 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExtratoImportadoDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PaginaDeResultadoOfFichaResumoDto": {
+        "required": [
+          "itens",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FichaResumoDto"
             }
           },
           "total": {
@@ -14789,6 +15859,33 @@
           }
         }
       },
+      "ResultadoDoAcertoDto": {
+        "required": [
+          "ficha",
+          "vendaId",
+          "novaFichaId"
+        ],
+        "type": "object",
+        "properties": {
+          "ficha": {
+            "$ref": "#/components/schemas/FichaDto"
+          },
+          "vendaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "novaFichaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "ResultadoPorCategoriaDto": {
         "required": [
           "de",
@@ -15512,6 +16609,14 @@
           "Cancelada"
         ]
       },
+      "StatusDaFicha": {
+        "enum": [
+          "Aberta",
+          "Parcial",
+          "Finalizada",
+          "Cancelada"
+        ]
+      },
       "StatusDaTransacao": {
         "enum": [
           "Pendente",
@@ -15737,6 +16842,49 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "TotaisDeFichasDto": {
+        "required": [
+          "emAberto",
+          "atrasadas",
+          "pecasEmPoder",
+          "valorEmPoder"
+        ],
+        "type": "object",
+        "properties": {
+          "emAberto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "atrasadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pecasEmPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorEmPoder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -16392,6 +17540,9 @@
     },
     {
       "name": "Extrato"
+    },
+    {
+      "name": "Fichas"
     },
     {
       "name": "Fornecedores"

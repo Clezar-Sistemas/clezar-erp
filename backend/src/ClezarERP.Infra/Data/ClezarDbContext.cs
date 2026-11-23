@@ -4,6 +4,7 @@ using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Domain.Entities.Comum;
 using ClezarERP.Domain.Entities.Compras;
 using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Entities.Fichas;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Domain.Entities.Vendas;
@@ -82,6 +83,14 @@ public class ClezarDbContext : DbContext
     public DbSet<CondicaoDePagamento> CondicoesDePagamento => Set<CondicaoDePagamento>();
 
     public DbSet<ConfiguracaoDeVendas> ConfiguracoesDeVendas => Set<ConfiguracaoDeVendas>();
+
+    public DbSet<Ficha> Fichas => Set<Ficha>();
+
+    public DbSet<ItemDeFicha> ItensDeFicha => Set<ItemDeFicha>();
+
+    public DbSet<AcertoDeFicha> AcertosDeFicha => Set<AcertoDeFicha>();
+
+    public DbSet<ItemDeAcerto> ItensDeAcerto => Set<ItemDeAcerto>();
 
     public DbSet<Venda> Vendas => Set<Venda>();
 

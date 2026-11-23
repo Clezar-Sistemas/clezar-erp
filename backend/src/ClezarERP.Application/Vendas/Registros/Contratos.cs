@@ -104,6 +104,46 @@ public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo);
 /// <summary>O produto como o PDV precisa: preços, foto e o saldo de cada tamanho.</summary>
 public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos);
 
+/// <summary>Uma linha de uma venda que nasce de outro documento (acerto de ficha, entrega de encomenda). Sem <c>PrecoUnitario</c>, vale o do produto.</summary>
+public sealed record ItemDeVendaDeDocumento(Guid SkuId, int Quantidade, decimal? PrecoUnitario, decimal Desconto, OrigemDoItem Origem, Guid? OrigemItemId);
+
+/// <summary>
+/// A venda que um documento gera: cliente ou revendedor, itens com a origem de cada peça (só os de estoque dão saída de estoque) e
+/// pagamentos que podem cobrir só parte do total: o resto vira uma conta a receber da pessoa, vencendo em <c>VencimentoDoRestante</c>.
+/// </summary>
+public sealed record VendaDeDocumento(
+    Guid? ClienteId,
+    Guid? RevendedorId,
+    DateOnly Data,
+    OrigemDaVenda Origem,
+    TipoDePreco TipoDePreco,
+    IReadOnlyList<ItemDeVendaDeDocumento> Itens,
+    decimal Desconto,
+    IReadOnlyList<PagamentoDaVendaRequest> Pagamentos,
+    DateOnly? VencimentoDoRestante,
+    string? Observacao);
+
+/// <summary>
+/// Gera a venda de um documento (o acerto de uma ficha, a entrega de uma encomenda), dentro da transação do chamador, que a confirma
+/// ou desfaz junto com o documento.
+/// </summary>
+public interface IRegistradorDeVendaDeDocumento
+{
+    Task<ResultadoDeVenda<VendaDto>> RegistrarAsync(VendaDeDocumento dados, CancellationToken ct);
+}
+
+/// <summary>
+/// O que cada origem de peça (ficha, encomenda) faz quando a venda que a usou é cancelada: devolve a peça ao lugar dela. Roda dentro da
+/// transação do cancelamento. Cada origem tem a sua implementação, e a venda só conhece este contrato.
+/// </summary>
+public interface IOrigemDosItensDeVenda
+{
+    OrigemDoItem Origem { get; }
+
+    /// <summary>Desfaz o uso das peças: <c>itens</c> são o item de origem e a quantidade que a venda levou.</summary>
+    Task<ResultadoDeVenda<bool>> DesfazerAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, int Quantidade)> itens, CancellationToken ct);
+}
+
 public enum FalhaDeVenda
 {
     NaoEncontrado,

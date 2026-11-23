@@ -3842,6 +3842,285 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fichas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfFichaResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfFichaResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfFichaResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FichaRequest"];
+                    "text/json": components["schemas"]["FichaRequest"];
+                    "application/*+json": components["schemas"]["FichaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FichaDto"];
+                        "application/json": components["schemas"]["FichaDto"];
+                        "text/json": components["schemas"]["FichaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fichas/totais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TotaisDeFichasDto"];
+                        "application/json": components["schemas"]["TotaisDeFichasDto"];
+                        "text/json": components["schemas"]["TotaisDeFichasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fichas/em-aberto-por-revendedor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LinhaDeRevendedorDto"][];
+                        "application/json": components["schemas"]["LinhaDeRevendedorDto"][];
+                        "text/json": components["schemas"]["LinhaDeRevendedorDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fichas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FichaDto"];
+                        "application/json": components["schemas"]["FichaDto"];
+                        "text/json": components["schemas"]["FichaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fichas/{id}/acertos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AcertoDeFichaRequest"];
+                    "text/json": components["schemas"]["AcertoDeFichaRequest"];
+                    "application/*+json": components["schemas"]["AcertoDeFichaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResultadoDoAcertoDto"];
+                        "application/json": components["schemas"]["ResultadoDoAcertoDto"];
+                        "text/json": components["schemas"]["ResultadoDoAcertoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fichas/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelamentoDeFichaRequest"];
+                    "text/json": components["schemas"]["CancelamentoDeFichaRequest"];
+                    "application/*+json": components["schemas"]["CancelamentoDeFichaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FichaDto"];
+                        "application/json": components["schemas"]["FichaDto"];
+                        "text/json": components["schemas"]["FichaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fornecedores": {
         parameters: {
             query?: never;
@@ -6449,6 +6728,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcertoDeFichaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            data: string;
+            /** Format: int32 */
+            vendidas: number | string;
+            /** Format: int32 */
+            devolvidas: number | string;
+            /** Format: int32 */
+            mantidas: number | string;
+            /** Format: uuid */
+            vendaId: null | string;
+            vendaReferencia: null | string;
+            vendaCancelada: boolean;
+            /** Format: uuid */
+            novaFichaId: null | string;
+            novaFichaReferencia: null | string;
+            observacao: null | string;
+        };
+        AcertoDeFichaRequest: {
+            /** Format: date */
+            data: string;
+            itens: components["schemas"]["ItemDoAcertoRequest"][];
+            pagamentos: components["schemas"]["PagamentoDaVendaRequest"][];
+            /** Format: date */
+            vencimentoDoRestante: null | string;
+            novaFicha: null | components["schemas"]["NovaFichaDoAcertoRequest"];
+            observacao: null | string;
+        };
         AgendaDoCartaoDto: {
             /** Format: date */
             de: string;
@@ -6563,6 +6872,11 @@ export interface components {
             preenchido: boolean;
         };
         CancelamentoDeCompraRequest: {
+            motivo: string;
+            /** Format: date */
+            data: null | string;
+        };
+        CancelamentoDeFichaRequest: {
             motivo: string;
             /** Format: date */
             data: null | string;
@@ -7187,6 +7501,68 @@ export interface components {
             /** Format: date-time */
             importadoEm: string;
         };
+        FichaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            dataDeEnvio: string;
+            /** Format: date */
+            prazoDeAcerto: null | string;
+            /** Format: double */
+            comissaoPercentual: number | string;
+            /** Format: uuid */
+            revendedorId: string;
+            revendedor: string;
+            status: components["schemas"]["StatusDaFicha"];
+            atrasada: boolean;
+            observacao: null | string;
+            /** Format: date */
+            canceladaEm: null | string;
+            motivoDoCancelamento: null | string;
+            /** Format: int32 */
+            emPoder: number | string;
+            /** Format: double */
+            valorEmPoder: number | string;
+            itens: components["schemas"]["ItemDeFichaDto"][];
+            acertos: components["schemas"]["AcertoDeFichaDto"][];
+        };
+        FichaRequest: {
+            /** Format: uuid */
+            revendedorId: string;
+            /** Format: date */
+            dataDeEnvio: string;
+            /** Format: date */
+            prazoDeAcerto: null | string;
+            /** Format: double */
+            comissaoPercentual: number | string;
+            itens: components["schemas"]["ItemDeFichaRequest"][];
+            observacao: null | string;
+        };
+        FichaResumoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            dataDeEnvio: string;
+            /** Format: date */
+            prazoDeAcerto: null | string;
+            /** Format: uuid */
+            revendedorId: string;
+            revendedor: string;
+            status: components["schemas"]["StatusDaFicha"];
+            atrasada: boolean;
+            /** Format: int32 */
+            enviadas: number | string;
+            /** Format: int32 */
+            emPoder: number | string;
+            /** Format: double */
+            valorEmPoder: number | string;
+        };
         FluxoDeCaixaDto: {
             /** Format: date */
             de: string;
@@ -7342,6 +7718,37 @@ export interface components {
             /** Format: double */
             valorUnitario: number | string;
         };
+        ItemDeFichaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            ordem: number | string;
+            /** Format: uuid */
+            skuId: string;
+            /** Format: uuid */
+            produtoId: string;
+            referencia: string;
+            produto: string;
+            tamanho: string;
+            /** Format: int32 */
+            enviada: number | string;
+            /** Format: int32 */
+            vendida: number | string;
+            /** Format: int32 */
+            devolvida: number | string;
+            /** Format: int32 */
+            transferida: number | string;
+            /** Format: int32 */
+            saldo: number | string;
+            /** Format: double */
+            precoUnitario: number | string;
+        };
+        ItemDeFichaRequest: {
+            /** Format: uuid */
+            skuId: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
         ItemDeMovimentacaoRequest: {
             /** Format: uuid */
             skuId: string;
@@ -7379,6 +7786,14 @@ export interface components {
             precoUnitario: null | number | string;
             /** Format: double */
             desconto: number | string;
+        };
+        ItemDoAcertoRequest: {
+            /** Format: uuid */
+            itemDeFichaId: string;
+            /** Format: int32 */
+            vendida: number | string;
+            /** Format: int32 */
+            devolvida: number | string;
         };
         JobDto: {
             chave: string;
@@ -7424,6 +7839,21 @@ export interface components {
             pecas: number | string;
             /** Format: double */
             total: number | string;
+        };
+        LinhaDeRevendedorDto: {
+            /** Format: uuid */
+            revendedorId: string;
+            revendedor: string;
+            /** Format: int32 */
+            fichas: number | string;
+            /** Format: int32 */
+            atrasadas: number | string;
+            /** Format: int32 */
+            pecasEmPoder: number | string;
+            /** Format: double */
+            valorEmPoder: number | string;
+            /** Format: date */
+            fichaMaisAntiga: null | string;
         };
         LinhaDoResultadoDto: {
             /** Format: uuid */
@@ -7528,6 +7958,13 @@ export interface components {
         };
         /** @enum {unknown} */
         NaturezaFinanceira: "Receita" | "Despesa";
+        NovaFichaDoAcertoRequest: {
+            /** Format: date */
+            prazoDeAcerto: null | string;
+            /** Format: double */
+            comissaoPercentual: null | number | string;
+            itens: components["schemas"]["ItemDeFichaRequest"][];
+        };
         /** @enum {unknown} */
         OrigemDaVenda: "Balcao" | "WhatsApp" | "Ficha" | "Encomenda";
         /** @enum {unknown} */
@@ -7635,6 +8072,11 @@ export interface components {
         };
         PaginaDeResultadoOfExtratoImportadoDto: {
             itens: components["schemas"]["ExtratoImportadoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfFichaResumoDto: {
+            itens: components["schemas"]["FichaResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -7842,6 +8284,13 @@ export interface components {
             /** Format: double */
             ajuste: number | string;
         };
+        ResultadoDoAcertoDto: {
+            ficha: components["schemas"]["FichaDto"];
+            /** Format: uuid */
+            vendaId: null | string;
+            /** Format: uuid */
+            novaFichaId: null | string;
+        };
         ResultadoPorCategoriaDto: {
             /** Format: date */
             de: string;
@@ -8004,6 +8453,8 @@ export interface components {
         /** @enum {unknown} */
         StatusDaCompra: "Registrada" | "Cancelada";
         /** @enum {unknown} */
+        StatusDaFicha: "Aberta" | "Parcial" | "Finalizada" | "Cancelada";
+        /** @enum {unknown} */
         StatusDaTransacao: "Pendente" | "Conciliada" | "Ignorada";
         /** @enum {unknown} */
         StatusDaVenda: "Gerada" | "Cancelada";
@@ -8060,6 +8511,16 @@ export interface components {
             cancelado: number | string;
             /** Format: int32 */
             canceladas: number | string;
+        };
+        TotaisDeFichasDto: {
+            /** Format: int32 */
+            emAberto: number | string;
+            /** Format: int32 */
+            atrasadas: number | string;
+            /** Format: int32 */
+            pecasEmPoder: number | string;
+            /** Format: double */
+            valorEmPoder: number | string;
         };
         TotaisDeTitulosDto: {
             /** Format: double */

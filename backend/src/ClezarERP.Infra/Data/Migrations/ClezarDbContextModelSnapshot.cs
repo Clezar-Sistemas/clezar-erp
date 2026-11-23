@@ -1038,6 +1038,294 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.AcertoDeFicha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid>("FichaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ficha_id");
+
+                    b.Property<Guid?>("NovaFichaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("nova_ficha_id");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacao");
+
+                    b.Property<Guid?>("VendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venda_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_acertos_de_ficha");
+
+                    b.HasIndex("FichaId")
+                        .HasDatabaseName("ix_acertos_de_ficha_ficha_id");
+
+                    b.HasIndex("VendaId")
+                        .HasDatabaseName("ix_acertos_de_ficha_venda_id");
+
+                    b.ToTable("acertos_de_ficha", (string)null);
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.Ficha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateOnly?>("CanceladaEm")
+                        .HasColumnType("date")
+                        .HasColumnName("cancelada_em");
+
+                    b.Property<decimal>("ComissaoPercentual")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("comissao_percentual");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateOnly>("DataDeEnvio")
+                        .HasColumnType("date")
+                        .HasColumnName("data_de_envio");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("MotivoDoCancelamento")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("motivo_do_cancelamento");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacao");
+
+                    b.Property<DateOnly?>("PrazoDeAcerto")
+                        .HasColumnType("date")
+                        .HasColumnName("prazo_de_acerto");
+
+                    b.Property<Guid>("RevendedorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revendedor_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fichas");
+
+                    b.HasIndex("RevendedorId")
+                        .HasDatabaseName("ix_fichas_revendedor_id");
+
+                    b.HasIndex("EmpresaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fichas_empresa_id_numero");
+
+                    b.HasIndex("EmpresaId", "RevendedorId")
+                        .HasDatabaseName("ix_fichas_empresa_id_revendedor_id");
+
+                    b.HasIndex("EmpresaId", "Status", "PrazoDeAcerto")
+                        .HasDatabaseName("ix_fichas_empresa_id_status_prazo_de_acerto");
+
+                    b.ToTable("fichas", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fichas_cancelamento", "(status = 'Cancelada') = (cancelada_em IS NOT NULL AND motivo_do_cancelamento IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_fichas_comissao", "comissao_percentual between 0 and 100");
+
+                            t.HasCheckConstraint("ck_fichas_status", "status IN ('Aberta', 'Parcial', 'Finalizada', 'Cancelada')");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.ItemDeAcerto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AcertoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("acerto_id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<int>("Devolvida")
+                        .HasColumnType("integer")
+                        .HasColumnName("devolvida");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid>("ItemDeFichaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_de_ficha_id");
+
+                    b.Property<int>("Transferida")
+                        .HasColumnType("integer")
+                        .HasColumnName("transferida");
+
+                    b.Property<int>("Vendida")
+                        .HasColumnType("integer")
+                        .HasColumnName("vendida");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_itens_de_acerto");
+
+                    b.HasIndex("AcertoId")
+                        .HasDatabaseName("ix_itens_de_acerto_acerto_id");
+
+                    b.HasIndex("ItemDeFichaId")
+                        .HasDatabaseName("ix_itens_de_acerto_item_de_ficha_id");
+
+                    b.ToTable("itens_de_acerto", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_itens_de_acerto_quantidades", "vendida >= 0 AND devolvida >= 0 AND transferida >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.ItemDeFicha", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<int>("Devolvida")
+                        .HasColumnType("integer")
+                        .HasColumnName("devolvida");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<int>("Enviada")
+                        .HasColumnType("integer")
+                        .HasColumnName("enviada");
+
+                    b.Property<Guid>("FichaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ficha_id");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<decimal>("PrecoUnitario")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("preco_unitario");
+
+                    b.Property<Guid>("SkuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sku_id");
+
+                    b.Property<int>("Transferida")
+                        .HasColumnType("integer")
+                        .HasColumnName("transferida");
+
+                    b.Property<int>("Vendida")
+                        .HasColumnType("integer")
+                        .HasColumnName("vendida");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_itens_de_ficha");
+
+                    b.HasIndex("SkuId")
+                        .HasDatabaseName("ix_itens_de_ficha_sku_id");
+
+                    b.HasIndex("FichaId", "Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("ix_itens_de_ficha_ficha_id_ordem");
+
+                    b.ToTable("itens_de_ficha", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_itens_de_ficha_ordem", "ordem >= 1");
+
+                            t.HasCheckConstraint("ck_itens_de_ficha_preco", "preco_unitario >= 0");
+
+                            t.HasCheckConstraint("ck_itens_de_ficha_quantidades", "enviada > 0 AND vendida >= 0 AND devolvida >= 0 AND transferida >= 0 AND vendida + devolvida + transferida <= enviada");
+                        });
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.BaixaDePagar", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3252,6 +3540,70 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasConstraintName("fk_tamanhos_grades_grade_id");
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.AcertoDeFicha", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Fichas.Ficha", "Ficha")
+                        .WithMany("Acertos")
+                        .HasForeignKey("FichaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_acertos_de_ficha_fichas_ficha_id");
+
+                    b.Navigation("Ficha");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.Ficha", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Pessoas.Revendedor", "Revendedor")
+                        .WithMany()
+                        .HasForeignKey("RevendedorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fichas_revendedores_revendedor_id");
+
+                    b.Navigation("Revendedor");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.ItemDeAcerto", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Fichas.AcertoDeFicha", "Acerto")
+                        .WithMany("Itens")
+                        .HasForeignKey("AcertoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_de_acerto_acertos_de_ficha_acerto_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Fichas.ItemDeFicha", null)
+                        .WithMany()
+                        .HasForeignKey("ItemDeFichaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_de_acerto_itens_de_ficha_item_de_ficha_id");
+
+                    b.Navigation("Acerto");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.ItemDeFicha", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Fichas.Ficha", "Ficha")
+                        .WithMany("Itens")
+                        .HasForeignKey("FichaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_de_ficha_fichas_ficha_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Estoque.Sku", "Sku")
+                        .WithMany()
+                        .HasForeignKey("SkuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_de_ficha_skus_sku_id");
+
+                    b.Navigation("Ficha");
+
+                    b.Navigation("Sku");
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.BaixaDePagar", b =>
                 {
                     b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", "ContaBancaria")
@@ -3564,6 +3916,18 @@ namespace ClezarERP.Infra.Data.Migrations
             modelBuilder.Entity("ClezarERP.Domain.Entities.Estoque.Sku", b =>
                 {
                     b.Navigation("Saldo");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.AcertoDeFicha", b =>
+                {
+                    b.Navigation("Itens");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Fichas.Ficha", b =>
+                {
+                    b.Navigation("Acertos");
+
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Financeiro.ContaPagar", b =>
