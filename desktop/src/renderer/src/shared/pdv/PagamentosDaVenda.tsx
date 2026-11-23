@@ -5,8 +5,7 @@ import { IconeFechar, IconeMais } from "@/shared/ui/icones";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { cn } from "@/shared/lib/utils";
-import type { BandeiraDeCartao, MeioDePagamentoResumo } from "./api";
-import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "./valores";
+import { pagamentoEmBranco, restanteDosPagamentos, type BandeiraDeCartao, type MeioParaPdv, type PagamentoEmEdicao } from "./tipos";
 
 const BANDEIRAS: { valor: BandeiraDeCartao; rotulo: string }[] = [
   { valor: "Qualquer", rotulo: "Qualquer / não informada" },
@@ -21,14 +20,16 @@ const BANDEIRAS: { valor: BandeiraDeCartao; rotulo: string }[] = [
 interface Props {
   total: number;
   pagamentos: PagamentoEmEdicao[];
-  meios: MeioDePagamentoResumo[];
+  meios: MeioParaPdv[];
   aoMudar: (pagamentos: PagamentoEmEdicao[]) => void;
+  /** O que faltar pagar não é erro: fica a receber (o acerto de ficha e a entrega de encomenda). */
+  restanteFicaAReceber?: boolean;
 }
 
-const ehCartao = (m: MeioDePagamentoResumo | undefined) => m?.tipo === "CartaoDeCredito" || m?.tipo === "CartaoDeDebito";
+const ehCartao = (m: MeioParaPdv | undefined) => m?.tipo === "CartaoDeCredito" || m?.tipo === "CartaoDeDebito";
 
 /** Os pagamentos da venda: um ou mais meios, que precisam somar o total. "Falta" e "Sobra" mostram a conta; o novo pagamento já vem com o que falta. */
-export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar }: Props) {
+export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar, restanteFicaAReceber = false }: Props) {
   const restante = restanteDosPagamentos(total, pagamentos);
   const opcoes = meios.filter((m) => m.ativo).map((m) => ({ valor: m.id, rotulo: m.nome }));
 
@@ -64,8 +65,8 @@ export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar }: Props) 
         <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => aoMudar([...pagamentos, pagamentoEmBranco(Math.max(restante, 0))])}>
           <IconeMais className="mr-1 size-4" /> Adicionar pagamento
         </Button>
-        <p className={cn("text-sm tabular-nums", restante === 0 ? "text-sucesso" : "text-perigo")} role="status">
-          {restante === 0 ? "Pago por inteiro" : restante > 0 ? `Falta ${formatarCentavos(restante)}` : `Sobra ${formatarCentavos(-restante)}`}
+        <p className={cn("text-sm tabular-nums", restante === 0 ? "text-sucesso" : restante > 0 && restanteFicaAReceber ? "text-suave" : "text-perigo")} role="status">
+          {restante === 0 ? "Pago por inteiro" : restante > 0 ? (restanteFicaAReceber ? `Fica a receber ${formatarCentavos(restante)}` : `Falta ${formatarCentavos(restante)}`) : `Sobra ${formatarCentavos(-restante)}`}
         </p>
       </div>
     </section>

@@ -1,5 +1,7 @@
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
-import type { BandeiraDeCartao, OrigemDaVenda, PedidoDeVenda, ProdutoParaVenda, StatusDaVenda, TipoDePreco } from "./api";
+import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
+import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
+import type { OrigemDaVenda, PedidoDeVenda, StatusDaVenda, TipoDePreco } from "./api";
 
 export const STATUS_DA_VENDA: { valor: StatusDaVenda; rotulo: string }[] = [
   { valor: "Gerada", rotulo: "Gerada" },
@@ -62,7 +64,7 @@ export function totaisDaVenda(carrinho: LinhaDoCarrinho[], descontoDaVenda: numb
  * Põe no carrinho as quantidades digitadas por tamanho. O mesmo tamanho do mesmo produto soma na linha que já existe. Tamanho sem
  * quantidade fica de fora. O preço vem do tipo da venda.
  */
-export function adicionarAoCarrinho(carrinho: LinhaDoCarrinho[], produto: ProdutoParaVenda, quantidades: Record<string, number>, tipo: TipoDePreco): LinhaDoCarrinho[] {
+export function adicionarAoCarrinho(carrinho: LinhaDoCarrinho[], produto: ProdutoParaPdv, quantidades: Record<string, number>, tipo: TipoDePreco): LinhaDoCarrinho[] {
   const resultado = [...carrinho];
   for (const t of produto.tamanhos) {
     const quantidade = quantidades[t.tamanho] ?? 0;
@@ -101,19 +103,7 @@ export function reprecificar(carrinho: LinhaDoCarrinho[], tipo: TipoDePreco): Li
 /** As peças que passam do saldo mostrado: só serve para avisar, quem recusa é o servidor. */
 export const linhasSemSaldo = (carrinho: LinhaDoCarrinho[]) => carrinho.filter((l) => l.quantidade > l.saldo);
 
-/** Um pagamento em edição. `valor` em centavos; `parcelas` como texto até conferir. */
-export interface PagamentoEmEdicao {
-  chave: string;
-  meioId: string;
-  valor: number;
-  parcelas: string;
-  bandeira: BandeiraDeCartao;
-}
-
-export const pagamentoEmBranco = (valor: number): PagamentoEmEdicao => ({ chave: crypto.randomUUID(), meioId: "", valor, parcelas: "1", bandeira: "Qualquer" });
-
-/** Quanto falta pagar (positivo) ou sobra (negativo). */
-export const restanteDosPagamentos = (total: number, pagamentos: PagamentoEmEdicao[]) => total - pagamentos.reduce((soma, p) => soma + p.valor, 0);
+export { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao };
 
 export interface DadosDaVenda {
   clienteId: string | null;

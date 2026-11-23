@@ -4,13 +4,16 @@ import { Carregando } from "@/shared/ui/Estados";
 import { CampoQuantidadePorTamanho } from "@/shared/inputs/CampoQuantidadePorTamanho";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { cn } from "@/shared/lib/utils";
-import { buscarProdutosParaVenda, type ConfiguracaoDeVendas, type ProdutoParaVenda, type TipoDePreco } from "./api";
+import type { ProdutoParaPdv } from "./tipos";
 
 interface Props {
-  tipoDePreco: TipoDePreco;
-  /** Só `destacarTamanhosSemEstoque` e `avisarVendaSemEstoque` importam aqui. */
-  configuracao: Pick<ConfiguracaoDeVendas, "destacarTamanhosSemEstoque" | "avisarVendaSemEstoque" | "permitirVendaSemEstoque"> | null;
-  aoAdicionar: (produto: ProdutoParaVenda, quantidades: Record<string, number>) => void;
+  /** O preço mostrado ao lado do produto escolhido. */
+  tipoDePreco: "Varejo" | "Atacado";
+  /** Só `destacarTamanhosSemEstoque` importa aqui. */
+  destacarSemSaldo?: boolean;
+  /** Busca os produtos por referência ou nome (a API é de cada feature; este componente só mostra). */
+  buscar: (busca: string, sinal: AbortSignal) => Promise<ProdutoParaPdv[]>;
+  aoAdicionar: (produto: ProdutoParaPdv, quantidades: Record<string, number>) => void;
 }
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
@@ -19,11 +22,11 @@ const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(v
  * A busca do PDV: digita-se a referência ou o nome, Enter escolhe o primeiro, as quantidades por tamanho se digitam com Enter e, no
  * último tamanho, o produto entra no carrinho e o foco volta à busca. Os tamanhos sem saldo ficam destacados conforme a configuração.
  */
-export function BuscaDeProdutos({ tipoDePreco, configuracao, aoAdicionar }: Props) {
+export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, aoAdicionar }: Props) {
   const [busca, setBusca] = useState("");
-  const [produtos, setProdutos] = useState<ProdutoParaVenda[] | null>(null);
+  const [produtos, setProdutos] = useState<ProdutoParaPdv[] | null>(null);
   const [falhou, setFalhou] = useState(false);
-  const [escolhido, setEscolhido] = useState<ProdutoParaVenda | null>(null);
+  const [escolhido, setEscolhido] = useState<ProdutoParaPdv | null>(null);
   const [quantidades, setQuantidades] = useState<Record<string, number>>({});
   const entrada = useRef<HTMLInputElement>(null);
 
@@ -32,7 +35,7 @@ export function BuscaDeProdutos({ tipoDePreco, configuracao, aoAdicionar }: Prop
     const controle = new AbortController();
     setFalhou(false);
     const espera = setTimeout(() => {
-      buscarProdutosParaVenda(busca, controle.signal)
+      buscar(busca, controle.signal)
         .then((p) => !controle.signal.aborted && setProdutos(p))
         .catch(() => !controle.signal.aborted && (setProdutos([]), setFalhou(true)));
     }, busca === "" ? 0 : 250);
@@ -40,9 +43,9 @@ export function BuscaDeProdutos({ tipoDePreco, configuracao, aoAdicionar }: Prop
       clearTimeout(espera);
       controle.abort();
     };
-  }, [busca]);
+  }, [busca, buscar]);
 
-  function escolher(produto: ProdutoParaVenda) {
+  function escolher(produto: ProdutoParaPdv) {
     setEscolhido(produto);
     setQuantidades({});
   }
@@ -63,7 +66,7 @@ export function BuscaDeProdutos({ tipoDePreco, configuracao, aoAdicionar }: Prop
     }
   }
 
-  const destacar = configuracao?.destacarTamanhosSemEstoque ?? true;
+  const destacar = destacarSemSaldo;
 
   return (
     <section aria-label="Buscar produtos" className="flex flex-col gap-3">

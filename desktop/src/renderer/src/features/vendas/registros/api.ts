@@ -8,7 +8,7 @@ import type { components } from "@comum/api/schema";
 export type StatusDaVenda = components["schemas"]["StatusDaVenda"];
 export type OrigemDaVenda = components["schemas"]["OrigemDaVenda"];
 export type TipoDePreco = components["schemas"]["TipoDePreco"];
-export type BandeiraDeCartao = components["schemas"]["BandeiraDeCartao"];
+export type BandeiraDeCartao = NonNullable<components["schemas"]["BandeiraDeCartao"]>;
 export type VendaResumo = components["schemas"]["VendaResumoDto"];
 export type Venda = components["schemas"]["VendaDto"];
 export type PedidoDeVenda = components["schemas"]["VendaRequest"];
