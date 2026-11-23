@@ -78,6 +78,7 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/grades", rotulo: "Grades", disponivel: true, icone: "grade" },
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
     ],
+    operacoes: [{ id: "estoque/importar-produtos", rotulo: "Importar produtos", disponivel: true, icone: "documento" }],
     registros: [
       { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },
       { id: "estoque/movimentacoes", rotulo: "Movimentações de estoque", disponivel: true, icone: "documento" },

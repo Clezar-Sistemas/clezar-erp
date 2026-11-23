@@ -16,5 +16,6 @@
 - [0014 Vendas](0014-vendas.md)
 - [0015 Fichas](0015-fichas.md)
 - [0016 Encomendas](0016-encomendas.md)
+- [0017 Importação de produtos](0017-importacao-de-produtos.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).
