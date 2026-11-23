@@ -27,6 +27,7 @@ import { CADASTRO_DE_CATEGORIAS_FINANCEIRAS } from "@/features/financeiro/catego
 import { CategoriasFinanceirasRotas } from "@/features/financeiro/categorias/CategoriasFinanceirasRotas";
 import { CADASTRO_DE_CONTAS_BANCARIAS } from "@/features/financeiro/contas/cadastro";
 import { ContasBancariasRotas } from "@/features/financeiro/contas/ContasBancariasRotas";
+import { ImportarProdutos } from "@/features/estoque/importacao/ImportarProdutos";
 import { EncomendasLista } from "@/features/encomendas/registros/EncomendasLista";
 import { NovaEncomendaNaAba } from "@/features/encomendas/registros/NovaEncomendaNaAba";
 import { EmAbertoPorRevendedor } from "@/features/fichas/registros/EmAbertoPorRevendedor";
@@ -161,6 +162,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
   if (CADASTRO_DE_GRADES.ehRota(rota)) return <GradesRotas />;
   if (CADASTRO_DE_PRODUTOS.ehRota(rota)) return <ProdutosRotas />;
+  if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
   if (rota === "estoque/saldos") return <SaldosLista />;
   if (rota === "estoque/movimentacoes") return <MovimentacoesLista />;
   if (CADASTRO_DE_CATEGORIAS.ehRota(rota)) return <CategoriasRotas />;
