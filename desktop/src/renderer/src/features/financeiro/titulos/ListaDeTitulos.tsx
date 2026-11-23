@@ -2,7 +2,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeConfirmar, IconeLixeira } from "@/shared/ui/icones";
+import { IconeAbrir, IconeConfirmar, IconeLixeira } from "@/shared/ui/icones";
+import { useNavegacao } from "@/app/navegacao";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarData } from "@/shared/lib/formatos";
@@ -77,6 +78,7 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   const textos = TEXTOS[lado];
   const notificar = useNotificar();
   const confirmar = useConfirmar();
+  const { abrir } = useNavegacao();
   const recarregar = useRef<(() => void) | null>(null);
   const [lancando, setLancando] = useState(false);
   const [baixando, setBaixando] = useState<Titulo | null>(null);
@@ -116,7 +118,12 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   }
 
   function acoes(titulo: Titulo): AcaoDaGrid[] {
+    // O título que nasceu de uma compra leva de volta a ela (a rota é só um texto: o financeiro não importa de Compras).
+    const origemDaCompra = lado === "pagar" && titulo.origemTipo === "Compra" && titulo.origemId ? titulo.origemId : null;
     return [
+      ...(origemDaCompra
+        ? [{ id: "compra", rotulo: `Abrir a compra de ${titulo.referencia}`, rotuloDoMenu: "Abrir a compra", icone: <IconeAbrir />, secundaria: true, aoClicar: () => void abrir(`compras/compras/${origemDaCompra}`) } satisfies AcaoDaGrid]
+        : []),
       {
         id: "baixar",
         rotulo: `${textos.baixar} ${titulo.referencia}`,

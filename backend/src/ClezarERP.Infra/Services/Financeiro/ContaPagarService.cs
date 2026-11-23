@@ -80,6 +80,21 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
     public Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarDeOrigemAsync(ContaPagarRequest dados, string origemTipo, Guid origemId, CancellationToken ct) =>
         CriarComOrigemAsync(dados, origemTipo, origemId, ct);
 
+    public async Task<ResultadoDeTitulo<int>> CancelarDeOrigemAsync(string origemTipo, Guid origemId, CancellationToken ct)
+    {
+        var titulos = await Contexto.ContasAPagar
+            .Where(t => t.OrigemTipo == origemTipo && t.OrigemId == origemId && t.Status != StatusDoTitulo.Cancelado)
+            .ToListAsync(ct);
+
+        if (titulos.Any(t => !t.PodeCancelar))
+        {
+            return ResultadoDeTitulo.NaoPermitido<int>("Há parcela já paga ou com baixa. Estorne as baixas antes de cancelar.");
+        }
+
+        titulos.ForEach(t => t.Cancelar());
+        return await SalvarAsync(ct) ? ResultadoDeTitulo.Ok(titulos.Count) : ResultadoDeTitulo.Conflito<int>();
+    }
+
     private async Task<ResultadoDeTitulo<IReadOnlyList<ContaPagarDto>>> CriarComOrigemAsync(ContaPagarRequest dados, string? origemTipo, Guid? origemId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(dados);

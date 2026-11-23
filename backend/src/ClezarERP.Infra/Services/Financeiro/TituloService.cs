@@ -237,7 +237,8 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
     /// <summary>Numera e grava os títulos de uma vez (ou nenhum) e devolve cada um já completo, na ordem das parcelas.</summary>
     protected async Task<ResultadoDeTitulo<IReadOnlyList<TDto>>> GravarAsync(IReadOnlyList<TTitulo> titulos, CancellationToken ct)
     {
-        await using var transacao = await db.Database.BeginTransactionAsync(ct);
+        // Quem já abriu uma transação (a compra, que grava junto com as parcelas) confirma ou desfaz tudo; sem ela, abre a própria.
+        await using var propria = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
         foreach (var titulo in titulos)
         {
             titulo.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao, ct);
@@ -245,7 +246,10 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
         }
 
         await db.SaveChangesAsync(ct);
-        await transacao.CommitAsync(ct);
+        if (propria is not null)
+        {
+            await propria.CommitAsync(ct);
+        }
 
         var ids = titulos.Select(t => t.Id).ToList();
         db.ChangeTracker.Clear();
@@ -272,7 +276,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
         };
     }
 
-    private async Task<bool> SalvarAsync(CancellationToken ct)
+    protected async Task<bool> SalvarAsync(CancellationToken ct)
     {
         try
         {

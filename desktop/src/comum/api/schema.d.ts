@@ -1928,6 +1928,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfCompraResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfCompraResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfCompraResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompraRequest"];
+                    "text/json": components["schemas"]["CompraRequest"];
+                    "application/*+json": components["schemas"]["CompraRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CompraDto"];
+                        "application/json": components["schemas"]["CompraDto"];
+                        "text/json": components["schemas"]["CompraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compras/totais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TotaisDeComprasDto"];
+                        "application/json": components["schemas"]["TotaisDeComprasDto"];
+                        "text/json": components["schemas"]["TotaisDeComprasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compras/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CompraDto"];
+                        "application/json": components["schemas"]["CompraDto"];
+                        "text/json": components["schemas"]["CompraDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compras/{id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelamentoDeCompraRequest"];
+                    "text/json": components["schemas"]["CancelamentoDeCompraRequest"];
+                    "application/*+json": components["schemas"]["CancelamentoDeCompraRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CompraDto"];
+                        "application/json": components["schemas"]["CompraDto"];
+                        "text/json": components["schemas"]["CompraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conciliacao/extratos": {
         parameters: {
             query?: never;
@@ -2587,6 +2784,85 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compras/por-fornecedor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    de?: string;
+                    ate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ComprasPorFornecedorDto"];
+                        "application/json": components["schemas"]["ComprasPorFornecedorDto"];
+                        "text/json": components["schemas"]["ComprasPorFornecedorDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compras/fornecedor/{fornecedorId}/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fornecedorId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResumoDoFornecedorDto"];
+                        "application/json": components["schemas"]["ResumoDoFornecedorDto"];
+                        "text/json": components["schemas"]["ResumoDoFornecedorDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5907,6 +6183,11 @@ export interface components {
             valor: null | string;
             preenchido: boolean;
         };
+        CancelamentoDeCompraRequest: {
+            motivo: string;
+            /** Format: date */
+            data: null | string;
+        };
         CandidatoDeConciliacaoDto: {
             /** Format: uuid */
             id: string;
@@ -6074,6 +6355,85 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        CompraDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            data: string;
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            documentoDoFornecedor: null | string;
+            /** Format: uuid */
+            condicaoDePagamentoId: string;
+            condicaoDePagamento: string;
+            /** Format: uuid */
+            categoriaFinanceiraId: string;
+            categoria: string;
+            /** Format: double */
+            subtotal: number | string;
+            /** Format: double */
+            desconto: number | string;
+            /** Format: double */
+            frete: number | string;
+            /** Format: double */
+            total: number | string;
+            observacao: null | string;
+            status: components["schemas"]["StatusDaCompra"];
+            /** Format: date */
+            canceladaEm: null | string;
+            motivoDoCancelamento: null | string;
+            itens: components["schemas"]["ItemDeCompraDto"][];
+            parcelas: components["schemas"]["ParcelaDaCompraDto"][];
+        };
+        CompraRequest: {
+            /** Format: uuid */
+            fornecedorId: string;
+            /** Format: date */
+            data: string;
+            documentoDoFornecedor: null | string;
+            itens: components["schemas"]["ItemDeCompraRequest"][];
+            /** Format: double */
+            desconto: number | string;
+            /** Format: double */
+            frete: number | string;
+            /** Format: uuid */
+            condicaoDePagamentoId: string;
+            /** Format: uuid */
+            categoriaFinanceiraId: string;
+            observacao: null | string;
+            pagarAgora?: null | components["schemas"]["PagamentoNaHoraRequest"];
+        };
+        CompraResumoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            data: string;
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            documentoDoFornecedor: null | string;
+            /** Format: double */
+            total: number | string;
+            status: components["schemas"]["StatusDaCompra"];
+        };
+        ComprasPorFornecedorDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: int32 */
+            totalDeCompras: number | string;
+            /** Format: double */
+            total: number | string;
+            fornecedores: components["schemas"]["LinhaDeFornecedorDto"][];
         };
         ConciliarRequest: {
             tituloIds: string[];
@@ -6558,6 +6918,28 @@ export interface components {
             /** Format: uint32 */
             versao: number | string;
         };
+        ItemDeCompraDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            ordem: number | string;
+            descricao: string;
+            unidade: string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: double */
+            valorUnitario: number | string;
+            /** Format: double */
+            total: number | string;
+        };
+        ItemDeCompraRequest: {
+            descricao: string;
+            unidade: null | string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: double */
+            valorUnitario: number | string;
+        };
         ItemDeMovimentacaoRequest: {
             /** Format: uuid */
             skuId: string;
@@ -6587,6 +6969,17 @@ export interface components {
             origemId: null | string;
             /** Format: uuid */
             transferenciaId: null | string;
+        };
+        LinhaDeFornecedorDto: {
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            /** Format: int32 */
+            compras: number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: date */
+            ultimaCompra: string;
         };
         LinhaDoResultadoDto: {
             /** Format: uuid */
@@ -6691,6 +7084,12 @@ export interface components {
         };
         /** @enum {unknown} */
         NaturezaFinanceira: "Receita" | "Despesa";
+        PagamentoNaHoraRequest: {
+            /** Format: uuid */
+            contaBancariaId: string;
+            /** Format: uuid */
+            meioDePagamentoId: null | string;
+        };
         PaginaDeResultadoOfBancoResumoDto: {
             itens: components["schemas"]["BancoResumoDto"][];
             /** Format: int32 */
@@ -6718,6 +7117,11 @@ export interface components {
         };
         PaginaDeResultadoOfComposicaoResumoDto: {
             itens: components["schemas"]["ComposicaoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfCompraResumoDto: {
+            itens: components["schemas"]["CompraResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -6810,6 +7214,20 @@ export interface components {
             itens: components["schemas"]["UsuarioDto"][];
             /** Format: int32 */
             total: number | string;
+        };
+        ParcelaDaCompraDto: {
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+            /** Format: int32 */
+            parcela: number | string;
+            /** Format: date */
+            vencimento: string;
+            /** Format: double */
+            valor: number | string;
+            /** Format: double */
+            saldo: number | string;
+            status: components["schemas"]["StatusDoTitulo"];
         };
         PosicaoFinanceiraDto: {
             /** Format: uuid */
@@ -6945,6 +7363,14 @@ export interface components {
             receitas: components["schemas"]["LinhaDoResultadoDto"][];
             despesas: components["schemas"]["LinhaDoResultadoDto"][];
         };
+        ResumoDoFornecedorDto: {
+            /** Format: int32 */
+            compras: number | string;
+            /** Format: double */
+            totalComprado: number | string;
+            /** Format: date */
+            ultimaCompra: null | string;
+        };
         RevendedorDto: {
             /** Format: uuid */
             id: string;
@@ -7063,6 +7489,8 @@ export interface components {
             saldo: number | string;
         };
         /** @enum {unknown} */
+        StatusDaCompra: "Registrada" | "Cancelada";
+        /** @enum {unknown} */
         StatusDaTransacao: "Pendente" | "Conciliada" | "Ignorada";
         /** @enum {unknown} */
         StatusDoTitulo: "Aberto" | "Parcial" | "Quitado" | "Cancelado";
@@ -7099,6 +7527,16 @@ export interface components {
         TipoDeLancamento: "Baixa" | "Estorno" | "Transferencia" | "Ajuste";
         /** @enum {unknown} */
         TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Ajuste";
+        TotaisDeComprasDto: {
+            /** Format: double */
+            comprado: number | string;
+            /** Format: int32 */
+            registradas: number | string;
+            /** Format: double */
+            cancelado: number | string;
+            /** Format: int32 */
+            canceladas: number | string;
+        };
         TotaisDeTitulosDto: {
             /** Format: double */
             aberto: number | string;

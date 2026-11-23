@@ -8,6 +8,7 @@ public enum TipoDeNumeracao
     Ficha,
     ContaReceber,
     ContaPagar,
+    Compra,
 }
 
 public static class TipoDeNumeracaoExtensoes
@@ -20,6 +21,7 @@ public static class TipoDeNumeracaoExtensoes
         TipoDeNumeracao.Ficha => "FIC",
         TipoDeNumeracao.ContaReceber => "CR",
         TipoDeNumeracao.ContaPagar => "CP",
+        TipoDeNumeracao.Compra => "CMP",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
     };
 

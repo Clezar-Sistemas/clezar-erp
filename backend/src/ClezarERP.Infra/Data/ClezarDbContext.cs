@@ -80,6 +80,10 @@ public class ClezarDbContext : DbContext
 
     public DbSet<CondicaoDePagamento> CondicoesDePagamento => Set<CondicaoDePagamento>();
 
+    public DbSet<Compra> Compras => Set<Compra>();
+
+    public DbSet<ItemDeCompra> ItensDeCompra => Set<ItemDeCompra>();
+
     public DbSet<MeioDePagamento> MeiosDePagamento => Set<MeioDePagamento>();
 
     public DbSet<TaxaDeCartao> TaxasDeCartao => Set<TaxaDeCartao>();

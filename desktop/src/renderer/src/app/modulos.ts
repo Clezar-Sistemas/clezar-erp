@@ -53,6 +53,9 @@ export const MODULOS: Modulo[] = [
       { id: "compras/fornecedores", rotulo: "Fornecedores", disponivel: true, icone: "pessoas" },
       { id: "compras/condicoes-de-pagamento", rotulo: "Condições de pagamento", disponivel: true, icone: "prancheta" },
     ],
+    operacoes: [{ id: "compras/compras/nova", rotulo: "Nova compra", disponivel: true, icone: "mais" }],
+    registros: [{ id: "compras/compras", rotulo: "Compras", disponivel: true, icone: "documento" }],
+    relatorios: [{ id: "compras/por-fornecedor", rotulo: "Compras por fornecedor", disponivel: true, icone: "fluxo" }],
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
