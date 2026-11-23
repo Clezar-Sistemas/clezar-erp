@@ -1,0 +1,288 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using ClezarERP.Infra.Services.Estoque.Importacao;
+using ClezarERP.Tests.Infra;
+
+namespace ClezarERP.Tests.Estoque;
+
+public sealed class LeitorDePlanilhaTests
+{
+    [Fact]
+    public void Csv_com_ponto_e_virgula_aspas_quebra_de_linha_e_bom()
+    {
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes("nome;marca\r\n\"Pijama; longo\";\"Ana \"\"X\"\"\"\r\n\"Duas\nlinhas\";B\r\n\r\n")).ToArray();
+
+        var linhas = LeitorDePlanilha.LerCsv(bytes);
+
+        Assert.Equal(3, linhas.Count);
+        Assert.Equal(["nome", "marca"], linhas[0].Celulas);
+        Assert.Equal(["Pijama; longo", "Ana \"X\""], linhas[1].Celulas);
+        Assert.Equal(["Duas\nlinhas", "B"], linhas[2].Celulas);
+        Assert.Equal([1, 2, 3], linhas.Select(l => l.Numero));
+    }
+
+    [Fact]
+    public void Csv_por_virgula_ou_tabulacao_e_em_windows_1252()
+    {
+        var latin = Encoding.Latin1.GetBytes("nome,marca\nCamisola Verão,Sônia\n");
+        var tabulado = Encoding.UTF8.GetBytes("nome\tmarca\nA\tB\n");
+
+        Assert.Equal(["Camisola Verão", "Sônia"], LeitorDePlanilha.LerCsv(latin)[1].Celulas);
+        Assert.Equal(["A", "B"], LeitorDePlanilha.LerCsv(tabulado)[1].Celulas);
+    }
+
+    [Fact]
+    public void Csv_com_aspas_abertas_e_recusado_e_extensao_desconhecida_tambem()
+    {
+        Assert.Throws<PlanilhaInvalidaException>(() => LeitorDePlanilha.LerCsv(Encoding.UTF8.GetBytes("nome\n\"aberta")));
+        Assert.Throws<PlanilhaInvalidaException>(() => LeitorDePlanilha.Ler("produtos.pdf", [1, 2, 3]));
+        Assert.Throws<PlanilhaInvalidaException>(() => LeitorDePlanilha.Ler("produtos.xlsx", [1, 2, 3]));
+    }
+
+    [Fact]
+    public void Xlsx_le_texto_compartilhado_numero_e_celula_pulada()
+    {
+        var xlsx = MontarXlsx(["nome", "preco", "marca"], [["Pijama", "12.5", "Alfa"]], pularColuna: true);
+
+        var linhas = LeitorDePlanilha.Ler("modelo.xlsx", xlsx);
+
+        Assert.Equal(["nome", "preco", "marca"], linhas[0].Celulas);
+        Assert.Equal("Pijama", linhas[1].Celulas[0]);
+        Assert.Equal("12.5", linhas[1].Celulas[1]);
+    }
+
+    /// <summary>Um .xlsx mínimo: o texto do cabeçalho em strings compartilhadas e o das linhas em texto direto, números como números.</summary>
+    internal static byte[] MontarXlsx(string[] cabecalho, string[][] linhas, bool pularColuna = false)
+    {
+        using var memoria = new MemoryStream();
+        using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, true))
+        {
+            void Escrever(string caminho, string conteudo)
+            {
+                using var escritor = new StreamWriter(zip.CreateEntry(caminho).Open(), new UTF8Encoding(false));
+                escritor.Write(conteudo);
+            }
+
+            Escrever("xl/sharedStrings.xml", $"<?xml version=\"1.0\" encoding=\"UTF-8\"?><sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">{string.Concat(cabecalho.Select(c => $"<si><t>{c}</t></si>"))}</sst>");
+            var sb = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
+            sb.Append("<row r=\"1\">");
+            for (var i = 0; i < cabecalho.Length; i++)
+            {
+                sb.Append($"<c r=\"{(char)('A' + i)}1\" t=\"s\"><v>{i}</v></c>");
+            }
+
+            sb.Append("</row>");
+            for (var l = 0; l < linhas.Length; l++)
+            {
+                sb.Append($"<row r=\"{l + 2}\">");
+                for (var i = 0; i < linhas[l].Length; i++)
+                {
+                    var valor = linhas[l][i];
+                    sb.Append(decimal.TryParse(valor, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out _) && pularColuna || i == 1 && valor.Contains('.', StringComparison.Ordinal)
+                        ? $"<c r=\"{(char)('A' + i)}{l + 2}\"><v>{valor}</v></c>"
+                        : $"<c r=\"{(char)('A' + i)}{l + 2}\" t=\"inlineStr\"><is><t>{valor}</t></is></c>");
+                }
+
+                sb.Append("</row>");
+            }
+
+            sb.Append("</sheetData></worksheet>");
+            Escrever("xl/worksheets/sheet1.xml", sb.ToString());
+        }
+
+        return memoria.ToArray();
+    }
+}
+
+/// <summary>Importação de produtos por planilha: o que grava, o que só valida, o relatório de erros e o isolamento entre empresas.</summary>
+[Collection(PostgresCollection.Nome)]
+public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private ApiFactory _api = null!;
+    private HttpClient _admin = null!;
+    private HttpClient _ana = null!;
+    private HttpClient _bia = null!;
+
+    public async Task InitializeAsync()
+    {
+        _api = new ApiFactory(postgres.ConnectionStringApp);
+        var cenario = new Cenario(_api);
+        _admin = await cenario.AdminAsync();
+        _ana = await cenario.UsuarioAsync(_admin, await cenario.CriarEmpresaAsync(_admin));
+        _bia = await cenario.UsuarioAsync(_admin, await cenario.CriarEmpresaAsync(_admin));
+    }
+
+    public async Task DisposeAsync()
+    {
+        _ana.Dispose();
+        _bia.Dispose();
+        _admin.Dispose();
+        await _api.DisposeAsync();
+    }
+
+    private static Uri U(string caminho) => new(caminho, UriKind.Relative);
+
+    private static async Task<JsonElement> CorpoAsync(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
+
+    private static async Task<string> GradeAsync(HttpClient c, string nome = "Adulto")
+    {
+        var r = await c.PostAsJsonAsync(U("/api/grades"), new { nome, tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" }, new { id = (Guid?)null, nome = "GG" } } });
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        return nome;
+    }
+
+    private static Task<HttpResponseMessage> EnviarAsync(HttpClient c, string arquivo, byte[] dados, bool apenasValidar = false) =>
+        c.PostAsJsonAsync(U("/api/produtos/importacao"), new { nomeDoArquivo = arquivo, dadosBase64 = Convert.ToBase64String(dados), apenasValidar });
+
+    private static Task<HttpResponseMessage> EnviarCsvAsync(HttpClient c, string csv, bool apenasValidar = false) => EnviarAsync(c, "produtos.csv", Encoding.UTF8.GetBytes(csv), apenasValidar);
+
+    private const string Cabecalho = "referencia;nome;marca;categoria;colecao;composicao;fechado;grade;preco_varejo;preco_atacado;custo;estoque_p;estoque_m;estoque_gg";
+
+    private static async Task<int> TotalDeProdutosAsync(HttpClient c) => (await CorpoAsync(await c.GetAsync(U("/api/produtos")))).GetProperty("total").GetInt32();
+
+    [Fact]
+    public async Task Importa_produtos_cria_o_que_falta_e_grava_o_estoque_inicial_por_tamanho()
+    {
+        var grade = await GradeAsync(_ana);
+        var csv = $"{Cabecalho}\nPJ-001;Pijama Longo;Alfa;Adulto;Verão 27;Algodão;sim;{grade};89,90;69,90;35,50;5;3;\nPJ-002;Pijama Curto;Alfa;Adulto;;;não;{grade};59,90;45;;;;2\n";
+
+        var resposta = await EnviarCsvAsync(_ana, csv);
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var corpo = await CorpoAsync(resposta);
+        Assert.Equal((2, 2, true), (corpo.GetProperty("linhas").GetInt32(), corpo.GetProperty("importados").GetInt32(), corpo.GetProperty("aplicada").GetBoolean()));
+        Assert.Empty(corpo.GetProperty("erros").EnumerateArray());
+        var criados = corpo.GetProperty("criados");
+        Assert.Equal((1, 1, 1, 1), (criados.GetProperty("marcas").GetInt32(), criados.GetProperty("categorias").GetInt32(), criados.GetProperty("colecoes").GetInt32(), criados.GetProperty("composicoes").GetInt32()));
+
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos?ordenar=referencia")));
+        Assert.Equal(["PJ-001", "PJ-002"], lista.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
+        var primeiro = await CorpoAsync(await _ana.GetAsync(U($"/api/produtos/{lista.GetProperty("itens")[0].GetProperty("id").GetGuid()}")));
+        Assert.Equal((89.90m, 69.90m, 35.50m, true), (primeiro.GetProperty("precoVarejo").GetDecimal(), primeiro.GetProperty("precoAtacado").GetDecimal(), primeiro.GetProperty("custo").GetDecimal(), primeiro.GetProperty("fechado").GetBoolean()));
+        Assert.Equal([5, 3, 0], primeiro.GetProperty("skus").EnumerateArray().Select(s => s.GetProperty("saldo").GetInt32()));
+    }
+
+    [Fact]
+    public async Task Apenas_validar_confere_e_nao_grava_nada_nem_o_que_seria_criado()
+    {
+        var grade = await GradeAsync(_ana);
+        var csv = $"{Cabecalho}\nPJ-001;Pijama;MarcaNova;;;;não;{grade};50;40;;1;;\n";
+
+        var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv, apenasValidar: true));
+
+        Assert.Equal((1, false), (corpo.GetProperty("importados").GetInt32(), corpo.GetProperty("aplicada").GetBoolean()));
+        Assert.Equal(0, corpo.GetProperty("criados").GetProperty("marcas").GetInt32());
+        Assert.Equal(0, await TotalDeProdutosAsync(_ana));
+        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/marcas")))).GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task Com_erro_em_qualquer_linha_nada_e_gravado_e_o_relatorio_diz_linha_e_coluna()
+    {
+        var grade = await GradeAsync(_ana);
+        await EnviarCsvAsync(_ana, $"{Cabecalho}\nJA-1;Existente;Alfa;;;;não;{grade};10;8;;;;\n");
+        var csv = string.Join('\n',
+            Cabecalho,
+            $"OK-1;Válido;Alfa;;;;não;{grade};50;40;;1;;",
+            $"JA-1;Repetida do banco;Alfa;;;;não;{grade};50;40;;;;",
+            "OK-2;Sem grade;Alfa;;;;não;Inexistente;50;40;;;;",
+            $"OK-3;Preço ruim;Alfa;;;;não;{grade};abc;40;;;;",
+            $"OK-4;Tamanho fora;Alfa;;;;talvez;{grade};50;40;;;;-2;",
+            $"OK-1;Repetida na planilha;Alfa;;;;não;{grade};50;40;;;;");
+        var antes = await TotalDeProdutosAsync(_ana);
+
+        var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv));
+
+        Assert.False(corpo.GetProperty("aplicada").GetBoolean());
+        Assert.Equal(6, corpo.GetProperty("linhas").GetInt32());
+        var erros = corpo.GetProperty("erros").EnumerateArray().Select(e => (e.GetProperty("linha").GetInt32(), e.GetProperty("coluna").GetString())).ToList();
+        Assert.Contains((3, "referencia"), erros);
+        Assert.Contains((4, "grade"), erros);
+        Assert.Contains((5, "preco_varejo"), erros);
+        Assert.Contains((6, "fechado"), erros);
+        Assert.Contains((6, "estoque_gg"), erros);
+        Assert.Contains((7, "referencia"), erros);
+        Assert.Equal(1, corpo.GetProperty("importados").GetInt32());
+        Assert.Equal(antes, await TotalDeProdutosAsync(_ana));
+    }
+
+    [Fact]
+    public async Task Referencia_vazia_gera_a_automatica_em_sequencia()
+    {
+        var grade = await GradeAsync(_ana);
+        var csv = $"{Cabecalho}\n;Sem ref 1;Alfa;;;;não;{grade};10;8;;;;\n;Sem ref 2;Alfa;;;;não;{grade};10;8;;;;\n";
+
+        var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv));
+
+        Assert.True(corpo.GetProperty("aplicada").GetBoolean());
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos?ordenar=referencia")));
+        Assert.Equal(["REF-00001", "REF-00002"], lista.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
+    }
+
+    [Theory]
+    [InlineData("nome;marca\nA;B\n", "Faltam colunas")]
+    [InlineData("nome;marca;grade;preco_varejo;preco_atacado;cor\nA;B;C;1;1;x\n", "Coluna desconhecida")]
+    [InlineData("nome;nome;marca;grade;preco_varejo;preco_atacado\nA;A;B;C;1;1\n", "repetidas")]
+    [InlineData("nome;marca;grade;preco_varejo;preco_atacado\n", "só tem o cabeçalho")]
+    [InlineData("", "vazio")]
+    public async Task Arquivo_ou_cabecalho_que_nao_serve_volta_400_com_o_motivo(string csv, string trecho)
+    {
+        var resposta = await EnviarCsvAsync(_ana, csv);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Contains(trecho, await resposta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Planilha_com_mais_de_2000_linhas_e_recusada()
+    {
+        var grade = await GradeAsync(_ana);
+        var linhas = Enumerable.Range(1, 2001).Select(i => $"P{i};Produto {i};Alfa;;;;não;{grade};10;8;;;;");
+
+        var resposta = await EnviarCsvAsync(_ana, Cabecalho + "\n" + string.Join('\n', linhas));
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Contains("2000", await resposta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(0, await TotalDeProdutosAsync(_ana));
+    }
+
+    [Fact]
+    public async Task Importa_xlsx_e_csv_em_windows_1252_com_cabecalho_com_acento()
+    {
+        var grade = await GradeAsync(_ana);
+        var xlsx = LeitorDePlanilhaTests.MontarXlsx(["Nome", "Marca", "Grade", "Preço Varejo", "Preço Atacado"], [["Pijama X", "Alfa", grade, "89.9", "70"]]);
+        var latin = Encoding.Latin1.GetBytes($"Nome;Marca;Grade;Preço Varejo;Preço Atacado\nCamisola Verão;Sônia;{grade};59,90;45,00\n");
+
+        var respostaXlsx = await EnviarAsync(_ana, "modelo.xlsx", xlsx);
+        var respostaCsv = await EnviarAsync(_ana, "modelo.csv", latin);
+        Assert.True(respostaXlsx.IsSuccessStatusCode, await respostaXlsx.Content.ReadAsStringAsync());
+        Assert.True(respostaCsv.IsSuccessStatusCode, await respostaCsv.Content.ReadAsStringAsync());
+        var deXlsx = await CorpoAsync(respostaXlsx);
+        var deCsv = await CorpoAsync(respostaCsv);
+
+        Assert.True(deXlsx.GetProperty("aplicada").GetBoolean());
+        Assert.True(deCsv.GetProperty("aplicada").GetBoolean());
+        var nomes = (await CorpoAsync(await _ana.GetAsync(U("/api/produtos")))).GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("nome").GetString()).Order().ToList();
+        Assert.Equal(["Camisola Verão", "Pijama X"], nomes);
+    }
+
+    [Fact]
+    public async Task Cada_empresa_importa_e_ve_so_os_seus_e_a_mesma_referencia_vale_nas_duas()
+    {
+        var gradeAna = await GradeAsync(_ana);
+        var gradeBia = await GradeAsync(_bia);
+
+        var daAna = await CorpoAsync(await EnviarCsvAsync(_ana, $"{Cabecalho}\nPJ-1;Da Ana;Alfa;;;;não;{gradeAna};10;8;;;;\n"));
+        var daBia = await CorpoAsync(await EnviarCsvAsync(_bia, $"{Cabecalho}\nPJ-1;Da Bia;Alfa;;;;não;{gradeBia};10;8;;;;\n"));
+        var outraGrade = await CorpoAsync(await EnviarCsvAsync(_ana, $"{Cabecalho}\nPJ-9;Da Ana;Alfa;;;;não;GradeDaBia;10;8;;;;\n"));
+
+        Assert.True(daAna.GetProperty("aplicada").GetBoolean());
+        Assert.True(daBia.GetProperty("aplicada").GetBoolean());
+        Assert.False(outraGrade.GetProperty("aplicada").GetBoolean());
+        Assert.Equal(1, await TotalDeProdutosAsync(_ana));
+        Assert.Equal(1, await TotalDeProdutosAsync(_bia));
+    }
+}

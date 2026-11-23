@@ -6707,6 +6707,55 @@
         }
       }
     },
+    "/api/produtos/importacao": {
+      "post": {
+        "tags": [
+          "ImportacaoDeProdutos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoDeProdutosRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoDeProdutosRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoDeProdutosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaImportacaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaImportacaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaImportacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/integracoes": {
       "get": {
         "tags": [
@@ -12638,6 +12687,49 @@
           }
         }
       },
+      "CriadosNaImportacaoDto": {
+        "required": [
+          "marcas",
+          "categorias",
+          "colecoes",
+          "composicoes"
+        ],
+        "type": "object",
+        "properties": {
+          "marcas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categorias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "colecoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "composicoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CriarUsuarioRequest": {
         "required": [
           "nome",
@@ -13208,6 +13300,33 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ErroDaImportacaoDto": {
+        "required": [
+          "linha",
+          "coluna",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "coluna": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mensagem": {
+            "type": "string"
           }
         }
       },
@@ -14154,6 +14273,25 @@
         "properties": {
           "dadosBase64": {
             "type": "string"
+          }
+        }
+      },
+      "ImportacaoDeProdutosRequest": {
+        "required": [
+          "nomeDoArquivo",
+          "dadosBase64",
+          "apenasValidar"
+        ],
+        "type": "object",
+        "properties": {
+          "nomeDoArquivo": {
+            "type": "string"
+          },
+          "dadosBase64": {
+            "type": "string"
+          },
+          "apenasValidar": {
+            "type": "boolean"
           }
         }
       },
@@ -16958,6 +17096,46 @@
           }
         }
       },
+      "ResultadoDaImportacaoDto": {
+        "required": [
+          "linhas",
+          "importados",
+          "aplicada",
+          "criados",
+          "erros"
+        ],
+        "type": "object",
+        "properties": {
+          "linhas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "importados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "aplicada": {
+            "type": "boolean"
+          },
+          "criados": {
+            "$ref": "#/components/schemas/CriadosNaImportacaoDto"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroDaImportacaoDto"
+            }
+          }
+        }
+      },
       "ResultadoDoAcertoDto": {
         "required": [
           "ficha",
@@ -18719,6 +18897,9 @@
     },
     {
       "name": "Grades"
+    },
+    {
+      "name": "ImportacaoDeProdutos"
     },
     {
       "name": "IntegracoesAdmin"
