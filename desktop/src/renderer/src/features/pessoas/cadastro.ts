@@ -52,4 +52,7 @@ export interface GravacaoDoCadastro {
 }
 
 /** Tudo que a tela de um cadastro de pessoa precisa. Cada cadastro entrega um destes. */
-export interface CadastroDePessoa extends TextosDoCadastro, RotasDoCadastro, LeituraDoCadastro, GravacaoDoCadastro {}
+export interface CadastroDePessoa extends TextosDoCadastro, RotasDoCadastro, LeituraDoCadastro, GravacaoDoCadastro {
+  /** Mostra, no cadastro, quanto já se comprou da pessoa (só o fornecedor). */
+  comCompras?: boolean;
+}

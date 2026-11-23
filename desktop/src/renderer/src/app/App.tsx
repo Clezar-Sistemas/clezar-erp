@@ -27,6 +27,10 @@ import { CADASTRO_DE_CATEGORIAS_FINANCEIRAS } from "@/features/financeiro/catego
 import { CategoriasFinanceirasRotas } from "@/features/financeiro/categorias/CategoriasFinanceirasRotas";
 import { CADASTRO_DE_CONTAS_BANCARIAS } from "@/features/financeiro/contas/cadastro";
 import { ContasBancariasRotas } from "@/features/financeiro/contas/ContasBancariasRotas";
+import { ComprasLista } from "@/features/compras/registros/ComprasLista";
+import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
+import { DetalheDaCompraNaAba } from "@/features/compras/registros/DetalheDaCompraNaAba";
+import { NovaCompraNaAba } from "@/features/compras/registros/NovaCompraNaAba";
 import { CADASTRO_DE_CONDICOES_DE_PAGAMENTO } from "@/features/compras/condicoes/cadastro";
 import { CondicoesDePagamentoRotas } from "@/features/compras/condicoes/CondicoesDePagamentoRotas";
 import { CADASTRO_DE_MEIOS } from "@/features/financeiro/meios/cadastro";
@@ -158,6 +162,10 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/resultado-por-categoria") return <ResultadoPorCategoria />;
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
+  if (rota === "compras/compras/nova") return <NovaCompraNaAba />;
+  if (rota === "compras/compras") return <ComprasLista />;
+  if (rota.startsWith("compras/compras/")) return <DetalheDaCompraNaAba key={rota} compraId={rota.slice("compras/compras/".length)} />;
+  if (rota === "compras/por-fornecedor") return <ComprasPorFornecedor />;
   if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;
   if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
   if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;

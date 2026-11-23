@@ -6,6 +6,7 @@ const RAIZ = "compras/fornecedores";
 
 export const CADASTRO_DE_FORNECEDORES: CadastroDePessoa = {
   singular: "fornecedor",
+  comCompras: true,
   plural: "Fornecedores",
   novo: "Novo fornecedor",
   cadastrar: "Cadastrar fornecedor",
