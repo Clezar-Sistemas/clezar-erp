@@ -53,6 +53,9 @@ export const MODULOS: Modulo[] = [
   modulo("fichas", "Fichas", {
     // Ficha é de revendedor, não de cliente.
     cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
+    operacoes: [{ id: "fichas/fichas/nova", rotulo: "Nova ficha", disponivel: true, icone: "mais" }],
+    registros: [{ id: "fichas/fichas", rotulo: "Fichas", disponivel: true, icone: "documento" }],
+    relatorios: [{ id: "fichas/em-aberto", rotulo: "Fichas em aberto por revendedor", disponivel: true, icone: "fluxo" }],
   }),
   modulo("compras", "Compras", {
     cadastros: [

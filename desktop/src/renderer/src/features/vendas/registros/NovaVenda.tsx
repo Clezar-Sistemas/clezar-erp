@@ -9,15 +9,17 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import {
   carregarMeiosParaVenda,
+  buscarProdutosParaVenda,
   obterConfiguracaoDeVendas,
   registrarVenda,
   type ConfiguracaoDeVendas,
   type OrigemDaVenda,
   type TipoDePreco,
 } from "./api";
-import { BuscaDeProdutos } from "./BuscaDeProdutos";
+import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { CarrinhoDaVenda } from "./CarrinhoDaVenda";
-import { PagamentosDaVenda } from "./PagamentosDaVenda";
+import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
+import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import { adicionarAoCarrinho, linhasSemSaldo, montarPedido, pagamentoEmBranco, reprecificar, restanteDosPagamentos, totaisDaVenda, type LinhaDoCarrinho, type PagamentoEmEdicao } from "./valores";
 
 interface Props {
@@ -93,7 +95,7 @@ export function NovaVenda({ aoRegistrada, seletorDeCliente }: Props) {
     : restante !== 0 ? (restante > 0 ? "Os pagamentos ainda não fecham com o total." : "Os pagamentos passam do total.")
     : undefined;
 
-  function aoAdicionarProduto(produto: Parameters<typeof adicionarAoCarrinho>[1], quantidades: Record<string, number>) {
+  function aoAdicionarProduto(produto: ProdutoParaPdv, quantidades: Record<string, number>) {
     const novo = adicionarAoCarrinho(carrinho, produto, quantidades, tipoDePreco);
     setCarrinho(novo);
     // O primeiro pagamento já nasce com o total, para o caso comum (um meio só) ser só escolher o meio.
@@ -155,7 +157,7 @@ export function NovaVenda({ aoRegistrada, seletorDeCliente }: Props) {
         </div>
       </div>
 
-      <BuscaDeProdutos tipoDePreco={tipoDePreco} configuracao={configuracao} aoAdicionar={aoAdicionarProduto} />
+      <BuscaDeProdutos tipoDePreco={tipoDePreco} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaVenda} aoAdicionar={aoAdicionarProduto} />
 
       <CarrinhoDaVenda linhas={carrinho} aoMudar={aoMudarCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
 

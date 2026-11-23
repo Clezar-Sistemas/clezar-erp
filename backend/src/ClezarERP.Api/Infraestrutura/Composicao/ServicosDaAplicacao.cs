@@ -19,10 +19,12 @@ using ClezarERP.Application.Estoque.Marcas;
 using ClezarERP.Application.Compras.CondicoesDePagamento;
 using ClezarERP.Application.Compras.Consultas;
 using ClezarERP.Application.Compras.Registros;
+using ClezarERP.Application.Fichas.Registros;
 using ClezarERP.Application.Vendas.Configuracao;
 using ClezarERP.Application.Vendas.Consultas;
 using ClezarERP.Application.Vendas.Registros;
 using ClezarERP.Infra.Services.Compras;
+using ClezarERP.Infra.Services.Fichas;
 using ClezarERP.Infra.Services.Vendas;
 using ClezarERP.Application.Financeiro.Bancos;
 using ClezarERP.Application.Plataforma.Dados;
@@ -106,8 +108,12 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IEstoqueService, EstoqueService>();
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
         services.AddScoped<IConfiguracaoDeVendasService, ConfiguracaoDeVendasService>();
-        services.AddScoped<IVendaService, VendaService>();
+        services.AddScoped<VendaService>();
+        services.AddScoped<IVendaService>(sp => sp.GetRequiredService<VendaService>());
+        services.AddScoped<IRegistradorDeVendaDeDocumento>(sp => sp.GetRequiredService<VendaService>());
         services.AddScoped<IConsultasDeVendasService, ConsultasDeVendasService>();
+        services.AddScoped<IOrigemDosItensDeVenda, OrigemFichaDosItensDeVenda>();
+        services.AddScoped<IFichaService, FichaService>();
         services.AddScoped<IImagemDoProdutoService, ImagemDoProdutoService>();
         services.AddSingleton<IListaDeBancos, ListaDeBancosEmJson>();
         services.AddScoped<IBancoService, BancoService>();
@@ -184,7 +190,23 @@ internal static class ServicosDaAplicacao
         services.AddControllers(options => options.Filters.Add<FiltroDeValidacao>())
             // Enums trafegam como texto ("Atacado"), legíveis e estáveis no contrato.
             .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
-        services.AddOpenApi();
+        services.AddOpenApi(opcoes => opcoes.AddSchemaTransformer((esquema, _, _) =>
+        {
+            // Um enum que aparece como propriedade anulável ganhava "null" entre os valores, conforme a ordem em que o gerador o encontrava
+            // (o contrato mudava de forma ao entrar uma tela nova). A anulabilidade é da propriedade, nunca do enum.
+            if (esquema.Enum is { Count: > 0 } valores)
+            {
+                for (var i = valores.Count - 1; i >= 0; i--)
+                {
+                    if (valores[i] is null)
+                    {
+                        valores.RemoveAt(i);
+                    }
+                }
+            }
+
+            return Task.CompletedTask;
+        }));
         services.AddHealthChecks().AddDbContextCheck<ClezarDbContext>(tags: ["ready"]);
 
         return services;

@@ -29,7 +29,8 @@ public sealed class VendaService(
     IContaReceberService receber,
     IConfiguracaoDeVendasService configuracao,
     IEstoqueService saldos,
-    TimeProvider relogio) : IVendaService
+    IEnumerable<IOrigemDosItensDeVenda> origens,
+    TimeProvider relogio) : IVendaService, IRegistradorDeVendaDeDocumento
 {
     private const int MaximoDeProdutosNaBusca = 30;
 
@@ -126,9 +127,59 @@ public sealed class VendaService(
             return ResultadoDeVenda.Invalido<VendaDto>("data", "A data da venda não pode ser no futuro.");
         }
 
+        var documento = new VendaDeDocumento(
+            dados.ClienteId,
+            null,
+            dados.Data,
+            dados.Origem,
+            dados.TipoDePreco,
+            [.. dados.Itens.Select(i => new ItemDeVendaDeDocumento(i.SkuId, i.Quantidade, i.PrecoUnitario, i.Desconto, OrigemDoItem.Estoque, null))],
+            dados.Desconto,
+            dados.Pagamentos,
+            null,
+            dados.Observacao);
+
+        // Sem Commit, sair daqui desfaz tudo: o número, o estoque, as contas e a venda.
+        await using var transacao = await db.Database.BeginTransactionAsync(ct);
+        var resultado = await RegistrarNaTransacaoAsync(documento, pagamentoIntegral: true, ct);
+        if (!resultado.Sucesso)
+        {
+            return resultado;
+        }
+
+        await transacao.CommitAsync(ct);
+        db.ChangeTracker.Clear();
+        return resultado;
+    }
+
+    Task<ResultadoDeVenda<VendaDto>> IRegistradorDeVendaDeDocumento.RegistrarAsync(VendaDeDocumento dados, CancellationToken ct) =>
+        RegistrarNaTransacaoAsync(dados, pagamentoIntegral: false, ct);
+
+    /// <summary>
+    /// O registro da venda, dentro da transação de quem chama (a venda de balcão ou o documento que a gera). Com <paramref name="pagamentoIntegral"/>,
+    /// os pagamentos fecham o total; sem ele, o que não foi pago vira uma conta a receber da pessoa.
+    /// </summary>
+    private async Task<ResultadoDeVenda<VendaDto>> RegistrarNaTransacaoAsync(VendaDeDocumento dados, bool pagamentoIntegral, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("A venda precisa ser registrada dentro da transação que grava o documento.");
+        }
+
+        if (dados.ClienteId is not null && dados.RevendedorId is not null)
+        {
+            return ResultadoDeVenda.Invalido<VendaDto>("clienteId", "A venda é de um cliente ou de um revendedor, não dos dois.");
+        }
+
         if (dados.ClienteId is { } clienteId && !await db.Clientes.AnyAsync(c => c.Id == clienteId && c.Ativo, ct))
         {
             return ResultadoDeVenda.Invalido<VendaDto>("clienteId", "O cliente não foi encontrado ou está desativado.");
+        }
+
+        if (dados.RevendedorId is { } revendedorId && !await db.Revendedores.AnyAsync(r => r.Id == revendedorId && r.Ativo, ct))
+        {
+            return ResultadoDeVenda.Invalido<VendaDto>("revendedorId", "O revendedor não foi encontrado ou está desativado.");
         }
 
         var skuIds = dados.Itens.Select(i => i.SkuId).Distinct().ToList();
@@ -138,7 +189,7 @@ public sealed class VendaService(
             return ResultadoDeVenda.Invalido<VendaDto>("itens", "Há produto ou tamanho que não existe.");
         }
 
-        if (skus.Values.FirstOrDefault(s => !s.Produto.Ativo) is { } desativado)
+        if (skus.Values.FirstOrDefault(s => !s.Produto.Ativo && dados.Itens.Any(i => i.SkuId == s.Id && i.Origem == OrigemDoItem.Estoque)) is { } desativado)
         {
             return ResultadoDeVenda.Invalido<VendaDto>("itens", $"O produto {desativado.Produto.Referencia} está desativado.");
         }
@@ -151,19 +202,18 @@ public sealed class VendaService(
         }
 
         var venda = Montar(dados, skus);
-        if (ConferirTotais(dados, venda) is { } totalInvalido)
+        if (ConferirTotais(dados, venda, pagamentoIntegral) is { } totalInvalido)
         {
             return ResultadoDeVenda.Invalido<VendaDto>(totalInvalido.Campo, totalInvalido.Mensagem);
         }
 
-        // Sem Commit, sair daqui desfaz tudo: o número, o estoque, as contas e a venda.
-        await using var transacao = await db.Database.BeginTransactionAsync(ct);
         venda.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao.Venda, ct);
         var referencia = Referenciar(venda.Numero);
 
+        // Só a peça que sai do estoque dá saída: a da ficha e a da encomenda já saíram quando foram enviadas e fabricadas.
         var politica = await configuracao.ObterAsync(ct);
         var lote = await estoque.AplicarAsync(
-            [.. venda.Itens.Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Saida, i.Quantidade))],
+            [.. venda.Itens.Where(i => i.Origem == OrigemDoItem.Estoque).Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Saida, i.Quantidade))],
             Venda.OrigemDosTitulos,
             venda.Id,
             $"Venda {referencia}",
@@ -187,11 +237,24 @@ public sealed class VendaService(
             }
         }
 
+        var resto = venda.Total - dados.Pagamentos.Sum(p => p.Valor);
+        if (resto > 0)
+        {
+            var aReceber = await receber.CriarDeOrigemAsync(
+                new ContaReceberRequest(dados.ClienteId, dados.RevendedorId, $"Venda {referencia}", resto, 1, venda.Data, dados.VencimentoDoRestante, null, null, null, venda.Observacao),
+                Venda.OrigemDosTitulos,
+                venda.Id,
+                ct);
+            if (!aReceber.Sucesso)
+            {
+                return aReceber.Falha == FalhaDeTitulo.Invalido
+                    ? ResultadoDeVenda.Invalido<VendaDto>("vencimentoDoRestante", aReceber.Mensagem!)
+                    : ResultadoDeVenda.NaoPermitido<VendaDto>(aReceber.Mensagem ?? "A conta a receber do que faltou pagar não pôde ser gerada.");
+            }
+        }
+
         db.Vendas.Add(venda);
         await db.SaveChangesAsync(ct);
-        await transacao.CommitAsync(ct);
-        db.ChangeTracker.Clear();
-
         return await ObterAsync(venda.Id, ct);
     }
 
@@ -216,9 +279,10 @@ public sealed class VendaService(
             return ResultadoDeVenda.NaoPermitido<VendaDto>("A venda já está cancelada.");
         }
 
-        if (existente.Itens.Any(i => i.Origem != OrigemDoItem.Estoque))
+        var porOrigem = existente.Itens.Where(i => i.Origem != OrigemDoItem.Estoque).GroupBy(i => i.Origem).ToList();
+        if (porOrigem.FirstOrDefault(g => !origens.Any(o => o.Origem == g.Key)) is { } semTratamento)
         {
-            return ResultadoDeVenda.NaoPermitido<VendaDto>("Esta venda tem peças de ficha ou de encomenda: cancele pelo documento de origem.");
+            return ResultadoDeVenda.NaoPermitido<VendaDto>($"Não há como devolver as peças de {semTratamento.Key}.");
         }
 
         var data = dados.Data ?? RelogioDoBrasil.Hoje(relogio);
@@ -236,7 +300,7 @@ public sealed class VendaService(
         }
 
         var devolucao = await estoque.AplicarAsync(
-            [.. existente.Itens.Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Devolucao, i.Quantidade))],
+            [.. existente.Itens.Where(i => i.Origem == OrigemDoItem.Estoque).Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Devolucao, i.Quantidade))],
             Venda.OrigemDosTitulos,
             id,
             $"Cancelamento da venda {Referenciar(existente.Numero)}",
@@ -247,6 +311,20 @@ public sealed class VendaService(
             return devolucao.Falha == FalhaDeLote.Conflito
                 ? ResultadoDeVenda.Conflito<VendaDto>()
                 : ResultadoDeVenda.NaoPermitido<VendaDto>("Não foi possível devolver as peças ao estoque.");
+        }
+
+        // As peças de ficha e de encomenda voltam para a ficha e para a encomenda de onde saíram.
+        foreach (var grupo in porOrigem)
+        {
+            var desfeito = await origens.First(o => o.Origem == grupo.Key).DesfazerAsync(id, [.. grupo.Select(i => (i.OrigemItemId!.Value, i.Quantidade))], ct);
+            if (!desfeito.Sucesso)
+            {
+                return desfeito.Falha switch
+                {
+                    FalhaDeVenda.Conflito => ResultadoDeVenda.Conflito<VendaDto>(),
+                    _ => ResultadoDeVenda.NaoPermitido<VendaDto>(desfeito.Mensagem ?? "Não foi possível devolver as peças à origem."),
+                };
+            }
         }
 
         try
@@ -284,13 +362,13 @@ public sealed class VendaService(
     }
 
     /// <summary>Cria as contas a receber de um pagamento e, se o meio é imediato, recebe na hora na conta dele. Devolve a recusa, ou nada.</summary>
-    private async Task<ResultadoDeVenda<VendaDto>?> ReceberAsync(VendaRequest dados, Venda venda, string referencia, int indice, MeioDePagamento meio, CancellationToken ct)
+    private async Task<ResultadoDeVenda<VendaDto>?> ReceberAsync(VendaDeDocumento dados, Venda venda, string referencia, int indice, MeioDePagamento meio, CancellationToken ct)
     {
         var pagamento = dados.Pagamentos[indice];
         var titulos = await receber.CriarDeOrigemAsync(
             new ContaReceberRequest(
                 dados.ClienteId,
-                null,
+                dados.RevendedorId,
                 $"Venda {referencia}",
                 pagamento.Valor,
                 pagamento.Parcelas,
@@ -360,7 +438,7 @@ public sealed class VendaService(
     }
 
     /// <summary>Os pagamentos fecham com o total, sem crediário.</summary>
-    private static (string Campo, string Mensagem)? ConferirTotais(VendaRequest dados, Venda venda)
+    private static (string Campo, string Mensagem)? ConferirTotais(VendaDeDocumento dados, Venda venda, bool pagamentoIntegral)
     {
         var item = venda.Itens.FirstOrDefault(i => i.Total < 0);
         if (item is not null)
@@ -379,19 +457,29 @@ public sealed class VendaService(
         }
 
         var pago = dados.Pagamentos.Sum(p => p.Valor);
-        return pago == venda.Total
-            ? null
-            : ("pagamentos", $"Os pagamentos somam R$ {pago:0.00} e a venda vale R$ {venda.Total:0.00}. A venda é paga por inteiro.");
+        if (pago > venda.Total)
+        {
+            return ("pagamentos", $"Os pagamentos somam R$ {pago:0.00} e passam do valor da venda, R$ {venda.Total:0.00}.");
+        }
+
+        if (pagamentoIntegral)
+        {
+            return pago == venda.Total ? null : ("pagamentos", $"Os pagamentos somam R$ {pago:0.00} e a venda vale R$ {venda.Total:0.00}. A venda é paga por inteiro.");
+        }
+
+        // Venda de documento: o que não foi pago fica a receber, e precisa de uma data.
+        return pago < venda.Total && dados.VencimentoDoRestante is null ? ("vencimentoDoRestante", "Informe até quando o restante será pago.") : null;
     }
 
     private static string MensagemDeSemSaldo(IReadOnlyList<SkuSemSaldo> semSaldo, Dictionary<Guid, Sku> skus) =>
         "Sem saldo: " + string.Join("; ", semSaldo.Select(s => $"{skus[s.SkuId].Produto.Referencia} {skus[s.SkuId].Tamanho.Nome} (há {s.Disponivel}, pediu {s.Pedido})")) + ".";
 
-    private static Venda Montar(VendaRequest dados, Dictionary<Guid, Sku> skus)
+    private static Venda Montar(VendaDeDocumento dados, Dictionary<Guid, Sku> skus)
     {
         var venda = new Venda
         {
             ClienteId = dados.ClienteId,
+            RevendedorId = dados.RevendedorId,
             Data = dados.Data,
             Origem = dados.Origem,
             TipoDePreco = dados.TipoDePreco,
@@ -411,7 +499,8 @@ public sealed class VendaService(
                 Quantidade = item.Quantidade,
                 PrecoUnitario = item.PrecoUnitario ?? (dados.TipoDePreco == TipoDePreco.Atacado ? produto.PrecoAtacado : produto.PrecoVarejo),
                 Desconto = item.Desconto,
-                Origem = OrigemDoItem.Estoque,
+                Origem = item.Origem,
+                OrigemItemId = item.OrigemItemId,
             };
             novo.CalcularTotal();
             venda.Itens.Add(novo);
