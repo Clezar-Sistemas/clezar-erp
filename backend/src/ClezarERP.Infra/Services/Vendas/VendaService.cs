@@ -196,7 +196,7 @@ public sealed class VendaService(
 
         var meioIds = dados.Pagamentos.Select(p => p.MeioDePagamentoId).Distinct().ToList();
         var meios = await db.MeiosDePagamento.AsNoTracking().Where(m => meioIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, ct);
-        if (ConferirMeios(dados.Pagamentos, meios) is { } meioInvalido)
+        if (RecebimentoDoDocumento.ConferirMeios(dados.Pagamentos, meios) is { } meioInvalido)
         {
             return ResultadoDeVenda.Invalido<VendaDto>(meioInvalido.Campo, meioInvalido.Mensagem);
         }
@@ -231,13 +231,16 @@ public sealed class VendaService(
 
         for (var i = 0; i < dados.Pagamentos.Count; i++)
         {
-            if (await ReceberAsync(dados, venda, referencia, i, meios[dados.Pagamentos[i].MeioDePagamentoId], ct) is { } recusa)
+            var recusa = await RecebimentoDoDocumento.ReceberAsync(receber, dados.Pagamentos[i], i, meios[dados.Pagamentos[i].MeioDePagamentoId], dados.ClienteId, dados.RevendedorId, $"Venda {referencia}", venda.Data, venda.Observacao, Venda.OrigemDosTitulos, venda.Id, ct);
+            if (recusa is not null)
             {
-                return recusa;
+                return recusa.Falha == FalhaDeTitulo.Invalido
+                    ? ResultadoDeVenda.Invalido<VendaDto>(recusa.Campo!, recusa.Mensagem)
+                    : ResultadoDeVenda.NaoPermitido<VendaDto>(recusa.Mensagem);
             }
         }
 
-        var resto = venda.Total - dados.Pagamentos.Sum(p => p.Valor);
+        var resto = venda.Total - dados.Pagamentos.Sum(p => p.Valor) - dados.ValorJaCoberto;
         if (resto > 0)
         {
             var aReceber = await receber.CriarDeOrigemAsync(
@@ -361,82 +364,6 @@ public sealed class VendaService(
             [.. s.Tamanhos.Select(t => new TamanhoParaVendaDto(t.SkuId, t.Tamanho, t.Quantidade))]))];
     }
 
-    /// <summary>Cria as contas a receber de um pagamento e, se o meio é imediato, recebe na hora na conta dele. Devolve a recusa, ou nada.</summary>
-    private async Task<ResultadoDeVenda<VendaDto>?> ReceberAsync(VendaDeDocumento dados, Venda venda, string referencia, int indice, MeioDePagamento meio, CancellationToken ct)
-    {
-        var pagamento = dados.Pagamentos[indice];
-        var titulos = await receber.CriarDeOrigemAsync(
-            new ContaReceberRequest(
-                dados.ClienteId,
-                dados.RevendedorId,
-                $"Venda {referencia}",
-                pagamento.Valor,
-                pagamento.Parcelas,
-                venda.Data,
-                pagamento.PrimeiroVencimento,
-                meio.Id,
-                pagamento.Bandeira,
-                null,
-                venda.Observacao),
-            Venda.OrigemDosTitulos,
-            venda.Id,
-            ct);
-        if (!titulos.Sucesso)
-        {
-            return titulos.Falha == FalhaDeTitulo.Invalido
-                ? ResultadoDeVenda.Invalido<VendaDto>($"pagamentos[{indice}].{titulos.Campo}", titulos.Mensagem!)
-                : ResultadoDeVenda.NaoPermitido<VendaDto>(titulos.Mensagem ?? "As contas a receber da venda não puderam ser geradas.");
-        }
-
-        if (meio.AguardaConciliacao)
-        {
-            return null;
-        }
-
-        foreach (var titulo in titulos.Valor!)
-        {
-            var baixa = await receber.BaixarDaOrigemAsync(titulo.Id, new BaixaRequest(venda.Data, titulo.Valor, 0m, 0m, 0m, null, meio.ContaBancariaId!.Value, meio.Id, null), ct);
-            if (!baixa.Sucesso)
-            {
-                return baixa.Falha == FalhaDeTitulo.Invalido
-                    ? ResultadoDeVenda.Invalido<VendaDto>($"pagamentos[{indice}].{baixa.Campo}", baixa.Mensagem!)
-                    : ResultadoDeVenda.NaoPermitido<VendaDto>(baixa.Mensagem ?? "O recebimento da venda não pôde ser lançado.");
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Cada meio existe, está ativo, não cobra a taxa do cliente (ainda não tratado) e, se recebe na hora, tem a conta em que cai.</summary>
-    private static (string Campo, string Mensagem)? ConferirMeios(IReadOnlyList<PagamentoDaVendaRequest> pagamentos, Dictionary<Guid, MeioDePagamento> meios)
-    {
-        for (var i = 0; i < pagamentos.Count; i++)
-        {
-            var campo = $"pagamentos[{i}].meioDePagamentoId";
-            if (!meios.TryGetValue(pagamentos[i].MeioDePagamentoId, out var meio))
-            {
-                return (campo, "O meio de pagamento não foi encontrado.");
-            }
-
-            if (!meio.Ativo)
-            {
-                return (campo, $"O meio {meio.Nome} está desativado.");
-            }
-
-            if (meio.QuemPagaATaxa == QuemPagaATaxa.Cliente && meio.Tipo.EhCartao())
-            {
-                return (campo, $"O meio {meio.Nome} cobra a taxa do cliente, o que a venda ainda não trata. Use um meio em que a empresa assume a taxa.");
-            }
-
-            if (!meio.AguardaConciliacao && meio.ContaBancariaId is null)
-            {
-                return (campo, $"O meio {meio.Nome} é recebido na hora, mas não tem a conta em que o dinheiro cai. Configure no cadastro do meio.");
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>Os pagamentos fecham com o total, sem crediário.</summary>
     private static (string Campo, string Mensagem)? ConferirTotais(VendaDeDocumento dados, Venda venda, bool pagamentoIntegral)
     {
@@ -457,9 +384,9 @@ public sealed class VendaService(
         }
 
         var pago = dados.Pagamentos.Sum(p => p.Valor);
-        if (pago > venda.Total)
+        if (pago + dados.ValorJaCoberto > venda.Total)
         {
-            return ("pagamentos", $"Os pagamentos somam R$ {pago:0.00} e passam do valor da venda, R$ {venda.Total:0.00}.");
+            return ("pagamentos", $"Os pagamentos somam R$ {pago:0.00} e passam do que falta da venda, R$ {venda.Total - dados.ValorJaCoberto:0.00}.");
         }
 
         if (pagamentoIntegral)
@@ -468,7 +395,7 @@ public sealed class VendaService(
         }
 
         // Venda de documento: o que não foi pago fica a receber, e precisa de uma data.
-        return pago < venda.Total && dados.VencimentoDoRestante is null ? ("vencimentoDoRestante", "Informe até quando o restante será pago.") : null;
+        return pago + dados.ValorJaCoberto < venda.Total && dados.VencimentoDoRestante is null ? ("vencimentoDoRestante", "Informe até quando o restante será pago.") : null;
     }
 
     private static string MensagemDeSemSaldo(IReadOnlyList<SkuSemSaldo> semSaldo, Dictionary<Guid, Sku> skus) =>

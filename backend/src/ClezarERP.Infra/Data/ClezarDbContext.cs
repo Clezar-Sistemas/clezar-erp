@@ -3,6 +3,7 @@ using System.Text.Json;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Domain.Entities.Comum;
 using ClezarERP.Domain.Entities.Compras;
+using ClezarERP.Domain.Entities.Encomendas;
 using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Domain.Entities.Fichas;
 using ClezarERP.Domain.Entities.Financeiro;
@@ -83,6 +84,10 @@ public class ClezarDbContext : DbContext
     public DbSet<CondicaoDePagamento> CondicoesDePagamento => Set<CondicaoDePagamento>();
 
     public DbSet<ConfiguracaoDeVendas> ConfiguracoesDeVendas => Set<ConfiguracaoDeVendas>();
+
+    public DbSet<Encomenda> Encomendas => Set<Encomenda>();
+
+    public DbSet<ItemDeEncomenda> ItensDeEncomenda => Set<ItemDeEncomenda>();
 
     public DbSet<Ficha> Fichas => Set<Ficha>();
 

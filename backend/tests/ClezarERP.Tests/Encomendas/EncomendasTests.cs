@@ -1,0 +1,420 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using ClezarERP.Tests.Infra;
+
+namespace ClezarERP.Tests.Encomendas;
+
+/// <summary>Pedido, sinal, produção, entrega (que vira venda e leva o sinal), cancelamento, prazos e isolamento entre empresas.</summary>
+[Collection(PostgresCollection.Nome)]
+public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private ApiFactory _api = null!;
+    private HttpClient _admin = null!;
+    private HttpClient _ana = null!;
+    private HttpClient _bia = null!;
+
+    public async Task InitializeAsync()
+    {
+        _api = new ApiFactory(postgres.ConnectionStringApp);
+        var cenario = new Cenario(_api);
+        _admin = await cenario.AdminAsync();
+        _ana = await cenario.UsuarioAsync(_admin, await cenario.CriarEmpresaAsync(_admin));
+        _bia = await cenario.UsuarioAsync(_admin, await cenario.CriarEmpresaAsync(_admin));
+    }
+
+    public async Task DisposeAsync()
+    {
+        _ana.Dispose();
+        _bia.Dispose();
+        _admin.Dispose();
+        await _api.DisposeAsync();
+    }
+
+    private static Uri U(string caminho) => new(caminho, UriKind.Relative);
+
+    private static string Nome(string prefixo) => $"{prefixo} {Guid.NewGuid():N}"[..20];
+
+    private static async Task<JsonElement> CorpoAsync(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
+
+    private static async Task<Guid> CriarAsync(HttpClient c, string url, object corpo)
+    {
+        var r = await c.PostAsJsonAsync(U(url), corpo);
+        Assert.True(r.StatusCode == HttpStatusCode.Created, await r.Content.ReadAsStringAsync());
+        return (await CorpoAsync(r)).GetProperty("id").GetGuid();
+    }
+
+    /// <summary>O produto da encomenda (P e M, varejo 50, saldo 10 e 10), um produto de estoque, a conta, o dinheiro e o cliente.</summary>
+    private sealed record Loja(Guid SkuP, Guid SkuM, Guid SkuEstoque, Guid Conta, Guid Dinheiro, Guid Cliente);
+
+    private static async Task<Guid[]> ProdutoAsync(HttpClient c, string referencia)
+    {
+        var marca = await CriarAsync(c, "/api/marcas", new { nome = Nome("Marca") });
+        var grade = await CriarAsync(c, "/api/grades", new { nome = Nome("Grade"), tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
+        var r = await c.PostAsJsonAsync(U("/api/produtos"), new
+        {
+            referencia,
+            nome = "Pijama",
+            marcaId = marca,
+            fechado = false,
+            gradeId = grade,
+            precoVarejo = 50m,
+            precoAtacado = 40m,
+            estoqueInicial = new[] { new { tamanho = "P", quantidade = 10 }, new { tamanho = "M", quantidade = 10 } },
+        });
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        var skus = (await CorpoAsync(r)).GetProperty("skus").EnumerateArray().ToDictionary(s => s.GetProperty("tamanho").GetString()!, s => s.GetProperty("id").GetGuid());
+        return [skus["P"], skus["M"]];
+    }
+
+    private static async Task<Loja> LojaAsync(HttpClient c)
+    {
+        var encomendado = await ProdutoAsync(c, Nome("ENC"));
+        var deEstoque = await ProdutoAsync(c, Nome("EST"));
+        var conta = await CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
+        var dinheiro = await CriarAsync(c, "/api/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
+        var cliente = await CriarAsync(c, "/api/clientes", new { nome = Nome("Cliente") });
+        return new Loja(encomendado[0], encomendado[1], deEstoque[0], conta, dinheiro, cliente);
+    }
+
+    private static string Dia(int deslocamento) => DateTime.Now.AddDays(deslocamento).ToString("yyyy-MM-dd");
+
+    private static object Pago(Guid meio, decimal valor) => new { meioDePagamentoId = meio, valor, parcelas = 1, bandeira = (string?)null, primeiroVencimento = (string?)null };
+
+    private static object Pedido(Loja l, object[]? itens = null, object[]? pagamentos = null, int previsao = 15, Guid? cliente = null) => new
+    {
+        clienteId = cliente ?? l.Cliente,
+        dataDoPedido = Dia(0),
+        previsaoDeEntrega = Dia(previsao),
+        itens = itens ?? [new { skuId = l.SkuP, quantidade = 3, precoUnitario = (decimal?)null }, new { skuId = l.SkuM, quantidade = 2, precoUnitario = (decimal?)null }],
+        pagamentos = pagamentos ?? [],
+        vencimentoDoRestante = (string?)null,
+        observacao = (string?)null,
+    };
+
+    private static async Task<JsonElement> RegistrarAsync(HttpClient c, object pedido)
+    {
+        var r = await c.PostAsJsonAsync(U("/api/encomendas"), pedido);
+        Assert.True(r.StatusCode == HttpStatusCode.Created, await r.Content.ReadAsStringAsync());
+        return await CorpoAsync(r);
+    }
+
+    private static Guid ItemDe(JsonElement encomenda, string tamanho) =>
+        encomenda.GetProperty("itens").EnumerateArray().Single(i => i.GetProperty("tamanho").GetString() == tamanho).GetProperty("id").GetGuid();
+
+    private static async Task<JsonElement> ObterAsync(HttpClient c, Guid id) => await CorpoAsync(await c.GetAsync(U($"/api/encomendas/{id}")));
+
+    private static async Task<HttpResponseMessage> FabricarAsync(HttpClient c, Guid id, params (Guid Item, int Quantidade)[] itens) =>
+        await c.PostAsJsonAsync(U($"/api/encomendas/{id}/producao"), new { itens = itens.Select(i => new { itemDeEncomendaId = i.Item, quantidade = i.Quantidade }) });
+
+    private static object Entrega(Loja l, (Guid Item, int Quantidade)[] itens, object[]? pagamentos = null, object[]? deEstoque = null, string? vencimento = null) => new
+    {
+        clienteId = l.Cliente,
+        data = Dia(0),
+        itens = itens.Select(i => new { itemDeEncomendaId = i.Item, quantidade = i.Quantidade }),
+        itensDeEstoque = deEstoque ?? [],
+        desconto = 0m,
+        pagamentos = pagamentos ?? [],
+        vencimentoDoRestante = vencimento,
+        observacao = (string?)null,
+    };
+
+    private static async Task<int> SaldoAsync(HttpClient c, Guid sku)
+    {
+        var produtos = await CorpoAsync(await c.GetAsync(U("/api/vendas/produtos")));
+        return produtos.EnumerateArray().SelectMany(p => p.GetProperty("tamanhos").EnumerateArray()).Single(t => t.GetProperty("skuId").GetGuid() == sku).GetProperty("saldo").GetInt32();
+    }
+
+    private static async Task<decimal> SaldoDaContaAsync(HttpClient c, Guid conta)
+    {
+        var saldos = await CorpoAsync(await c.GetAsync(U("/api/extrato/saldos")));
+        return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == conta).GetProperty("saldo").GetDecimal();
+    }
+
+    [Fact]
+    public async Task Pedido_sem_sinal_gera_o_a_receber_na_previsao_e_nao_mexe_no_estoque()
+    {
+        var l = await LojaAsync(_ana);
+
+        var encomenda = await RegistrarAsync(_ana, Pedido(l));
+
+        Assert.Equal("ENC-000001", encomenda.GetProperty("referencia").GetString());
+        Assert.Equal(("Aberta", 250m, 0m), (encomenda.GetProperty("status").GetString(), encomenda.GetProperty("total").GetDecimal(), encomenda.GetProperty("recebido").GetDecimal()));
+        var recebivel = Assert.Single(encomenda.GetProperty("recebiveis").EnumerateArray());
+        Assert.Equal((250m, Dia(15)), (recebivel.GetProperty("valor").GetDecimal(), recebivel.GetProperty("vencimento").GetString()));
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuM));
+    }
+
+    [Fact]
+    public async Task Sinal_em_dinheiro_entra_na_hora_na_conta_e_o_resto_fica_a_receber()
+    {
+        var l = await LojaAsync(_ana);
+
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, pagamentos: [Pago(l.Dinheiro, 100m)]));
+
+        Assert.Equal(100m, encomenda.GetProperty("recebido").GetDecimal());
+        Assert.Equal([100m, 150m], encomenda.GetProperty("recebiveis").EnumerateArray().Select(r => r.GetProperty("valor").GetDecimal()));
+        Assert.Equal(100m, await SaldoDaContaAsync(_ana, l.Conta));
+    }
+
+    [Fact]
+    public async Task Pagamento_total_nao_deixa_restante()
+    {
+        var l = await LojaAsync(_ana);
+
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, pagamentos: [Pago(l.Dinheiro, 250m)]));
+
+        Assert.Single(encomenda.GetProperty("recebiveis").EnumerateArray());
+        Assert.Equal(250m, encomenda.GetProperty("recebido").GetDecimal());
+    }
+
+    [Theory]
+    [InlineData("semItens")]
+    [InlineData("quantidadeZero")]
+    [InlineData("sinalAcimaDoTotal")]
+    [InlineData("previsaoAntesDoPedido")]
+    [InlineData("clienteInexistente")]
+    public async Task Dados_invalidos_voltam_400_e_nada_e_gravado(string caso)
+    {
+        var l = await LojaAsync(_ana);
+        object corpo = caso switch
+        {
+            "semItens" => Pedido(l, itens: []),
+            "quantidadeZero" => Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 0, precoUnitario = (decimal?)null }]),
+            "sinalAcimaDoTotal" => Pedido(l, pagamentos: [Pago(l.Dinheiro, 300m)]),
+            "previsaoAntesDoPedido" => Pedido(l, previsao: -3),
+            _ => Pedido(l, cliente: Guid.NewGuid()),
+        };
+
+        var resposta = await _ana.PostAsJsonAsync(U("/api/encomendas"), corpo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/encomendas")))).GetProperty("total").GetInt32());
+        Assert.Equal(0m, await SaldoDaContaAsync(_ana, l.Conta));
+    }
+
+    [Fact]
+    public async Task Producao_soma_por_item_e_o_status_acompanha()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l));
+        var id = encomenda.GetProperty("id").GetGuid();
+
+        var parcial = await CorpoAsync(await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), 2)));
+        Assert.Equal("EmProducao", parcial.GetProperty("status").GetString());
+
+        var tudo = await CorpoAsync(await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), 1), (ItemDe(encomenda, "M"), 2)));
+        Assert.Equal("Pronta", tudo.GetProperty("status").GetString());
+        Assert.Equal([3, 2], tudo.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("fabricada").GetInt32()));
+        Assert.Contains("pronta", tudo.GetProperty("mensagemParaOCliente").GetString()!, StringComparison.Ordinal);
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+    }
+
+    [Fact]
+    public async Task Producao_que_passa_do_pedido_ou_abaixo_do_entregue_e_recusada()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var p = ItemDe(encomenda, "P");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await FabricarAsync(_ana, id, (p, 4))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await FabricarAsync(_ana, id, (p, -1))).StatusCode);
+
+        await FabricarAsync(_ana, id, (p, 3));
+        await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)], [Pago(l.Dinheiro, 100m)]));
+        Assert.Equal(HttpStatusCode.BadRequest, (await FabricarAsync(_ana, id, (p, -2))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Entrega_parcial_vira_venda_das_pecas_e_o_sinal_fica_na_encomenda_quando_nao_cabe()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, pagamentos: [Pago(l.Dinheiro, 100m)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var p = ItemDe(encomenda, "P");
+        await FabricarAsync(_ana, id, (p, 3));
+
+        var resposta = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)], [Pago(l.Dinheiro, 100m)]));
+
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{(await CorpoAsync(resposta)).GetProperty("vendaId").GetGuid()}")));
+        Assert.Equal(("Encomenda", 100m), (venda.GetProperty("origem").GetString(), venda.GetProperty("total").GetDecimal()));
+        Assert.Equal("Encomenda", venda.GetProperty("itens")[0].GetProperty("origem").GetString());
+        // A encomenda todo (250) é maior que a venda (100): o sinal fica na encomenda para a próxima entrega.
+        var depois = await ObterAsync(_ana, id);
+        Assert.Equal(("EmProducao", 2), (depois.GetProperty("status").GetString(), depois.GetProperty("itens").EnumerateArray().Single(i => i.GetProperty("tamanho").GetString() == "P").GetProperty("entregue").GetInt32()));
+        Assert.Equal(2, depois.GetProperty("recebiveis").GetArrayLength());
+        Assert.Equal(1, Assert.Single(depois.GetProperty("entregas").EnumerateArray()).GetProperty("pecas").GetInt32() - 1);
+        // O estoque não mexe: as peças eram da encomenda.
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(200m, await SaldoDaContaAsync(_ana, l.Conta));
+    }
+
+    [Fact]
+    public async Task Entrega_total_leva_os_recebiveis_para_a_venda_e_nao_cobra_o_sinal_de_novo()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 2, precoUnitario = (decimal?)null }], pagamentos: [Pago(l.Dinheiro, 100m)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var p = ItemDe(encomenda, "P");
+        await FabricarAsync(_ana, id, (p, 2));
+        Assert.Equal(100m, await SaldoDaContaAsync(_ana, l.Conta));
+
+        var resposta = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)]));
+
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var vendaId = (await CorpoAsync(resposta)).GetProperty("vendaId").GetGuid();
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{vendaId}")));
+        var pagamento = Assert.Single(venda.GetProperty("pagamentos").EnumerateArray());
+        Assert.Equal(("Quitado", 100m), (pagamento.GetProperty("status").GetString(), pagamento.GetProperty("valor").GetDecimal()));
+        var depois = await ObterAsync(_ana, id);
+        Assert.Equal("Entregue", depois.GetProperty("status").GetString());
+        Assert.Equal(0, depois.GetProperty("recebiveis").GetArrayLength());
+        Assert.Equal(100m, await SaldoDaContaAsync(_ana, l.Conta));
+    }
+
+    [Fact]
+    public async Task Entrega_consolida_peca_de_encomenda_e_de_estoque_e_so_a_de_estoque_sai_do_saldo()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 2, precoUnitario = (decimal?)null }]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var p = ItemDe(encomenda, "P");
+        await FabricarAsync(_ana, id, (p, 2));
+
+        var resposta = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)], [Pago(l.Dinheiro, 30m)], [new { skuId = l.SkuEstoque, quantidade = 1, precoUnitario = (decimal?)null, desconto = 20m }]));
+
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var vendaId = (await CorpoAsync(resposta)).GetProperty("vendaId").GetGuid();
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{vendaId}")));
+        // 2 × 50 da encomenda + 1 × 50 do estoque com 20 de desconto = 130; o a receber da encomenda (100) vai para a venda e só os 30 do estoque são pagos agora.
+        Assert.Equal(130m, venda.GetProperty("total").GetDecimal());
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(9, await SaldoAsync(_ana, l.SkuEstoque));
+    }
+
+    [Fact]
+    public async Task Entrega_acima_do_fabricado_de_outro_cliente_ou_de_encomenda_cancelada_e_recusada()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var p = ItemDe(encomenda, "P");
+        await FabricarAsync(_ana, id, (p, 1));
+        var outroCliente = await CriarAsync(_ana, "/api/clientes", new { nome = Nome("Outro") });
+
+        var acima = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)], [Pago(l.Dinheiro, 100m)]));
+        var cruzada = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 1)], [Pago(l.Dinheiro, 50m)]));
+        var deOutro = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), new { clienteId = outroCliente, data = Dia(0), itens = new[] { new { itemDeEncomendaId = p, quantidade = 1 } }, itensDeEstoque = Array.Empty<object>(), desconto = 0m, pagamentos = new[] { Pago(l.Dinheiro, 50m) }, vencimentoDoRestante = (string?)null, observacao = (string?)null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, acima.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, cruzada.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, deOutro.StatusCode);
+
+        var segunda = await RegistrarAsync(_ana, Pedido(l));
+        await _ana.PostAsJsonAsync(U($"/api/encomendas/{segunda.GetProperty("id").GetGuid()}/cancelar"), new { motivo = "Desistiu", gerarEstoque = false });
+        var cancelada = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(segunda, "P"), 1)], [Pago(l.Dinheiro, 50m)]));
+        Assert.Equal(HttpStatusCode.Conflict, cancelada.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cancelar_a_venda_da_entrega_devolve_as_pecas_a_encomenda_e_estorna_o_recebido()
+    {
+        var l = await LojaAsync(_ana);
+        // O sinal cobre tudo: a entrega leva o recebível (já quitado) para a venda e não cobra nada de novo.
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 2, precoUnitario = (decimal?)null }], pagamentos: [Pago(l.Dinheiro, 100m)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var p = ItemDe(encomenda, "P");
+        await FabricarAsync(_ana, id, (p, 2));
+        var entrega = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)])));
+        var vendaId = entrega.GetProperty("vendaId").GetGuid();
+        Assert.Equal("Entregue", (await ObterAsync(_ana, id)).GetProperty("status").GetString());
+        Assert.Equal(100m, await SaldoDaContaAsync(_ana, l.Conta));
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{vendaId}/cancelar"), new { motivo = "Entrega errada" });
+
+        Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
+        var depois = await ObterAsync(_ana, id);
+        Assert.Equal("Pronta", depois.GetProperty("status").GetString());
+        Assert.Equal(0, depois.GetProperty("itens")[0].GetProperty("entregue").GetInt32());
+        Assert.True(Assert.Single(depois.GetProperty("entregas").EnumerateArray()).GetProperty("cancelada").GetBoolean());
+        Assert.Equal(0m, await SaldoDaContaAsync(_ana, l.Conta));
+    }
+
+    [Fact]
+    public async Task Cancelar_a_encomenda_cancela_o_a_receber_estorna_o_sinal_e_pode_gerar_estoque()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, pagamentos: [Pago(l.Dinheiro, 100m)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), 3), (ItemDe(encomenda, "M"), 1));
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/encomendas/{id}/cancelar"), new { motivo = "Cliente desistiu", gerarEstoque = true });
+
+        Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
+        var corpo = await CorpoAsync(cancelada);
+        Assert.Equal(("Cancelada", 0m), (corpo.GetProperty("status").GetString(), corpo.GetProperty("recebido").GetDecimal()));
+        Assert.All(corpo.GetProperty("recebiveis").EnumerateArray(), r => Assert.Equal("Cancelado", r.GetProperty("status").GetString()));
+        Assert.Equal(0m, await SaldoDaContaAsync(_ana, l.Conta));
+        Assert.Equal(13, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(11, await SaldoAsync(_ana, l.SkuM));
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/encomendas/{id}/cancelar"), new { motivo = "De novo", gerarEstoque = false })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cancelar_sem_gerar_estoque_descarta_o_fabricado_e_com_entrega_e_recusado()
+    {
+        var l = await LojaAsync(_ana);
+        var primeira = await RegistrarAsync(_ana, Pedido(l));
+        await FabricarAsync(_ana, primeira.GetProperty("id").GetGuid(), (ItemDe(primeira, "P"), 3));
+        await _ana.PostAsJsonAsync(U($"/api/encomendas/{primeira.GetProperty("id").GetGuid()}/cancelar"), new { motivo = "Descartar", gerarEstoque = false });
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U($"/api/encomendas/{primeira.GetProperty("id").GetGuid()}/cancelar"), new { motivo = " ", gerarEstoque = false })).StatusCode);
+
+        var segunda = await RegistrarAsync(_ana, Pedido(l));
+        var id = segunda.GetProperty("id").GetGuid();
+        await FabricarAsync(_ana, id, (ItemDe(segunda, "P"), 1));
+        await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(segunda, "P"), 1)], [Pago(l.Dinheiro, 50m)]));
+
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/encomendas/{id}/cancelar"), new { motivo = "Tarde demais", gerarEstoque = false })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lista_busca_pelo_numero_filtra_por_prazo_e_totaliza()
+    {
+        var l = await LojaAsync(_ana);
+        var atrasada = await _ana.PostAsJsonAsync(U("/api/encomendas"), new { clienteId = l.Cliente, dataDoPedido = Dia(-20), previsaoDeEntrega = Dia(-2), itens = new[] { new { skuId = l.SkuP, quantidade = 2, precoUnitario = (decimal?)null } }, pagamentos = Array.Empty<object>(), vencimentoDoRestante = (string?)null, observacao = (string?)null });
+        Assert.Equal(HttpStatusCode.Created, atrasada.StatusCode);
+        await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuM, quantidade = 1, precoUnitario = (decimal?)null }], previsao: 2));
+        await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuM, quantidade = 1, precoUnitario = (decimal?)null }], previsao: 30));
+
+        var porNumero = await CorpoAsync(await _ana.GetAsync(U("/api/encomendas?busca=ENC-000001")));
+        var atrasadas = await CorpoAsync(await _ana.GetAsync(U("/api/encomendas?filtro=prazo:atrasada")));
+        var proximas = await CorpoAsync(await _ana.GetAsync(U("/api/encomendas?filtro=prazo:proxima")));
+        var totais = await CorpoAsync(await _ana.GetAsync(U("/api/encomendas/totais")));
+
+        Assert.Equal("ENC-000001", Assert.Single(porNumero.GetProperty("itens").EnumerateArray()).GetProperty("referencia").GetString());
+        Assert.Equal("Atrasada", Assert.Single(atrasadas.GetProperty("itens").EnumerateArray()).GetProperty("prazo").GetString());
+        Assert.Equal("Proxima", Assert.Single(proximas.GetProperty("itens").EnumerateArray()).GetProperty("prazo").GetString());
+        Assert.Equal((3, 1, 1, 4, 200m), (totais.GetProperty("emAndamento").GetInt32(), totais.GetProperty("atrasadas").GetInt32(), totais.GetProperty("proximas").GetInt32(), totais.GetProperty("pecasAEntregar").GetInt32(), totais.GetProperty("valorAEntregar").GetDecimal()));
+    }
+
+    [Fact]
+    public async Task Uma_empresa_nao_ve_nem_mexe_na_encomenda_da_outra()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l));
+        var id = encomenda.GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/encomendas/{id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await FabricarAsync(_bia, id, (ItemDe(encomenda, "P"), 1))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsJsonAsync(U($"/api/encomendas/{id}/cancelar"), new { motivo = "Intrusa", gerarEstoque = false })).StatusCode);
+        Assert.Equal(0, (await CorpoAsync(await _bia.GetAsync(U("/api/encomendas")))).GetProperty("total").GetInt32());
+
+        var daBia = await LojaAsync(_bia);
+        var cruzada = await _bia.PostAsJsonAsync(U("/api/encomendas"), Pedido(daBia, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }]));
+        Assert.Equal(HttpStatusCode.BadRequest, cruzada.StatusCode);
+    }
+}
