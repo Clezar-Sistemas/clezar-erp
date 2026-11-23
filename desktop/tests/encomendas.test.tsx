@@ -1,0 +1,268 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/shared/ui/Toasts";
+import type { Encomenda } from "@/features/encomendas/registros/api";
+
+const api = vi.hoisted(() => ({
+  carregarEncomendas: vi.fn(),
+  obterEncomenda: vi.fn(),
+  registrarEncomenda: vi.fn(),
+  registrarProducao: vi.fn(),
+  entregarEncomendas: vi.fn(),
+  cancelarEncomenda: vi.fn(),
+  carregarTotaisDeEncomendas: vi.fn(),
+  carregarOutrasDoCliente: vi.fn(),
+  carregarMeiosParaEncomenda: vi.fn(),
+  buscarProdutosParaEncomenda: vi.fn(),
+  obterConfiguracaoParaEncomenda: vi.fn(),
+}));
+
+vi.mock("@/features/encomendas/registros/api", () => api);
+
+const { NovaEncomenda } = await import("@/features/encomendas/registros/NovaEncomenda");
+const { DetalheDaEncomenda } = await import("@/features/encomendas/registros/DetalheDaEncomenda");
+const { ProducaoDaEncomenda } = await import("@/features/encomendas/registros/ProducaoDaEncomenda");
+const { EntregarEncomenda } = await import("@/features/encomendas/registros/EntregarEncomenda");
+const { TotaisDasEncomendas } = await import("@/features/encomendas/registros/TotaisDasEncomendas");
+
+function Tela({ children }: { children: React.ReactNode }) {
+  return <ToastProvider>{children}</ToastProvider>;
+}
+
+function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
+  return {
+    id: "e1", numero: 1, referencia: "ENC-000001", dataDoPedido: "2026-11-16", previsaoDeEntrega: "2026-12-16", clienteId: "c1", cliente: "Ana Cliente", clienteTelefone: "41999990000",
+    status: "Pronta", prazo: "NoPrazo", observacao: null, canceladaEm: null, motivoDoCancelamento: null, total: 250, recebido: 100,
+    itens: [
+      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 3, fabricada: 3, entregue: 0, disponivel: 3, precoUnitario: 50, total: 150 },
+      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", solicitada: 2, fabricada: 2, entregue: 0, disponivel: 2, precoUnitario: 50, total: 100 },
+    ],
+    recebiveis: [
+      { tituloId: "t1", referencia: "CR-000001", meio: "Dinheiro", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-16", valor: 100, valorBaixado: 100, status: "Quitado", origem: "Encomenda" },
+      { tituloId: "t2", referencia: "CR-000002", meio: null, parcela: 1, totalDeParcelas: 1, vencimento: "2026-12-16", valor: 150, valorBaixado: 0, status: "Aberto", origem: "Encomenda" },
+    ],
+    entregas: [],
+    mensagemParaOCliente: "Olá, Ana Cliente! Sua encomenda ENC-000001 está pronta.",
+    ...sobre,
+  };
+}
+
+beforeEach(() => {
+  for (const f of Object.values(api)) f.mockReset();
+  api.obterConfiguracaoParaEncomenda.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
+  api.carregarMeiosParaEncomenda.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
+  api.carregarOutrasDoCliente.mockResolvedValue([]);
+  api.buscarProdutosParaEncomenda.mockResolvedValue([
+    { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 0 }, { skuId: "s-m", tamanho: "M", saldo: 0 }] },
+  ]);
+});
+
+describe("nova encomenda", () => {
+  it("escolhe o cliente, a previsão, as peças com preço e o sinal, e registra", async () => {
+    api.registrarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda() });
+    const aoRegistrada = vi.fn();
+    render(
+      <Tela>
+        <NovaEncomenda aoRegistrada={aoRegistrada} seletorDeCliente={(escolher) => <button type="button" onClick={() => escolher("c1")}>Escolher cliente</button>} />
+      </Tela>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
+    fireEvent.change(screen.getByLabelText("Previsão de entrega"), { target: { value: "2099-12-31" } });
+    await screen.findByText("R1", { exact: false });
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+    await userEvent.type(await screen.findByLabelText("Quantidades de R1, tamanho P"), "3{Enter}");
+    await userEvent.type(screen.getByLabelText("Quantidades de R1, tamanho M"), "2{Enter}");
+    expect(screen.getByText("R$ 250,00", { selector: "dd" })).toBeInTheDocument();
+
+    // Sem sinal, o registro já vale (o restante fica a receber na previsão).
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar pagamento" }));
+    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+    await userEvent.clear(screen.getByLabelText("Valor do pagamento 1"));
+    await userEvent.type(screen.getByLabelText("Valor do pagamento 1"), "100");
+    expect(screen.getByRole("status")).toHaveTextContent("Fica a receber R$ 150,00");
+    await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
+
+    await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledOnce());
+    expect(api.registrarEncomenda).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clienteId: "c1",
+        previsaoDeEntrega: "2099-12-31",
+        itens: [{ skuId: "s-p", quantidade: 3, precoUnitario: "50.00" }, { skuId: "s-m", quantidade: 2, precoUnitario: "50.00" }],
+        pagamentos: [{ meioDePagamentoId: "m1", valor: "100.00", parcelas: 1, bandeira: null, primeiroVencimento: null }],
+      }),
+    );
+    expect(aoRegistrada).toHaveBeenCalledOnce();
+  });
+
+  it("não registra sem cliente, previsão ou peça, e diz o que falta", async () => {
+    render(
+      <Tela>
+        <NovaEncomenda aoRegistrada={vi.fn()} seletorDeCliente={() => null} />
+      </Tela>,
+    );
+
+    const registrar = screen.getByRole("button", { name: "Registrar encomenda" });
+    expect(registrar).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(registrar);
+    expect(api.registrarEncomenda).not.toHaveBeenCalled();
+  });
+});
+
+describe("produção", () => {
+  it("registra só o que foi fabricado agora e recusa passar do pedido", async () => {
+    const encomenda = umaEncomenda({ status: "EmProducao", itens: umaEncomenda().itens.map((i) => ({ ...i, fabricada: 1, disponivel: 1 })) });
+    api.registrarProducao.mockResolvedValue({ ok: true, registro: encomenda });
+    const aoRegistrada = vi.fn();
+    render(
+      <Tela>
+        <ProducaoDaEncomenda encomenda={encomenda} aoFechar={vi.fn()} aoRegistrada={aoRegistrada} />
+      </Tela>,
+    );
+
+    await userEvent.type(screen.getByLabelText("Fabricou agora de R1 P"), "5");
+    expect(screen.getByRole("button", { name: "Registrar produção" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.clear(screen.getByLabelText("Fabricou agora de R1 P"));
+    await userEvent.type(screen.getByLabelText("Fabricou agora de R1 P"), "2");
+    await userEvent.click(screen.getByRole("button", { name: "Registrar produção" }));
+
+    await waitFor(() => expect(api.registrarProducao).toHaveBeenCalledWith("e1", [{ itemDeEncomendaId: "i1", quantidade: 2 }]));
+    expect(aoRegistrada).toHaveBeenCalledOnce();
+  });
+});
+
+describe("entrega", () => {
+  it("mostra o que o sinal já cobriu e cobra só o resto, vencendo na data escolhida", async () => {
+    api.entregarEncomendas.mockResolvedValue({ ok: true, registro: { vendaId: "v1", vendaReferencia: "VEN-000007", encomendas: ["e1"] } });
+    const aoEntregue = vi.fn();
+    render(
+      <Tela>
+        <EntregarEncomenda encomenda={umaEncomenda()} aoFechar={vi.fn()} aoEntregue={aoEntregue} />
+      </Tela>,
+    );
+
+    // Entrega tudo (3 + 2 peças de R$ 50 = R$ 250); o sinal e o restante (R$ 250) cabem e passam para a venda.
+    const resumo = await screen.findByLabelText("Resumo da entrega");
+    expect(resumo).toHaveTextContent("R$ 250,00");
+    expect(resumo).toHaveTextContent("-R$ 250,00");
+    expect(screen.getByRole("button", { name: "Registrar entrega" })).not.toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Registrar entrega" }));
+
+    await waitFor(() => expect(api.entregarEncomendas).toHaveBeenCalledOnce());
+    expect(api.entregarEncomendas).toHaveBeenCalledWith(
+      expect.objectContaining({ clienteId: "c1", itens: [{ itemDeEncomendaId: "i1", quantidade: 3 }, { itemDeEncomendaId: "i2", quantidade: 2 }], itensDeEstoque: [], pagamentos: [], vencimentoDoRestante: null }),
+    );
+    expect(aoEntregue).toHaveBeenCalledOnce();
+  });
+
+  it("entrega parcial maior que o sinal cobra a diferença e pede a data do restante", async () => {
+    render(
+      <Tela>
+        <EntregarEncomenda encomenda={umaEncomenda({ recebiveis: [] })} aoFechar={vi.fn()} aoEntregue={vi.fn()} />
+      </Tela>,
+    );
+
+    await userEvent.clear(await screen.findByLabelText("Entregar de ENC-000001 R1 P"));
+    await userEvent.type(screen.getByLabelText("Entregar de ENC-000001 R1 P"), "1");
+    await userEvent.clear(screen.getByLabelText("Entregar de ENC-000001 R1 M"));
+
+    // Sem sinal, a entrega de 1 peça (R$ 50) é toda cobrada; sem pagamento, o restante precisa de data.
+    const botao = screen.getByRole("button", { name: "Registrar entrega" });
+    expect(botao).toHaveAttribute("aria-disabled", "true");
+    fireEvent.change(await screen.findByLabelText("O restante será pago até"), { target: { value: "2099-12-20" } });
+    expect(screen.getByRole("button", { name: "Registrar entrega" })).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("não deixa entregar mais do que está fabricado", async () => {
+    render(
+      <Tela>
+        <EntregarEncomenda encomenda={umaEncomenda()} aoFechar={vi.fn()} aoEntregue={vi.fn()} />
+      </Tela>,
+    );
+
+    await userEvent.clear(await screen.findByLabelText("Entregar de ENC-000001 R1 P"));
+    await userEvent.type(screen.getByLabelText("Entregar de ENC-000001 R1 P"), "9");
+
+    expect(screen.getByRole("button", { name: "Registrar entrega" })).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("detalhe da encomenda", () => {
+  it("mostra itens e recebíveis, avisa por WhatsApp e cancela devolvendo o fabricado ao estoque", async () => {
+    api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda(), status: 200 });
+    api.cancelarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda({ status: "Cancelada", motivoDoCancelamento: "Desistiu", canceladaEm: "2026-11-17" }) });
+    const enviar = vi.fn().mockResolvedValue({ ok: true, fotos: 0, semFoto: [] });
+    (window as unknown as { clezar: unknown }).clezar = { whatsapp: { enviar } };
+    const aoMudar = vi.fn();
+    render(
+      <Tela>
+        <DetalheDaEncomenda encomendaId="e1" aoFechar={vi.fn()} aoMudar={aoMudar} />
+      </Tela>,
+    );
+
+    expect(await screen.findByText("ENC-000001 · Ana Cliente")).toBeInTheDocument();
+    expect(screen.getByText(/CR-000001/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Avisar pelo WhatsApp" }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledWith({ telefone: "41999990000", texto: "Olá, Ana Cliente! Sua encomenda ENC-000001 está pronta.", fotos: [] }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar encomenda" }));
+    await userEvent.click(screen.getByLabelText(/Dar entrada no estoque/));
+    await userEvent.type(screen.getByLabelText("Motivo do cancelamento"), "Desistiu");
+    await userEvent.click(screen.getAllByRole("button", { name: "Cancelar encomenda" }).at(-1)!);
+
+    await waitFor(() => expect(api.cancelarEncomenda).toHaveBeenCalledWith("e1", "Desistiu", true));
+    expect(aoMudar).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/Cancelada em 17\/11\/2026: Desistiu/)).toBeInTheDocument();
+  });
+
+  it("encomenda com entrega não oferece cancelar, e a entregue não oferece nada", async () => {
+    api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda({ status: "EmProducao", itens: umaEncomenda().itens.map((i) => ({ ...i, entregue: 1, disponivel: 2 })) }), status: 200 });
+    const { unmount } = render(
+      <Tela>
+        <DetalheDaEncomenda encomendaId="e1" aoFechar={vi.fn()} aoMudar={vi.fn()} />
+      </Tela>,
+    );
+
+    await screen.findByText("ENC-000001 · Ana Cliente");
+    expect(screen.queryByRole("button", { name: "Cancelar encomenda" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entregar" })).toBeInTheDocument();
+    unmount();
+
+    api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda({ status: "Entregue", itens: umaEncomenda().itens.map((i) => ({ ...i, entregue: i.solicitada, disponivel: 0 })) }), status: 200 });
+    render(
+      <Tela>
+        <DetalheDaEncomenda encomendaId="e1" aoFechar={vi.fn()} aoMudar={vi.fn()} />
+      </Tela>,
+    );
+    await screen.findByText("ENC-000001 · Ana Cliente");
+    expect(screen.queryByRole("button", { name: "Entregar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar produção" })).not.toBeInTheDocument();
+  });
+
+  it("sem telefone, o aviso por WhatsApp explica por que não dá", async () => {
+    api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda({ clienteTelefone: null }), status: 200 });
+    render(
+      <Tela>
+        <DetalheDaEncomenda encomendaId="e1" aoFechar={vi.fn()} aoMudar={vi.fn()} />
+      </Tela>,
+    );
+
+    expect(await screen.findByRole("button", { name: "Avisar pelo WhatsApp" })).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("totais da lista de encomendas", () => {
+  it("mostra o que está em andamento, o atraso, o alerta e o que falta entregar", () => {
+    render(<TotaisDasEncomendas totais={{ emAndamento: 5, atrasadas: 2, proximas: 1, pecasAEntregar: 12, valorAEntregar: 600 }} />);
+
+    const totais = screen.getByLabelText("Totais da lista");
+    expect(totais).toHaveTextContent("Em andamento5");
+    expect(totais).toHaveTextContent("Atrasadas2");
+    expect(totais).toHaveTextContent("R$ 600,00");
+    expect(totais).toHaveTextContent("12 peças");
+  });
+});

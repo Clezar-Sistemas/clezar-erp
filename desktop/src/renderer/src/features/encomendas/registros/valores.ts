@@ -1,0 +1,155 @@
+import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
+import type { PagamentoEmEdicao, ProdutoParaPdv } from "@/shared/pdv/tipos";
+import type { Encomenda, PedidoDeEncomenda, PedidoDeEntrega, StatusDaEncomenda } from "./api";
+
+export const STATUS_DA_ENCOMENDA: { valor: StatusDaEncomenda; rotulo: string }[] = [
+  { valor: "Aberta", rotulo: "Aberta" },
+  { valor: "EmProducao", rotulo: "Em produção" },
+  { valor: "Pronta", rotulo: "Pronta" },
+  { valor: "Entregue", rotulo: "Entregue" },
+  { valor: "Cancelada", rotulo: "Cancelada" },
+];
+
+export const rotuloDoStatus = (status: StatusDaEncomenda) => STATUS_DA_ENCOMENDA.find((s) => s.valor === status)?.rotulo ?? status;
+
+/** A rota da lista de encomendas: é a "chave" que avisa as telas abertas de que as encomendas mudaram. */
+export const RAIZ_DAS_ENCOMENDAS = "encomendas/encomendas";
+
+const emCentavos = (valor: number | string) => Math.round(Number(valor) * 100);
+
+/** Um item do pedido. Todo dinheiro em centavos. O preço se pode combinar (o de varejo do produto é o ponto de partida). */
+export interface LinhaDaEncomenda {
+  chave: string;
+  skuId: string;
+  referencia: string;
+  nome: string;
+  tamanho: string;
+  quantidade: number;
+  preco: number;
+}
+
+/** Põe no pedido as quantidades por tamanho (o mesmo tamanho soma na linha que já existe). O preço inicial é o de varejo. */
+export function adicionarAoPedido(linhas: LinhaDaEncomenda[], produto: ProdutoParaPdv, quantidades: Record<string, number>): LinhaDaEncomenda[] {
+  const resultado = [...linhas];
+  for (const t of produto.tamanhos) {
+    const quantidade = quantidades[t.tamanho] ?? 0;
+    if (quantidade <= 0) continue;
+    const existente = resultado.findIndex((l) => l.skuId === t.skuId);
+    if (existente >= 0) {
+      resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade };
+      continue;
+    }
+    resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, tamanho: t.tamanho, quantidade, preco: emCentavos(produto.precoVarejo) });
+  }
+  return resultado;
+}
+
+export const valorDaLinha = (l: Pick<LinhaDaEncomenda, "quantidade" | "preco">) => l.quantidade * l.preco;
+
+export const totalDoPedido = (linhas: LinhaDaEncomenda[]) => linhas.reduce((soma, l) => soma + valorDaLinha(l), 0);
+
+export interface DadosDoPedido {
+  clienteId: string;
+  dataDoPedido: string;
+  previsaoDeEntrega: string;
+  linhas: LinhaDaEncomenda[];
+  pagamentos: PagamentoEmEdicao[];
+  vencimentoDoRestante: string;
+  observacao: string;
+  meiosComParcelas: ReadonlySet<string>;
+  meiosDeCartao: ReadonlySet<string>;
+}
+
+export function pagamentosDoPedido(pagamentos: PagamentoEmEdicao[], comParcelas: ReadonlySet<string>, deCartao: ReadonlySet<string>) {
+  return pagamentos.map((p) => ({
+    meioDePagamentoId: p.meioId,
+    valor: centavosParaDecimal(p.valor),
+    parcelas: comParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
+    bandeira: deCartao.has(p.meioId) ? p.bandeira : null,
+    primeiroVencimento: null,
+  }));
+}
+
+export function montarPedidoDeEncomenda(d: DadosDoPedido): PedidoDeEncomenda {
+  return {
+    clienteId: d.clienteId,
+    dataDoPedido: d.dataDoPedido,
+    previsaoDeEntrega: d.previsaoDeEntrega,
+    itens: d.linhas.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco) })),
+    pagamentos: pagamentosDoPedido(d.pagamentos, d.meiosComParcelas, d.meiosDeCartao),
+    vencimentoDoRestante: d.vencimentoDoRestante || null,
+    observacao: d.observacao.trim() || null,
+  };
+}
+
+/** Quanto se digitou para um item (texto até conferir). Vazio é zero; lixo é NaN. */
+export const quantidadeDigitada = (texto: string) => (/^\d{1,5}$/.test(texto.trim()) ? Number(texto.trim()) : texto.trim() === "" ? 0 : Number.NaN);
+
+/** A produção digitada: só o que tem quantidade (positiva ou negativa, para corrigir). Inteiro com sinal opcional. */
+export function producaoDigitada(texto: string): number {
+  const t = texto.trim();
+  if (t === "") return 0;
+  return /^[+-]?\d{1,5}$/.test(t) ? Number(t) : Number.NaN;
+}
+
+/** O que falta fabricar no item. */
+export const faltaFabricar = (i: { solicitada: number | string; fabricada: number | string }) => Number(i.solicitada) - Number(i.fabricada);
+
+/** O valor (em centavos) que ainda não foi cobrado de uma encomenda e já está a receber ou recebido, sem os cancelados. */
+export const recebiveisDaEncomenda = (e: Pick<Encomenda, "recebiveis">) => e.recebiveis.filter((r) => r.status !== "Cancelado").reduce((soma, r) => soma + emCentavos(r.valor), 0);
+
+/**
+ * Os recebíveis das encomendas que passam para a venda: uma encomenda inteira por vez, da mais antiga para a mais nova, enquanto
+ * cabem no total da venda. É a mesma regra do servidor, mostrada antes de a pessoa confirmar. Devolve o valor já coberto (centavos) e
+ * as encomendas que levam o recebido.
+ */
+export function recebiveisQueAcompanham(encomendas: Pick<Encomenda, "id" | "numero" | "dataDoPedido" | "recebiveis">[], totalDaVenda: number): { jaCoberto: number; encomendaIds: string[] } {
+  let jaCoberto = 0;
+  const encomendaIds: string[] = [];
+  const ordenadas = [...encomendas].sort((a, b) => a.dataDoPedido.localeCompare(b.dataDoPedido) || Number(a.numero) - Number(b.numero));
+  for (const e of ordenadas) {
+    const soma = recebiveisDaEncomenda(e);
+    if (e.recebiveis.some((r) => r.status !== "Cancelado") && jaCoberto + soma <= totalDaVenda) {
+      jaCoberto += soma;
+      encomendaIds.push(e.id);
+    }
+  }
+  return { jaCoberto, encomendaIds };
+}
+
+export interface LinhaDeEstoqueDaEntrega {
+  chave: string;
+  skuId: string;
+  referencia: string;
+  nome: string;
+  tamanho: string;
+  quantidade: number;
+  preco: number;
+}
+
+export interface DadosDaEntrega {
+  clienteId: string;
+  data: string;
+  /** O item de encomenda e quanto se entrega (só os com quantidade). */
+  entregas: { itemDeEncomendaId: string; quantidade: number }[];
+  estoque: LinhaDeEstoqueDaEntrega[];
+  descontoDaVenda: number;
+  pagamentos: PagamentoEmEdicao[];
+  vencimentoDoRestante: string;
+  observacao: string;
+  meiosComParcelas: ReadonlySet<string>;
+  meiosDeCartao: ReadonlySet<string>;
+}
+
+export function montarPedidoDeEntrega(d: DadosDaEntrega): PedidoDeEntrega {
+  return {
+    clienteId: d.clienteId,
+    data: d.data,
+    itens: d.entregas.map((e) => ({ itemDeEncomendaId: e.itemDeEncomendaId, quantidade: e.quantidade })),
+    itensDeEstoque: d.estoque.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco), desconto: "0.00" })),
+    desconto: centavosParaDecimal(d.descontoDaVenda),
+    pagamentos: pagamentosDoPedido(d.pagamentos, d.meiosComParcelas, d.meiosDeCartao),
+    vencimentoDoRestante: d.vencimentoDoRestante || null,
+    observacao: d.observacao.trim() || null,
+  };
+}

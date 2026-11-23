@@ -49,6 +49,8 @@ export const MODULOS: Modulo[] = [
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
     cadastros: [{ id: "encomendas/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
+    operacoes: [{ id: "encomendas/encomendas/nova", rotulo: "Nova encomenda", disponivel: true, icone: "mais" }],
+    registros: [{ id: "encomendas/encomendas", rotulo: "Encomendas", disponivel: true, icone: "documento" }],
   }),
   modulo("fichas", "Fichas", {
     // Ficha é de revendedor, não de cliente.
