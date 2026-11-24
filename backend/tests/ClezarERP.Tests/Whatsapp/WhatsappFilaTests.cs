@@ -218,6 +218,25 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.NotEqual("Enviando", m.GetProperty("status").GetString());
     }
 
+    [Theory]
+    [InlineData("X-Forwarded-For", "100.64.0.9")]
+    [InlineData("X-Forwarded-Proto", "https")]
+    public async Task Rota_interna_nao_existe_para_quem_chega_por_proxy_mesmo_com_o_segredo_certo(string cabecalho, string valor)
+    {
+        var numero = await NumeroAsync();
+
+        // O Tailscale Serve acrescenta X-Forwarded-*: o worker, que fala direto pela rede do compose, nunca.
+        using var pedido = new HttpRequestMessage(HttpMethod.Post, U("/api/interno/whatsapp/eventos"))
+        {
+            Content = JsonContent.Create(new { empresaId = _empresaAna, numeroId = numero, tipo = "desconectado" }),
+        };
+        pedido.Headers.Add(cabecalho, valor);
+        Assert.Equal(HttpStatusCode.NotFound, (await _worker.SendAsync(pedido)).StatusCode);
+
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/whatsapp/numeros")));
+        Assert.Equal("Conectado", lista[0].GetProperty("status").GetString());
+    }
+
     [Fact]
     public async Task Evento_so_vale_com_o_segredo_certo_e_para_numero_da_propria_empresa()
     {

@@ -1,5 +1,6 @@
 using ClezarERP.Api.Infraestrutura.Composicao;
 using ClezarERP.Api.Infraestrutura.Observabilidade;
+using ClezarERP.Api.Infraestrutura.Proxy;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Infra.Data;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -13,6 +14,7 @@ builder.Services
     .AddServicosDeNegocio(builder.Configuration)
     .AddArmazenamentoDeImagens(builder.Configuration)
     .AddSeguranca(builder.Configuration)
+    .AddProxyConfiavel(builder.Configuration)
     .AddApi();
 
 var app = builder.Build();
@@ -27,6 +29,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
+app.UseProxyConfiavel();
 app.UseMiddleware<CorrelacaoMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
