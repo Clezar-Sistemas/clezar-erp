@@ -97,11 +97,14 @@ describe("SeletorDeCliente", () => {
     );
   }
 
-  it("abre com os primeiros clientes, escolhe pelas setas e Enter, e mostra o escolhido", async () => {
+  it("clicar no campo não lista ninguém; depois de digitar, escolhe pelas setas e Enter e mostra o escolhido", async () => {
     const buscar = vi.fn(async () => [resumo("Ana", { telefone: "41999998888" }), resumo("Bia", { cidade: "Curitiba" })]);
     render(<Teste buscar={buscar} />);
 
     await userEvent.click(screen.getByRole("combobox", { name: "Cliente" }));
+    expect(screen.queryByRole("option", { name: /Ana/ })).not.toBeInTheDocument();
+    expect(buscar).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByRole("combobox", { name: "Cliente" }), "a");
     expect(await screen.findByRole("option", { name: /Ana/ })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Ana/ })).toHaveTextContent("(41) 99999-8888");
     expect(screen.getByRole("option", { name: /Bia/ })).toHaveTextContent("Curitiba");
@@ -118,8 +121,6 @@ describe("SeletorDeCliente", () => {
     // Pausa longa: em máquina lenta (CI), digitar os 7 caracteres pode levar mais que os 10 ms dos outros testes.
     render(<Teste buscar={buscar} atrasoMs={600} />);
     await userEvent.click(screen.getByRole("combobox"));
-    await screen.findByRole("option", { name: /Ana/ });
-    buscar.mockClear();
 
     await userEvent.type(screen.getByRole("combobox"), "529.982");
 
@@ -132,12 +133,13 @@ describe("SeletorDeCliente", () => {
     const buscar = vi.fn((termo: string) => new Promise<ClienteResumo[]>((resolve) => (respostas[termo] = resolve)));
     render(<Teste buscar={buscar} />);
     await userEvent.click(screen.getByRole("combobox"));
-    await waitFor(() => expect(respostas[""]).toBeDefined());
     await userEvent.type(screen.getByRole("combobox"), "x");
     await waitFor(() => expect(respostas["x"]).toBeDefined());
+    await userEvent.type(screen.getByRole("combobox"), "y");
+    await waitFor(() => expect(respostas["xy"]).toBeDefined());
 
-    act(() => respostas["x"]!([resumo("Nova")]));
-    act(() => respostas[""]!([resumo("Velha")]));
+    act(() => respostas["xy"]!([resumo("Nova")]));
+    act(() => respostas["x"]!([resumo("Velha")]));
 
     expect(await screen.findByRole("option", { name: /Nova/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Velha/ })).not.toBeInTheDocument();
@@ -145,7 +147,7 @@ describe("SeletorDeCliente", () => {
 
   it("Esc fecha a lista sem escolher", async () => {
     render(<Teste buscar={async () => [resumo("Ana")]} />);
-    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.type(screen.getByRole("combobox"), "a");
     await screen.findByRole("option", { name: /Ana/ });
 
     await userEvent.keyboard("{Escape}");
@@ -156,7 +158,7 @@ describe("SeletorDeCliente", () => {
 
   it("avisa quando a busca falha e quando não há ninguém", async () => {
     const { unmount } = render(<Teste buscar={async () => Promise.reject(new Error("sem rede"))} />);
-    await userEvent.click(screen.getByRole("combobox"));
+    await userEvent.type(screen.getByRole("combobox"), "a");
     expect(await screen.findByText("Não foi possível buscar agora. Tente de novo.")).toBeInTheDocument();
     unmount();
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/shared/ui/Toasts";
@@ -59,6 +59,17 @@ beforeEach(() => {
   ]);
 });
 
+/** Lança um item na linha Produto / Tamanho / Qtd.: escolhe o primeiro produto da busca, o tamanho e a quantidade. */
+async function lancarItem(tamanho: string, quantidade: string) {
+  await userEvent.type(screen.getByLabelText("Buscar produto"), "R1");
+  await screen.findByRole("button", { name: /^R1 · Pijama/ });
+  await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+  await userEvent.click(screen.getByLabelText("Tamanho"));
+  await userEvent.click(await screen.findByRole("option", { name: new RegExp(`^${tamanho}`) }));
+  await userEvent.clear(screen.getByLabelText("Qtd."));
+  await userEvent.type(screen.getByLabelText("Qtd."), `${quantidade}{Enter}`);
+}
+
 describe("nova encomenda", () => {
   it("escolhe o cliente, a previsão, as peças com preço e o sinal, e registra", async () => {
     api.registrarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda() });
@@ -71,13 +82,12 @@ describe("nova encomenda", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
     fireEvent.change(screen.getByLabelText("Previsão de entrega"), { target: { value: "2099-12-31" } });
-    await screen.findByText("R1", { exact: false });
-    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
-    await userEvent.type(await screen.findByLabelText("Quantidades de R1, tamanho P"), "3{Enter}");
-    await userEvent.type(screen.getByLabelText("Quantidades de R1, tamanho M"), "2{Enter}");
+    await lancarItem("P", "3");
+    await lancarItem("M", "2");
     expect(screen.getByText("R$ 250,00", { selector: "dd" })).toBeInTheDocument();
 
     // Sem sinal, o registro já vale (o restante fica a receber na previsão).
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Sinal" }));
     await userEvent.click(screen.getByRole("button", { name: "Adicionar pagamento" }));
     await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
     await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));

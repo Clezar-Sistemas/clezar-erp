@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
+import { IconeFechar } from "@/shared/ui/icones";
 
 interface Props {
   aberto: boolean;
@@ -48,9 +49,20 @@ export function Dialogo({ aberto, aoFechar, titulo, largura, children }: Props) 
       }}
       className={cn("m-auto w-full max-w-md rounded-padrao border border-borda bg-cartao p-6 shadow-lg", largura)}
     >
-      <h2 id={idTitulo} className="text-lg font-semibold">
-        {titulo}
-      </h2>
+      <div className="flex items-start justify-between gap-4">
+        <h2 id={idTitulo} className="text-lg font-semibold">
+          {titulo}
+        </h2>
+        <button
+          type="button"
+          className="-mr-2 -mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+          aria-label="Fechar"
+          title="Fechar"
+          onClick={aoFechar}
+        >
+          <IconeFechar />
+        </button>
+      </div>
       <div className="mt-3">{children}</div>
     </dialog>
   );

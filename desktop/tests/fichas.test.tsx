@@ -59,6 +59,17 @@ async function escolher(rotulo: string, opcao: string) {
   await userEvent.click(await screen.findByRole("option", { name: opcao }));
 }
 
+/** Lança um item na linha Produto / Tamanho / Qtd.: escolhe o primeiro produto da busca, o tamanho e a quantidade. */
+async function lancarItem(tamanho: string, quantidade: string) {
+  await userEvent.type(screen.getByLabelText("Buscar produto"), "R1");
+  await screen.findByRole("button", { name: /^R1 · Pijama/ });
+  await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+  await userEvent.click(screen.getByLabelText("Tamanho"));
+  await userEvent.click(await screen.findByRole("option", { name: new RegExp(`^${tamanho}`) }));
+  await userEvent.clear(screen.getByLabelText("Qtd."));
+  await userEvent.type(screen.getByLabelText("Qtd."), `${quantidade}{Enter}`);
+}
+
 describe("nova ficha", () => {
   it("escolhe o revendedor, busca o produto, digita as quantidades e envia com a comissão", async () => {
     api.registrarFicha.mockResolvedValue({ ok: true, registro: umaFicha() });
@@ -70,10 +81,8 @@ describe("nova ficha", () => {
     );
 
     await escolher("Revendedor", "Maria Revendedora");
-    await screen.findByText("R1", { exact: false });
-    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
-    await userEvent.type(await screen.findByLabelText("Quantidades de R1, tamanho P"), "6{Enter}");
-    await userEvent.type(screen.getByLabelText("Quantidades de R1, tamanho M"), "4{Enter}");
+    await lancarItem("P", "6");
+    await lancarItem("M", "4");
     expect(await screen.findByLabelText("Quantidade de R1 P")).toHaveValue("6");
     expect(screen.getByText("R$ 400,00", { selector: "dd" })).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("Comissão do revendedor (%)"));
@@ -114,10 +123,8 @@ describe("nova ficha", () => {
       </Tela>,
     );
     await escolher("Revendedor", "Maria Revendedora");
-    await screen.findByText("R1", { exact: false });
-    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
-    await userEvent.type(await screen.findByLabelText("Quantidades de R1, tamanho P"), "1{Enter}");
-    await userEvent.type(screen.getByLabelText("Quantidades de R1, tamanho M"), "9{Enter}");
+    await lancarItem("P", "1");
+    await lancarItem("M", "9");
 
     await userEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { BarraDeAbas } from "@/app/BarraDeAbas";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
-import { IconeSeta, IconeMenu } from "@/shared/ui/icones";
+import { IconeMenu } from "@/shared/ui/icones";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
 import { ToggleTema } from "@/app/ToggleTema";
@@ -10,13 +10,13 @@ import { ehMac, useAtalho } from "@/app/atalhos";
 import { moduloAtivo, modulosVisiveis, rotaDoModulo, rotaInicial, type Modulo } from "@/app/modulos";
 import { useAbas } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
-import { Avatar } from "@/app/Avatar";
+import { SeletorDeEmpresa } from "@/app/SeletorDeEmpresa";
 import { MenuDoUsuario } from "@/app/MenuDoUsuario";
 import type { EstadoSessao } from "@comum/tipos";
 
 interface Props {
   estado: EstadoSessao;
-  aoTrocarEmpresa: () => void;
+  aoTrocarEmpresa: (empresaId: string) => void;
   aoSair: () => void;
   desenvolvimento: boolean;
   children: ReactNode;
@@ -41,7 +41,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   const principal = useRef<HTMLElement>(null);
   // Estável entre renders: a busca recalcula as entradas (e refaz as linhas) quando esta lista muda de identidade.
   const modulos = useMemo(() => modulosVisiveis(desenvolvimento, estado.administrador), [desenvolvimento, estado.administrador]);
-  const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
 
@@ -95,23 +94,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         <div className="ml-auto flex items-center gap-1">
           {estado.administrador ? (
             <span className="flex h-9 items-center px-2 text-sm font-medium text-suave">Administração da plataforma</span>
-          ) : estado.empresas.length > 1 ? (
-            <button
-              type="button"
-              className="flex h-9 items-center gap-2 rounded-padrao px-2 text-sm font-medium hover:bg-realce"
-              aria-label={`Trocar empresa (atual: ${empresa?.nome ?? ""})`}
-              title="Trocar de empresa"
-              onClick={aoTrocarEmpresa}
-            >
-              <Avatar nome={empresa?.nome ?? ""} className="size-6 text-[0.65rem]" />
-              <span className="max-w-48 truncate">{empresa?.nome}</span>
-              <IconeSeta className="text-suave" />
-            </button>
           ) : (
-            <span className="flex h-9 items-center gap-2 px-2 text-sm font-medium" title="Empresa ativa">
-              <Avatar nome={empresa?.nome ?? ""} className="size-6 text-[0.65rem]" />
-              <span className="max-w-48 truncate">{empresa?.nome}</span>
-            </span>
+            <SeletorDeEmpresa empresas={estado.empresas} ativaId={estado.empresaAtivaId} aoTrocar={aoTrocarEmpresa} aoConfigurar={() => void abrir("empresa")} />
           )}
           <ToggleTema />
           <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} aoSair={aoSair} />

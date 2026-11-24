@@ -33,7 +33,7 @@ import { NovaEncomendaNaAba } from "@/features/encomendas/registros/NovaEncomend
 import { EmAbertoPorRevendedor } from "@/features/fichas/registros/EmAbertoPorRevendedor";
 import { FichasLista } from "@/features/fichas/registros/FichasLista";
 import { NovaFichaNaAba } from "@/features/fichas/registros/NovaFichaNaAba";
-import { ConfiguracaoDeVendas } from "@/features/vendas/configuracao/ConfiguracaoDeVendas";
+import { ConfiguracoesDaEmpresa } from "@/app/ConfiguracoesDaEmpresa";
 import { NovaVendaNaAba } from "@/features/vendas/registros/NovaVendaNaAba";
 import { VendasLista } from "@/features/vendas/registros/VendasLista";
 import { VendasPorProduto } from "@/features/vendas/registros/VendasPorProduto";
@@ -92,14 +92,12 @@ export function App() {
 function Sessao() {
   const [estado, setEstado] = useState<EstadoSessao | null>(null);
   const [editandoServidor, setEditandoServidor] = useState(false);
-  const [escolhendoEmpresa, setEscolhendoEmpresa] = useState(false);
 
   useEffect(() => {
     void window.clezar.sessao.estado().then(setEstado);
     return window.clezar.sessao.aoMudar((novo) => {
       setEstado(novo);
       setEditandoServidor(false);
-      setEscolhendoEmpresa(false);
     });
   }, []);
 
@@ -116,13 +114,13 @@ function Sessao() {
     tela = <Login servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
   } else if (estado.deveTrocarSenha) {
     tela = <TrocarSenha />;
-  } else if (!estado.administrador && (!estado.empresaAtivaId || escolhendoEmpresa)) {
+  } else if (!estado.administrador && !estado.empresaAtivaId) {
     tela = <SelecionarEmpresa estado={estado} />;
   } else {
     tela = (
       // A navegação recomeça no Início (ou na Administração, para o administrador) a cada troca de empresa ou de usuário.
       <NavegacaoProvider key={`${estado.usuarioLogin}:${estado.empresaAtivaId}`} inicial={rotaInicial(estado.administrador)}>
-        <AreaLogada estado={estado} aoTrocarEmpresa={() => setEscolhendoEmpresa(true)} />
+        <AreaLogada estado={estado} aoTrocarEmpresa={(id) => void window.clezar.sessao.selecionarEmpresa(id)} />
       </NavegacaoProvider>
     );
   }
@@ -135,7 +133,7 @@ function Sessao() {
   );
 }
 
-function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTrocarEmpresa: () => void }) {
+function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTrocarEmpresa: (empresaId: string) => void }) {
   const { abas, ativaId } = useAbas();
 
   return (
@@ -179,7 +177,6 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "fichas/fichas/nova") return <NovaFichaNaAba />;
   if (rota === "fichas/fichas") return <FichasLista />;
   if (rota === "fichas/em-aberto") return <EmAbertoPorRevendedor />;
-  if (rota === "vendas/configuracao") return <ConfiguracaoDeVendas />;
   if (rota === "vendas/vendas/nova") return <NovaVendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
   if (rota === "vendas/vendas") return <VendasLista />;
   if (rota === "vendas/por-produto") return <VendasPorProduto />;
@@ -197,6 +194,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/conciliacao") return <ConciliacaoLista />;
   if (rota === "financeiro/fluxo-de-caixa") return <FluxoDeCaixa />;
   if (rota === "financeiro/agenda-do-cartao") return <AgendaDoCartao />;
+  if (rota === "empresa" && modulo) return <ConfiguracoesDaEmpresa modulo={modulo} />;
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">

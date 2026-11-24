@@ -8,6 +8,7 @@ import {
   IconeCarteira,
   IconeCartao,
   IconeConciliacao,
+  IconeEngrenagem,
   IconeExtrato,
   IconeFluxo,
   IconePagar,
@@ -43,6 +44,7 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   fiscal: IconeFiscal,
   exemplo: IconePadroes,
   administracao: IconeCadastros,
+  empresa: IconeEngrenagem,
 };
 
 export function IconeDoModulo({ id }: { id: string }) {

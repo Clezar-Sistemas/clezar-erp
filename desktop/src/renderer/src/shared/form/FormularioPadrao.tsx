@@ -8,6 +8,8 @@ import { IconeEsquerda, IconeFechar, IconeSalvar } from "@/shared/ui/icones";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useBloqueioDeNavegacao } from "@/app/navegacao";
+import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
+import { cn } from "@/shared/lib/utils";
 import { SecoesContexto, SomenteLeituraProvider } from "./contexto";
 import { useSecoesDoFormulario } from "./useSecoesDoFormulario";
 
@@ -37,6 +39,8 @@ interface Props<T extends FieldValues> {
   acoes?: ReactNode;
   /** Bloco acima das seções (avisos). */
   cabecalho?: ReactNode;
+  /** O painel da direita (situação, foto, detalhes do registro): recolhe para o lado. Sem ele, o formulário ocupa a tela toda. */
+  lateral?: ReactNode;
   children: (form: UseFormReturn<T>) => ReactNode;
 }
 
@@ -56,6 +60,7 @@ export function FormularioPadrao<T extends FieldValues>({
   voltar,
   salvarSemAlteracoes = false,
   cabecalho,
+  lateral,
   children,
 }: Props<T>) {
   const form = useForm<T>({
@@ -64,6 +69,7 @@ export function FormularioPadrao<T extends FieldValues>({
     mode: "onBlur",
   });
   const [salvando, setSalvando] = useState(false);
+  const [lateralRecolhida, setLateralRecolhida] = useState(false);
   const confirmar = useConfirmar();
   const notificar = useNotificar();
   const { isDirty } = form.formState;
@@ -196,10 +202,20 @@ export function FormularioPadrao<T extends FieldValues>({
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-12 px-6 py-8">
-            <h2 className="sr-only">{titulo}</h2>
-            {cabecalho}
-            {children(form)}
+          <div className={cn("flex-1", lateral ? colunasComPainel(lateralRecolhida) : "flex flex-col")}>
+            {/* A área é um "container": em tela bem larga as seções passam a ficar lado a lado (duas por linha), cada uma com seus 2 campos. */}
+            <div className="@container min-w-0 px-6 py-8">
+              <div className="mx-auto flex w-full max-w-4xl flex-col gap-12 @[1650px]:grid @[1650px]:max-w-[110rem] @[1650px]:grid-cols-2 @[1650px]:items-start @[1650px]:gap-x-16">
+                <h2 className="sr-only">{titulo}</h2>
+                {cabecalho && <div className="col-span-full flex flex-col gap-3">{cabecalho}</div>}
+                {children(form)}
+              </div>
+            </div>
+            {lateral && (
+              <PainelLateral titulo="Detalhes" recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
+                {lateral}
+              </PainelLateral>
+            )}
           </div>
 
           {/* As ações ficam no rodapé, presas à base da tela quando o formulário é longo: Cancelar e Salvar (na consulta, o que vier

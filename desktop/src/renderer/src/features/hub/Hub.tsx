@@ -8,8 +8,9 @@ function IconeDoItem({ item }: { item: ItemDeModulo }) {
 }
 
 /** Tela inicial de um módulo: as telas dele nas quatro frentes (cadastros, operações, registros e consultas, relatórios). */
-export function HubDoModulo({ modulo }: { modulo: Modulo }) {
+export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbrirDialogo?: (item: ItemDeModulo) => void }) {
   const { abrir } = useNavegacao();
+  const abrirItem = (item: ItemDeModulo) => (item.dialogo && aoAbrirDialogo ? aoAbrirDialogo(item) : void abrir(item.id));
   const motivo = "Esta tela ainda não foi desenvolvida.";
 
   return (
@@ -55,7 +56,7 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
                             "flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primaria p-3 text-center text-sm font-medium text-primaria-texto shadow-sm hover:shadow-md",
                             !item.disponivel && "cursor-not-allowed opacity-45 hover:shadow-sm",
                           )}
-                          onClick={() => item.disponivel && void abrir(item.id)}
+                          onClick={() => item.disponivel && abrirItem(item)}
                         >
                           <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primaria-texto/20 [&_svg]:size-[18px]">
                             <IconeDoItem item={item} />
@@ -77,7 +78,7 @@ export function HubDoModulo({ modulo }: { modulo: Modulo }) {
                             "flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm text-texto/80 hover:bg-cartao/70 hover:text-tinta",
                             !item.disponivel && "cursor-not-allowed opacity-45 hover:bg-transparent hover:text-texto/80",
                           )}
-                          onClick={() => item.disponivel && void abrir(item.id)}
+                          onClick={() => item.disponivel && abrirItem(item)}
                         >
                           <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-cartao text-tinta [&_svg]:size-4">
                             <IconeDoItem item={item} />

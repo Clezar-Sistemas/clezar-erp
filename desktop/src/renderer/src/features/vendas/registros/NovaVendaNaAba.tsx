@@ -13,6 +13,7 @@ export function NovaVendaNaAba({ seletorDeCliente }: { seletorDeCliente: (aoEsco
   return (
     <NovaVenda
       seletorDeCliente={seletorDeCliente}
+      aoCancelar={() => void fechar()}
       aoRegistrada={() => {
         avisarMudanca(RAIZ_DAS_VENDAS);
         void fechar({ forcar: true });

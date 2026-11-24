@@ -8,6 +8,7 @@ export function NovaFichaNaAba() {
   const { fechar } = useNavegacao();
   return (
     <NovaFicha
+      aoCancelar={() => void fechar()}
       aoRegistrada={() => {
         avisarMudanca(RAIZ_DAS_FICHAS);
         void fechar({ forcar: true });
