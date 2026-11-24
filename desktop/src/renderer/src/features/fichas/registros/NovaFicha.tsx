@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
 import { Campo } from "@/shared/ui/Campo";
@@ -7,7 +6,9 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
+import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
+import { avisosDeSaldo } from "@/shared/pdv/saldo";
 import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterConfiguracaoParaFicha, registrarFicha, type ConfiguracaoDeVendas } from "./api";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
 import { adicionarAFicha, comissaoDoTexto, montarPedidoDeFicha, totalDaFicha, type LinhaDaFicha } from "./valores";
@@ -22,7 +23,7 @@ function hojeEmTexto(agora = new Date()): string {
  * Enviar uma ficha ao revendedor: a busca de produtos e as quantidades por tamanho são as do PDV; o preço é o de atacado, copiado ao
  * enviar. O servidor é a palavra final: saldo e dados são conferidos lá.
  */
-export function NovaFicha({ aoRegistrada }: { aoRegistrada: () => void }) {
+export function NovaFicha({ aoRegistrada, aoCancelar }: { aoRegistrada: () => void; aoCancelar?: () => void }) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
   const [revendedorId, setRevendedorId] = useState("");
@@ -44,14 +45,19 @@ export function NovaFicha({ aoRegistrada }: { aoRegistrada: () => void }) {
   }, []);
 
   const { pecas, valor } = useMemo(() => totalDaFicha(carrinho), [carrinho]);
-  const semSaldo = carrinho.filter((l) => l.quantidade > l.saldo);
 
-  const motivoDeNaoEnviar = revendedorId === "" ? "Escolha o revendedor."
+  /** Troca o carrinho e, se alguma peça passou do saldo, avisa por toast (quando a empresa quer o aviso). */
+  function trocarCarrinho(novo: LinhaDaFicha[]) {
+    if (configuracao?.avisarVendaSemEstoque ?? true) for (const texto of avisosDeSaldo(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false)) notificar({ tipo: "aviso", texto });
+    setCarrinho(novo);
+  }
+
+  const motivoDeNaoEnviar = revendedorId === "" ? "Escolha o revendedor que vai receber a ficha."
     : data === "" ? "Informe a data de envio."
-    : prazo !== "" && prazo < data ? "O prazo de acerto não pode ser antes do envio."
-    : Number.isNaN(comissaoDoTexto(comissao)) ? "A comissão vai de 0 a 100%, com até 2 casas."
-    : carrinho.length === 0 ? "Adicione ao menos uma peça."
-    : carrinho.some((l) => l.quantidade <= 0) ? "Há item sem quantidade."
+    : prazo !== "" && prazo < data ? "O prazo de acerto não pode ser antes da data de envio."
+    : Number.isNaN(comissaoDoTexto(comissao)) ? "A comissão deve ficar entre 0% e 100%, com no máximo 2 casas decimais."
+    : carrinho.length === 0 ? "Adicione pelo menos uma peça à ficha."
+    : carrinho.some((l) => l.quantidade <= 0) ? "Uma das peças está com quantidade zero. Informe a quantidade ou remova a peça."
     : undefined;
 
   async function enviar() {
@@ -71,54 +77,66 @@ export function NovaFicha({ aoRegistrada }: { aoRegistrada: () => void }) {
     }
   }
 
-  return (
-    <form
-      className="mx-auto flex max-w-5xl flex-col gap-5 p-6"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void enviar();
-      }}
-    >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">Nova ficha</h1>
-        <p className="text-sm text-suave">As peças saem do estoque e ficam com o revendedor até o acerto. O preço é o de atacado do dia.</p>
-      </header>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <Campo rotulo="Revendedor" className="flex flex-col gap-1.5 sm:col-span-2">
+  const principal = (
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+        <Campo rotulo="Revendedor">
           {(id) => <Combobox id={id} valor={revendedorId} aoMudar={setRevendedorId} opcoes={revendedores.opcoes} digitavel somenteDaLista vazioSemTexto />}
         </Campo>
         <Campo rotulo="Data de envio">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
         <Campo rotulo="Prazo de acerto (opcional)">{(id) => <Input id={id} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />}</Campo>
       </div>
 
-      <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => setCarrinho((c) => adicionarAFicha(c, produto, quantidades))} />
+      <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => trocarCarrinho(adicionarAFicha(carrinho, produto, quantidades))} />
 
-      <CarrinhoDaFicha linhas={carrinho} aoMudar={setCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
-
-      {(configuracao?.avisarVendaSemEstoque ?? true) && semSaldo.length > 0 && (
-        <p role="alert" className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">
-          Há peça acima do saldo ({semSaldo.map((l) => `${l.referencia} ${l.tamanho}`).join(", ")}): {configuracao?.permitirVendaSemEstoque ? "o estoque fica negativo." : "o servidor vai recusar a ficha."}
-        </p>
-      )}
+      <CarrinhoDaFicha linhas={carrinho} aoMudar={trocarCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Campo rotulo="Comissão do revendedor (%)">
           {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissao} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setComissao(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
         </Campo>
-        <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-        <dl className="flex flex-col justify-end gap-0.5 text-right">
-          <dt className="text-xs text-suave">{pecas} {pecas === 1 ? "peça" : "peças"} · Valor no atacado</dt>
-          <dd className="text-xl font-semibold tabular-nums">{formatarCentavos(valor)}</dd>
-        </dl>
+        <Campo rotulo="Observação (opcional)" className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} placeholder="Observação geral da ficha..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       </div>
+    </>
+  );
 
-      <div className="flex justify-end">
-        <Button type="submit" motivoDesabilitado={salvando ? "Enviando..." : motivoDeNaoEnviar} lado="acima" dica="fim">
-          {salvando ? "Enviando..." : "Enviar ficha"}
-        </Button>
-      </div>
-    </form>
+  const resumo = (
+    <Conferencia
+      dados={[
+        { rotulo: "Revendedor", valor: revendedores.opcoes.find((o) => o.valor === revendedorId)?.rotulo ?? "—" },
+        { rotulo: "Data de envio", valor: data.split("-").reverse().join("/") },
+        { rotulo: "Prazo de acerto", valor: prazo ? prazo.split("-").reverse().join("/") : "—" },
+        { rotulo: "Comissão", valor: `${comissao || "0"}%` },
+        { rotulo: "Observação", valor: observacao || "—" },
+      ]}
+      itens={carrinho.map((l) => ({ chave: l.chave, descricao: `${l.referencia} · ${l.nome} · ${l.tamanho}`, quantidade: l.quantidade, total: formatarCentavos(l.quantidade * l.preco) }))}
+    />
+  );
+
+  const lateral = (
+    <BlocoLateral titulo="Resumo">
+      <dl className="flex flex-col gap-1.5">
+        <LinhaDoResumo rotulo="Peças" valor={pecas} />
+        <LinhaDoResumo rotulo="Valor no atacado" valor={formatarCentavos(valor)} forte />
+      </dl>
+    </BlocoLateral>
+  );
+
+  return (
+    <TelaEmPassos
+      titulo="Nova ficha"
+      passos={[
+        { id: "principal", rotulo: "Principal", conteudo: principal },
+        { id: "resumo", rotulo: "Resumo", conteudo: resumo },
+      ]}
+      lateral={lateral}
+      rotuloDoRegistrar="Enviar ficha"
+      rotuloRegistrando="Enviando..."
+      motivoDeNaoRegistrar={motivoDeNaoEnviar}
+      salvando={salvando}
+      alterado={carrinho.length > 0}
+      aoRegistrar={() => void enviar()}
+      aoCancelar={aoCancelar}
+    />
   );
 }

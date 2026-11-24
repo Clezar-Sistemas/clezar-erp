@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoErro } from "@/shared/ui/Estados";
 import { IconeLapis } from "@/shared/ui/icones";
+import { BlocoLateral } from "@/shared/ui/PainelLateral";
 import { FormularioPadrao, type ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/shared/lib/erros";
 import { useNavegacao } from "@/app/navegacao";
@@ -24,6 +25,8 @@ interface Props<TValores extends FieldValues, TRegistro extends { id: string; no
   paraPedido(valores: TValores, versao: number | string | null): TPedido;
   /** Os campos do formulário. `atualizando` é falso no cadastro novo e na cópia. */
   campos(form: UseFormReturn<TValores>, contexto: { registro: TRegistro | null; atualizando: boolean }): ReactNode;
+  /** Blocos extras do painel da direita, abaixo da situação (ex.: a foto do registro). Só aparece com um registro já existente. */
+  lateral?(contexto: { registro: TRegistro }): ReactNode;
   id?: string;
   editar?: boolean;
   duplicar?: boolean;
@@ -44,6 +47,7 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
   deRegistro,
   paraPedido,
   campos,
+  lateral,
   id,
   editar,
   duplicar,
@@ -106,6 +110,25 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
           <h1 className="sr-only">{titulo}</h1>
           {registro && !registro.ativo && <p className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">{textos.avisoDesativado}</p>}
         </>
+      }
+      lateral={
+        registro && !duplicar ? (
+          <>
+            <BlocoLateral titulo="Situação">
+              <dl className="flex flex-col gap-1.5 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-suave">Cadastro</dt>
+                  <dd className={registro.ativo ? "font-medium" : "font-medium text-alerta"}>{registro.ativo ? "Ativo" : "Inativo"}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-suave">Tela</dt>
+                  <dd>{somenteLeitura ? "Consulta" : "Edição"}</dd>
+                </div>
+              </dl>
+            </BlocoLateral>
+            {lateral?.({ registro })}
+          </>
+        ) : undefined
       }
       aoSalvar={async (valores) => {
         const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null);

@@ -9,12 +9,15 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
+import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
 import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, registrarEncomenda, type ConfiguracaoDeVendas } from "./api";
 import { adicionarAoPedido, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, type LinhaDaEncomenda } from "./valores";
 
 interface Props {
   aoRegistrada: () => void;
+  /** Sai da tela sem registrar (a navegação pergunta antes se há algo digitado). */
+  aoCancelar?: () => void;
   /** O seletor de cliente vem de fora (o app o monta com o de Pessoas): uma feature não importa de outra. Avisa o id do escolhido. */
   seletorDeCliente: (aoEscolher: (clienteId: string | null) => void) => ReactNode;
 }
@@ -28,7 +31,7 @@ function hojeEmTexto(agora = new Date()): string {
  * Pedir uma encomenda: o cliente, a previsão de entrega, as peças com o preço combinado e o sinal. Nada sai do estoque. O que o sinal
  * não cobrir fica a receber, vencendo na previsão (ou na data que for escolhida).
  */
-export function NovaEncomenda({ aoRegistrada, seletorDeCliente }: Props) {
+export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
   const [clienteId, setClienteId] = useState<string | null>(null);
@@ -56,16 +59,16 @@ export function NovaEncomenda({ aoRegistrada, seletorDeCliente }: Props) {
   const total = useMemo(() => totalDoPedido(linhas), [linhas]);
   const restante = restanteDosPagamentos(total, pagamentos);
 
-  const motivoDeNaoRegistrar = !clienteId ? "Escolha o cliente."
+  const motivoDeNaoRegistrar = !clienteId ? "Escolha o cliente da encomenda."
     : data === "" ? "Informe a data do pedido."
     : previsao === "" ? "Informe a previsão de entrega."
-    : previsao < data ? "A previsão de entrega não pode ser antes do pedido."
-    : linhas.length === 0 ? "Adicione ao menos uma peça."
-    : linhas.some((l) => l.quantidade <= 0) ? "Há item sem quantidade."
-    : total <= 0 ? "O total da encomenda precisa ser maior que zero."
-    : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de cada pagamento do sinal."
-    : pagamentos.some((p) => p.valor <= 0) ? "Há pagamento sem valor."
-    : restante < 0 ? "O sinal passa do total da encomenda."
+    : previsao < data ? "A previsão de entrega não pode ser antes da data do pedido."
+    : linhas.length === 0 ? "Adicione pelo menos uma peça à encomenda."
+    : linhas.some((l) => l.quantidade <= 0) ? "Uma das peças está com quantidade zero. Informe a quantidade ou remova a peça."
+    : total <= 0 ? "O total da encomenda está zerado. Confira os preços."
+    : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de pagamento em todas as linhas do sinal."
+    : pagamentos.some((p) => p.valor <= 0) ? "Uma das linhas do sinal está sem valor."
+    : restante < 0 ? `O sinal passa do total da encomenda em ${formatarCentavos(-restante)}.`
     : undefined;
 
   async function registrar() {
@@ -87,22 +90,13 @@ export function NovaEncomenda({ aoRegistrada, seletorDeCliente }: Props) {
     }
   }
 
-  return (
-    <form
-      className="mx-auto flex max-w-5xl flex-col gap-5 p-6"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void registrar();
-      }}
-    >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">Nova encomenda</h1>
-        <p className="text-sm text-suave">Peças para fabricar sob pedido. Nada sai do estoque agora; o sinal entra na hora se for dinheiro ou PIX.</p>
-      </header>
+  const nomeDoMeio = (id: string) => meiosRegistrados.find((m) => m.id === id)?.nome ?? "Meio não escolhido";
+  const pecas = linhas.reduce((soma, l) => soma + l.quantidade, 0);
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <div className="sm:col-span-2">{seletorDeCliente(setClienteId)}</div>
+  const principal = (
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+        {seletorDeCliente(setClienteId)}
         <Campo rotulo="Data do pedido">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
         <Campo rotulo="Previsão de entrega">{(id) => <Input id={id} type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
       </div>
@@ -112,7 +106,7 @@ export function NovaEncomenda({ aoRegistrada, seletorDeCliente }: Props) {
       {linhas.length === 0 ? (
         <p className="rounded-padrao border border-dashed border-borda px-3 py-5 text-center text-sm text-suave">Nenhuma peça ainda. Busque um produto acima.</p>
       ) : (
-        <div className="overflow-auto rounded-padrao border border-borda">
+        <div className="overflow-auto rounded-padrao border border-borda bg-cartao">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Peças da encomenda</caption>
             <thead className="bg-fundo text-left text-xs text-suave">
@@ -152,31 +146,76 @@ export function NovaEncomenda({ aoRegistrada, seletorDeCliente }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Campo rotulo="Observação (opcional)" className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-        <dl className="flex flex-col justify-end gap-0.5 text-right">
-          <dt className="text-xs text-suave">Total da encomenda</dt>
-          <dd className="text-xl font-semibold tabular-nums">{formatarCentavos(total)}</dd>
+      <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} placeholder="Observação geral da encomenda..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+    </>
+  );
+
+  const pagamento =
+    total > 0 ? (
+      <section aria-label="Sinal" className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium">Sinal (opcional)</h2>
+        <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
+        {restante > 0 && (
+          <Campo rotulo="O restante vence em (vazio: na previsão de entrega)" className="flex max-w-xs flex-col gap-1.5">
+            {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+          </Campo>
+        )}
+      </section>
+    ) : (
+      <p className="rounded-padrao border border-dashed border-borda px-3 py-6 text-center text-sm text-suave">Adicione uma peça no passo Principal para informar o sinal.</p>
+    );
+
+  const resumo = (
+    <Conferencia
+      dados={[
+        { rotulo: "Cliente", valor: clienteId ? "Cliente escolhido" : "—" },
+        { rotulo: "Data do pedido", valor: data.split("-").reverse().join("/") },
+        { rotulo: "Previsão de entrega", valor: previsao ? previsao.split("-").reverse().join("/") : "—" },
+        { rotulo: "Observação", valor: observacao || "—" },
+      ]}
+      itens={linhas.map((l) => ({ chave: l.chave, descricao: `${l.referencia} · ${l.nome} · ${l.tamanho}`, quantidade: l.quantidade, total: formatarCentavos(valorDaLinha(l)) }))}
+    />
+  );
+
+  const lateral = (
+    <>
+      <BlocoLateral titulo="Resumo">
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Peças" valor={pecas} />
+          <LinhaDoResumo rotulo="Total da encomenda" valor={formatarCentavos(total)} forte />
         </dl>
-      </div>
+      </BlocoLateral>
+      <BlocoLateral titulo="Sinal">
+        {pagamentos.length === 0 ? (
+          <p className="text-sm text-suave">Nenhum sinal informado.</p>
+        ) : (
+          <dl className="flex flex-col gap-1.5">
+            {pagamentos.map((p) => (
+              <LinhaDoResumo key={p.chave} rotulo={nomeDoMeio(p.meioId)} valor={formatarCentavos(p.valor)} />
+            ))}
+            {restante > 0 && <LinhaDoResumo rotulo="Fica a receber" valor={formatarCentavos(restante)} />}
+          </dl>
+        )}
+      </BlocoLateral>
+    </>
+  );
 
-      {total > 0 && (
-        <section aria-label="Sinal" className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium">Sinal (opcional)</h2>
-          <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
-          {restante > 0 && (
-            <Campo rotulo="O restante vence em (vazio: na previsão de entrega)" className="flex max-w-xs flex-col gap-1.5">
-              {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
-            </Campo>
-          )}
-        </section>
-      )}
-
-      <div className="flex justify-end">
-        <Button type="submit" motivoDesabilitado={salvando ? "Registrando..." : motivoDeNaoRegistrar} lado="acima" dica="fim">
-          {salvando ? "Registrando..." : "Registrar encomenda"}
-        </Button>
-      </div>
-    </form>
+  return (
+    <TelaEmPassos
+      titulo="Nova encomenda"
+      passos={[
+        { id: "principal", rotulo: "Principal", conteudo: principal },
+        { id: "pagamento", rotulo: "Sinal", conteudo: pagamento },
+        { id: "resumo", rotulo: "Resumo", conteudo: resumo },
+      ]}
+      lateral={lateral}
+      rotuloDoRegistrar="Registrar encomenda"
+      rotuloRegistrando="Registrando..."
+      motivoDeNaoRegistrar={motivoDeNaoRegistrar}
+      salvando={salvando}
+      alterado={linhas.length > 0}
+      aoRegistrar={() => void registrar()}
+      aoCancelar={aoCancelar}
+    />
   );
 }

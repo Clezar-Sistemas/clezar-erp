@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/campos";
+import { IconeFechar } from "@/shared/ui/icones";
 import { Dialogo } from "@/shared/ui/Dialogo";
 import { clienteApi } from "@/shared/lib/api";
 import { formatarDocumento, formatarTelefone, mascararTelefone, soDigitos, telefoneValido } from "@/shared/lib/documentos";
@@ -54,12 +55,22 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
   const [cadastrando, setCadastrando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
 
-  const oferecerCadastro = permitirCadastro && termo.trim().length >= 2 && !carregando && !falhou && resultados.length === 0;
-  const opcoes = oferecerCadastro ? ["cadastrar" as const] : resultados;
+  // Com cadastro permitido, a última linha da lista é sempre "Cadastrar": basta clicar no campo para ver a opção, sem digitar nada.
+  const oferecerCadastro = permitirCadastro && !falhou;
+  const semResultado = termo.trim() !== "" && !carregando && !falhou && resultados.length === 0;
+  const opcoes = oferecerCadastro ? [...resultados, "cadastrar" as const] : resultados;
+  const textoDoCadastro = termo.trim().length >= 2 ? `Cadastrar “${termo.trim()}”` : "Cadastrar novo cliente";
 
   // Busca com pausa; resposta de uma digitação antiga nunca sobrescreve a mais nova.
   useEffect(() => {
+    // Só busca depois que a pessoa começa a digitar: clicar no campo não lista ninguém.
     if (!aberto) return;
+    if (termo.trim() === "") {
+      setResultados([]);
+      setCarregando(false);
+      setFalhou(false);
+      return;
+    }
     const controle = new AbortController();
     setCarregando(true);
     setFalhou(false);
@@ -107,18 +118,22 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
     }
   }
 
+  // Escolhido, o campo mantém o mesmo tamanho do de busca: só o nome, e o X para trocar (telefone e documento ficam no cadastro).
   if (valor) {
     return (
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{rotulo}</span>
-        <div className="flex items-center justify-between gap-3 rounded-padrao border border-borda-forte bg-fundo px-3 py-2">
-          <div className="min-w-0">
-            <p className="truncate font-medium">{valor.nome}</p>
-            <p className="truncate text-xs text-suave">{descricaoDe(valor)}</p>
-          </div>
-          <Button variante="fantasma" tamanho="pequeno" onClick={() => aoEscolher(null)} aria-label={`Trocar ${rotulo.toLowerCase()} (${valor.nome})`}>
-            Trocar
-          </Button>
+        <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-borda-campo bg-cartao pl-3 pr-1">
+          <p className="truncate text-sm">{valor.nome}</p>
+          <button
+            type="button"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
+            onClick={() => aoEscolher(null)}
+            aria-label={`Trocar ${rotulo.toLowerCase()} (${valor.nome})`}
+            title="Trocar"
+          >
+            <IconeFechar className="size-4" />
+          </button>
         </div>
       </div>
     );
@@ -148,8 +163,10 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
         onKeyDown={aoTeclar}
       />
       {aberto && (
-        <ul id={idLista} role="listbox" aria-label={`Sugestões de ${rotulo.toLowerCase()}`} className="absolute top-full left-0 z-30 mt-1 max-h-72 w-full overflow-auto rounded-padrao border border-borda bg-cartao shadow-md">
-          {carregando && opcoes.length === 0 && (
+        <div id={idLista} role="listbox" aria-label={`Sugestões de ${rotulo.toLowerCase()}`} className="absolute top-full left-0 z-30 mt-1 flex w-full flex-col overflow-hidden rounded-padrao border border-borda bg-cartao shadow-md">
+        {/* Só os resultados rolam; "Cadastrar" fica fixa embaixo, sempre à vista. */}
+        <ul role="presentation" className="max-h-60 overflow-auto">
+          {carregando && resultados.length === 0 && (
             <li role="status" className="px-3 py-2 text-sm text-suave">
               Buscando…
             </li>
@@ -159,23 +176,9 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
               Não foi possível buscar agora. Tente de novo.
             </li>
           )}
-          {!carregando && !falhou && resultados.length === 0 && !oferecerCadastro && (
+          {semResultado && (
             <li role="status" className="px-3 py-2 text-sm text-suave">
               {termo.trim() ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado."}
-            </li>
-          )}
-          {oferecerCadastro && (
-            <li
-              id={`${idBase}-opcao-0`}
-              role="option"
-              aria-selected
-              className="cursor-pointer bg-realce px-3 py-2 text-sm"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                setCadastrando(true);
-              }}
-            >
-              Nenhum cliente encontrado. <strong>Cadastrar “{termo.trim()}”</strong>
             </li>
           )}
           {resultados.map((c, i) => (
@@ -196,6 +199,22 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
             </li>
           ))}
         </ul>
+        {oferecerCadastro && (
+          <div
+            id={`${idBase}-opcao-${resultados.length}`}
+            role="option"
+            aria-selected={ativo === resultados.length}
+            className={cn("cursor-pointer border-t border-borda bg-cartao px-3 py-2 text-sm font-medium", ativo === resultados.length && "bg-realce")}
+            onMouseEnter={() => setAtivo(resultados.length)}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setCadastrando(true);
+            }}
+          >
+            + {textoDoCadastro}
+          </div>
+        )}
+        </div>
       )}
       <CadastroRapido
         aberto={cadastrando}

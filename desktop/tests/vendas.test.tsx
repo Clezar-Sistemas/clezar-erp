@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/shared/ui/Toasts";
@@ -66,13 +66,19 @@ function abrirPdv(aoRegistrada = vi.fn()) {
   return aoRegistrada;
 }
 
+/** Lança um item na linha Produto / Tamanho / Qtd.: escolhe o primeiro produto da busca, o tamanho e a quantidade. */
+async function lancarItem(tamanho: string, quantidade: string) {
+  await userEvent.type(screen.getByLabelText("Buscar produto"), "R1");
+  await screen.findByRole("button", { name: /^R1 · Pijama/ });
+  await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+  await userEvent.click(screen.getByLabelText("Tamanho"));
+  await userEvent.click(await screen.findByRole("option", { name: new RegExp(`^${tamanho}`) }));
+  await userEvent.clear(screen.getByLabelText("Qtd."));
+  await userEvent.type(screen.getByLabelText("Qtd."), `${quantidade}{Enter}`);
+}
+
 async function escolherEPor(quantidadeP: string) {
-  const busca = screen.getByLabelText("Buscar produto");
-  await screen.findByText("R1", { exact: false });
-  await userEvent.type(busca, "{Enter}");
-  const campoP = await screen.findByLabelText("Quantidades de R1, tamanho P");
-  await userEvent.type(campoP, `${quantidadeP}{Enter}`);
-  await userEvent.keyboard("{Enter}");
+  await lancarItem("P", quantidadeP);
 }
 
 describe("nova venda (PDV)", () => {
@@ -82,9 +88,10 @@ describe("nova venda (PDV)", () => {
 
     await escolherEPor("2");
     expect(await screen.findByLabelText("Quantidade de R1 P")).toHaveValue("2");
-    expect(screen.getByText("R$ 100,00", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.getAllByText("R$ 100,00", { selector: "dd" }).length).toBeGreaterThan(0);
 
     // O primeiro pagamento já nasce com o total: só falta escolher o meio.
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Pagamento" }));
     await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
     await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
     expect(screen.getByRole("status")).toHaveTextContent("Pago por inteiro");
@@ -104,12 +111,25 @@ describe("nova venda (PDV)", () => {
     expect(aoRegistrada).toHaveBeenCalledOnce();
   });
 
+  it("tem os passos Principal, Pagamento e Resumo, e o Avançar troca de passo mantendo o que foi digitado", async () => {
+    abrirPdv();
+    await escolherEPor("2");
+
+    expect(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Principal" })).toHaveAttribute("aria-current", "step");
+    await userEvent.click(screen.getByRole("button", { name: "Avançar" }));
+    expect(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Pagamento" })).toHaveAttribute("aria-current", "step");
+    await userEvent.click(screen.getByRole("button", { name: "Avançar" }));
+    expect(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Resumo" })).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("table", { name: "Itens para conferir" })).toHaveTextContent("R1 · Pijama · P");
+  });
+
   it("leva o cliente escolhido pelo seletor que o app entrega", async () => {
     api.registrarVenda.mockResolvedValue({ ok: true, registro: umaVenda() });
     abrirPdv();
 
     await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
     await escolherEPor("1");
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Pagamento" }));
     await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
     await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
     await userEvent.click(screen.getByRole("button", { name: "Registrar venda" }));
@@ -121,6 +141,7 @@ describe("nova venda (PDV)", () => {
     abrirPdv();
     await escolherEPor("2");
 
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Pagamento" }));
     await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
     await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
     await userEvent.clear(screen.getByLabelText("Valor do pagamento 1"));
@@ -137,13 +158,15 @@ describe("nova venda (PDV)", () => {
     abrirPdv();
     await escolherEPor("11");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/R1 P/);
+    // Aviso por toast, em português claro: o produto, o saldo, o que foi pedido e o que fazer.
+    expect(await screen.findByText(/R1, tamanho P: restam só 10 em estoque e você pediu 11\. Reduza para 10 ou menos/)).toBeInTheDocument();
   });
 
   it("só pergunta parcelas e bandeira quando o meio pede", async () => {
     abrirPdv();
     await escolherEPor("2");
 
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Pagamento" }));
     await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
     await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
     expect(screen.queryByLabelText("Parcelas do pagamento 1")).not.toBeInTheDocument();
@@ -158,6 +181,7 @@ describe("nova venda (PDV)", () => {
     api.registrarVenda.mockResolvedValue({ ok: false, erro: "Sem saldo: R1 M (há 1, pediu 2)." });
     const aoRegistrada = abrirPdv();
     await escolherEPor("2");
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Pagamento" }));
     await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
     await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
 

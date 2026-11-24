@@ -113,7 +113,7 @@ describe("enviar no WhatsApp", () => {
   }
 
   async function escolherMaria(dialogo: HTMLElement) {
-    await userEvent.click(within(dialogo).getByRole("combobox"));
+    await userEvent.type(within(dialogo).getByRole("combobox"), "Maria");
     await userEvent.click(await within(dialogo).findByRole("option", { name: /Maria da Silva/ }));
   }
 
@@ -143,7 +143,7 @@ describe("enviar no WhatsApp", () => {
   it("cliente sem telefone não envia e diz o motivo", async () => {
     CLIENTES.itens = [{ id: "c2", nome: "João Souza", documento: null, telefone: null, cidade: null, uf: null, ativo: true }];
     const dialogo = await marcarEAbrir();
-    await userEvent.click(within(dialogo).getByRole("combobox"));
+    await userEvent.type(within(dialogo).getByRole("combobox"), "Jo");
     await userEvent.click(await within(dialogo).findByRole("option", { name: /João Souza/ }));
 
     const botao = within(dialogo).getByRole("button", { name: "Abrir no WhatsApp" });

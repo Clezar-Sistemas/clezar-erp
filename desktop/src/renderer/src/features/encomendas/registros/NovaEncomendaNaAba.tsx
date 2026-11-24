@@ -10,6 +10,7 @@ export function NovaEncomendaNaAba({ seletorDeCliente }: { seletorDeCliente: (ao
   return (
     <NovaEncomenda
       seletorDeCliente={seletorDeCliente}
+      aoCancelar={() => void fechar()}
       aoRegistrada={() => {
         avisarMudanca(RAIZ_DAS_ENCOMENDAS);
         void fechar({ forcar: true });
