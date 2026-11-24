@@ -32,6 +32,7 @@ public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto 
         builder.UseSetting("Jwt:Key", "chave-de-teste-com-mais-de-trinta-e-dois-bytes-0123456789");
         builder.UseSetting("Armazenamento:PastaLocal", PastaDeImagens);
         builder.UseSetting("Dados:Pasta", PastaDeDados);
+        builder.UseSetting("Manutencao:FaxinaPeriodica", "false");
         builder.UseSetting("RateLimit:Auth:PorMinuto", limiteAuthPorMinuto.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (pastaDeUpdates is not null)
         {
