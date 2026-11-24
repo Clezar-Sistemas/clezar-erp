@@ -35,3 +35,49 @@ jobs:
           dotnet restore
           dotnet list package --vulnerable --include-transitive 2>&1 | tee vuln.txt
           ! grep -q "has the following vulnerable packages" vuln.txt
+
+  # Pacotes de produção do npm. O desktop não tem nada hoje, então qualquer "alto" quebra o job. O worker herda alertas "altos" sem correção
+  # da cadeia whatsapp-web.js > puppeteer (ver o README do worker): só "crítico" bloqueia, e o relatório completo aparece no log.
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: desktop (bloqueia em alto)
+        working-directory: desktop
+        run: npm audit --omit=dev --audit-level=high
+      - name: whatsapp-worker (relatório completo)
+        working-directory: whatsapp-worker
+        run: npm audit --omit=dev || true
+      - name: whatsapp-worker (bloqueia em crítico)
+        working-directory: whatsapp-worker
+        run: npm audit --omit=dev --audit-level=critical
+
+  # Constrói as imagens de produção e olha o sistema operacional e os pacotes delas. Só falhas CRÍTICAS com correção publicada bloqueiam:
+  # o resto aparece no log sem travar o merge (a imagem base é atualizada pelo Dependabot).
+  imagens:
+    name: imagem (${{ matrix.imagem }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: [backend, whatsapp-worker]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t clezar-${{ matrix.imagem }}:ci ${{ matrix.imagem }}
+      - name: Trivy (relatório)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: clezar-${{ matrix.imagem }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+      - name: Trivy (bloqueia em crítico com correção)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: clezar-${{ matrix.imagem }}:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
