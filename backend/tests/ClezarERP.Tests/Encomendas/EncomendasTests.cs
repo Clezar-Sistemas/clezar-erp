@@ -1,3 +1,4 @@
+using ClezarERP.Infra.Services.Comum;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -77,7 +78,7 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
         return new Loja(encomendado[0], encomendado[1], deEstoque[0], conta, dinheiro, cliente);
     }
 
-    private static string Dia(int deslocamento) => DateTime.Now.AddDays(deslocamento).ToString("yyyy-MM-dd");
+    private static string Dia(int deslocamento) => RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(deslocamento).ToString("yyyy-MM-dd");
 
     private static object Pago(Guid meio, decimal valor) => new { meioDePagamentoId = meio, valor, parcelas = 1, bandeira = (string?)null, primeiroVencimento = (string?)null };
 
