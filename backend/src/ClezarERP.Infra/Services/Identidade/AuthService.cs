@@ -18,6 +18,12 @@ public sealed partial class AuthService(
     TimeProvider relogio,
     ILogger<AuthService> log) : IAuthService
 {
+    /// <summary>
+    /// Quanto tempo depois de trocado um refresh token ainda se aceita que ele seja reapresentado. Cobre a resposta que se perdeu na rede:
+    /// o cliente repete o pedido com o token antigo, e sem esta janela a sessão inteira cairia. Passada a janela, reuso é roubo.
+    /// </summary>
+    public static readonly TimeSpan JanelaDeToleranciaDoRefresh = TimeSpan.FromSeconds(30);
+
     private static readonly Usuario UsuarioFalso = new();
 
     // Hash calculado uma vez, para gastar o mesmo tempo quando o usuário não existe.
@@ -75,6 +81,17 @@ public sealed partial class AuthService(
         if (token is null)
         {
             return Resultado.Erro<SessaoAutenticada>(FalhaAuth.TokenInvalido);
+        }
+
+        // Trocado há pouco (SubstituidoPorId marca a rotação; logout e revogação em massa não o preenchem): é a repetição de um pedido cuja
+        // resposta se perdeu, não um roubo. Emite outra sessão na mesma família, sem revogar nada.
+        var repeticaoRecente = token is { RevogadoEm: { } revogadoEm, SubstituidoPorId: not null } && agora - revogadoEm <= JanelaDeToleranciaDoRefresh;
+        // A família precisa ainda ter um token vivo: depois de um logout (ou de um reuso detectado) todos foram revogados, e o antigo não volta.
+        if (repeticaoRecente && token.ExpiraEm > agora && token.Usuario.Ativo
+            && await db.RefreshTokens.AnyAsync(t => t.FamiliaId == token.FamiliaId && t.RevogadoEm == null, ct))
+        {
+            RenovacaoRepetida(log, token.UsuarioId, token.FamiliaId);
+            return Resultado.Ok(await CriarSessaoAsync(token.Usuario, token.EmpresaAtivaId, token.FamiliaId, ct));
         }
 
         if (token.RevogadoEm is not null)
@@ -221,6 +238,9 @@ public sealed partial class AuthService(
 
     [LoggerMessage(EventId = 1005, EventName = "TokenReutilizado", Level = LogLevel.Warning, Message = "Refresh token já trocado foi reapresentado: sessão {FamiliaId} do usuário {UsuarioId} revogada.")]
     private static partial void TokenReutilizado(ILogger log, Guid usuarioId, Guid familiaId);
+
+    [LoggerMessage(EventId = 1009, EventName = "RenovacaoRepetida", Level = LogLevel.Information, Message = "Refresh token já trocado reapresentado dentro da janela de tolerância (sessão {FamiliaId}, usuário {UsuarioId}): nova sessão emitida.")]
+    private static partial void RenovacaoRepetida(ILogger log, Guid usuarioId, Guid familiaId);
 
     [LoggerMessage(EventId = 1006, EventName = "SenhaTrocada", Level = LogLevel.Information, Message = "Usuário {UsuarioId} trocou a senha; as outras sessões foram revogadas.")]
     private static partial void SenhaTrocada(ILogger log, Guid usuarioId);

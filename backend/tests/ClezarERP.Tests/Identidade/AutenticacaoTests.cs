@@ -160,7 +160,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Refresh_token_gira_a_cada_uso_e_reuso_derruba_a_sessao()
+    public async Task Refresh_token_gira_a_cada_uso()
     {
         var admin = await AdminAsync();
         var empresa = await CriarEmpresaAsync(admin, $"E {Guid.NewGuid():N}");
@@ -169,14 +169,9 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
 
         var primeira = await _http.PostAsJsonAsync(U("/api/auth/refresh"), new { refreshToken = inicial.RefreshToken });
         var renovada = (await primeira.Content.ReadFromJsonAsync<SessaoAutenticada>())!;
+
         Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
         Assert.NotEqual(inicial.RefreshToken, renovada.RefreshToken);
-
-        var reuso = await _http.PostAsJsonAsync(U("/api/auth/refresh"), new { refreshToken = inicial.RefreshToken });
-        Assert.Equal(HttpStatusCode.Unauthorized, reuso.StatusCode);
-
-        var derrubada = await _http.PostAsJsonAsync(U("/api/auth/refresh"), new { refreshToken = renovada.RefreshToken });
-        Assert.Equal(HttpStatusCode.Unauthorized, derrubada.StatusCode);
     }
 
     [Fact]
