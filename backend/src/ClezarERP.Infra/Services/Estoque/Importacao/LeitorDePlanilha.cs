@@ -18,6 +18,14 @@ public static class LeitorDePlanilha
 {
     private const long LimiteDoXmlDescompactado = 50L * 1024 * 1024;
 
+    // Os limites abaixo valem enquanto se lê: o tamanho que o zip declara e o que ele de fato descompacta podem divergir, e uma única
+    // célula "XFD1" faria cada linha virar uma lista de 16 mil textos vazios.
+    private const int MaximoDeLinhasComConteudo = 20_000;
+
+    private const int MaximoDeColunas = 500;
+
+    private const int MaximoDeTextosCompartilhados = 200_000;
+
     private static readonly char[] Separadores = [';', ',', '\t'];
 
     public static IReadOnlyList<LinhaDaPlanilha> Ler(string nomeDoArquivo, byte[] dados)
@@ -178,7 +186,7 @@ public static class LeitorDePlanilha
             throw new PlanilhaInvalidaException("A planilha é grande demais.");
         }
 
-        using var leitor = XmlReader.Create(entrada.Open(), ConfiguracaoSegura());
+        using var leitor = XmlReader.Create(new FluxoLimitadoStream(entrada.Open(), LimiteDoXmlDescompactado), ConfiguracaoSegura());
         StringBuilder? atual = null;
 
         // ReadElementContentAsString já avança o leitor: por isso o laço só chama Read nos casos em que ele não andou sozinho.
@@ -196,6 +204,11 @@ public static class LeitorDePlanilha
             }
             else if (leitor is { NodeType: XmlNodeType.EndElement, LocalName: "si" } && atual is not null)
             {
+                if (textos.Count >= MaximoDeTextosCompartilhados)
+                {
+                    throw new PlanilhaInvalidaException("A planilha é grande demais.");
+                }
+
                 textos.Add(atual.ToString());
                 atual = null;
                 leitor.Read();
@@ -212,7 +225,7 @@ public static class LeitorDePlanilha
     private static List<LinhaDaPlanilha> LerAba(ZipArchiveEntry aba, List<string> textos)
     {
         var linhas = new List<LinhaDaPlanilha>();
-        using var leitor = XmlReader.Create(aba.Open(), ConfiguracaoSegura());
+        using var leitor = XmlReader.Create(new FluxoLimitadoStream(aba.Open(), LimiteDoXmlDescompactado), ConfiguracaoSegura());
         while (leitor.Read())
         {
             if (leitor is not { NodeType: XmlNodeType.Element, LocalName: "row" })
@@ -232,6 +245,11 @@ public static class LeitorDePlanilha
                 }
 
                 var coluna = IndiceDaColuna(linha.GetAttribute("r"), celulas.Count);
+                if (coluna >= MaximoDeColunas)
+                {
+                    throw new PlanilhaInvalidaException($"A planilha usa colunas demais (o limite é {MaximoDeColunas}).");
+                }
+
                 var tipo = linha.GetAttribute("t");
                 string valor = "";
                 using var celula = linha.ReadSubtree();
@@ -271,6 +289,11 @@ public static class LeitorDePlanilha
 
             if (celulas.Any(c => c.Length > 0))
             {
+                if (linhas.Count >= MaximoDeLinhasComConteudo)
+                {
+                    throw new PlanilhaInvalidaException($"A planilha tem linhas demais (o limite é {MaximoDeLinhasComConteudo}).");
+                }
+
                 linhas.Add(new LinhaDaPlanilha(numero, celulas));
             }
         }
@@ -296,4 +319,53 @@ public static class LeitorDePlanilha
     }
 
     private static XmlReaderSettings ConfiguracaoSegura() => new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreWhitespace = true };
+}
+
+/// <summary>Lê de outro fluxo e falha ao passar do limite, valendo o que de fato foi descompactado, não o tamanho que o arquivo declara.</summary>
+public sealed class FluxoLimitadoStream(Stream interno, long limite) : Stream
+{
+    private long _lidos;
+
+    public override bool CanRead => true;
+
+    public override bool CanSeek => false;
+
+    public override bool CanWrite => false;
+
+    public override long Length => throw new NotSupportedException();
+
+    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+    public override int Read(byte[] buffer, int offset, int count) => Contar(interno.Read(buffer, offset, count));
+
+    public override int Read(Span<byte> buffer) => Contar(interno.Read(buffer));
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+        Contar(await interno.ReadAsync(buffer, cancellationToken));
+
+    private int Contar(int lidos)
+    {
+        _lidos += lidos;
+        return _lidos > limite ? throw new PlanilhaInvalidaException("A planilha é grande demais.") : lidos;
+    }
+
+    public override void Flush()
+    {
+    }
+
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            interno.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
 }

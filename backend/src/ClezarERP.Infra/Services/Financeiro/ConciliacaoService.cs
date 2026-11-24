@@ -62,7 +62,13 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
         byte[] bytes;
         try
         {
-            bytes = Convert.FromBase64String(dados.ConteudoBase64);
+            // Antes de decodificar: um texto gigante não deve alocar o arquivo inteiro só para ser recusado.
+            if ((dados.ConteudoBase64?.Length ?? 0) > (TamanhoMaximoDoArquivo / 3 * 4) + 8)
+            {
+                return ResultadoDeTitulo.Invalido<ExtratoImportadoDto>("conteudoBase64", "O arquivo passa de 5 MB.");
+            }
+
+            bytes = Convert.FromBase64String(dados.ConteudoBase64 ?? "");
         }
         catch (FormatException)
         {

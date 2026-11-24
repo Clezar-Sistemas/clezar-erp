@@ -54,6 +54,44 @@ public sealed class LeitorDePlanilhaTests
         Assert.Equal("12.5", linhas[1].Celulas[1]);
     }
 
+    [Fact]
+    public void Xlsx_com_celula_em_coluna_distante_e_recusado_em_vez_de_alocar_milhares_de_colunas()
+    {
+        var xlsx = MontarXlsxBruto("<row r=\"1\"><c r=\"XFD1\" t=\"inlineStr\"><is><t>x</t></is></c></row>");
+
+        Assert.Throws<PlanilhaInvalidaException>(() => LeitorDePlanilha.Ler("p.xlsx", xlsx));
+    }
+
+    [Fact]
+    public void Xlsx_com_linhas_demais_e_recusado_e_o_limite_ainda_aceita_o_que_cabe()
+    {
+        static string Linhas(int quantidade) => string.Concat(Enumerable.Range(1, quantidade).Select(n => $"<row r=\"{n}\"><c r=\"A{n}\" t=\"inlineStr\"><is><t>x</t></is></c></row>"));
+
+        Assert.Equal(20_000, LeitorDePlanilha.Ler("p.xlsx", MontarXlsxBruto(Linhas(20_000))).Count);
+        Assert.Throws<PlanilhaInvalidaException>(() => LeitorDePlanilha.Ler("p.xlsx", MontarXlsxBruto(Linhas(20_001))));
+    }
+
+    [Fact]
+    public void Fluxo_limitado_falha_ao_passar_do_que_foi_de_fato_lido()
+    {
+        using var fluxo = new FluxoLimitadoStream(new MemoryStream(new byte[100]), 10);
+        var buffer = new byte[64];
+
+        Assert.Throws<PlanilhaInvalidaException>(() => fluxo.Read(buffer, 0, buffer.Length));
+    }
+
+    private static byte[] MontarXlsxBruto(string linhasXml)
+    {
+        using var memoria = new MemoryStream();
+        using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, true))
+        {
+            using var escritor = new StreamWriter(zip.CreateEntry("xl/worksheets/sheet1.xml").Open(), new UTF8Encoding(false));
+            escritor.Write($"<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>{linhasXml}</sheetData></worksheet>");
+        }
+
+        return memoria.ToArray();
+    }
+
     /// <summary>Um .xlsx mínimo: o texto do cabeçalho em strings compartilhadas e o das linhas em texto direto, números como números.</summary>
     internal static byte[] MontarXlsx(string[] cabecalho, string[][] linhas, bool pularColuna = false)
     {
@@ -121,6 +159,15 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         _bia.Dispose();
         _admin.Dispose();
         await _api.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Arquivo_gigante_e_recusado_antes_de_decodificar()
+    {
+        var resposta = await _ana.PostAsJsonAsync(U("/api/produtos/importacao"), new { nomeDoArquivo = "p.csv", dadosBase64 = new string('A', 8 * 1024 * 1024), apenasValidar = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Contains("passa de 5 MB", await resposta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     private static Uri U(string caminho) => new(caminho, UriKind.Relative);

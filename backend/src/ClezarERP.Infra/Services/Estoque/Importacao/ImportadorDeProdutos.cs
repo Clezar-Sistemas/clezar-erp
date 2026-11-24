@@ -38,6 +38,12 @@ public sealed class ImportadorDeProdutos(
         byte[] bytes;
         try
         {
+            // Antes de decodificar: um texto gigante não deve alocar o arquivo inteiro só para ser recusado.
+            if ((dados.DadosBase64?.Length ?? 0) > (MaximoDeBytes / 3 * 4) + 8)
+            {
+                return Recusada($"O arquivo passa de {MaximoDeBytes / (1024 * 1024)} MB.");
+            }
+
             bytes = Convert.FromBase64String(dados.DadosBase64 ?? "");
         }
         catch (FormatException)
