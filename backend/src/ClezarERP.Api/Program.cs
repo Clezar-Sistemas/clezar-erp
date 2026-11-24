@@ -8,6 +8,9 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// O maior corpo legítimo é uma planilha ou um OFX de 5 MB em base64 (~6,7 MB); o padrão do Kestrel (30 MB) deixa passar muito mais.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 10 * 1024 * 1024);
+
 builder.Host.UseLogDaAplicacao();
 builder.Services
     .AddPersistencia(builder.Configuration)
