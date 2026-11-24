@@ -1,3 +1,4 @@
+using ClezarERP.Infra.Services.Comum;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -84,7 +85,7 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         return new Loja(skus["P"], skus["M"], conta, dinheiro, credito, cliente, referencia);
     }
 
-    private static string Hoje => DateTime.Now.ToString("yyyy-MM-dd");
+    private static string Hoje => RelogioDoBrasil.Instancia.GetLocalNow().DateTime.ToString("yyyy-MM-dd");
 
     private static object Venda(Loja l, object[] itens, object[] pagamentos, Guid? cliente = null, decimal desconto = 0m, string tipoDePreco = "Varejo") => new
     {
@@ -271,7 +272,7 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
             "descontoMaiorQueOItem" => Venda(l, [Item(l.SkuP, 1, desconto: 60m)], pagamentos),
             "descontoMaiorQueAVenda" => Venda(l, [Item(l.SkuP, 1)], pagamentos, desconto: 60m),
             "origemDeFicha" => new { clienteId = (Guid?)null, data = Hoje, origem = "Ficha", tipoDePreco = "Varejo", itens = new[] { Item(l.SkuP, 1) }, desconto = 0m, pagamentos, observacao = (string?)null },
-            _ => new { clienteId = (Guid?)null, data = DateTime.Now.AddDays(3).ToString("yyyy-MM-dd"), origem = "Balcao", tipoDePreco = "Varejo", itens = new[] { Item(l.SkuP, 1) }, desconto = 0m, pagamentos, observacao = (string?)null },
+            _ => new { clienteId = (Guid?)null, data = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(3).ToString("yyyy-MM-dd"), origem = "Balcao", tipoDePreco = "Varejo", itens = new[] { Item(l.SkuP, 1) }, desconto = 0m, pagamentos, observacao = (string?)null },
         };
 
         var resposta = await _ana.PostAsJsonAsync(U("/api/vendas"), venda);

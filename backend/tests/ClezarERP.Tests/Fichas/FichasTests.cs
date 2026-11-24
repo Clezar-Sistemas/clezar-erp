@@ -1,3 +1,4 @@
+using ClezarERP.Infra.Services.Comum;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -77,7 +78,7 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         return new Loja(primeiro[0], primeiro[1], segundo[0], conta, dinheiro, revendedor);
     }
 
-    private static string Hoje => DateTime.Now.ToString("yyyy-MM-dd");
+    private static string Hoje => RelogioDoBrasil.Instancia.GetLocalNow().DateTime.ToString("yyyy-MM-dd");
 
     private static object Ficha(Loja l, object[]? itens = null, decimal comissao = 10m, string? prazo = null) => new
     {
@@ -173,7 +174,7 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
             "semItens" => Ficha(l, itens: []),
             "quantidadeZero" => Ficha(l, itens: [new { skuId = l.SkuP, quantidade = 0 }]),
             "comissaoAcimaDe100" => Ficha(l, comissao: 150m),
-            "prazoAntesDoEnvio" => Ficha(l, prazo: DateTime.Now.AddDays(-5).ToString("yyyy-MM-dd")),
+            "prazoAntesDoEnvio" => Ficha(l, prazo: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-5).ToString("yyyy-MM-dd")),
             _ => new { revendedorId = Guid.NewGuid(), dataDeEnvio = Hoje, prazoDeAcerto = (string?)null, comissaoPercentual = 10m, itens = new[] { new { skuId = l.SkuP, quantidade = 1 } }, observacao = (string?)null },
         };
 
@@ -191,7 +192,7 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         var id = ficha.GetProperty("id").GetGuid();
 
         // P: vendeu 3 e devolveu 2 (sobra 1 com ela); M: nada. Comissão de 10% sobre 3 × 40 = 120 → desconto 12, venda de 108.
-        var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 3, 2)], [new { meioDePagamentoId = l.Dinheiro, valor = 50m, parcelas = 1, bandeira = (string?)null, primeiroVencimento = (string?)null }], vencimento: DateTime.Now.AddDays(30).ToString("yyyy-MM-dd")));
+        var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 3, 2)], [new { meioDePagamentoId = l.Dinheiro, valor = 50m, parcelas = 1, bandeira = (string?)null, primeiroVencimento = (string?)null }], vencimento: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(30).ToString("yyyy-MM-dd")));
 
         var atualizada = resultado.GetProperty("ficha");
         Assert.Equal("Parcial", atualizada.GetProperty("status").GetString());
@@ -316,7 +317,7 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         var l = await LojaAsync(_ana);
         var ficha = await EnviarAsync(_ana, Ficha(l));
         var id = ficha.GetProperty("id").GetGuid();
-        var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 6, 0), Pedido(ItemDe(ficha, "M"), 0, 4)], vencimento: DateTime.Now.AddDays(10).ToString("yyyy-MM-dd")));
+        var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 6, 0), Pedido(ItemDe(ficha, "M"), 0, 4)], vencimento: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(10).ToString("yyyy-MM-dd")));
         Assert.Equal("Finalizada", resultado.GetProperty("ficha").GetProperty("status").GetString());
         var vendaId = resultado.GetProperty("vendaId").GetGuid();
 
@@ -337,9 +338,9 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var l = await LojaAsync(_ana);
         var atrasada = await EnviarAsync(_ana, Ficha(l, itens: [new { skuId = l.SkuP, quantidade = 2 }]));
-        await EnviarAsync(_ana, Ficha(l, itens: [new { skuId = l.SkuM, quantidade = 1 }], prazo: DateTime.Now.AddDays(20).ToString("yyyy-MM-dd")));
+        await EnviarAsync(_ana, Ficha(l, itens: [new { skuId = l.SkuM, quantidade = 1 }], prazo: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(20).ToString("yyyy-MM-dd")));
         // O prazo no passado só se consegue gravando o envio também no passado: a ficha de prazo vencido é a de envio antigo.
-        var antiga = await _ana.PostAsJsonAsync(U("/api/fichas"), new { revendedorId = l.Revendedor, dataDeEnvio = DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd"), prazoDeAcerto = DateTime.Now.AddDays(-10).ToString("yyyy-MM-dd"), comissaoPercentual = 0m, itens = new[] { new { skuId = l.SkuOutro, quantidade = 5 } }, observacao = (string?)null });
+        var antiga = await _ana.PostAsJsonAsync(U("/api/fichas"), new { revendedorId = l.Revendedor, dataDeEnvio = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-30).ToString("yyyy-MM-dd"), prazoDeAcerto = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-10).ToString("yyyy-MM-dd"), comissaoPercentual = 0m, itens = new[] { new { skuId = l.SkuOutro, quantidade = 5 } }, observacao = (string?)null });
         Assert.Equal(HttpStatusCode.Created, antiga.StatusCode);
 
         var porNumero = await CorpoAsync(await _ana.GetAsync(U("/api/fichas?busca=FIC-000001")));
