@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/Avatar";
-import { IconeEngrenagem, IconeSeta } from "@/shared/ui/icones";
+import { IconeSeta } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
 import type { EmpresaResumo } from "@comum/tipos";
 
@@ -8,11 +8,10 @@ interface Props {
   empresas: EmpresaResumo[];
   ativaId: string | null;
   aoTrocar: (empresaId: string) => void;
-  aoConfigurar: () => void;
 }
 
-/** A empresa ativa no topo: com mais de uma, abre a lista para trocar; ao lado, a engrenagem das configurações da empresa. */
-export function SeletorDeEmpresa({ empresas, ativaId, aoTrocar, aoConfigurar }: Props) {
+/** A empresa ativa no topo: com mais de uma, abre a lista para trocar. */
+export function SeletorDeEmpresa({ empresas, ativaId, aoTrocar }: Props) {
   const [aberto, setAberto] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const ativa = empresas.find((e) => e.id === ativaId);
@@ -58,20 +57,8 @@ export function SeletorDeEmpresa({ empresas, ativaId, aoTrocar, aoConfigurar }: 
           {rotulo}
         </span>
       )}
-      <button
-        type="button"
-        className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
-        aria-label="Configurações da empresa"
-        title="Configurações da empresa"
-        onClick={() => {
-          setAberto(false);
-          aoConfigurar();
-        }}
-      >
-        <IconeEngrenagem />
-      </button>
       {aberto && (
-        <ul role="menu" aria-label="Empresas" className="absolute left-0 top-full z-30 mt-2 max-h-80 w-64 overflow-auto rounded-padrao border border-borda bg-cartao p-2 shadow-cartao">
+        <ul role="menu" aria-label="Empresas" className="menu-descendo absolute left-0 top-full z-30 mt-2 max-h-80 w-64 overflow-auto rounded-padrao border border-borda bg-cartao p-2 shadow-cartao">
           {empresas.map((empresa) => {
             const atual = empresa.id === ativaId;
             return (

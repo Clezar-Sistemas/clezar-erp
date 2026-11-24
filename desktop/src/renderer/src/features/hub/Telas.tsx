@@ -1,9 +1,8 @@
+import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Cartao } from "@/shared/ui/cartao";
 import { Formulario } from "@/app/Formulario";
-import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
-import { MODULOS, rotaDoModulo } from "@/app/modulos";
 import { useAbas } from "@/app/navegacao";
 import { IconeEsquerda } from "@/shared/ui/icones";
 import { ToggleTema } from "@/app/ToggleTema";
@@ -132,35 +131,30 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
   );
 }
 
-export function Inicio({ estado }: { estado: EstadoSessao }) {
-  const { irParaModulo } = useAbas();
+export function Inicio({ estado, calendario }: { estado: EstadoSessao; /** O calendário de entregas vem de fora (o app o monta): uma feature não importa de outra. */ calendario?: ReactNode }) {
+  const { abrir } = useAbas();
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
-  const atalhos = MODULOS.filter((m) => m.disponivel && m.id !== "inicio" && !m.somenteDesenvolvimento && !m.somenteAdministrador && !m.foraDoMenu);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <Mascote estado="acordada" className="size-20" />
-        <div>
-          <h1 className="text-2xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
-          <p className="text-suave">Você está em {empresa?.nome}. Os demais módulos entram nas próximas etapas.</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Mascote estado="acordada" className="size-14" />
+          <div>
+            <h1 className="text-2xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
+            <p className="text-suave">Você está em {empresa?.nome}.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variante="contorno" onClick={() => void abrir("fichas/fichas/nova")}>
+            Nova ficha
+          </Button>
+          <Button variante="contorno" onClick={() => void abrir("encomendas/encomendas/nova")}>
+            Nova encomenda
+          </Button>
+          <Button onClick={() => void abrir("vendas/vendas/nova")}>Nova venda</Button>
         </div>
       </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
-        {atalhos.map((modulo) => (
-          <li key={modulo.id}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 rounded-2xl border border-borda bg-cartao p-4 text-left shadow-cartao hover:border-borda-forte"
-              onClick={() => void irParaModulo(rotaDoModulo(modulo))}
-            >
-              <span className="inline-flex size-10 items-center justify-center rounded-padrao bg-fundo-suave">
-                <IconeDoModulo id={modulo.id} />
-              </span>
-              <span className="font-medium">{modulo.rotulo}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {calendario}
     </div>
   );
 }

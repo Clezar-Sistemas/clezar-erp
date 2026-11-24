@@ -12,6 +12,7 @@ import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { SecoesContexto, SomenteLeituraProvider } from "./contexto";
 import { useSecoesDoFormulario } from "./useSecoesDoFormulario";
+import { useRegistrarVoltar } from "@/shared/ui/VoltarDoDesvio";
 
 z.config(z.locales.ptBR());
 
@@ -77,6 +78,7 @@ export function FormularioPadrao<T extends FieldValues>({
   const { secoes, secaoAtual, controle, irParaSecao, abrirSecoesComErro } = useSecoesDoFormulario();
   // Na consulta, `voltar` sai sem perguntar nada; nos demais, vale o que "Cancelar" faz (sair da tela, com a pergunta se houver alterações).
   const aoVoltar = voltar ?? aoCancelar;
+  useRegistrarVoltar(Boolean(aoVoltar));
 
   useBloqueioDeNavegacao(isDirty && !somenteLeitura);
 
@@ -159,7 +161,7 @@ export function FormularioPadrao<T extends FieldValues>({
                   <Button
                     type="button"
                     variante="fantasma"
-                    className="-ml-3 size-9 shrink-0 px-0 [&_svg]:size-5"
+                    className="-ml-3 size-10 shrink-0 px-0 [&_svg]:size-[22px]"
                     aria-label="Voltar"
                     title="Voltar"
                     onClick={() => void aoVoltar()}

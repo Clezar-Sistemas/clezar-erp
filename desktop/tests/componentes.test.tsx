@@ -913,7 +913,7 @@ describe("Layout", () => {
     render(<Montado />);
 
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Conta de Ana Teste" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Conta de Ana Teste/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Estoque/ })).not.toHaveAttribute("aria-disabled"); // sem telas ainda, mas abre
     expect(screen.getByRole("button", { name: /Compras/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de fornecedores
     expect(screen.getByRole("button", { name: /Fichas/ })).not.toHaveAttribute("aria-disabled"); // tem o cadastro de revendedores
@@ -942,13 +942,15 @@ describe("Layout", () => {
     expect(screen.queryByRole("button", { name: /Administração/ })).not.toBeInTheDocument();
   });
 
-  it("o botão do topo mostra e oculta os nomes do menu, que ficam no lugar", async () => {
+  it("o nome do módulo aparece só no módulo aberto; nos outros fica o ícone", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
-    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true"); // só ícones: os nomes ficam invisíveis, no lugar
+    expect(within(menu).getByText("Início")).toHaveAttribute("aria-hidden", "false"); // é o módulo aberto
+    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true");
 
-    await userEvent.click(screen.getByRole("button", { name: "Mostrar ou ocultar os nomes do menu" }));
+    await userEvent.click(within(menu).getByRole("button", { name: "Vendas" }));
     expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "false");
+    expect(within(menu).getByText("Início")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("por enquanto o único atalho de teclado é o Ctrl/⌘+K da busca: os demais não fazem nada", async () => {
@@ -1402,10 +1404,22 @@ describe("Busca global (lupa do topo)", () => {
     const opcao = screen.getByRole("option", { name: /Revendedores/ });
     expect(opcao).toHaveAttribute("data-modulo", "fichas");
     expect(opcao.querySelector("svg")).not.toBeNull();
-    expect(within(opcao).getByText(/Fichas · Cadastros/)).toBeInTheDocument();
+    expect(within(opcao).queryByText(/Cadastros/)).not.toBeInTheDocument(); // sem a trilha ("Fichas · Cadastros") ao lado do título
 
     rerender(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={() => aoFechar()} modulos={MODULOS} aoEscolher={() => undefined} />);
     expect(screen.getByRole("combobox")).toHaveValue("revendedores");
+  });
+
+  it("as telas de um módulo aparecem recuadas embaixo dele (Nova venda dentro de Vendas), sem a trilha ao lado", async () => {
+    render(<BuscaGlobal aberta aoAbrir={() => undefined} aoFechar={() => undefined} modulos={MODULOS} aoEscolher={() => undefined} />);
+    await userEvent.type(screen.getByRole("combobox"), "vendas");
+    const opcoes = screen.getAllByRole("option");
+    expect(opcoes[0]).toHaveTextContent("Vendas");
+    expect(opcoes[0]).not.toHaveClass("ml-5"); // o módulo
+    const nova = screen.getByRole("option", { name: /Nova venda/ });
+    expect(nova).toHaveClass("ml-5"); // a tela, recuada
+    expect(opcoes.indexOf(nova)).toBeGreaterThan(0);
+    expect(within(nova).queryByText(/Operações/)).not.toBeInTheDocument();
   });
 
   it("a lupa do topo abre a busca e Ctrl+K também", async () => {

@@ -12,11 +12,13 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
   const { abrir } = useNavegacao();
   const abrirItem = (item: ItemDeModulo) => (item.dialogo && aoAbrirDialogo ? aoAbrirDialogo(item) : void abrir(item.id));
   const motivo = "Esta tela ainda não foi desenvolvida.";
+  // Os relatórios ficam no módulo Relatórios: nos demais, a coluna vazia não aparece.
+  const frentes = FRENTES.filter((f) => f.id !== "relatorios" || (modulo.frentes?.relatorios ?? []).length > 0);
 
   return (
     <div className="flex min-h-full flex-col overflow-x-hidden bg-[color-mix(in_oklab,var(--modulo)_9%,var(--fundo))]">
-      <header className="flex shrink-0 items-center gap-3 px-6 py-4">
-        <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-primaria text-primaria-texto shadow-sm [&_svg]:size-5">
+      <header className="flex shrink-0 items-center gap-3 px-3 py-2">
+        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primaria text-primaria-texto shadow-sm [&_svg]:size-5">
           <IconeDoModulo id={modulo.id} />
         </span>
         <div>
@@ -25,7 +27,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
       </header>
 
       <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch">
-        {FRENTES.map((frente, posicao) => {
+        {frentes.map((frente, posicao) => {
           const doModulo = modulo.frentes?.[frente.id] ?? [];
           // Todas as frentes seguem a ordem declarada em modulos.ts (nos cadastros, o principal vem primeiro).
           const itens = doModulo;

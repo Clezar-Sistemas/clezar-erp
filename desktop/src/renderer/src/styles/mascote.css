@@ -23,3 +23,14 @@
   @keyframes m-flutuar{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   @keyframes m-feixe{0%,100%{opacity:.15}50%{opacity:1}}
   @media (prefers-reduced-motion:reduce){.mascote-host *{animation:none!important}.mascote-host .m-zzz{display:none}}
+
+/* Logo do topo: sem fundo no hover. Para o mouse em cima ser bem perceptível, a coruja cresce um pouco, ganha
+   um brilho e fica saltitando de um lado para o outro (os olhos seguem abertos e piscando); o nome da marca também se destaca.
+   Vale para o botão inteiro, não só para o desenho (a área do desenho é pequena). */
+/* O brilho já existe, transparente, antes do hover: sem isso a transição parte de um "nenhum filtro" e a sombra nasce cinza antes de virar azul. */
+.logo-pulo .mascote-host{filter:drop-shadow(0 3px 6px oklch(0.6 0.16 250 / 0));transition:transform .2s ease-out,filter .2s ease-out}
+.logo-pulo:hover .mascote-host{transform:scale(1.18);filter:drop-shadow(0 3px 6px oklch(0.6 0.16 250 / .5))}
+.logo-pulo:hover .mascote-host .m-corpo{animation:m-saltitar .8s ease-in-out infinite}
+.logo-pulo:hover .mascote-host .m-pompom{animation:m-balanco-rapido .3s ease-in-out infinite alternate}
+@keyframes m-saltitar{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-34px) rotate(-7deg) scale(.98,1.04)}50%{transform:translateY(0) rotate(0) scale(1.03,.96)}75%{transform:translateY(-34px) rotate(7deg) scale(.98,1.04)}}
+@media (prefers-reduced-motion:reduce){.logo-pulo:hover .mascote-host *{animation:none!important}.logo-pulo:hover .mascote-host{transform:none}}

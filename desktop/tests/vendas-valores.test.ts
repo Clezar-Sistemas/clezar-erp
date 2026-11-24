@@ -114,7 +114,7 @@ describe("Vendas no menu", () => {
     expect(vendas.frentes?.cadastros?.map((i) => i.id)).toEqual(["cadastros/clientes"]);
     expect(vendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["vendas/vendas/nova"]);
     expect(vendas.frentes?.registros?.map((i) => i.id)).toEqual(["vendas/vendas"]);
-    expect(vendas.frentes?.relatorios?.map((i) => i.id)).toEqual(["vendas/por-produto"]);
+    expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.id)).toContain("relatorios/vendas-por-produto");
   });
 
   it("dá título às abas e junta nova venda e venda aberta na mesma aba", () => {

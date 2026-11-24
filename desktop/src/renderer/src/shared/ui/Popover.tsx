@@ -40,7 +40,7 @@ export function Popover({ aberto, aoFechar, gatilho, titulo, children, rodape }:
     <div ref={raiz} className="relative">
       {gatilho}
       {aberto && (
-        <section role="group" aria-label={titulo} className="absolute right-0 top-full z-30 mt-2 flex max-h-[min(34rem,70vh)] w-80 flex-col rounded-2xl border border-borda bg-cartao shadow-lg">
+        <section role="group" aria-label={titulo} className="menu-descendo absolute right-0 top-full z-30 mt-2 flex max-h-[min(34rem,70vh)] w-80 flex-col rounded-2xl border border-borda bg-cartao shadow-lg">
           <h2 className="px-5 pb-2 pt-4 text-base font-semibold">{titulo}</h2>
           <div className="min-h-0 flex-1 overflow-auto px-5 pb-3">{children}</div>
           {rodape && <div className="border-t border-borda px-5 py-3">{rodape}</div>}

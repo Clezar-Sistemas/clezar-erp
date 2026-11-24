@@ -113,13 +113,13 @@ describe("Fichas no menu", () => {
   it("tem a nova ficha nas operações, a lista nos registros e o relatório por revendedor", () => {
     expect(fichas.frentes?.operacoes?.map((i) => i.id)).toEqual(["fichas/fichas/nova"]);
     expect(fichas.frentes?.registros?.map((i) => i.id)).toEqual(["fichas/fichas"]);
-    expect(fichas.frentes?.relatorios?.map((i) => i.id)).toEqual(["fichas/em-aberto"]);
+    expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.id)).toContain("relatorios/fichas-em-aberto");
   });
 
   it("dá título às abas e junta nova ficha e ficha aberta na mesma aba", () => {
     expect(tituloDaRota("fichas/fichas")).toBe("Fichas");
     expect(tituloDaRota("fichas/fichas/nova")).toBe("Nova ficha");
-    expect(tituloDaRota("fichas/em-aberto")).toBe("Fichas em aberto por revendedor");
+    expect(tituloDaRota("relatorios/fichas-em-aberto")).toBe("Fichas em aberto por revendedor");
     expect(tipoDaRota("fichas/fichas/nova")).toBe(tipoDaRota("fichas/fichas/abc"));
   });
 });

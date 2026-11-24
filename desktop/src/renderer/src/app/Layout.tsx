@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
-import { BarraDeAbas } from "@/app/BarraDeAbas";
+import { EmAndamento } from "@/app/EmAndamento";
+import { VoltarDaAba } from "@/app/VoltarDaAba";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
-import { IconeMenu } from "@/shared/ui/icones";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
+import { IconeEngrenagem } from "@/shared/ui/icones";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
-import { ToggleTema } from "@/app/ToggleTema";
 import { ehMac, useAtalho } from "@/app/atalhos";
 import { moduloAtivo, modulosVisiveis, rotaDoModulo, rotaInicial, type Modulo } from "@/app/modulos";
 import { useAbas } from "@/app/navegacao";
@@ -23,9 +23,8 @@ interface Props {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo } = useAbas();
+  const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo, comBotaoDeVoltar } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? rotaInicial(estado.administrador);
-  const [menuExpandido, setMenuExpandido] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
   // A coruja do topo tem animações infinitas dentro do SVG (rodam na thread principal, repintando a barra o tempo todo). Enquanto a
   // busca abre ou fecha, elas pausam: a pílula anima a largura na mesma barra e as duas competiam por quadros.
@@ -56,7 +55,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   useEffect(() => principal.current?.focus(), [rota, ativaId]);
 
   return (
-    <div className="flex h-full flex-col bg-moldura">
+    <div data-busca={buscaMexendo ? "mexendo" : undefined} className="flex h-full flex-col bg-moldura">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-padrao focus:bg-primaria focus:px-3 focus:py-2 focus:text-primaria-texto"
@@ -68,60 +67,32 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <header data-busca={buscaMexendo ? "mexendo" : undefined} className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-2 pr-3", mac ? "pl-24" : "pl-3")}>
-        <button
-          type="button"
-          className="inline-flex size-9 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
-          aria-label="Mostrar ou ocultar os nomes do menu"
-          aria-expanded={menuExpandido}
-          onClick={() => setMenuExpandido((a) => !a)}
-        >
-          <IconeMenu />
-        </button>
-        <div className="flex items-center gap-2">
-          <Mascote estado="acordada" className="size-8" />
-          <Marca className="text-lg" />
+      {/* O menu é a barra do topo: a logo, os módulos (o nome aparece só no que está aberto) e, à direita, a busca, as telas em
+          andamento, a empresa, o tema e a conta. No macOS os botões da janela ficam à esquerda, antes da logo. */}
+      <header className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-1 pr-3", mac ? "pl-24" : "pl-3")}>
+        <div className="logo-pulo mr-2 flex h-10 shrink-0 items-center gap-2 pl-1 pr-3">
+          <Mascote estado="acordada" className="size-8 shrink-0" />
+          <Marca className="whitespace-nowrap text-lg" />
         </div>
 
-        <BuscaGlobal
-          aberta={buscaAberta}
-          aoAbrir={() => setBuscaAberta(true)}
-          aoFechar={() => setBuscaAberta(false)}
-          modulos={modulos}
-          aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
-        />
-
-        <div className="ml-auto flex items-center gap-1">
-          {estado.administrador ? (
-            <span className="flex h-9 items-center px-2 text-sm font-medium text-suave">Administração da plataforma</span>
-          ) : (
-            <SeletorDeEmpresa empresas={estado.empresas} ativaId={estado.empresaAtivaId} aoTrocar={aoTrocarEmpresa} aoConfigurar={() => void abrir("empresa")} />
-          )}
-          <ToggleTema />
-          <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} aoSair={aoSair} />
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Módulos" // Recolhido ou expandido, só a largura muda (e os nomes aparecem ao lado): os ícones ficam exatamente onde estão.
-        className={cn("flex shrink-0 flex-col justify-center py-1 transition-[width] duration-200 ease-out", menuExpandido ? "w-56" : "w-16")}>
-          <ul className="flex flex-col gap-1">
+        <nav aria-label="Módulos" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="flex w-max items-center gap-1">
             {modulos.map((modulo) => {
               const ativo = moduloAtivo(modulo, rota);
+              // O nome aparece só no módulo em que a pessoa está; nos outros recolhe e fica o ícone (o nome vai na dica).
+              const comNome = ativo;
               return (
-                <li key={modulo.id} data-modulo={modulo.id} className="pr-2">
+                <li key={modulo.id} data-modulo={modulo.id}>
                   <Button
                     variante="fantasma"
-                    // Hover e ativo têm a mesma cara: uma faixa que parte da borda esquerda, na cor do módulo, com o ícone
-                    // na mesma cor. Como são iguais, o fade de entrada nunca briga com o estado ativo.
+                    // Hover e ativo têm a mesma cara: uma pílula na cor do módulo, com o ícone na mesma cor.
                     className={cn(
-                      // Mesma altura e mesmo recuo à esquerda nos dois modos (18 px centra o ícone de 20 px em 56 px).
-                      "h-11 w-full justify-start gap-3 overflow-hidden whitespace-nowrap rounded-l-none rounded-r-full pl-4.5 pr-3 transition-[background-color,color] duration-200 ease-out",
+                      "h-10 gap-0 overflow-hidden whitespace-nowrap rounded-full px-2.5 transition-[background-color,color] duration-200 ease-out",
                       "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-tinta hover:[&>span:first-child]:text-[var(--modulo-icone)]",
                       ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-tinta [&>span:first-child]:text-[var(--modulo-icone)]" : "text-suave",
                     )}
                     aria-label={modulo.rotulo}
-                    title={menuExpandido ? undefined : modulo.rotulo}
+                    title={comNome ? undefined : modulo.rotulo}
                     aria-current={ativo ? "page" : undefined}
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                     onClick={() => irParaModulo(modulo)}
@@ -129,8 +100,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     <span className="inline-flex shrink-0">
                       <IconeDoModulo id={modulo.id} />
                     </span>
-                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam invisíveis (a largura do menu os recorta). */}
-                    <span aria-hidden={!menuExpandido} className={cn("flex-1 truncate text-left transition-opacity duration-200", menuExpandido ? "opacity-100" : "opacity-0")}>
+                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam sem largura e invisíveis. */}
+                    <span aria-hidden={!comNome} className={cn("overflow-hidden truncate text-left transition-[max-width,opacity,margin] duration-200", comNome ? "ml-2 max-w-40 opacity-100" : "ml-0 max-w-0 opacity-0")}>
                       {modulo.rotulo}
                     </span>
                   </Button>
@@ -140,14 +111,41 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           </ul>
         </nav>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-2xl border border-b-0 border-r-0 border-borda bg-fundo">
-          <BarraDeAbas abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} />
-          <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
-            {children}
-          </main>
+        <div className="flex shrink-0 items-center gap-1 pl-2">
+          <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} expandido />
+          <BuscaGlobal
+            aberta={buscaAberta}
+            aoAbrir={() => setBuscaAberta(true)}
+            aoFechar={() => setBuscaAberta(false)}
+            modulos={modulos}
+            aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
+          />
+          {!estado.administrador && (
+            <button
+              type="button"
+              className="inline-flex size-9 items-center justify-center rounded-full text-suave hover:bg-realce hover:text-texto"
+              aria-label="Configurações da empresa"
+              title="Configurações da empresa"
+              onClick={() => void abrir("empresa")}
+            >
+              <IconeEngrenagem />
+            </button>
+          )}
+          {estado.administrador ? (
+            <span className="flex h-9 items-center px-2 text-sm font-medium text-suave">Administração da plataforma</span>
+          ) : (
+            <SeletorDeEmpresa empresas={estado.empresas} ativaId={estado.empresaAtivaId} aoTrocar={aoTrocarEmpresa} />
+          )}
+          <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} aoSair={aoSair} />
         </div>
-      </div>
+      </header>
 
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-borda bg-fundo">
+        <VoltarDaAba abas={abas} ativaId={ativaId} comBotao={comBotaoDeVoltar} fechar={fechar} />
+        <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
