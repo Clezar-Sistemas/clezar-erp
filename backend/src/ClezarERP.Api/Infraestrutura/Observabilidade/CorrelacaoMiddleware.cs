@@ -17,7 +17,9 @@ public sealed partial class CorrelacaoMiddleware(RequestDelegate proximo)
         var id = Seguro().IsMatch(recebido) ? recebido : Guid.NewGuid().ToString("N");
         http.Response.Headers[Cabecalho] = id;
 
+        // Já corrigido pelo tratamento dos cabeçalhos de proxy: é o IP do cliente, não o do Tailscale Serve.
         using (LogContext.PushProperty("CorrelationId", id))
+        using (LogContext.PushProperty("IpDoCliente", http.Connection.RemoteIpAddress?.ToString()))
         {
             await proximo(http);
         }

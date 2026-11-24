@@ -228,7 +228,9 @@ public class ClezarDbContext : DbContext
 
     // Nunca vão para a auditoria: segredos e metadados que mudam a cada gravação.
     private static readonly HashSet<string> CamposOmitidos =
-        [nameof(EntidadeBase.Version), nameof(EntidadeBase.AtualizadoEm), nameof(Usuario.SenhaHash), nameof(RefreshToken.TokenHash)];
+        [nameof(EntidadeBase.Version), nameof(EntidadeBase.AtualizadoEm), nameof(Usuario.SenhaHash), nameof(RefreshToken.TokenHash),
+         // Contadores de login: mudam a cada tentativa errada e já saem como eventos de segurança no log.
+         nameof(Usuario.TentativasFalhas), nameof(Usuario.BloqueadoAte)];
 
     private void GerarAuditoria(DateTime agora)
     {
