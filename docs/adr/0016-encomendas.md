@@ -28,7 +28,7 @@ Número `ENC`, o sinal e o restante. Os `Pagamentos` são o sinal (podem ser nen
 
 ### Prazos e mensagens
 - **Atrasada** é a encomenda em andamento (aberta, em produção ou pronta) com a previsão vencida; **próxima do prazo**, a que vence dentro dos `DiasDeAlertaDeEncomenda` da configuração (ADR 0013). O servidor calcula o prazo e filtra (`prazo=atrasada|proxima`) **antes da paginação**.
-- O detalhe traz a **mensagem de WhatsApp** pronta para o cliente (a de "parcial" ou a de "pronta", conforme o status, com `{cliente}` e `{referencia}` trocados) e o telefone dele; o envio é o do ADR 0009 (sem API).
+- O detalhe traz a **mensagem de WhatsApp** pronta para o cliente (a de "parcial" ou a de "pronta", conforme o status, com `{cliente}` e `{referencia}` trocados) e o telefone dele; o envio é o do ADR 0018 (WhatsApp automático): a mensagem entra na fila de um número conectado e sai sozinha.
 
 ### API
 `/api/encomendas`: listar (busca por cliente e pelo **número**, `ENC-000001` ou `1`; filtros `status`, `clienteId`, `prazo` e o período `previsao`; ordem padrão: previsão mais próxima), totais (em andamento, atrasadas, próximas, peças e valor a entregar), obter (itens, recebíveis, entregas e a mensagem), registrar, produção, entregas e cancelar.

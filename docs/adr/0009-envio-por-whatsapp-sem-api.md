@@ -1,6 +1,6 @@
 # 0009 — Envio de fotos por WhatsApp sem API
 
-**Status:** aceita
+**Status:** substituída pelo [0018](0018-whatsapp-automatico.md). O envio manual (pasta de fotos + conversa aberta) foi removido do app; este texto fica só como histórico da decisão.
 
 ## Decisão
 O envio de fotos de produto ao cliente **não usa API do WhatsApp** (gratuito, sem conta Meta Business, sem risco de banimento). O WhatsApp não deixa nenhum programa anexar arquivos sozinho, então o fluxo é semi-manual:
