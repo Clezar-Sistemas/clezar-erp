@@ -39,6 +39,7 @@ import {
 import { CampoLargura, FiltroDaColuna } from "./FiltrosDaGrid";
 import { RodapeDaGrid } from "./RodapeDaGrid";
 import { useCargaDaGrid } from "./useCargaDaGrid";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 export { ErroDeCarregamento } from "./useCargaDaGrid";
 
@@ -308,26 +309,27 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         </div>
       )}
       <div className="flex shrink-0 items-center gap-2 px-3 py-2">
+        <VoltarDoDesvio />
         <button
           type="button"
-          className="inline-flex h-9 items-center gap-0.5 rounded-padrao px-1.5 text-texto hover:text-tinta active:scale-90"
+          className="inline-flex h-10 items-center gap-0.5 rounded-padrao px-2 text-texto hover:text-tinta active:scale-90"
           aria-expanded={filtrosAbertos}
           aria-label={filtrosAbertos ? "Recolher filtros" : "Abrir filtros"}
           title={filtrosAbertos ? "Recolher filtros" : "Filtros"}
           onClick={() => setFiltrosAbertos((a) => !a)}
         >
-          <IconeFiltro width={16} height={16} />
-          {filtrosAbertos ? <IconeSetaCima /> : <IconeSeta />}
+          <IconeFiltro width={18} height={18} />
+          {filtrosAbertos ? <IconeSetaCima width={17} height={17} /> : <IconeSeta width={17} height={17} />}
         </button>
         {novo && (
           <button
             type="button"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primaria text-primaria-texto hover:brightness-110 active:scale-90"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primaria text-primaria-texto hover:brightness-110 active:scale-90"
             aria-label={novo.rotulo}
             title={novo.rotulo}
             onClick={novo.aoClicar}
           >
-            <IconeMais width={16} height={16} />
+            <IconeMais width={18} height={18} />
           </button>
         )}
         <div className="relative w-72 min-w-0">
@@ -337,15 +339,15 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             aria-label="Buscar"
             value={buscaDigitada}
             placeholder="Buscar"
-            className="rounded-full border-transparent bg-fundo-suave pl-10 shadow-none focus-visible:bg-fundo"
+            className="h-10 rounded-full border-transparent bg-fundo-suave pl-11 shadow-none focus-visible:bg-fundo"
             onChange={(e) => setBuscaDigitada(e.target.value)}
           />
-          <IconeBusca className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
+          <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
         {/* Consultar de novo com os filtros de agora, sem recarregar o app inteiro (⌘R): a lupa se mexe enquanto procura. */}
         <button
           type="button"
-          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-95 disabled:cursor-default"
+          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-95 disabled:cursor-default"
           aria-label="Consultar"
           title="Consultar de novo com os filtros atuais"
           disabled={carregando}
@@ -382,7 +384,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                 <button
                   type="button"
                   className={cn(
-                    "inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce",
+                    "inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce",
                     colunaDoGrupo && "bg-[color-mix(in_oklab,var(--primaria)_12%,transparent)] text-tinta",
                   )}
                   aria-label="Agrupar"
@@ -421,7 +423,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             gatilho={
               <button
                 type="button"
-                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce"
                 aria-label="Visualizações"
                 aria-expanded={menu === "visoes"}
                 title="Visualizações salvas"
@@ -480,7 +482,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             gatilho={
               <button
                 type="button"
-                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-90 aria-expanded:bg-realce"
                 aria-label="Colunas"
                 aria-expanded={menu === "colunas"}
                 title="Colunas"

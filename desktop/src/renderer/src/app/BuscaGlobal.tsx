@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { IconeBusca } from "@/shared/ui/icones";
 import { IconeDoItemDeModulo, IconeDoModulo } from "@/app/iconesDeModulo";
 import { entradasDeBusca, pesquisar, type EntradaDeBusca } from "@/app/busca";
@@ -17,8 +17,18 @@ interface Props {
 const DURACAO_DA_PILULA_MS = 300;
 
 /**
- * Pesquisa de qualquer módulo ou tela do sistema, no topo. Fechada é só a lupa; aberta (clique ou Ctrl/⌘+K)
- * vira uma pílula que cresce no lugar, com a lista logo abaixo, sem tela por cima. Setas escolhem, Enter abre,
+ * Junta os resultados por módulo, na ordem em que cada módulo aparece primeiro: o módulo vem antes das telas dele, e as telas ficam
+ * recuadas embaixo ("Nova venda" dentro de "Vendas"). As setas seguem essa mesma ordem.
+ */
+function agruparPorModulo(lista: EntradaDeBusca[]): EntradaDeBusca[] {
+  const grupos = new Map<string, EntradaDeBusca[]>();
+  for (const entrada of lista) grupos.set(entrada.moduloId, [...(grupos.get(entrada.moduloId) ?? []), entrada]);
+  return [...grupos.values()].flatMap((g) => [...g.filter((e) => e.ehModulo), ...g.filter((e) => !e.ehModulo)]);
+}
+
+/**
+ * Pesquisa de qualquer módulo ou tela do sistema, no menu do topo. Fechada é só a lupa; aberta
+ * (clique ou Ctrl/⌘+K) vira uma pílula que cresce para a direita, sobre os botões ao lado, com a lista logo abaixo, sem escurecer nada. Setas escolhem, Enter abre,
  * Esc ou clique fora fecham.
  */
 export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: Props) {
@@ -42,9 +52,17 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
     );
     return () => clearTimeout(fim);
   }, [aberta]);
+  // Largura da pílula aberta: do botão até a borda direita da janela, medida ao abrir (ela cobre, por um momento, o que está à direita).
+  // Sem medida (testes), um tamanho fixo.
+  const [larguraAberta, setLarguraAberta] = useState<number | null>(null);
+  useEffect(() => {
+    if (!aberta) return;
+    const esquerda = raiz.current?.getBoundingClientRect().left;
+    setLarguraAberta(esquerda != null && window.innerWidth > 0 ? Math.max(0, window.innerWidth - esquerda - 12) || null : null);
+  }, [aberta]);
   const idLista = useId();
   const entradas = useMemo(() => entradasDeBusca(modulos), [modulos]);
-  const resultados = useMemo(() => pesquisar(entradas, consulta, 20), [entradas, consulta]);
+  const resultados = useMemo(() => agruparPorModulo(pesquisar(entradas, consulta, 20)), [entradas, consulta]);
   const escolhiveis = resultados.filter((r) => r.disponivel);
   const ativa = escolhiveis[ativo];
   // O topo se atualiza por outros motivos enquanto a busca está aberta: o efeito de abertura não pode reiniciar (e apagar o texto).
@@ -102,83 +120,102 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
   const idOpcao = (rota: string) => `${idLista}-${rota.replace(/[^a-z0-9]/gi, "-")}`;
 
   return (
-    <div
-      ref={raiz}
-      // Centrada no topo; o espaço entre a marca e os botões da direita limita a largura.
-      className={cn("nao-arrastavel absolute left-1/2 top-2.5 z-50 -translate-x-1/2", larga || aberta ? "w-[min(34rem,calc(100vw-40rem))] min-w-72" : "w-9")}
-    >
-      {/* Como no sono-leve: quem anima a largura (300 ms, ease-out, nos dois sentidos) leva junto a lista, que acompanha a pílula ao encolher. */}
-      <div className={cn("relative mx-auto transition-[width] duration-300 ease-out", aberta ? "w-full" : "w-9")}>
-        <div
-          className={cn("flex h-9 items-center overflow-hidden rounded-full border transition-colors duration-300", aberta ? "border-borda bg-cartao shadow-sm" : "border-transparent hover:bg-realce")}
-        >
-          <button
-            type="button"
-            className="inline-flex size-9 shrink-0 items-center justify-center text-suave hover:text-texto"
-            aria-label="Pesquisar módulos e operações"
-            aria-expanded={aberta}
-            onClick={() => (aberta ? campo.current?.focus() : aoAbrir())}
-          >
-            <IconeBusca width={20} height={20} />
-          </button>
-          <input
-            ref={campo}
-            value={consulta}
-            onChange={(e) => setConsulta(e.target.value)}
-            onKeyDown={aoTeclar}
-            role="combobox"
-            aria-label="Pesquisar menus"
-            aria-expanded={aberta}
-            aria-controls={idLista}
-            aria-activedescendant={ativa ? idOpcao(ativa.rota) : undefined}
-            aria-autocomplete="list"
-            aria-hidden={aberta ? undefined : true}
-            tabIndex={aberta ? 0 : -1}
-            placeholder="Pesquisar menus..."
-            className={cn(
-              "min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none transition-opacity duration-200 placeholder:text-suave",
-              aberta ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
-            )}
-          />
-        </div>
+    <div ref={raiz} className="nao-arrastavel relative z-50 size-9">
+      {/* Fechada: só a lupa, na fila de botões da direita. */}
+      <button
+        type="button"
+        className="inline-flex size-9 items-center justify-center rounded-full text-suave hover:bg-realce hover:text-texto"
+        aria-label="Pesquisar módulos e operações"
+        aria-expanded={aberta}
+        title="Pesquisar (Ctrl/⌘+K)"
+        onClick={() => (aberta ? campo.current?.focus() : aoAbrir())}
+      >
+        <IconeBusca width={20} height={20} />
+      </button>
 
-        <ul
-          id={idLista}
-          role="listbox"
-          aria-label="Resultados"
-          aria-hidden={aberta ? undefined : true}
-          className={cn(
-            "absolute inset-x-0 top-full mt-2 max-h-[60vh] origin-top overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg transition-[opacity,transform,visibility] duration-200",
-            aberta ? "visible scale-100 opacity-100 delay-150" : "invisible scale-95 opacity-0",
-            // Fechada de vez, a lista fica fora do layout e da pintura: a caixa encolher não refaz o texto das 20 linhas.
-            !larga && !aberta && "[content-visibility:hidden]",
-          )}
+      {/* Aberta: a pílula nasce em cima da lupa e cresce para a direita, por cima dos botões ao lado e da tela; quem anima a largura (300 ms,
+          ease-out, nos dois sentidos) leva junto a lista. */}
+      <div className={cn("absolute left-0 top-0", aberta ? "visible" : "invisible transition-[visibility] delay-300")}>
+        <div
+          style={aberta && larguraAberta != null ? { width: larguraAberta } : undefined}
+          className={cn("relative transition-[width] duration-300 ease-out", aberta ? (larguraAberta == null ? "w-[min(34rem,calc(100vw-2rem))]" : "") : "w-9")}
         >
-          {resultados.length === 0 && <li className="px-3 py-6 text-center text-sm text-suave">Nada encontrado para “{consulta.trim()}”.</li>}
-          {resultados.map((r) => {
-            const selecionada = r === ativa;
-            return (
-              <li
-                key={r.rota}
-                id={idOpcao(r.rota)}
-                role="option"
-                aria-selected={selecionada}
-                aria-disabled={!r.disponivel}
-                data-modulo={r.moduloId}
-                onMouseEnter={() => r.disponivel && setAtivo(escolhiveis.indexOf(r))}
-                onClick={() => escolher(r)}
-                className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm", selecionada && "bg-realce", !r.disponivel && "cursor-not-allowed opacity-50")}
-              >
-                {/* Cada resultado leva o ícone na cor do módulo a que pertence. */}
-                <span aria-hidden="true" className="inline-flex shrink-0 text-tinta [&_svg]:size-5">
-                  {r.ehModulo ? <IconeDoModulo id={r.moduloId} /> : <IconeDoItemDeModulo icone={r.icone} />}
-                </span>
-                <span className="font-medium">{r.titulo}</span>
-                <span className="ml-auto truncate pl-3 text-xs text-suave">{r.disponivel ? r.trilha : `${r.trilha} · em breve`}</span>
-              </li>
-            );
-          })}
-        </ul>
+          <div className={cn("flex h-9 items-center overflow-hidden rounded-full border transition-colors duration-300", aberta ? "border-borda bg-cartao shadow-sm" : "border-transparent")}>
+            <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center text-suave">
+              <IconeBusca width={20} height={20} />
+            </span>
+            <input
+              ref={campo}
+              value={consulta}
+              onChange={(e) => setConsulta(e.target.value)}
+              onKeyDown={aoTeclar}
+              role="combobox"
+              aria-label="Pesquisar menus"
+              aria-expanded={aberta}
+              aria-controls={idLista}
+              aria-activedescendant={ativa ? idOpcao(ativa.rota) : undefined}
+              aria-autocomplete="list"
+              aria-hidden={aberta ? undefined : true}
+              tabIndex={aberta ? 0 : -1}
+              placeholder="Pesquisar menus..."
+              className={cn(
+                "min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none transition-opacity duration-200 placeholder:text-suave",
+                aberta ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
+              )}
+            />
+          </div>
+
+          <ul
+            id={idLista}
+            role="listbox"
+            aria-label="Resultados"
+            aria-hidden={aberta ? undefined : true}
+            className={cn(
+              "absolute inset-x-0 top-full mt-2 max-h-[60vh] origin-top overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg transition-[opacity,transform,visibility] duration-200",
+              aberta ? "visible scale-100 opacity-100 delay-150" : "invisible scale-95 opacity-0",
+              // Fechada de vez, a lista fica fora do layout e da pintura: a caixa encolher não refaz o texto das 20 linhas.
+              !larga && !aberta && "[content-visibility:hidden]",
+            )}
+          >
+            {resultados.length === 0 && <li className="px-3 py-6 text-center text-sm text-suave">Nada encontrado para “{consulta.trim()}”.</li>}
+            {resultados.map((r, i) => {
+              const selecionada = r === ativa;
+              // Telas de um módulo cujo próprio item não está nos resultados ganham o nome do módulo como título do grupo.
+              const tituloDoGrupo = !r.ehModulo && resultados[i - 1]?.moduloId !== r.moduloId ? modulos.find((m) => m.id === r.moduloId)?.rotulo : undefined;
+              return (
+                <Fragment key={r.rota}>
+                  {tituloDoGrupo && (
+                    <li role="presentation" aria-hidden="true" className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-suave">
+                      {tituloDoGrupo}
+                    </li>
+                  )}
+                  <li
+                    id={idOpcao(r.rota)}
+                    role="option"
+                    aria-selected={selecionada}
+                    aria-disabled={!r.disponivel}
+                    data-modulo={r.moduloId}
+                    onMouseEnter={() => r.disponivel && setAtivo(escolhiveis.indexOf(r))}
+                    onClick={() => escolher(r)}
+                    className={cn(
+                      "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm",
+                      !r.ehModulo && "ml-5",
+                      selecionada && "bg-realce",
+                      !r.disponivel && "cursor-not-allowed opacity-50",
+                    )}
+                  >
+                    {/* Cada resultado leva o ícone na cor do módulo a que pertence. */}
+                    <span aria-hidden="true" className="inline-flex shrink-0 text-tinta [&_svg]:size-5">
+                      {r.ehModulo ? <IconeDoModulo id={r.moduloId} /> : <IconeDoItemDeModulo icone={r.icone} />}
+                    </span>
+                    <span className="font-medium">{r.titulo}</span>
+                    {!r.disponivel && <span className="ml-auto truncate pl-3 text-xs text-suave">em breve</span>}
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </div>
   );

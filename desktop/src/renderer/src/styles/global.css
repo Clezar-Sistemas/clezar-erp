@@ -15,8 +15,9 @@
   --suave: oklch(0.46 0.015 255);
   --borda: oklch(0.9 0.006 250);
   --borda-forte: oklch(0.58 0.015 250);
-  /* A borda dos campos: entre a suave e a forte, para não competir com a linha que separa as seções (a forte). */
-  --borda-campo: oklch(0.82 0.01 250);
+  /* Campos com preenchimento (um degrau abaixo da tela) e uma borda bem fina e discreta; o foco e o erro reforçam a borda. */
+  --campo: oklch(0.945 0.005 250);
+  --borda-campo: oklch(0.88 0.006 250);
   --realce: oklch(0.22 0.015 255 / 0.07);
   --foco: oklch(0.26 0.01 70);
 
@@ -50,22 +51,25 @@
 }
 
 :root[data-tema="escuro"] {
-  --moldura: oklch(0.155 0.004 80);
-  --fundo: oklch(0.2 0.004 80);
-  --fundo-suave: oklch(0.255 0.004 80);
-  --cartao: oklch(0.235 0.004 80);
-  --texto: oklch(0.95 0.006 80);
+  /* Cinza quente e suave, sem o preto quase puro e sem o branco puro: menos contraste bruto cansa menos a vista (como o tema escuro do Claude). */
+  --moldura: oklch(0.19 0.005 80);
+  --fundo: oklch(0.235 0.005 80);
+  --fundo-suave: oklch(0.27 0.005 80);
+  --cartao: oklch(0.26 0.005 80);
+  --texto: oklch(0.88 0.008 80);
   --suave: oklch(0.72 0.01 80);
-  --borda: oklch(0.32 0.004 80);
-  --borda-forte: oklch(0.58 0.008 80);
-  --borda-campo: oklch(0.45 0.006 80);
-  --realce: oklch(0.95 0.006 80 / 0.09);
-  --foco: oklch(0.93 0.01 85);
+  --borda: oklch(0.32 0.005 80);
+  --borda-forte: oklch(0.6 0.008 80);
+  /* No escuro o campo é um degrau mais claro que a tela. */
+  --campo: oklch(0.29 0.005 80);
+  --borda-campo: oklch(0.37 0.005 80);
+  --realce: oklch(0.88 0.008 80 / 0.08);
+  --foco: oklch(0.9 0.01 85);
 
-  --primaria: oklch(0.93 0.01 85);
-  --primaria-texto: oklch(0.2 0.004 80);
+  --primaria: oklch(0.9 0.01 85);
+  --primaria-texto: oklch(0.22 0.006 80);
   --primaria-tinta: var(--primaria);
-  --marca: oklch(0.68 0.2 18);
+  --marca: oklch(0.7 0.16 18);
 
   --perigo: oklch(0.76 0.14 27);
   --perigo-suave: oklch(0.28 0.06 27);
@@ -81,8 +85,8 @@
   --tamanho-fundo: oklch(0.3 0.03 65);
   --tamanho-borda: oklch(0.42 0.05 65);
   --tamanho-texto: oklch(0.82 0.1 70);
-  --modulo-texto: oklch(0.2 0.004 80);
-  --sombra: 0 8px 24px -8px oklch(0 0 0 / 0.55);
+  --modulo-texto: oklch(0.22 0.006 80);
+  --sombra: 0 8px 24px -8px oklch(0 0 0 / 0.4);
 }
 
 @theme inline {
@@ -96,6 +100,7 @@
   --color-borda: var(--borda);
   --color-borda-forte: var(--borda-forte);
   --color-borda-campo: var(--borda-campo);
+  --color-campo: var(--campo);
   --color-realce: var(--realce);
   --color-foco: var(--foco);
   --color-tinta: var(--primaria-tinta);
@@ -335,6 +340,17 @@ dialog::backdrop {
   --modulo-icone: oklch(0.5 0.2 295);
 }
 
+[data-modulo="relatorios"] {
+  --modulo: oklch(0.5 0.12 330);
+}
+
+:root[data-tema="escuro"] [data-modulo="relatorios"] {
+  --modulo: oklch(0.5 0.12 330);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.78 0.11 330);
+  --modulo-icone: oklch(0.5 0.12 330);
+}
+
 [data-modulo="administracao"] {
   --modulo: oklch(0.45 0.05 250);
 }
@@ -357,33 +373,17 @@ dialog::backdrop {
   --modulo-icone: oklch(0.45 0.05 250);
 }
 
-/* Aba aberta: a ativa é sinalizada só por um risco embaixo, na cor do módulo. */
-.aba {
-  position: relative;
-}
-
-.aba[data-ativa="true"]::after {
-  content: "";
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--modulo, var(--primaria));
-}
-
-/* Ao abrir a tela de um módulo, as colunas entram deslizando da esquerda com fade (o fundo da tela não anima).
-   Mesma animação da tela de módulo do sono-leve: 40px, mais rápida (220 ms), com atraso por coluna definido em cada uma. */
+/* Ao abrir a tela de um módulo, as colunas descem de cima para baixo com fade (o fundo da tela não anima).
+   24px, rápida (220 ms), com atraso por coluna definido em cada uma. */
 @keyframes revelar {
   from {
     opacity: 0;
-    transform: translateX(-2.5rem);
+    transform: translateY(-1.5rem);
   }
 
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 
@@ -417,60 +417,6 @@ dialog::backdrop {
 .revelar {
   /* backwards: antes do atraso, a coluna já nasce escondida (sem piscar no estado final). */
   animation: revelar 220ms ease-out backwards;
-}
-
-/* Abas: abrir expande da largura zero até o tamanho da aba (o título aparece por último); fechar encolhe até sumir.
-   As abas não têm espaço entre si (gap 0): nada de margem negativa, senão a aba seguinte "passa" do ponto e volta quando o fantasma sai. */
-@keyframes aba-abrir {
-  0% {
-    width: 0;
-    opacity: 0;
-  }
-
-  35% {
-    opacity: 0;
-  }
-
-  100% {
-    width: var(--aba-largura);
-    opacity: 1;
-  }
-}
-
-@keyframes aba-fechar {
-  from {
-    width: var(--aba-largura);
-    opacity: 1;
-  }
-
-  to {
-    width: 0;
-    opacity: 0;
-  }
-}
-
-.aba-abrindo {
-  animation: aba-abrir 260ms cubic-bezier(0.2, 0, 0, 1);
-  overflow: clip;
-  overflow-clip-margin: 12px;
-}
-
-.aba-fechando {
-  animation: aba-fechar 140ms ease-out forwards;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Durante a animação o conteúdo da aba mantém o tamanho natural e é só recortado pela borda dela, em vez de ser
-   espremido a cada quadro (o título ficava em 0 px e "pulava" para o lugar quando a aba já estava grande). */
-.aba-abrindo > *,
-.aba-fechando > * {
-  flex-shrink: 0;
-}
-
-.aba-abrindo,
-.aba-fechando {
-  white-space: nowrap;
 }
 
 /* Avisos (Toasts.tsx): entram e saem deslizando; a barra de baixo mostra quanto tempo falta. */
@@ -513,4 +459,36 @@ dialog::backdrop {
   .aviso[data-estado="saindo"] {
     animation-duration: 1ms;
   }
+}
+
+/* Gaveta (Gaveta.tsx): painel que desliza da direita sobre a tela, sem tirar a pessoa do que estava fazendo. */
+@keyframes gaveta-entrar {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+dialog.gaveta[open] {
+  animation: gaveta-entrar 200ms ease-out;
+}
+
+/* Menus que abrem logo abaixo de um botão do topo (empresa, conta, em andamento): descem de cima para baixo, saindo do botão. */
+@keyframes menu-descer {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scaleY(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.menu-descendo {
+  transform-origin: top;
+  animation: menu-descer 160ms ease-out;
 }

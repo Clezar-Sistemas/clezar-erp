@@ -3,7 +3,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/campos";
 import { IconeFechar } from "@/shared/ui/icones";
-import { Dialogo } from "@/shared/ui/Dialogo";
+import { Gaveta } from "@/shared/ui/Gaveta";
 import { clienteApi } from "@/shared/lib/api";
 import { formatarDocumento, formatarTelefone, mascararTelefone, soDigitos, telefoneValido } from "@/shared/lib/documentos";
 import { cn } from "@/shared/lib/utils";
@@ -123,7 +123,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
     return (
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{rotulo}</span>
-        <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-borda-campo bg-cartao pl-3 pr-1">
+        <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-borda-campo bg-campo pl-3 pr-1">
           <p className="truncate text-sm">{valor.nome}</p>
           <button
             type="button"
@@ -242,6 +242,7 @@ function descricaoDe(c: ClienteResumo): string {
 function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { aberto: boolean; nomeInicial: string; criar: Criar; aoFechar: () => void; aoCriar: (c: ClienteResumo) => void }) {
   const [nome, setNome] = useState(nomeInicial);
   const [telefone, setTelefone] = useState("");
+  const [email, setEmail] = useState("");
   const notificar = useNotificar();
   const [salvando, setSalvando] = useState(false);
 
@@ -249,21 +250,23 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
     if (aberto) {
       setNome(nomeInicial);
       setTelefone("");
+      setEmail("");
     }
   }, [aberto, nomeInicial]);
 
   async function salvar() {
     if (nome.trim().length < 2) return notificar({ tipo: "erro", texto: "Informe o nome (mínimo 2 letras)." });
     if (telefone.trim() !== "" && !telefoneValido(telefone)) return notificar({ tipo: "erro", texto: "Telefone inválido. Informe o DDD e o número." });
+    if (email.trim() !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return notificar({ tipo: "erro", texto: "E-mail inválido." });
     setSalvando(true);
-    const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone) }, null));
+    const resultado = await criar(paraPedido({ ...VALORES_EM_BRANCO, nome, telefone: soDigitos(telefone), email: email.trim() }, null));
     setSalvando(false);
     if (resultado.ok && resultado.cliente) aoCriar(resumoDe(resultado.cliente));
     else notificar({ tipo: "erro", texto: !resultado.ok ? (Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível cadastrar.") : "Não foi possível cadastrar." });
   }
 
   return (
-    <Dialogo aberto={aberto} aoFechar={aoFechar} titulo="Cadastro rápido de cliente">
+    <Gaveta aberto={aberto} aoFechar={aoFechar} titulo="Cadastro rápido de cliente">
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -279,6 +282,10 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
           <Label htmlFor="rapido-telefone">Telefone (opcional)</Label>
           <Input id="rapido-telefone" inputMode="numeric" value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} />
         </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="rapido-email">E-mail (opcional)</Label>
+          <Input id="rapido-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
         <div className="mt-2 flex justify-end gap-2">
           <Button type="button" variante="contorno" onClick={aoFechar}>
             Cancelar
@@ -288,6 +295,6 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
           </Button>
         </div>
       </form>
-    </Dialogo>
+    </Gaveta>
   );
 }

@@ -68,13 +68,13 @@ describe("Compras no menu", () => {
   it("tem a nova compra nas operações, a lista nos registros e o relatório por fornecedor", () => {
     expect(compras.frentes?.operacoes?.map((i) => i.id)).toEqual(["compras/compras/nova"]);
     expect(compras.frentes?.registros?.map((i) => i.id)).toEqual(["compras/compras"]);
-    expect(compras.frentes?.relatorios?.map((i) => i.id)).toEqual(["compras/por-fornecedor"]);
+    expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.id)).toContain("relatorios/compras-por-fornecedor");
   });
 
   it("dá título às abas e junta nova compra e compra aberta na mesma aba", () => {
     expect(tituloDaRota("compras/compras")).toBe("Compras");
     expect(tituloDaRota("compras/compras/nova")).toBe("Nova compra");
-    expect(tituloDaRota("compras/por-fornecedor")).toBe("Compras por fornecedor");
+    expect(tituloDaRota("relatorios/compras-por-fornecedor")).toBe("Compras por fornecedor");
     expect(tipoDaRota("compras/compras/nova")).toBe(tipoDaRota("compras/compras/abc"));
   });
 });

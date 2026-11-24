@@ -64,6 +64,7 @@ import { UsuariosRotas } from "@/features/administracao/usuarios/UsuariosRotas";
 import { CADASTRO_DE_INTEGRACOES } from "@/features/administracao/integracoes/cadastro";
 import { IntegracoesRotas } from "@/features/administracao/integracoes/IntegracoesRotas";
 import { JobsTela } from "@/features/administracao/jobs/JobsTela";
+import { CalendarioDeEntregas } from "@/features/encomendas/calendario/CalendarioDeEntregas";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
 import { ConectandoAoServidor, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
@@ -169,21 +170,21 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_CONTAS_BANCARIAS.ehRota(rota)) return <ContasBancariasRotas />;
   if (CADASTRO_DE_CONTAS_RECORRENTES.ehRota(rota)) return <ContasRecorrentesRotas />;
   if (rota === "financeiro/gerar-contas-recorrentes") return <GerarContasRecorrentes />;
-  if (rota === "financeiro/resultado-por-categoria") return <ResultadoPorCategoria />;
+  if (rota === "relatorios/resultado-por-categoria") return <ResultadoPorCategoria />;
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
   if (rota === "encomendas/encomendas/nova") return <NovaEncomendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
   if (rota === "encomendas/encomendas") return <EncomendasLista />;
   if (rota === "fichas/fichas/nova") return <NovaFichaNaAba />;
   if (rota === "fichas/fichas") return <FichasLista />;
-  if (rota === "fichas/em-aberto") return <EmAbertoPorRevendedor />;
+  if (rota === "relatorios/fichas-em-aberto") return <EmAbertoPorRevendedor />;
   if (rota === "vendas/vendas/nova") return <NovaVendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
   if (rota === "vendas/vendas") return <VendasLista />;
-  if (rota === "vendas/por-produto") return <VendasPorProduto />;
+  if (rota === "relatorios/vendas-por-produto") return <VendasPorProduto />;
   if (rota === "compras/compras/nova") return <NovaCompraNaAba />;
   if (rota === "compras/compras") return <ComprasLista />;
   if (rota.startsWith("compras/compras/")) return <DetalheDaCompraNaAba key={rota} compraId={rota.slice("compras/compras/".length)} />;
-  if (rota === "compras/por-fornecedor") return <ComprasPorFornecedor />;
+  if (rota === "relatorios/compras-por-fornecedor") return <ComprasPorFornecedor />;
   if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;
   if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
   if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;
@@ -198,7 +199,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
-      {rota === "inicio" && <Inicio estado={estado} />}
+      {rota === "inicio" && <Inicio estado={estado} calendario={<CalendarioDeEntregas />} />}
       {rota === "exemplo" && DESENVOLVIMENTO && estado.administrador && <ExemploPadroes />}
       {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </div>

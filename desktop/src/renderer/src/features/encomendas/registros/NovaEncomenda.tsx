@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useSugestao } from "@/shared/lib/sugestoes";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -37,6 +38,8 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
   const [clienteId, setClienteId] = useState<string | null>(null);
   const [data, setData] = useState(hojeEmTexto());
   const [previsao, setPrevisao] = useState("");
+  // O calendário do Início abre esta tela já com a data em que a pessoa clicou.
+  useSugestao("encomenda.previsao", setPrevisao);
   const [linhas, setLinhas] = useState<LinhaDaEncomenda[]>([]);
   const [pagamentos, setPagamentos] = useState<PagamentoEmEdicao[]>([]);
   const [vencimento, setVencimento] = useState("");

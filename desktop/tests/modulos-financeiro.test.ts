@@ -16,7 +16,7 @@ describe("menu do Financeiro", () => {
 
   it("as contas recorrentes são um cadastro, e o resultado por categoria é um relatório", () => {
     expect(financeiro.frentes?.cadastros?.map((i) => i.rotulo)).toContain("Contas recorrentes");
-    expect(financeiro.frentes?.relatorios?.map((i) => i.rotulo)).toEqual(["Resultado por categoria"]);
+    expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.rotulo)).toContain("Resultado por categoria");
     expect(tituloDaRota("financeiro/contas-recorrentes")).toBe("Contas recorrentes");
     expect(tituloDaRota("financeiro/contas-recorrentes/novo")).toBe("Cadastro de conta recorrente");
   });

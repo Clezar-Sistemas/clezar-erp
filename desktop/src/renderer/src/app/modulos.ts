@@ -47,7 +47,6 @@ export const MODULOS: Modulo[] = [
     ],
     operacoes: [{ id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" }],
     registros: [{ id: "vendas/vendas", rotulo: "Vendas", disponivel: true, icone: "documento" }],
-    relatorios: [{ id: "vendas/por-produto", rotulo: "Vendas por produto", disponivel: true, icone: "fluxo" }],
   }),
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
@@ -60,7 +59,6 @@ export const MODULOS: Modulo[] = [
     cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
     operacoes: [{ id: "fichas/fichas/nova", rotulo: "Nova ficha", disponivel: true, icone: "mais" }],
     registros: [{ id: "fichas/fichas", rotulo: "Fichas", disponivel: true, icone: "documento" }],
-    relatorios: [{ id: "fichas/em-aberto", rotulo: "Fichas em aberto por revendedor", disponivel: true, icone: "fluxo" }],
   }),
   modulo("compras", "Compras", {
     cadastros: [
@@ -69,7 +67,6 @@ export const MODULOS: Modulo[] = [
     ],
     operacoes: [{ id: "compras/compras/nova", rotulo: "Nova compra", disponivel: true, icone: "mais" }],
     registros: [{ id: "compras/compras", rotulo: "Compras", disponivel: true, icone: "documento" }],
-    relatorios: [{ id: "compras/por-fornecedor", rotulo: "Compras por fornecedor", disponivel: true, icone: "fluxo" }],
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
@@ -108,7 +105,15 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "fluxo" },
       { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "agenda" },
     ],
-    relatorios: [{ id: "financeiro/resultado-por-categoria", rotulo: "Resultado por categoria", disponivel: true, icone: "fluxo" }],
+  }),
+  // Os relatórios de todas as áreas num menu só, em vez de um relatório sozinho dentro de cada módulo.
+  modulo("relatorios", "Relatórios", {
+    relatorios: [
+      { id: "relatorios/vendas-por-produto", rotulo: "Vendas por produto", disponivel: true, icone: "fluxo" },
+      { id: "relatorios/fichas-em-aberto", rotulo: "Fichas em aberto por revendedor", disponivel: true, icone: "fluxo" },
+      { id: "relatorios/compras-por-fornecedor", rotulo: "Compras por fornecedor", disponivel: true, icone: "fluxo" },
+      { id: "relatorios/resultado-por-categoria", rotulo: "Resultado por categoria", disponivel: true, icone: "fluxo" },
+    ],
   }),
   modulo("fiscal", "Fiscal", {}),
   // As configurações são da empresa; cada módulo contribui com a sua. Abre pela engrenagem do topo.
@@ -124,7 +129,8 @@ export const MODULOS: Modulo[] = [
     }),
     foraDoMenu: true,
   },
-  { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
+  // Telas-modelo de desenvolvimento: fora do menu (o ícone de quatro quadrados aparecia para todo mundo e abria "não desenvolvido").
+  { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true, foraDoMenu: true },
   {
     ...modulo("administracao", "Administração", {
       cadastros: [
@@ -155,6 +161,11 @@ function todosOsItens(m: Modulo): ItemDeModulo[] {
 /** O módulo a que a rota pertence: a tela do próprio módulo ("vendas") ou uma das telas dele ("cadastros/clientes/novo"). */
 export function moduloDaRota(rota: string): Modulo | undefined {
   return MODULOS.find((m) => rota === m.id || rota.startsWith(`${m.id}/`) || todosOsItens(m).some((i) => rota === i.id || rota.startsWith(`${i.id}/`)));
+}
+
+/** A rota é a tela de um módulo (a de Vendas, a das Configurações da empresa...)? Essas telas são menu, não um desvio: não têm "Voltar". */
+export function ehTelaDeModulo(rota: string): boolean {
+  return MODULOS.some((m) => m.id === rota);
 }
 
 /** Rota de destino ao abrir um módulo: a tela do próprio módulo. */

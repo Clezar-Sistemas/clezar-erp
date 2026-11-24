@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
-import { rotaCanonica, tipoDaRota, tituloDaRota } from "@/app/modulos";
+import { ehTelaDeModulo, rotaCanonica, tipoDaRota, tituloDaRota } from "@/app/modulos";
+import { DesvioContexto, type Desvio } from "@/shared/ui/VoltarDoDesvio";
 
 export interface Aba {
   id: string;
@@ -28,6 +29,9 @@ interface Abas {
   fechar(id: string): Promise<boolean>;
   /** Troca o módulo: a primeira aba (sempre a do módulo atual) passa a mostrar a tela dele; as demais continuam abertas. */
   irParaModulo(rota: string): Promise<boolean>;
+  /** Abas cuja tela já mostra o próprio botão de voltar (na barra de ferramentas): a faixa de reserva não aparece nelas. */
+  comBotaoDeVoltar: ReadonlySet<string>;
+  registrarVoltar(abaId: string): () => void;
 }
 
 type NavegarNaAba = (abaId: string, destino: string, opcoes?: { forcar?: boolean }) => Promise<boolean>;
@@ -51,6 +55,16 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
   const [abas, setAbas] = useState<Aba[]>(() => [{ id: novoId(), rota: inicial }]);
   const [ativaId, setAtivaId] = useState(() => abas[0]!.id);
   const bloqueios = useRef(new Map<string, string>());
+  const botoesDeVoltar = useRef(new Map<string, number>());
+  const [comBotaoDeVoltar, setComBotaoDeVoltar] = useState<ReadonlySet<string>>(() => new Set());
+  const registrarVoltar = useCallback((abaId: string) => {
+    const mudar = (delta: number) => {
+      botoesDeVoltar.current.set(abaId, (botoesDeVoltar.current.get(abaId) ?? 0) + delta);
+      setComBotaoDeVoltar(new Set([...botoesDeVoltar.current].filter(([, n]) => n > 0).map(([id]) => id)));
+    };
+    mudar(1);
+    return () => mudar(-1);
+  }, []);
   const confirmar = useConfirmar();
 
   // Espelho síncrono do estado, para as funções abaixo lerem o valor mais recente entre uma pergunta e outra.
@@ -165,7 +179,10 @@ export function NavegacaoProvider({ inicial, children }: { inicial: string; chil
     [confirmarDescarte],
   );
 
-  const valor = useMemo<Abas>(() => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, irParaModulo }), [abas, ativaId, abrir, fechar, irParaModulo]);
+  const valor = useMemo<Abas>(
+    () => ({ abas, ativaId, ativar: setAtivaId, abrir, fechar, irParaModulo, comBotaoDeVoltar, registrarVoltar }),
+    [abas, ativaId, abrir, fechar, irParaModulo, comBotaoDeVoltar, registrarVoltar],
+  );
   const bloqueio = useMemo(
     () => ({ definir: (abaId: string, m: string | null) => void (m ? bloqueios.current.set(abaId, m) : bloqueios.current.delete(abaId)) }),
     [],
@@ -194,7 +211,7 @@ export function useAbas(): Abas {
  * (isso mantém leves os quadros em que as animações de aba e de módulo começam).
  */
 export function PainelDaAba({ abaId, children }: { abaId: string; children: ReactNode }) {
-  const { abas, ativaId, abrir, fechar } = useAbas();
+  const { abas, ativaId, abrir, fechar, registrarVoltar } = useAbas();
   const navegarNaAba = useContext(NavegarContexto);
   if (!navegarNaAba) throw new Error("PainelDaAba fora de NavegacaoProvider");
   const rota = abas.find((a) => a.id === abaId)?.rota ?? "";
@@ -210,9 +227,18 @@ export function PainelDaAba({ abaId, children }: { abaId: string; children: Reac
     [bloqueio, fechar, abaId],
   );
   const navegacao = useMemo(() => ({ rota, navegar, abrir, fechar: fecharEsta }), [rota, navegar, abrir, fecharEsta]);
+  // Aberta a partir de outra aba (e a origem ainda existe): a tela pode mostrar "Voltar para …" na própria barra de ferramentas.
+  const origem = ehTelaDeModulo(rota) ? undefined : abas.find((a) => a.id === abas.find((x) => x.id === abaId)?.origemId);
+  const tituloDaOrigem = origem ? tituloDaAba(origem) : null;
+  const desvio = useMemo<Desvio | null>(
+    () => (tituloDaOrigem ? { rotulo: `Voltar para ${tituloDaOrigem}`, voltar: () => void fecharEsta(), registrar: () => registrarVoltar(abaId) } : null),
+    [tituloDaOrigem, fecharEsta, registrarVoltar, abaId],
+  );
   return (
     <AbaDaTelaContexto.Provider value={tela}>
-      <NavegacaoDaAbaContexto.Provider value={navegacao}>{children}</NavegacaoDaAbaContexto.Provider>
+      <NavegacaoDaAbaContexto.Provider value={navegacao}>
+        <DesvioContexto.Provider value={desvio}>{children}</DesvioContexto.Provider>
+      </NavegacaoDaAbaContexto.Provider>
     </AbaDaTelaContexto.Provider>
   );
 }
