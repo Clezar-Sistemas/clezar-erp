@@ -33,6 +33,7 @@ import { NovaEncomendaNaAba } from "@/features/encomendas/registros/NovaEncomend
 import { EmAbertoPorRevendedor } from "@/features/fichas/registros/EmAbertoPorRevendedor";
 import { FichasLista } from "@/features/fichas/registros/FichasLista";
 import { NovaFichaNaAba } from "@/features/fichas/registros/NovaFichaNaAba";
+import { AvisosDeWhatsapp } from "@/app/AvisosDeWhatsapp";
 import { ConfiguracoesDaEmpresa } from "@/app/ConfiguracoesDaEmpresa";
 import { NovaVendaNaAba } from "@/features/vendas/registros/NovaVendaNaAba";
 import { VendasLista } from "@/features/vendas/registros/VendasLista";
@@ -147,6 +148,8 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
           </div>
         </PainelDaAba>
       ))}
+      {/* O administrador da plataforma não tem empresa, então não tem números nem mensagens. */}
+      {!estado.administrador && <AvisosDeWhatsapp />}
     </Layout>
   );
 }

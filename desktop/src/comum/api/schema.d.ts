@@ -7052,6 +7052,282 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/whatsapp/numeros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NumeroDeWhatsappDto"][];
+                        "application/json": components["schemas"]["NumeroDeWhatsappDto"][];
+                        "text/json": components["schemas"]["NumeroDeWhatsappDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NumeroDeWhatsappRequest"];
+                    "text/json": components["schemas"]["NumeroDeWhatsappRequest"];
+                    "application/*+json": components["schemas"]["NumeroDeWhatsappRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NumeroDeWhatsappDto"];
+                        "application/json": components["schemas"]["NumeroDeWhatsappDto"];
+                        "text/json": components["schemas"]["NumeroDeWhatsappDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/numeros/{id}/conectar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NumeroDeWhatsappDto"];
+                        "application/json": components["schemas"]["NumeroDeWhatsappDto"];
+                        "text/json": components["schemas"]["NumeroDeWhatsappDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/numeros/{id}/desconectar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NumeroDeWhatsappDto"];
+                        "application/json": components["schemas"]["NumeroDeWhatsappDto"];
+                        "text/json": components["schemas"]["NumeroDeWhatsappDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/numeros/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/mensagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    numeroId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MensagemDeWhatsappDto"][];
+                        "application/json": components["schemas"]["MensagemDeWhatsappDto"][];
+                        "text/json": components["schemas"]["MensagemDeWhatsappDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MensagemDeWhatsappRequest"];
+                    "text/json": components["schemas"]["MensagemDeWhatsappRequest"];
+                    "application/*+json": components["schemas"]["MensagemDeWhatsappRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MensagemDeWhatsappDto"];
+                        "application/json": components["schemas"]["MensagemDeWhatsappDto"];
+                        "text/json": components["schemas"]["MensagemDeWhatsappDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8418,6 +8694,31 @@ export interface components {
             aceitaParcelas: boolean;
             ativo: boolean;
         };
+        MensagemDeWhatsappDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            numeroId: string;
+            destino: string;
+            texto: string;
+            /** Format: int32 */
+            quantidadeDeFotos: number | string;
+            status: string;
+            /** Format: int32 */
+            tentativas: number | string;
+            /** Format: date-time */
+            enviarApos: string;
+            /** Format: date-time */
+            enviadaEm: null | string;
+            erro: null | string;
+        };
+        MensagemDeWhatsappRequest: {
+            /** Format: uuid */
+            numeroId: string;
+            destino: string;
+            texto: string;
+            fotos?: null | string[];
+        };
         /** @enum {unknown} */
         MetodoDePagamento: "Dinheiro" | "CartaoDeCredito" | "CartaoDeDebito" | "Boleto" | "Pix" | "Transferencia" | "Outros";
         /** @enum {unknown} */
@@ -8454,6 +8755,20 @@ export interface components {
             /** Format: double */
             comissaoPercentual: null | number | string;
             itens: components["schemas"]["ItemDeFichaRequest"][];
+        };
+        NumeroDeWhatsappDto: {
+            /** Format: uuid */
+            id: string;
+            apelido: string;
+            telefone: null | string;
+            status: string;
+            /** Format: int32 */
+            limiteDiario: number | string;
+        };
+        NumeroDeWhatsappRequest: {
+            apelido: string;
+            /** Format: int32 */
+            limiteDiario: number | string;
         };
         /** @enum {unknown} */
         OrigemDaVenda: "Balcao" | "WhatsApp" | "Ficha" | "Encomenda";

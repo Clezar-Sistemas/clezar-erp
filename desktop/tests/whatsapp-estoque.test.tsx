@@ -8,6 +8,9 @@ import { AtalhosProvider } from "@/app/atalhos";
 import { NavegacaoProvider } from "@/app/navegacao";
 import type { SaldoResumo } from "@/features/estoque/movimentacao/api";
 
+const whatsapp = vi.hoisted(() => ({ listarNumeros: vi.fn(), enfileirarMensagem: vi.fn() }));
+vi.mock("@/features/whatsapp/api", () => whatsapp);
+
 const api = vi.hoisted(() => ({ movimentarEstoque: vi.fn(), carregarSaldos: vi.fn(), carregarMovimentacoes: vi.fn() }));
 vi.mock("@/features/estoque/movimentacao/api", () => api);
 vi.mock("@/features/estoque/produtos/api", () => ({ obterProduto: vi.fn() }));
@@ -59,7 +62,7 @@ const SALDOS: SaldoResumo[] = [
   { produtoId: "p2", referencia: "B-2", produto: "Pijama curto", marca: "Marca", grade: "Adulto", categoria: null, imagemUrl: null, total: 0, ativo: true, tamanhos: [{ skuId: "s4", tamanho: "U", quantidade: 0 }] },
 ];
 
-const enviar = vi.fn();
+const NUMERO_VENDAS = { id: "n1", apelido: "Vendas", telefone: "5541988887777", status: "Conectado", limiteDiario: 200 };
 
 async function abrirTela() {
   api.carregarSaldos.mockResolvedValue({ itens: SALDOS, total: 2 });
@@ -73,9 +76,11 @@ async function abrirTela() {
 
 beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
-  enviar.mockReset().mockResolvedValue({ ok: true, fotos: 1, semFoto: [] });
+  for (const f of Object.values(whatsapp)) f.mockReset();
+  whatsapp.listarNumeros.mockResolvedValue([NUMERO_VENDAS]);
+  whatsapp.enfileirarMensagem.mockResolvedValue({ ok: true, valor: {} });
   CLIENTES.itens = [{ id: "c1", nome: "Maria da Silva", documento: null, telefone: "11987654321", cidade: "São Paulo", uf: "SP", ativo: true }];
-  (window as unknown as { clezar?: unknown }).clezar = { whatsapp: { enviar } };
+  (window as unknown as { clezar?: unknown }).clezar = {};
 });
 
 describe("marcar produtos no saldo", () => {
@@ -113,14 +118,15 @@ describe("enviar no WhatsApp", () => {
   }
 
   async function escolherMaria(dialogo: HTMLElement) {
-    await userEvent.type(within(dialogo).getByRole("combobox"), "Maria");
+    await userEvent.type(within(dialogo).getByRole("combobox", { name: /Enviar para/ }), "Maria");
     await userEvent.click(await within(dialogo).findByRole("option", { name: /Maria da Silva/ }));
   }
 
-  it("escolhe o cliente e manda o telefone, a mensagem e só as fotos que existem", async () => {
+  it("escolhe o cliente e enfileira o telefone, a mensagem, o número e só as fotos que existem", async () => {
     const dialogo = await marcarEAbrir();
     expect(within(dialogo).getByText("1 foto")).toBeInTheDocument();
-    expect(within(dialogo).getByRole("button", { name: "Abrir no WhatsApp" })).toHaveAttribute("aria-disabled", "true");
+    expect(await within(dialogo).findByText("Sai pelo número Vendas.")).toBeInTheDocument();
+    expect(within(dialogo).getByRole("button", { name: "Enviar" })).toHaveAttribute("aria-disabled", "true");
 
     await escolherMaria(dialogo);
     const mensagem = within(dialogo).getByRole("textbox", { name: "Mensagem" }) as HTMLTextAreaElement;
@@ -129,37 +135,80 @@ describe("enviar no WhatsApp", () => {
     expect(mensagem.value).toContain("• B-2 · Pijama curto · sem estoque");
 
     const texto = mensagem.value;
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Abrir no WhatsApp" }));
-    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
-    expect(enviar.mock.calls[0]![0]).toEqual({
-      telefone: "11987654321",
-      texto,
-      fotos: [{ url: "https://fotos.exemplo/a1.jpg", nome: "A-1 Pijama longo" }],
-    });
-    // Enviou: a marcação some.
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(whatsapp.enfileirarMensagem).toHaveBeenCalledTimes(1));
+    expect(whatsapp.enfileirarMensagem.mock.calls[0]![0]).toEqual({ numeroId: "n1", destino: "11987654321", texto, fotos: ["https://fotos.exemplo/a1.jpg"] });
+    expect(await screen.findByText("Mensagem na fila. Ela sai em instantes pelo número Vendas.")).toBeInTheDocument();
+    // Enfileirou: a marcação some.
     await waitFor(() => expect(screen.queryByText("2 marcadas")).not.toBeInTheDocument());
+  });
+
+  it("com mais de um número conectado, deixa escolher por qual enviar", async () => {
+    whatsapp.listarNumeros.mockResolvedValue([
+      NUMERO_VENDAS,
+      { id: "n2", apelido: "Cobrança", telefone: null, status: "Conectado", limiteDiario: 100 },
+      { id: "n3", apelido: "Reserva", telefone: null, status: "Desconectado", limiteDiario: 100 },
+    ]);
+    const dialogo = await marcarEAbrir();
+    await escolherMaria(dialogo);
+
+    await userEvent.click(await within(dialogo).findByRole("combobox", { name: "Enviar pelo número" }));
+    expect(screen.queryByRole("option", { name: /Reserva/ })).not.toBeInTheDocument(); // desconectado não aparece
+    await userEvent.click(await screen.findByRole("option", { name: "Cobrança" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(whatsapp.enfileirarMensagem).toHaveBeenCalledWith(expect.objectContaining({ numeroId: "n2" })));
+  });
+
+  it("sem nenhum número conectado, não envia e manda conectar um", async () => {
+    whatsapp.listarNumeros.mockResolvedValue([{ ...NUMERO_VENDAS, status: "Desconectado" }]);
+    const dialogo = await marcarEAbrir();
+    await escolherMaria(dialogo);
+
+    await waitFor(() =>
+      expect(within(dialogo).getByRole("button", { name: "Enviar" })).toHaveAccessibleDescription("Nenhum número de WhatsApp conectado. Conecte um em Configurações da empresa."),
+    );
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Enviar" }));
+    expect(whatsapp.enfileirarMensagem).not.toHaveBeenCalled();
+  });
+
+  it("não deixa enviar mais de 10 fotos numa mensagem", async () => {
+    const muitos = Array.from({ length: 11 }, (_, i): SaldoResumo => ({ ...SALDOS[0]!, produtoId: `p${i}`, referencia: `R-${i}`, imagemUrl: `https://fotos.exemplo/${i}.jpg` }));
+    api.carregarSaldos.mockResolvedValue({ itens: muitos, total: 11 });
+    render(
+      <Provedores>
+        <SaldosLista />
+      </Provedores>,
+    );
+    await screen.findByText("R-0");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Marcar todas desta página" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enviar no WhatsApp" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Enviar no WhatsApp" });
+    await escolherMaria(dialogo);
+
+    await waitFor(() => expect(within(dialogo).getByRole("button", { name: "Enviar" })).toHaveAccessibleDescription(/no máximo 10 fotos/));
   });
 
   it("cliente sem telefone não envia e diz o motivo", async () => {
     CLIENTES.itens = [{ id: "c2", nome: "João Souza", documento: null, telefone: null, cidade: null, uf: null, ativo: true }];
     const dialogo = await marcarEAbrir();
-    await userEvent.type(within(dialogo).getByRole("combobox"), "Jo");
+    await userEvent.type(within(dialogo).getByRole("combobox", { name: /Enviar para/ }), "Jo");
     await userEvent.click(await within(dialogo).findByRole("option", { name: /João Souza/ }));
 
-    const botao = within(dialogo).getByRole("button", { name: "Abrir no WhatsApp" });
+    const botao = within(dialogo).getByRole("button", { name: "Enviar" });
     expect(botao).toHaveAttribute("aria-disabled", "true");
     expect(botao).toHaveAccessibleDescription("Este cliente não tem telefone cadastrado.");
     await userEvent.click(botao);
-    expect(enviar).not.toHaveBeenCalled();
+    expect(whatsapp.enfileirarMensagem).not.toHaveBeenCalled();
   });
 
-  it("falha no envio avisa por aviso e mantém a marcação", async () => {
-    enviar.mockResolvedValue({ ok: false, erro: "Não foi possível baixar as fotos." });
+  it("recusa da API vira aviso e mantém a marcação", async () => {
+    whatsapp.enfileirarMensagem.mockResolvedValue({ ok: false, erro: "Só dá para enviar fotos dos produtos da empresa." });
     const dialogo = await marcarEAbrir();
     await escolherMaria(dialogo);
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Abrir no WhatsApp" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Enviar" }));
 
-    expect(await screen.findByText("Não foi possível baixar as fotos.")).toBeInTheDocument();
+    expect(await screen.findByText("Só dá para enviar fotos dos produtos da empresa.")).toBeInTheDocument();
     expect(screen.getByText("2 marcadas")).toBeInTheDocument();
   });
 });

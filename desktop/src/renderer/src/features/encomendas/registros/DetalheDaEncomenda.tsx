@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EnviarPorWhatsapp } from "@/app/EnviarPorWhatsapp";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -44,6 +45,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
   const [motivo, setMotivo] = useState("");
   const [gerarEstoque, setGerarEstoque] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [avisando, setAvisando] = useState(false);
 
   function recarregar() {
     void obterEncomenda(encomendaId).then(({ registro }) => registro && setEncomenda(registro));
@@ -82,16 +84,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
     } finally {
       setEnviando(false);
     }
-  }
-
-  async function avisarPorWhatsapp(e: Encomenda) {
-    if (!e.clienteTelefone) return;
-    if (!window.clezar?.whatsapp) {
-      notificar({ tipo: "erro", texto: "O envio por WhatsApp só funciona no aplicativo instalado." });
-      return;
-    }
-    const r = await window.clezar.whatsapp.enviar({ telefone: e.clienteTelefone, texto: e.mensagemParaOCliente, fotos: [] });
-    notificar(r.ok ? { tipo: "sucesso", texto: "Abrimos a conversa com a mensagem pronta." } : { tipo: "erro", texto: r.erro });
   }
 
   if (!encomenda) return <Carregando rotulo="Carregando a encomenda" linhas={5} />;
@@ -238,7 +230,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
             </Button>
           )}
           {podeAvisar && (
-            <Button type="button" variante="contorno" motivoDesabilitado={encomenda.clienteTelefone ? undefined : "O cliente não tem telefone cadastrado."} onClick={() => void avisarPorWhatsapp(encomenda)}>
+            <Button type="button" variante="contorno" motivoDesabilitado={encomenda.clienteTelefone ? undefined : "O cliente não tem telefone cadastrado."} onClick={() => setAvisando(true)}>
               Avisar pelo WhatsApp
             </Button>
           )}
@@ -265,6 +257,15 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
           aoMudar();
           setEncomenda(atualizada);
         }}
+      />
+      <EnviarPorWhatsapp
+        aberto={avisando}
+        itens={[]}
+        clienteFixo={{ nome: encomenda.cliente, telefone: encomenda.clienteTelefone }}
+        mensagemInicial={encomenda.mensagemParaOCliente}
+        titulo="Avisar pelo WhatsApp"
+        aoFechar={() => setAvisando(false)}
+        aoEnviado={() => undefined}
       />
       <EntregarEncomenda
         encomenda={entregando ? encomenda : null}

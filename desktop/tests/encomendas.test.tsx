@@ -21,6 +21,9 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/features/encomendas/registros/api", () => api);
 
+const whatsapp = vi.hoisted(() => ({ listarNumeros: vi.fn(), enfileirarMensagem: vi.fn() }));
+vi.mock("@/features/whatsapp/api", () => whatsapp);
+
 const { NovaEncomenda } = await import("@/features/encomendas/registros/NovaEncomenda");
 const { DetalheDaEncomenda } = await import("@/features/encomendas/registros/DetalheDaEncomenda");
 const { ProducaoDaEncomenda } = await import("@/features/encomendas/registros/ProducaoDaEncomenda");
@@ -204,8 +207,8 @@ describe("detalhe da encomenda", () => {
   it("mostra itens e recebíveis, avisa por WhatsApp e cancela devolvendo o fabricado ao estoque", async () => {
     api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda(), status: 200 });
     api.cancelarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda({ status: "Cancelada", motivoDoCancelamento: "Desistiu", canceladaEm: "2026-11-17" }) });
-    const enviar = vi.fn().mockResolvedValue({ ok: true, fotos: 0, semFoto: [] });
-    (window as unknown as { clezar: unknown }).clezar = { whatsapp: { enviar } };
+    whatsapp.listarNumeros.mockResolvedValue([{ id: "n1", apelido: "Vendas", telefone: "5541988887777", status: "Conectado", limiteDiario: 200 }]);
+    whatsapp.enfileirarMensagem.mockResolvedValue({ ok: true, valor: {} });
     const aoMudar = vi.fn();
     render(
       <Tela>
@@ -217,7 +220,14 @@ describe("detalhe da encomenda", () => {
     expect(screen.getByText(/CR-000001/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Avisar pelo WhatsApp" }));
-    await waitFor(() => expect(enviar).toHaveBeenCalledWith({ telefone: "41999990000", texto: "Olá, Ana Cliente! Sua encomenda ENC-000001 está pronta.", fotos: [] }));
+    const aviso = await screen.findByRole("dialog", { name: "Avisar pelo WhatsApp" });
+    expect(within(aviso).getByText("Ana Cliente", { selector: "strong" })).toBeInTheDocument();
+    expect(within(aviso).getByRole("textbox", { name: "Mensagem" })).toHaveValue("Olá, Ana Cliente! Sua encomenda ENC-000001 está pronta.");
+    expect(await within(aviso).findByText("Sai pelo número Vendas.")).toBeInTheDocument();
+    await userEvent.click(within(aviso).getByRole("button", { name: "Enviar" }));
+    await waitFor(() =>
+      expect(whatsapp.enfileirarMensagem).toHaveBeenCalledWith({ numeroId: "n1", destino: "41999990000", texto: "Olá, Ana Cliente! Sua encomenda ENC-000001 está pronta.", fotos: [] }),
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Cancelar encomenda" }));
     await userEvent.click(screen.getByLabelText(/Dar entrada no estoque/));

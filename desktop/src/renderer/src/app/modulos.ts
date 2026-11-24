@@ -122,6 +122,7 @@ export const MODULOS: Modulo[] = [
       // Uma operação por módulo; as que ainda não têm parâmetros aparecem esmaecidas.
       operacoes: [
         { id: "vendas/configuracao", rotulo: "Parametrizar vendas", disponivel: true, dialogo: true, icone: "prancheta" },
+        { id: "whatsapp/numeros", rotulo: "Números de WhatsApp", disponivel: true, dialogo: true, icone: "prancheta" },
         { id: "empresa/parametros-de-compras", rotulo: "Parametrizar compras", disponivel: false, icone: "prancheta" },
         { id: "empresa/parametros-de-estoque", rotulo: "Parametrizar estoque", disponivel: false, icone: "prancheta" },
         { id: "empresa/parametros-do-financeiro", rotulo: "Parametrizar financeiro", disponivel: false, icone: "prancheta" },
