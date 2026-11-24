@@ -64,6 +64,7 @@ internal sealed class ContaReceberConfiguration() : TituloConfiguration<ContaRec
         builder.Property(c => c.Bandeira).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.TaxaPercentual).HasPrecision(5, 2);
         builder.Property(c => c.ValorLiquidoPrevisto).HasPrecision(14, 2);
+        builder.Property(c => c.TaxaRepassadaAoCliente).HasDefaultValue(false);
         builder.HasOne(c => c.Cliente).WithMany().HasForeignKey(c => c.ClienteId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(c => c.Revendedor).WithMany().HasForeignKey(c => c.RevendedorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(c => c.MeioDePagamento).WithMany().HasForeignKey(c => c.MeioDePagamentoId).OnDelete(DeleteBehavior.Restrict);

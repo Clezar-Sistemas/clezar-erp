@@ -85,7 +85,7 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
         </>
       }
       aoSalvar={async (valores) => {
-        const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null);
+        const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null, cadastro.comComissaoPadrao);
         const resultado = atualizando && id ? await cadastro.atualizar(id, pedido) : await cadastro.criar(pedido);
         if (resultado.ok && resultado.registro) {
           // Acabou de salvar, sem perguntar se quer descartar alterações: fecha a aba e volta para a de origem
@@ -95,12 +95,12 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
         return resultado;
       }}
     >
-      {(form) => <CamposDoCliente form={form} pessoaId={atualizando ? id : undefined} comCompras={cadastro.comCompras} comVendas={cadastro.comVendas} />}
+      {(form) => <CamposDoCliente form={form} pessoaId={atualizando ? id : undefined} comCompras={cadastro.comCompras} comVendas={cadastro.comVendas} comComissaoPadrao={cadastro.comComissaoPadrao} />}
     </FormularioPadrao>
   );
 }
 
-function CamposDoCliente({ form, pessoaId, comCompras, comVendas }: { form: UseFormReturn<ValoresDePessoa>; pessoaId?: string; comCompras?: boolean; comVendas?: boolean }) {
+function CamposDoCliente({ form, pessoaId, comCompras, comVendas, comComissaoPadrao }: { form: UseFormReturn<ValoresDePessoa>; pessoaId?: string; comCompras?: boolean; comVendas?: boolean; comComissaoPadrao?: boolean }) {
   const statusDoCep = useBuscaDeCep(form);
   const uf = form.watch("uf");
   const cidades = useCidades(uf);
@@ -122,6 +122,7 @@ function CamposDoCliente({ form, pessoaId, comCompras, comVendas }: { form: UseF
         <CampoMascarado controle={form.control} nome="telefone" rotulo="Telefone" mascara={mascararTelefone} />
         <CampoTexto controle={form.control} nome="email" rotulo="E-mail" tipo="email" />
         <CampoMascarado controle={form.control} nome="documento" rotulo="CPF ou CNPJ" mascara={mascararDocumento} />
+        {comComissaoPadrao && <CampoTexto controle={form.control} nome="comissaoPadrao" rotulo="Comissão padrão (%)" />}
       </SecaoDoFormulario>
 
       <SecaoDoFormulario icone={<IconePino />} titulo="Endereço" className="sm:grid-cols-12">

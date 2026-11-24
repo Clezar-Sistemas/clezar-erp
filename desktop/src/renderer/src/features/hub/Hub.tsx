@@ -7,7 +7,7 @@ function IconeDoItem({ item }: { item: ItemDeModulo }) {
   return <IconeDoItemDeModulo icone={item.icone} />;
 }
 
-/** Tela inicial de um módulo: as telas dele nas quatro frentes (cadastros, operações, registros e consultas, relatórios). */
+/** Tela inicial de um módulo: as telas dele nas quatro frentes (registros e consultas, operações, cadastros, relatórios). */
 export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbrirDialogo?: (item: ItemDeModulo) => void }) {
   const { abrir } = useNavegacao();
   const abrirItem = (item: ItemDeModulo) => (item.dialogo && aoAbrirDialogo ? aoAbrirDialogo(item) : void abrir(item.id));
@@ -37,7 +37,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
               key={frente.id}
               aria-labelledby={`frente-${frente.id}`}
               // O fundo da tela é fixo; as colunas entram deslizando da esquerda, uma depois da outra.
-              style={{ animationDelay: `${posicao * 45}ms` }}
+              style={{ animationDelay: `${posicao * 25}ms` }}
               className={cn("revelar flex min-h-0 flex-col", destaque && "rounded-t-3xl bg-cartao")}
             >
               <h2 id={`frente-${frente.id}`} className="flex h-11 shrink-0 items-center px-5 text-xs font-bold uppercase tracking-wide text-tinta">

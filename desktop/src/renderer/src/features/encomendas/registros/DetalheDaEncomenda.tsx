@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
@@ -232,6 +233,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
         </form>
       ) : (
         <div className="flex flex-wrap justify-end gap-3">
+          <VerHistorico entidade="Encomenda" id={encomenda.id} />
           {emAndamento && !temEntrega && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar encomenda

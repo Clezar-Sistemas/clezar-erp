@@ -7,6 +7,7 @@ const RAIZ = "fichas/revendedores";
 export const CADASTRO_DE_REVENDEDORES: CadastroDePessoa = {
   singular: "revendedor",
   comVendas: true,
+  comComissaoPadrao: true,
   plural: "Revendedores",
   novo: "Novo revendedor",
   cadastrar: "Cadastrar revendedor",

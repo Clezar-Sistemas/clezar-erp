@@ -171,7 +171,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
 
         {resumo.total > 0 && (
           <>
-            <PagamentosDaVenda total={resumo.total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
+            <PagamentosDaVenda total={resumo.total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber repassaTaxa />
             {restante > 0 && (
               <Campo rotulo="O restante será pago até" className="flex max-w-xs flex-col gap-1.5">
                 {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}

@@ -1,6 +1,6 @@
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
 import type { PagamentoEmEdicao, ProdutoParaPdv } from "@/shared/pdv/tipos";
-import type { Encomenda, PedidoDeEncomenda, PedidoDeEntrega, StatusDaEncomenda } from "./api";
+import type { Encomenda, EncomendaResumo, PedidoDeEncomenda, PedidoDeEntrega, StatusDaEncomenda } from "./api";
 
 export const STATUS_DA_ENCOMENDA: { valor: StatusDaEncomenda; rotulo: string }[] = [
   { valor: "Aberta", rotulo: "Aberta" },
@@ -93,6 +93,13 @@ export function producaoDigitada(texto: string): number {
 }
 
 /** O que falta fabricar no item. */
+/** As encomendas de outros clientes com peça fabricada ainda não entregue: dá para levá-las na mesma entrega. Da mais antiga para a mais nova. */
+export function prontasDeOutrosClientes<T extends Pick<EncomendaResumo, "id" | "numero" | "dataDoPedido" | "clienteId" | "status" | "fabricadas" | "entregues">>(resumos: T[], clienteId: string, exceto: string): T[] {
+  return resumos
+    .filter((e) => e.clienteId !== clienteId && e.id !== exceto && (e.status === "Aberta" || e.status === "EmProducao" || e.status === "Pronta") && Number(e.fabricadas) - Number(e.entregues) > 0)
+    .sort((a, b) => a.dataDoPedido.localeCompare(b.dataDoPedido) || Number(a.numero) - Number(b.numero));
+}
+
 export const faltaFabricar = (i: { solicitada: number | string; fabricada: number | string }) => Number(i.solicitada) - Number(i.fabricada);
 
 /** O valor (em centavos) que ainda não foi cobrado de uma encomenda e já está a receber ou recebido, sem os cancelados. */

@@ -33,7 +33,7 @@ public sealed class MeioDePagamentoService(ClezarDbContext db)
     protected override MapaDeListagem<MeioDePagamento> Mapa => MapaDeMeios;
 
     protected override Expression<Func<MeioDePagamento, MeioDePagamentoResumoDto>> Resumir =>
-        m => new(m.Id, m.Nome, m.Tipo, m.ContaBancaria != null ? m.ContaBancaria.Nome : null, m.AceitaParcelas, m.Ativo);
+        m => new(m.Id, m.Nome, m.Tipo, m.ContaBancaria != null ? m.ContaBancaria.Nome : null, m.AceitaParcelas, m.Ativo, m.QuemPagaATaxa);
 
     protected override MeioDePagamentoDto Mapear(MeioDePagamento m) => new(
         m.Id,
@@ -124,6 +124,6 @@ public sealed class MeioDePagamentoService(ClezarDbContext db)
             return [];
         }
 
-        return [.. criados.Select(m => new MeioDePagamentoResumoDto(m.Id, m.Nome, m.Tipo, null, m.AceitaParcelas, m.Ativo))];
+        return [.. criados.Select(m => new MeioDePagamentoResumoDto(m.Id, m.Nome, m.Tipo, null, m.AceitaParcelas, m.Ativo, m.QuemPagaATaxa))];
     }
 }

@@ -100,9 +100,16 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
                     <span className="inline-flex shrink-0">
                       <IconeDoModulo id={modulo.id} />
                     </span>
-                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam sem largura e invisíveis. */}
-                    <span aria-hidden={!comNome} className={cn("overflow-hidden truncate text-left transition-[max-width,opacity,margin] duration-200", comNome ? "ml-2 max-w-40 opacity-100" : "ml-0 max-w-0 opacity-0")}>
-                      {modulo.rotulo}
+                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam sem largura e invisíveis.
+                        A largura anima de 0fr a 1fr (até a largura real do texto): com max-width fixo, nomes curtos
+                        terminavam antes dos longos e a troca de módulo ficava dessincronizada. */}
+                    <span
+                      className={cn(
+                        "grid transition-[grid-template-columns,opacity,margin] duration-300 ease-in-out motion-reduce:transition-none",
+                        comNome ? "ml-2 grid-cols-[1fr] opacity-100" : "ml-0 grid-cols-[0fr] opacity-0",
+                      )}
+                    >
+                      <span aria-hidden={!comNome} className="min-w-0 overflow-hidden whitespace-nowrap text-left">{modulo.rotulo}</span>
                     </span>
                   </Button>
                 </li>

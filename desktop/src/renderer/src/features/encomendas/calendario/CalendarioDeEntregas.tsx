@@ -72,15 +72,16 @@ export function CalendarioDeEntregas() {
   const naHoje = inicio === inicioDaJanela(hoje);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+    // O calendário leva a maior parte da largura (o dia ganha espaço para os pontos); a lista do dia fica ao lado.
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section aria-label="Calendário de entregas" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Calendário de entregas</h2>
+          <h2 className="whitespace-nowrap text-lg font-semibold">Calendário de entregas</h2>
           <div className="flex items-center gap-1">
             <button type="button" aria-label="Semanas anteriores" className="inline-flex size-9 items-center justify-center rounded-full hover:bg-realce" onClick={() => setInicio((i) => somarDias(i, -SEMANAS_DA_JANELA * 7))}>
               <IconeEsquerda />
             </button>
-            <span className="min-w-36 text-center text-sm text-suave">{faixaDaJanela(inicio)}</span>
+            <span className="min-w-48 whitespace-nowrap text-center text-sm text-suave">{faixaDaJanela(inicio)}</span>
             <button type="button" aria-label="Próximas semanas" className="inline-flex size-9 items-center justify-center rounded-full hover:bg-realce" onClick={() => setInicio((i) => somarDias(i, SEMANAS_DA_JANELA * 7))}>
               <IconeDireita />
             </button>
@@ -110,7 +111,8 @@ export function CalendarioDeEntregas() {
                   aria-pressed={ativo}
                   aria-label={`${formatarData(d.iso)}${itens.length > 0 ? `, ${itens.length === 1 ? "1 encomenda" : `${itens.length} encomendas`}` : ""}`}
                   className={cn(
-                    "flex h-14 w-full flex-col items-center justify-center gap-1 rounded-xl text-sm font-medium transition-colors hover:bg-realce",
+                    // A altura acompanha a janela (de 4rem a 7rem), para o calendário preencher a tela em vez de sobrar vazio embaixo.
+                    "flex h-[clamp(4rem,11vh,7rem)] w-full flex-col items-center justify-center gap-1.5 rounded-xl text-base font-medium transition-colors hover:bg-realce",
                     ativo && "bg-realce",
                     ehHoje && "ring-2 ring-primaria",
                     itens.length === 0 && "text-suave",
@@ -121,9 +123,9 @@ export function CalendarioDeEntregas() {
                     {d.inicioDeMes && <span className="absolute -left-5 -top-2 text-[0.6rem] font-normal uppercase text-suave">{siglaDoMes(d.iso)}</span>}
                     {d.dia}
                   </span>
-                  <span className="flex h-1.5 items-center gap-0.5" aria-hidden="true">
+                  <span className="flex h-2 items-center gap-1" aria-hidden="true">
                     {pontos.map((p) => (
-                      <span key={p} className={cn("size-1.5 rounded-full", COR_DO_PONTO[p])} />
+                      <span key={p} className={cn("size-2 rounded-full", COR_DO_PONTO[p])} />
                     ))}
                   </span>
                 </button>

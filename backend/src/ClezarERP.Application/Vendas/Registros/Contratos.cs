@@ -72,8 +72,11 @@ public sealed record PagamentoDaVendaDto(
     decimal ValorLiquido,
     StatusDoTitulo Status);
 
-/// <summary>O resumo do dinheiro: o que o cliente pagou (bruto), o que as operadoras retêm, o que deve cair (líquido) e quando termina de cair.</summary>
-public sealed record ResumoDoRecebimentoDto(decimal Bruto, decimal Taxa, decimal Liquido, DateOnly? PrevisaoDeRecebimento);
+/// <summary>
+/// O resumo do dinheiro: o que o cliente pagou (bruto), o que as operadoras retêm, o que deve cair (líquido) e quando termina de cair.
+/// <c>AcrescimoDaTaxa</c> é a parte da taxa que foi repassada ao cliente (ele pagou a mais por isso); a empresa arca com <c>Taxa − AcrescimoDaTaxa</c>.
+/// </summary>
+public sealed record ResumoDoRecebimentoDto(decimal Bruto, decimal Taxa, decimal Liquido, DateOnly? PrevisaoDeRecebimento, decimal AcrescimoDaTaxa);
 
 public sealed record VendaDto(
     Guid Id,

@@ -28,6 +28,8 @@ export interface MeioParaPdv {
   tipo: string;
   aceitaParcelas: boolean;
   ativo: boolean;
+  /** "Cliente" = a taxa do cartão é somada ao que o cliente paga (só onde o documento repassa a taxa). */
+  quemPagaATaxa?: string;
 }
 
 /** Um pagamento em edição. `valor` em centavos; `parcelas` como texto até conferir. */

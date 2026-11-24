@@ -254,6 +254,11 @@ export function useNavegacao(): Navegacao {
   return navegacao;
 }
 
+/** Como `useNavegacao`, mas devolve nulo fora de uma aba (componentes que só enfeitam a tela e podem sumir sem navegação). */
+export function useNavegacaoOpcional(): Navegacao | null {
+  return useContext(NavegacaoDaAbaContexto);
+}
+
 /** Enquanto `ativo`, sair da tela (ou fechar a aba) pede confirmação. */
 export function useBloqueioDeNavegacao(ativo: boolean, mensagem = "Há alterações não salvas. Se sair agora, elas serão perdidas."): void {
   const contexto = useContext(BloqueioContexto);

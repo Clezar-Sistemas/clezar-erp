@@ -28,8 +28,8 @@ public sealed record ProducaoRequest(IReadOnlyList<ItemDaProducaoRequest> Itens)
 public sealed record ItemDaEntregaRequest(Guid ItemDeEncomendaId, int Quantidade);
 
 /// <summary>
-/// Entrega: vira uma venda do cliente com peças de uma ou mais encomendas dele (só o que já foi fabricado) e, se quiser, peças do
-/// estoque. Os recebíveis das encomendas passam para a venda, e o que o cliente já pagou como sinal não se cobra de novo; os
+/// Entrega: vira uma venda do cliente (<c>ClienteId</c>, quem retira) com peças de uma ou mais encomendas, dele ou de outros clientes
+/// (só o que já foi fabricado), e, se quiser, peças do estoque. Os recebíveis das encomendas passam para a venda, e o que o cliente já pagou como sinal não se cobra de novo; os
 /// <c>Pagamentos</c> cobrem o resto, e o que faltar fica a receber em <c>VencimentoDoRestante</c>.
 /// </summary>
 public sealed record EntregaRequest(
