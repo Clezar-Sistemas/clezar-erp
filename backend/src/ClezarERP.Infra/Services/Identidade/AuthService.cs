@@ -4,17 +4,19 @@ using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Infra.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace ClezarERP.Infra.Services.Identidade;
 
-public sealed class AuthService(
+public sealed partial class AuthService(
     ClezarDbContext db,
     IPasswordHasher<Usuario> hasher,
     IOptions<JwtOptions> opcoes,
     IEmissorDeToken emissor,
-    TimeProvider relogio) : IAuthService
+    TimeProvider relogio,
+    ILogger<AuthService> log) : IAuthService
 {
     private static readonly Usuario UsuarioFalso = new();
 
@@ -32,6 +34,8 @@ public sealed class AuthService(
         if (usuario is null)
         {
             hasher.VerifyHashedPassword(UsuarioFalso, _hashFalso, senha);
+            // Sem o login digitado: quem erra de campo costuma colar a senha onde vai o login, e isso não pode ir para o log.
+            LoginDeUsuarioInexistente(log);
             return Resultado.Erro<SessaoAutenticada>(FalhaAuth.CredenciaisInvalidas);
         }
 
@@ -44,7 +48,13 @@ public sealed class AuthService(
             {
                 BloqueioDeLogin.RegistrarFalha(usuario, agora);
                 await db.SaveChangesAsync(ct);
+                if (usuario.BloqueadoAte is { } bloqueadoAte)
+                {
+                    ContaBloqueada(log, usuario.Id, usuario.TentativasFalhas, bloqueadoAte);
+                }
             }
+
+            LoginRecusado(log, usuario.Id, bloqueado ? "bloqueado" : !usuario.Ativo ? "inativo" : "senha");
 
             return Resultado.Erro<SessaoAutenticada>(FalhaAuth.CredenciaisInvalidas);
         }
@@ -52,6 +62,7 @@ public sealed class AuthService(
         usuario.TentativasFalhas = 0;
         usuario.BloqueadoAte = null;
         var sessao = await CriarSessaoAsync(usuario, null, Guid.NewGuid(), ct);
+        LoginAceito(log, usuario.Id);
         return Resultado.Ok(sessao);
     }
 
@@ -70,6 +81,7 @@ public sealed class AuthService(
         {
             // Reuso de um token já trocado: a sessão inteira é considerada comprometida.
             await RevogarFamiliaAsync(token.FamiliaId, agora, ct);
+            TokenReutilizado(log, token.UsuarioId, token.FamiliaId);
             return Resultado.Erro<SessaoAutenticada>(FalhaAuth.TokenInvalido);
         }
 
@@ -99,6 +111,7 @@ public sealed class AuthService(
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId && u.Ativo, ct);
         if (usuario is null || hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, senhaAtual) == PasswordVerificationResult.Failed)
         {
+            TrocaDeSenhaRecusada(log, usuarioId);
             return Resultado.Erro<SessaoAutenticada>(FalhaAuth.CredenciaisInvalidas);
         }
 
@@ -118,6 +131,7 @@ public sealed class AuthService(
         }
 
         var sessao = await CriarSessaoAsync(usuario, null, Guid.NewGuid(), ct);
+        SenhaTrocada(log, usuarioId);
         return Resultado.Ok(sessao);
     }
 
@@ -130,6 +144,7 @@ public sealed class AuthService(
 
         if (usuario is null || !permitida)
         {
+            EmpresaNegada(log, usuarioId, empresaId);
             return Resultado.Erro<SessaoAutenticada>(FalhaAuth.EmpresaNaoPermitida);
         }
 
@@ -191,6 +206,30 @@ public sealed class AuthService(
 
         await db.SaveChangesAsync(ct);
     }
+
+    [LoggerMessage(EventId = 1001, EventName = "LoginAceito", Level = LogLevel.Information, Message = "Login aceito para o usuário {UsuarioId}.")]
+    private static partial void LoginAceito(ILogger log, Guid usuarioId);
+
+    [LoggerMessage(EventId = 1002, EventName = "LoginRecusado", Level = LogLevel.Warning, Message = "Login recusado para o usuário {UsuarioId}: {Motivo}.")]
+    private static partial void LoginRecusado(ILogger log, Guid usuarioId, string motivo);
+
+    [LoggerMessage(EventId = 1003, EventName = "LoginDeUsuarioInexistente", Level = LogLevel.Warning, Message = "Login recusado: usuário inexistente.")]
+    private static partial void LoginDeUsuarioInexistente(ILogger log);
+
+    [LoggerMessage(EventId = 1004, EventName = "ContaBloqueada", Level = LogLevel.Warning, Message = "Usuário {UsuarioId} bloqueado após {Tentativas} tentativas erradas, até {BloqueadoAte:O}.")]
+    private static partial void ContaBloqueada(ILogger log, Guid usuarioId, int tentativas, DateTime bloqueadoAte);
+
+    [LoggerMessage(EventId = 1005, EventName = "TokenReutilizado", Level = LogLevel.Warning, Message = "Refresh token já trocado foi reapresentado: sessão {FamiliaId} do usuário {UsuarioId} revogada.")]
+    private static partial void TokenReutilizado(ILogger log, Guid usuarioId, Guid familiaId);
+
+    [LoggerMessage(EventId = 1006, EventName = "SenhaTrocada", Level = LogLevel.Information, Message = "Usuário {UsuarioId} trocou a senha; as outras sessões foram revogadas.")]
+    private static partial void SenhaTrocada(ILogger log, Guid usuarioId);
+
+    [LoggerMessage(EventId = 1007, EventName = "TrocaDeSenhaRecusada", Level = LogLevel.Warning, Message = "Troca de senha recusada para o usuário {UsuarioId}: senha atual não confere.")]
+    private static partial void TrocaDeSenhaRecusada(ILogger log, Guid usuarioId);
+
+    [LoggerMessage(EventId = 1008, EventName = "EmpresaNegada", Level = LogLevel.Warning, Message = "Usuário {UsuarioId} pediu a empresa {EmpresaId}, que não lhe é permitida.")]
+    private static partial void EmpresaNegada(ILogger log, Guid usuarioId, Guid empresaId);
 
     private static string NovoTokenAleatorio() => Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
 
