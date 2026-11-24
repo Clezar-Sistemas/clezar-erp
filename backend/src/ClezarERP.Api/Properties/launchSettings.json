@@ -7,7 +7,9 @@
       "launchBrowser": false,
       "applicationUrl": "http://localhost:8080",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Whatsapp__Worker__Url": "http://localhost:3110",
+        "Whatsapp__Worker__Segredo": "segredo-de-desenvolvimento-do-worker"
       }
     }
   }

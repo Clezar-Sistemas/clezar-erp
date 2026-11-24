@@ -9,6 +9,7 @@ using ClezarERP.Domain.Entities.Fichas;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Domain.Entities.Vendas;
+using ClezarERP.Domain.Entities.Whatsapp;
 using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Domain.Entities.Plataforma;
 using Microsoft.EntityFrameworkCore;
@@ -84,6 +85,10 @@ public class ClezarDbContext : DbContext
     public DbSet<CondicaoDePagamento> CondicoesDePagamento => Set<CondicaoDePagamento>();
 
     public DbSet<ConfiguracaoDeVendas> ConfiguracoesDeVendas => Set<ConfiguracaoDeVendas>();
+
+    public DbSet<NumeroDeWhatsapp> NumerosDeWhatsapp => Set<NumeroDeWhatsapp>();
+
+    public DbSet<MensagemDeWhatsapp> MensagensDeWhatsapp => Set<MensagemDeWhatsapp>();
 
     public DbSet<Encomenda> Encomendas => Set<Encomenda>();
 
