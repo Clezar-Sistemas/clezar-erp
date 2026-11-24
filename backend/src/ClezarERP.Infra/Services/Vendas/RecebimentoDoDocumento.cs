@@ -13,8 +13,11 @@ internal sealed record RecusaDoRecebimento(FalhaDeTitulo Falha, string? Campo, s
 /// </summary>
 internal static class RecebimentoDoDocumento
 {
-    /// <summary>Cada meio existe, está ativo, não cobra a taxa do cliente (ainda não tratado) e, se recebe na hora, tem a conta em que cai.</summary>
-    public static (string Campo, string Mensagem)? ConferirMeios(IReadOnlyList<PagamentoDaVendaRequest> pagamentos, IReadOnlyDictionary<Guid, MeioDePagamento> meios)
+    /// <summary>
+    /// Cada meio existe, está ativo e, se recebe na hora, tem a conta em que cai. O meio em que o cliente paga a taxa só vale onde o documento
+    /// sabe repassá-la (a venda); no sinal da encomenda ainda não.
+    /// </summary>
+    public static (string Campo, string Mensagem)? ConferirMeios(IReadOnlyList<PagamentoDaVendaRequest> pagamentos, IReadOnlyDictionary<Guid, MeioDePagamento> meios, bool aceitaTaxaDoCliente = false)
     {
         for (var i = 0; i < pagamentos.Count; i++)
         {
@@ -29,9 +32,9 @@ internal static class RecebimentoDoDocumento
                 return (campo, $"O meio {meio.Nome} está desativado.");
             }
 
-            if (meio.QuemPagaATaxa == QuemPagaATaxa.Cliente && meio.Tipo.EhCartao())
+            if (!aceitaTaxaDoCliente && meio.QuemPagaATaxa == QuemPagaATaxa.Cliente && meio.Tipo.EhCartao())
             {
-                return (campo, $"O meio {meio.Nome} cobra a taxa do cliente, o que ainda não é tratado. Use um meio em que a empresa assume a taxa.");
+                return (campo, $"O meio {meio.Nome} cobra a taxa do cliente, o que o sinal da encomenda ainda não trata. Use um meio em que a empresa assume a taxa.");
             }
 
             if (!meio.AguardaConciliacao && meio.ContaBancariaId is null)
@@ -59,7 +62,7 @@ internal static class RecebimentoDoDocumento
         CancellationToken ct)
     {
         var titulos = await receber.CriarDeOrigemAsync(
-            new ContaReceberRequest(clienteId, revendedorId, descricao, pagamento.Valor, pagamento.Parcelas, data, pagamento.PrimeiroVencimento, meio.Id, pagamento.Bandeira, null, observacao),
+            new ContaReceberRequest(clienteId, revendedorId, descricao, pagamento.Valor, pagamento.Parcelas, data, pagamento.PrimeiroVencimento, meio.Id, pagamento.Bandeira, null, observacao, meio.QuemPagaATaxa == QuemPagaATaxa.Cliente && meio.Tipo.EhCartao()),
             origemTipo,
             origemId,
             ct);

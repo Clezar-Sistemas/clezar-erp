@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   carregarMeiosParaFicha: vi.fn(),
   buscarProdutosParaFicha: vi.fn(),
   obterConfiguracaoParaFicha: vi.fn(),
+  obterComissaoPadraoDoRevendedor: vi.fn(),
 }));
 
 vi.mock("@/features/fichas/registros/api", () => api);
@@ -48,6 +49,7 @@ beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
   api.obterConfiguracaoParaFicha.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarRevendedoresParaFicha.mockResolvedValue({ itens: [{ id: "r1", nome: "Maria Revendedora", ativo: true }], total: 1 });
+  api.obterComissaoPadraoDoRevendedor.mockResolvedValue(null);
   api.carregarMeiosParaFicha.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
   api.buscarProdutosParaFicha.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 10 }, { skuId: "s-m", tamanho: "M", saldo: 5 }] },
@@ -99,6 +101,22 @@ describe("nova ficha", () => {
       }),
     );
     expect(aoRegistrada).toHaveBeenCalledOnce();
+  });
+
+  it("a comissão já vem com o padrão do revendedor e continua editável", async () => {
+    api.obterComissaoPadraoDoRevendedor.mockResolvedValue(12.5);
+    render(
+      <Tela>
+        <NovaFicha aoRegistrada={vi.fn()} />
+      </Tela>,
+    );
+
+    await escolher("Revendedor", "Maria Revendedora");
+
+    await waitFor(() => expect(screen.getByLabelText("Comissão do revendedor (%)")).toHaveValue("12,5"));
+    await userEvent.clear(screen.getByLabelText("Comissão do revendedor (%)"));
+    await userEvent.type(screen.getByLabelText("Comissão do revendedor (%)"), "9");
+    expect(screen.getByLabelText("Comissão do revendedor (%)")).toHaveValue("9");
   });
 
   it("não envia sem revendedor nem peça, e diz o que falta", async () => {

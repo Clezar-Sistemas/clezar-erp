@@ -31,6 +31,12 @@ public sealed class ContaReceber : Titulo
     /// <summary>O que deve cair na conta depois da taxa: <see cref="Titulo.Valor"/> menos a taxa.</summary>
     public decimal? ValorLiquidoPrevisto { get; set; }
 
+    /// <summary>
+    /// A taxa do cartão foi repassada ao cliente: o título vale o valor da venda mais a taxa (<see cref="Titulo.Valor"/> é o que o cliente passou
+    /// no cartão), de modo que o líquido previsto é o valor da venda.
+    /// </summary>
+    public bool TaxaRepassadaAoCliente { get; set; }
+
     public List<BaixaDeReceber> Baixas { get; set; } = [];
 
     public override NaturezaFinanceira Natureza => NaturezaFinanceira.Receita;

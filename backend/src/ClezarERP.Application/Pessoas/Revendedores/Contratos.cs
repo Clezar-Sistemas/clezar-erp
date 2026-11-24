@@ -9,7 +9,8 @@ public sealed record RevendedorResumoDto(
     string? Telefone,
     string? Cidade,
     string? Uf,
-    bool Ativo);
+    bool Ativo,
+    decimal? ComissaoPadrao);
 
 public sealed record RevendedorDto(
     Guid Id,
@@ -28,7 +29,8 @@ public sealed record RevendedorDto(
     double? Longitude,
     string? Observacao,
     bool Ativo,
-    uint Versao) : IPessoaDto;
+    uint Versao,
+    decimal? ComissaoPadrao) : IPessoaDto;
 
 /// <summary>Dados editáveis. <c>Versao</c> é obrigatória na atualização (controle de edição concorrente).</summary>
 public sealed record RevendedorRequest(
@@ -46,6 +48,7 @@ public sealed record RevendedorRequest(
     double? Latitude,
     double? Longitude,
     string? Observacao,
-    uint? Versao) : IPessoaRequest;
+    uint? Versao,
+    decimal? ComissaoPadrao = null) : IPessoaRequest;
 
 public interface IRevendedorService : IPessoaService<RevendedorDto, RevendedorResumoDto, RevendedorRequest>;

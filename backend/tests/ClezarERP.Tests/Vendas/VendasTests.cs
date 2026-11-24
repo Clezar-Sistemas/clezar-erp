@@ -243,15 +243,43 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Meio_em_que_o_cliente_paga_a_taxa_ainda_nao_e_tratado()
+    public async Task Meio_em_que_o_cliente_paga_a_taxa_repassa_o_acrescimo_e_a_empresa_recebe_o_valor_da_venda()
     {
         var l = await LojaAsync(_ana);
         var cobraDoCliente = await CriarAsync(_ana, "/api/meios-de-pagamento", new { nome = Nome("Crédito2"), tipo = "CartaoDeCredito", aceitaParcelas = true, quemPagaATaxa = "Cliente", aguardaConciliacao = true, contaBancariaId = l.Conta, prazoEmDiasUteis = 1, modo = "TudoJunto", taxas = new[] { new { bandeira = "Qualquer", parcelas = 1, taxaPercentual = 3m } } });
 
-        var resposta = await _ana.PostAsJsonAsync(U("/api/vendas"), Venda(l, [Item(l.SkuP, 1)], [Pago(cobraDoCliente, 50m)]));
+        // 2 peças de R$ 50 = R$ 100. Com 3% de taxa, o cliente passa R$ 103,09 e a empresa recebe os R$ 100,00 da venda.
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 2)], [Pago(cobraDoCliente, 100m)]));
 
-        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
-        Assert.Contains("taxa do cliente", await resposta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(100m, venda.GetProperty("total").GetDecimal());
+        var recebimento = venda.GetProperty("recebimento");
+        Assert.Equal((103.09m, 3.09m, 100.00m, 3.09m), (recebimento.GetProperty("bruto").GetDecimal(), recebimento.GetProperty("taxa").GetDecimal(), recebimento.GetProperty("liquido").GetDecimal(), recebimento.GetProperty("acrescimoDaTaxa").GetDecimal()));
+        Assert.Equal(103.09m, venda.GetProperty("pagamentos")[0].GetProperty("valor").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Meio_em_que_a_empresa_paga_a_taxa_nao_tem_acrescimo()
+    {
+        var l = await LojaAsync(_ana);
+
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 2)], [Pago(l.Credito, 100m)]));
+
+        var recebimento = venda.GetProperty("recebimento");
+        Assert.Equal((100m, 3m, 0m), (recebimento.GetProperty("bruto").GetDecimal(), recebimento.GetProperty("taxa").GetDecimal(), recebimento.GetProperty("acrescimoDaTaxa").GetDecimal()));
+    }
+
+    [Fact]
+    public async Task Cancelar_a_venda_com_taxa_repassada_cancela_o_titulo_inteiro()
+    {
+        var l = await LojaAsync(_ana);
+        var cobraDoCliente = await CriarAsync(_ana, "/api/meios-de-pagamento", new { nome = Nome("Crédito3"), tipo = "CartaoDeCredito", aceitaParcelas = true, quemPagaATaxa = "Cliente", aguardaConciliacao = true, contaBancariaId = l.Conta, prazoEmDiasUteis = 1, modo = "TudoJunto", taxas = new[] { new { bandeira = "Qualquer", parcelas = 1, taxaPercentual = 3m } } });
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 2)], [Pago(cobraDoCliente, 100m)]));
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{venda.GetProperty("id").GetGuid()}/cancelar"), new { motivo = "Desistência do cliente", data = (string?)null });
+
+        Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal("Cancelado", (await CorpoAsync(cancelada)).GetProperty("pagamentos")[0].GetProperty("status").GetString());
     }
 
     [Theory]

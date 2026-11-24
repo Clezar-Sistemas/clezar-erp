@@ -239,7 +239,13 @@ internal sealed class ComposicaoRequestValidator : CadastroComNomeRequestValidat
 
 internal sealed class ClienteRequestValidator : PessoaRequestValidator<ClienteRequest>;
 
-internal sealed class RevendedorRequestValidator : PessoaRequestValidator<RevendedorRequest>;
+internal sealed class RevendedorRequestValidator : PessoaRequestValidator<RevendedorRequest>
+{
+    public RevendedorRequestValidator() =>
+        RuleFor(x => x.ComissaoPadrao).Must(c => c is >= 0 and <= 100 && c == decimal.Round(c.GetValueOrDefault(), 2))
+            .When(x => x.ComissaoPadrao is not null)
+            .WithMessage("A comissão vai de 0 a 100%, com até 2 casas.");
+}
 
 internal sealed class FornecedorRequestValidator : PessoaRequestValidator<FornecedorRequest>;
 

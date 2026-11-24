@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
@@ -163,6 +164,12 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada }: { vendaId: string; 
             <dd className="text-right">{emReais(recebimento.bruto)}</dd>
             <dt className="text-suave">Taxa das operadoras</dt>
             <dd className="text-right">-{emReais(recebimento.taxa)}</dd>
+            {Number(recebimento.acrescimoDaTaxa) > 0 && (
+              <>
+                <dt className="text-suave">Taxa paga pelo cliente</dt>
+                <dd className="text-right">+{emReais(recebimento.acrescimoDaTaxa)}</dd>
+              </>
+            )}
             <dt className="font-medium">Líquido</dt>
             <dd className="text-right font-semibold">{emReais(recebimento.liquido)}</dd>
             {recebimento.previsaoDeRecebimento && (
@@ -199,6 +206,7 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada }: { vendaId: string; 
         </form>
       ) : (
         <div className="flex justify-end gap-3">
+          <VerHistorico entidade="Venda" id={venda.id} />
           {venda.status === "Gerada" && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar venda

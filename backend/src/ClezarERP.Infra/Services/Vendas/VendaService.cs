@@ -196,7 +196,7 @@ public sealed class VendaService(
 
         var meioIds = dados.Pagamentos.Select(p => p.MeioDePagamentoId).Distinct().ToList();
         var meios = await db.MeiosDePagamento.AsNoTracking().Where(m => meioIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, ct);
-        if (RecebimentoDoDocumento.ConferirMeios(dados.Pagamentos, meios) is { } meioInvalido)
+        if (RecebimentoDoDocumento.ConferirMeios(dados.Pagamentos, meios, aceitaTaxaDoCliente: true) is { } meioInvalido)
         {
             return ResultadoDeVenda.Invalido<VendaDto>(meioInvalido.Campo, meioInvalido.Mensagem);
         }
@@ -463,7 +463,7 @@ public sealed class VendaService(
             v.MotivoDoCancelamento,
             [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem))],
             [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status))],
-            new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento)));
+            new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento), vigentes.Where(t => t.TaxaRepassadaAoCliente).Sum(t => t.Valor - (t.ValorLiquidoPrevisto ?? t.Valor))));
     }
 
     private static string Referenciar(long numero) => Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), numero);

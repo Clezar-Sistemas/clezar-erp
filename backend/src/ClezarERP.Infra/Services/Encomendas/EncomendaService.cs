@@ -320,11 +320,8 @@ public sealed class EncomendaService(
         {
             var pedido = dados.Itens[i];
             var item = itens[pedido.ItemDeEncomendaId];
-            if (item.Encomenda.ClienteId != dados.ClienteId)
-            {
-                return ResultadoDeEncomenda.Invalido<ResultadoDaEntregaDto>($"itens[{i}].itemDeEncomendaId", "A encomenda é de outro cliente.");
-            }
-
+            // A entrega pode levar encomendas de clientes diferentes (um cliente retira as dele e as de outro): a venda é de quem retira
+            // (ClienteId) e o que cada um já pagou de sinal passa junto, sem ser cobrado de novo.
             if (item.Encomenda.Status is StatusDaEncomenda.Cancelada or StatusDaEncomenda.Entregue)
             {
                 return ResultadoDeEncomenda.NaoPermitido<ResultadoDaEntregaDto>($"A encomenda {Referenciar(item.Encomenda.Numero)} está {(item.Encomenda.Status == StatusDaEncomenda.Cancelada ? "cancelada" : "toda entregue")}.");

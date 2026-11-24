@@ -37,7 +37,7 @@ function umaVenda(sobre: Partial<Venda> = {}): Venda {
     subtotal: 100, desconto: 0, total: 100, observacao: null, status: "Gerada", canceladaEm: null, motivoDoCancelamento: null,
     itens: [{ id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", quantidade: 2, precoUnitario: 50, desconto: 0, total: 100, origem: "Estoque" }],
     pagamentos: [{ tituloId: "t1", referencia: "CR-000001", meio: "Crédito Stone", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-18", valor: 100, taxaPercentual: 3, valorLiquido: 97, status: "Aberto" }],
-    recebimento: { bruto: 100, taxa: 3, liquido: 97, previsaoDeRecebimento: "2026-11-18" },
+    recebimento: { bruto: 100, taxa: 3, liquido: 97, previsaoDeRecebimento: "2026-11-18", acrescimoDaTaxa: 0 },
     ...sobre,
   };
 }
@@ -217,6 +217,31 @@ describe("detalhe da venda", () => {
     await waitFor(() => expect(api.cancelarVenda).toHaveBeenCalledWith("v1", "Cliente desistiu"));
     expect(aoCancelada).toHaveBeenCalledOnce();
     expect(await screen.findByText(/Cancelada em 17\/11\/2026: Cliente desistiu/)).toBeInTheDocument();
+  });
+
+  it("mostra a taxa paga pelo cliente só quando ela foi repassada", async () => {
+    api.obterVenda.mockResolvedValue({ registro: umaVenda({ recebimento: { bruto: 103.09, taxa: 3.09, liquido: 100, previsaoDeRecebimento: "2026-11-18", acrescimoDaTaxa: 3.09 } }), status: 200 });
+    render(
+      <Tela>
+        <DetalheDaVenda vendaId="v1" aoFechar={vi.fn()} aoCancelada={vi.fn()} />
+      </Tela>,
+    );
+
+    const resumo = await screen.findByLabelText("Resumo do recebimento");
+    expect(resumo).toHaveTextContent("Taxa paga pelo cliente");
+    expect(resumo).toHaveTextContent("+R$ 3,09");
+    expect(resumo).toHaveTextContent("R$ 100,00");
+  });
+
+  it("sem repasse, o resumo não fala de taxa paga pelo cliente", async () => {
+    api.obterVenda.mockResolvedValue({ registro: umaVenda(), status: 200 });
+    render(
+      <Tela>
+        <DetalheDaVenda vendaId="v1" aoFechar={vi.fn()} aoCancelada={vi.fn()} />
+      </Tela>,
+    );
+
+    expect(await screen.findByLabelText("Resumo do recebimento")).not.toHaveTextContent("Taxa paga pelo cliente");
   });
 
   it("a recusa do cancelamento (recebido depois) aparece como aviso", async () => {

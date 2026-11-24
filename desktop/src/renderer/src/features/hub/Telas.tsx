@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 import { Cartao } from "@/shared/ui/cartao";
 import { Formulario } from "@/app/Formulario";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
@@ -131,18 +132,23 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
   );
 }
 
-export function Inicio({ estado, calendario }: { estado: EstadoSessao; /** O calendário de entregas vem de fora (o app o monta): uma feature não importa de outra. */ calendario?: ReactNode }) {
+/** Uma aba do Início. O conteúdo vem de fora (o app o monta): uma feature não importa de outra. */
+export interface AbaDoInicio {
+  id: string;
+  rotulo: string;
+  conteudo: ReactNode;
+}
+
+export function Inicio({ estado, abas = [] }: { estado: EstadoSessao; abas?: AbaDoInicio[] }) {
+  const [abaAtiva, setAbaAtiva] = useState(abas[0]?.id ?? "");
   const { abrir } = useAbas();
   const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Mascote estado="acordada" className="size-14" />
-          <div>
-            <h1 className="text-2xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
-            <p className="text-suave">Você está em {empresa?.nome}.</p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
+          <p className="text-suave">Você está em {empresa?.nome}.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variante="contorno" onClick={() => void abrir("fichas/fichas/nova")}>
@@ -154,7 +160,29 @@ export function Inicio({ estado, calendario }: { estado: EstadoSessao; /** O cal
           <Button onClick={() => void abrir("vendas/vendas/nova")}>Nova venda</Button>
         </div>
       </div>
-      {calendario}
+      {abas.length > 1 && (
+        <div role="tablist" aria-label="Painéis do Início" className="flex flex-wrap gap-1 border-b border-borda">
+          {abas.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              role="tab"
+              id={`inicio-aba-${a.id}`}
+              aria-selected={a.id === abaAtiva}
+              aria-controls={`inicio-painel-${a.id}`}
+              className={cn("-mb-px h-10 border-b-2 px-4 text-sm font-medium transition-colors", a.id === abaAtiva ? "border-primaria text-tinta" : "border-transparent text-suave hover:text-tinta")}
+              onClick={() => setAbaAtiva(a.id)}
+            >
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+      {abas.map((a) => (
+        <div key={a.id} role={abas.length > 1 ? "tabpanel" : undefined} id={`inicio-painel-${a.id}`} aria-labelledby={abas.length > 1 ? `inicio-aba-${a.id}` : undefined} hidden={a.id !== abaAtiva}>
+          {a.id === abaAtiva && a.conteudo}
+        </div>
+      ))}
     </div>
   );
 }

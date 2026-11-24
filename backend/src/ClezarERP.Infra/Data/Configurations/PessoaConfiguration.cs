@@ -8,7 +8,7 @@ namespace ClezarERP.Infra.Data.Configurations;
 internal abstract class PessoaConfiguration<TPessoa>(string tabela) : IEntityTypeConfiguration<TPessoa>
     where TPessoa : Pessoa
 {
-    public void Configure(EntityTypeBuilder<TPessoa> builder)
+    public virtual void Configure(EntityTypeBuilder<TPessoa> builder)
     {
         builder.ToTable(tabela, t =>
         {

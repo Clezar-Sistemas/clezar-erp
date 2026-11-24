@@ -74,6 +74,13 @@ export interface OpcaoDeCadastro {
 }
 
 export const carregarRevendedoresParaFicha = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/revendedores", { params: { query } }));
+/** A comissão que o revendedor já tem como padrão (nulo se não tiver ou se não foi possível ler): a ficha nova nasce com ela. */
+export async function obterComissaoPadraoDoRevendedor(id: string): Promise<number | null> {
+  const { data } = await clienteApi().GET("/api/revendedores/{id}", { params: { path: { id } } });
+  const padrao = (data as { comissaoPadrao?: number | null } | undefined)?.comissaoPadrao;
+  return padrao == null ? null : Number(padrao);
+}
+
 export const carregarMeiosParaFicha = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
 
 /** Os produtos com preços e saldo por tamanho (a busca do PDV). Lança se o servidor não responde. */

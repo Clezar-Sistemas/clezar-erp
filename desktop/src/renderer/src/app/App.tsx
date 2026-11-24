@@ -63,8 +63,13 @@ import { CADASTRO_DE_USUARIOS } from "@/features/administracao/usuarios/cadastro
 import { UsuariosRotas } from "@/features/administracao/usuarios/UsuariosRotas";
 import { CADASTRO_DE_INTEGRACOES } from "@/features/administracao/integracoes/cadastro";
 import { IntegracoesRotas } from "@/features/administracao/integracoes/IntegracoesRotas";
+import { AuditoriaTela } from "@/features/auditoria/AuditoriaTela";
 import { JobsTela } from "@/features/administracao/jobs/JobsTela";
 import { CalendarioDeEntregas } from "@/features/encomendas/calendario/CalendarioDeEntregas";
+import { paraIso } from "@/features/encomendas/calendario/calendario";
+import { FilaDeProducao } from "@/features/encomendas/painel/FilaDeProducao";
+import { VendasDoDia } from "@/features/vendas/painel/VendasDoDia";
+import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
 import { ConectandoAoServidor, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
@@ -77,6 +82,17 @@ const CADASTROS_DE_PESSOA = [CADASTRO_DE_CLIENTES, CADASTRO_DE_REVENDEDORES, CAD
 
 /** Telas de cadastro com nome (a mesma tela, com os textos e a API de cada cadastro). */
 const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES, CADASTRO_DE_COMPOSICOES];
+
+/** Os painéis do Início, montados aqui porque uma feature não importa de outra. */
+function abasDoInicio() {
+  const hoje = paraIso(new Date());
+  return [
+    { id: "principal", rotulo: "Principal", conteudo: <CalendarioDeEntregas /> },
+    { id: "producao", rotulo: "Produção", conteudo: <FilaDeProducao /> },
+    { id: "vendas", rotulo: "Vendas do dia", conteudo: <VendasDoDia hoje={hoje} /> },
+    { id: "financeiro", rotulo: "Financeiro", conteudo: <LeituraDoPeriodo hoje={hoje} /> },
+  ];
+}
 
 export function App() {
   return (
@@ -157,6 +173,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_USUARIOS.ehRota(rota)) return <UsuariosRotas />;
   if (CADASTRO_DE_INTEGRACOES.ehRota(rota)) return <IntegracoesRotas />;
   if (rota === "administracao/jobs") return <JobsTela />;
+  if (rota === "empresa/auditoria") return <AuditoriaTela />;
   const cadastro = CADASTROS_DE_PESSOA.find((c) => c.ehRota(rota));
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
   if (CADASTRO_DE_GRADES.ehRota(rota)) return <GradesRotas />;
@@ -199,7 +216,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
-      {rota === "inicio" && <Inicio estado={estado} calendario={<CalendarioDeEntregas />} />}
+      {rota === "inicio" && <Inicio estado={estado} abas={abasDoInicio()} />}
       {rota === "exemplo" && DESENVOLVIMENTO && estado.administrador && <ExemploPadroes />}
       {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </div>

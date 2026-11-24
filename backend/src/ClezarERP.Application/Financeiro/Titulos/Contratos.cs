@@ -70,7 +70,8 @@ public sealed record ContaReceberRequest(
     Guid? MeioDePagamentoId,
     BandeiraDeCartao? Bandeira,
     Guid? CategoriaFinanceiraId,
-    string? Observacao);
+    string? Observacao,
+    bool RepassarTaxaAoCliente = false);
 
 /// <summary>
 /// Lança uma conta a pagar. Com <c>CondicaoDePagamentoId</c> (30/60/90), as parcelas e os vencimentos vêm dela a partir da

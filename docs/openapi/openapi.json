@@ -678,6 +678,144 @@
         }
       }
     },
+    "/api/auditoria": {
+      "get": {
+        "tags": [
+          "Auditoria"
+        ],
+        "parameters": [
+          {
+            "name": "Entidade",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "EntidadeId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "UsuarioId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Acao",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "De",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfRegistroDeAuditoriaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfRegistroDeAuditoriaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfRegistroDeAuditoriaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auditoria/entidades": {
+      "get": {
+        "tags": [
+          "Auditoria"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -12443,6 +12581,10 @@
               "null",
               "string"
             ]
+          },
+          "repassarTaxaAoCliente": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -15414,7 +15556,8 @@
           "tipo",
           "contaBancaria",
           "aceitaParcelas",
-          "ativo"
+          "ativo",
+          "quemPagaATaxa"
         ],
         "type": "object",
         "properties": {
@@ -15439,6 +15582,9 @@
           },
           "ativo": {
             "type": "boolean"
+          },
+          "quemPagaATaxa": {
+            "$ref": "#/components/schemas/QuemPagaATaxa"
           }
         }
       },
@@ -16281,6 +16427,29 @@
           }
         }
       },
+      "PaginaDeResultadoOfRegistroDeAuditoriaDto": {
+        "required": [
+          "itens",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegistroDeAuditoriaDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PaginaDeResultadoOfRevendedorResumoDto": {
         "required": [
           "itens",
@@ -17024,6 +17193,51 @@
           }
         }
       },
+      "RegistroDeAuditoriaDto": {
+        "required": [
+          "id",
+          "quando",
+          "usuarioId",
+          "usuario",
+          "entidade",
+          "entidadeId",
+          "acao",
+          "alteracoes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quando": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usuarioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "usuario": {
+            "type": "string"
+          },
+          "entidade": {
+            "type": "string"
+          },
+          "entidadeId": {
+            "type": "string"
+          },
+          "acao": {
+            "type": "string"
+          },
+          "alteracoes": {
+            "type": "string"
+          }
+        }
+      },
       "ResultadoDaConciliacaoDto": {
         "required": [
           "transacaoId",
@@ -17301,7 +17515,8 @@
           "bruto",
           "taxa",
           "liquido",
-          "previsaoDeRecebimento"
+          "previsaoDeRecebimento",
+          "acrescimoDaTaxa"
         ],
         "type": "object",
         "properties": {
@@ -17335,6 +17550,14 @@
               "string"
             ],
             "format": "date"
+          },
+          "acrescimoDaTaxa": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -17356,7 +17579,8 @@
           "longitude",
           "observacao",
           "ativo",
-          "versao"
+          "versao",
+          "comissaoPadrao"
         ],
         "type": "object",
         "properties": {
@@ -17461,6 +17685,15 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "comissaoPadrao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -17579,6 +17812,15 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "comissaoPadrao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -17590,7 +17832,8 @@
           "telefone",
           "cidade",
           "uf",
-          "ativo"
+          "ativo",
+          "comissaoPadrao"
         ],
         "type": "object",
         "properties": {
@@ -17627,6 +17870,15 @@
           },
           "ativo": {
             "type": "boolean"
+          },
+          "comissaoPadrao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -18834,6 +19086,9 @@
   "tags": [
     {
       "name": "Administracao"
+    },
+    {
+      "name": "Auditoria"
     },
     {
       "name": "Auth"

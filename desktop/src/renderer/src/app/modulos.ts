@@ -11,9 +11,9 @@ export interface ItemDeModulo {
 
 /** As quatro frentes de cada módulo, na ordem em que aparecem na tela do módulo. */
 export const FRENTES = [
-  { id: "cadastros", rotulo: "Cadastros" },
-  { id: "operacoes", rotulo: "Operações" },
   { id: "registros", rotulo: "Registros e consultas" },
+  { id: "operacoes", rotulo: "Operações" },
+  { id: "cadastros", rotulo: "Cadastros" },
   { id: "relatorios", rotulo: "Relatórios" },
 ] as const;
 
@@ -126,6 +126,7 @@ export const MODULOS: Modulo[] = [
         { id: "empresa/parametros-de-estoque", rotulo: "Parametrizar estoque", disponivel: false, icone: "prancheta" },
         { id: "empresa/parametros-do-financeiro", rotulo: "Parametrizar financeiro", disponivel: false, icone: "prancheta" },
       ],
+      registros: [{ id: "empresa/auditoria", rotulo: "Auditoria", disponivel: true, icone: "documento" }],
     }),
     foraDoMenu: true,
   },
@@ -197,6 +198,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "administracao/usuarios": { plural: "Usuários", cadastro: "Cadastro de usuário" },
   "administracao/integracoes": { plural: "Integrações", cadastro: "Configuração de integração" },
   "administracao/jobs": { plural: "Jobs", cadastro: "Jobs" },
+  "empresa/auditoria": { plural: "Auditoria", cadastro: "Auditoria" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */

@@ -297,27 +297,72 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Entrega_acima_do_fabricado_de_outro_cliente_ou_de_encomenda_cancelada_e_recusada()
+    public async Task Entrega_acima_do_fabricado_ou_de_encomenda_cancelada_e_recusada()
     {
         var l = await LojaAsync(_ana);
         var encomenda = await RegistrarAsync(_ana, Pedido(l));
         var id = encomenda.GetProperty("id").GetGuid();
         var p = ItemDe(encomenda, "P");
         await FabricarAsync(_ana, id, (p, 1));
-        var outroCliente = await CriarAsync(_ana, "/api/clientes", new { nome = Nome("Outro") });
-
         var acima = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 2)], [Pago(l.Dinheiro, 100m)]));
         var cruzada = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(p, 1)], [Pago(l.Dinheiro, 50m)]));
-        var deOutro = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), new { clienteId = outroCliente, data = Dia(0), itens = new[] { new { itemDeEncomendaId = p, quantidade = 1 } }, itensDeEstoque = Array.Empty<object>(), desconto = 0m, pagamentos = new[] { Pago(l.Dinheiro, 50m) }, vencimentoDoRestante = (string?)null, observacao = (string?)null });
 
         Assert.Equal(HttpStatusCode.BadRequest, acima.StatusCode);
         Assert.Equal(HttpStatusCode.Created, cruzada.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, deOutro.StatusCode);
 
         var segunda = await RegistrarAsync(_ana, Pedido(l));
         await _ana.PostAsJsonAsync(U($"/api/encomendas/{segunda.GetProperty("id").GetGuid()}/cancelar"), new { motivo = "Desistiu", gerarEstoque = false });
         var cancelada = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(segunda, "P"), 1)], [Pago(l.Dinheiro, 50m)]));
         Assert.Equal(HttpStatusCode.Conflict, cancelada.StatusCode);
+    }
+
+    [Fact]
+    public async Task Entrega_leva_encomendas_de_clientes_diferentes_numa_venda_de_quem_retira_e_leva_os_recebiveis_de_cada_uma()
+    {
+        var l = await LojaAsync(_ana);
+        var outro = await CriarAsync(_ana, "/api/clientes", new { nome = Nome("Quem retira") });
+        // A do cliente da loja tem sinal de R$ 50; a do outro, nenhum.
+        var daAna = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }], pagamentos: [Pago(l.Dinheiro, 50m)]));
+        var doOutro = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }], cliente: outro));
+        var pA = ItemDe(daAna, "P");
+        var pB = ItemDe(doOutro, "P");
+        await FabricarAsync(_ana, daAna.GetProperty("id").GetGuid(), (pA, 1));
+        await FabricarAsync(_ana, doOutro.GetProperty("id").GetGuid(), (pB, 1));
+
+        var resposta = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), new { clienteId = outro, data = Dia(0), itens = new[] { new { itemDeEncomendaId = pA, quantidade = 1 }, new { itemDeEncomendaId = pB, quantidade = 1 } }, itensDeEstoque = Array.Empty<object>(), desconto = 0m, pagamentos = Array.Empty<object>(), vencimentoDoRestante = (string?)null, observacao = (string?)null });
+
+        Assert.True(resposta.StatusCode == HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        var corpo = await CorpoAsync(resposta);
+        Assert.Equal(2, corpo.GetProperty("encomendas").GetArrayLength());
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{corpo.GetProperty("vendaId").GetGuid()}")));
+        // 2 peças de R$ 50 = R$ 100. Os recebíveis das duas encomendas passam para a venda: o sinal de R$ 50 (quitado) e o restante de R$ 50 da outra (em aberto).
+        Assert.Equal(100m, venda.GetProperty("total").GetDecimal());
+        Assert.Equal(outro, venda.GetProperty("clienteId").GetGuid());
+        Assert.Equal(["Aberto", "Quitado"], venda.GetProperty("pagamentos").EnumerateArray().Select(p => p.GetProperty("status").GetString()!).Order().ToArray());
+        Assert.Equal("Entregue", (await ObterAsync(_ana, daAna.GetProperty("id").GetGuid())).GetProperty("status").GetString());
+        Assert.Equal("Entregue", (await ObterAsync(_ana, doOutro.GetProperty("id").GetGuid())).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Cancelar_a_venda_de_varios_clientes_devolve_as_pecas_a_cada_encomenda()
+    {
+        var l = await LojaAsync(_ana);
+        var outro = await CriarAsync(_ana, "/api/clientes", new { nome = Nome("Quem retira 2") });
+        var daAna = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }]));
+        var doOutro = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }], cliente: outro));
+        var pA = ItemDe(daAna, "P");
+        var pB = ItemDe(doOutro, "P");
+        await FabricarAsync(_ana, daAna.GetProperty("id").GetGuid(), (pA, 1));
+        await FabricarAsync(_ana, doOutro.GetProperty("id").GetGuid(), (pB, 1));
+        var respostaDaEntrega = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), new { clienteId = outro, data = Dia(0), itens = new[] { new { itemDeEncomendaId = pA, quantidade = 1 }, new { itemDeEncomendaId = pB, quantidade = 1 } }, itensDeEstoque = Array.Empty<object>(), desconto = 0m, pagamentos = Array.Empty<object>(), vencimentoDoRestante = (string?)null, observacao = (string?)null });
+        Assert.True(respostaDaEntrega.StatusCode == HttpStatusCode.Created, await respostaDaEntrega.Content.ReadAsStringAsync());
+        var entrega = await CorpoAsync(respostaDaEntrega);
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{entrega.GetProperty("vendaId").GetGuid()}/cancelar"), new { motivo = "Entrega errada" });
+
+        Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
+        Assert.Equal("Pronta", (await ObterAsync(_ana, daAna.GetProperty("id").GetGuid())).GetProperty("status").GetString());
+        Assert.Equal("Pronta", (await ObterAsync(_ana, doOutro.GetProperty("id").GetGuid())).GetProperty("status").GetString());
     }
 
     [Fact]

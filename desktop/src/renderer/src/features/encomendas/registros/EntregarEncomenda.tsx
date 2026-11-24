@@ -11,7 +11,7 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
 import { restanteDosPagamentos, type PagamentoEmEdicao, type ProdutoParaPdv } from "@/shared/pdv/tipos";
-import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, carregarOutrasDoCliente, entregarEncomendas, type Encomenda, type ResultadoDaEntrega } from "./api";
+import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, carregarOutrasDoCliente, carregarProntasDeOutrosClientes, entregarEncomendas, obterEncomenda, type Encomenda, type EncomendaResumo, type ResultadoDaEntrega } from "./api";
 import { montarPedidoDeEntrega, quantidadeDigitada, recebiveisQueAcompanham, type LinhaDeEstoqueDaEntrega } from "./valores";
 
 interface Props {
@@ -39,6 +39,9 @@ export function EntregarEncomenda(props: Props) {
 function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { encomenda: Encomenda }) {
   const notificar = useNotificar();
   const [outras, setOutras] = useState<Encomenda[] | null>(null);
+  // Encomendas de outros clientes que quem retira leva junto: as candidatas (carregadas ao abrir a seção) e as já escolhidas.
+  const [candidatas, setCandidatas] = useState<EncomendaResumo[] | null>(null);
+  const [deOutros, setDeOutros] = useState<Encomenda[]>([]);
   const [data, setData] = useState(hojeEmTexto());
   const [quantidades, setQuantidades] = useState<Record<string, string>>(() => Object.fromEntries(encomenda.itens.filter((i) => Number(i.disponivel) > 0).map((i) => [i.id, String(Number(i.disponivel))])));
   const [estoque, setEstoque] = useState<LinhaDeEstoqueDaEntrega[]>([]);
@@ -61,7 +64,27 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
     };
   }, [encomenda.clienteId, encomenda.id]);
 
-  const todas = useMemo(() => [encomenda, ...(outras ?? [])], [encomenda, outras]);
+  const todas = useMemo(() => [encomenda, ...(outras ?? []), ...deOutros], [encomenda, outras, deOutros]);
+
+  function carregarCandidatas() {
+    if (candidatas !== null) return;
+    void carregarProntasDeOutrosClientes(encomenda.clienteId, encomenda.id).then(setCandidatas).catch(() => setCandidatas([]));
+  }
+
+  async function alternarDeOutro(resumo: EncomendaResumo, levar: boolean) {
+    if (!levar) {
+      setDeOutros((atual) => atual.filter((e) => e.id !== resumo.id));
+      setQuantidades((q) => Object.fromEntries(Object.entries(q).filter(([id]) => !deOutros.find((e) => e.id === resumo.id)?.itens.some((i) => i.id === id))));
+      return;
+    }
+    const { registro } = await obterEncomenda(resumo.id);
+    if (!registro) {
+      notificar({ tipo: "erro", texto: `Não foi possível abrir a ${resumo.referencia}.` });
+      return;
+    }
+    setDeOutros((atual) => [...atual, registro]);
+    setQuantidades((q) => ({ ...q, ...Object.fromEntries(registro.itens.filter((i) => Number(i.disponivel) > 0).map((i) => [i.id, String(Number(i.disponivel))])) }));
+  }
   const itens = useMemo(() => todas.flatMap((e) => e.itens.filter((i) => Number(i.disponivel) > 0).map((i) => ({ encomenda: e, item: i }))), [todas]);
 
   const entregas = itens.map(({ item }) => ({ itemDeEncomendaId: item.id, quantidade: quantidadeDigitada(quantidades[item.id] ?? "") })).filter((e) => e.quantidade !== 0);
@@ -145,7 +168,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
         }}
       >
         <p className="text-sm text-suave">
-          {encomenda.cliente}: a entrega vira uma venda. Só dá para entregar o que já foi fabricado.
+          {encomenda.cliente}: a entrega vira uma venda dele. Só dá para entregar o que já foi fabricado.
           {outras === null ? " Procurando as outras encomendas dele..." : outras.length > 0 ? ` Há mais ${outras.length} encomenda(s) em andamento dele: dá para entregar tudo junto.` : ""}
         </p>
 
@@ -181,6 +204,31 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
             </tbody>
           </table>
         </div>
+
+        <details className="rounded-padrao border border-borda p-3" onToggle={(e) => e.currentTarget.open && carregarCandidatas()}>
+          <summary className="cursor-pointer text-sm font-medium">Levar também encomendas de outros clientes {deOutros.length > 0 ? `(${deOutros.length})` : ""}</summary>
+          <div className="mt-3 flex flex-col gap-2 text-sm">
+            <p className="text-suave">A venda continua sendo de {encomenda.cliente}, que retira. O que cada cliente já pagou como sinal passa junto e não se cobra de novo.</p>
+            {candidatas === null ? (
+              <p className="text-suave">Procurando...</p>
+            ) : candidatas.length === 0 ? (
+              <p className="text-suave">Nenhuma encomenda de outro cliente com peça pronta.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda">
+                {candidatas.map((c) => (
+                  <li key={c.id}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-1.5">
+                      <input type="checkbox" checked={deOutros.some((e) => e.id === c.id)} onChange={(ev) => void alternarDeOutro(c, ev.target.checked)} />
+                      <span>
+                        {c.referencia} · {c.cliente} · {Number(c.fabricadas) - Number(c.entregues)} peça(s) pronta(s)
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
 
         <details className="rounded-padrao border border-borda p-3">
           <summary className="cursor-pointer text-sm font-medium">Levar também peças do estoque {estoque.length > 0 ? `(${estoque.length})` : ""}</summary>
@@ -218,7 +266,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
 
         {aCobrar > 0 && (
           <>
-            <PagamentosDaVenda total={aCobrar} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
+            <PagamentosDaVenda total={aCobrar} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber repassaTaxa />
             {restante > 0 && (
               <Campo rotulo="O restante será pago até" className="flex max-w-xs flex-col gap-1.5">
                 {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
