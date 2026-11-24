@@ -30,8 +30,8 @@ public sealed class ArmazenamentoLocal(IOptions<ArmazenamentoOptions> opcoes, IH
     public string UrlDe(string chave)
     {
         var requisicao = http.HttpContext?.Request;
-        // Atrás de um proxy (Tailscale Serve, por exemplo) o esquema verdadeiro vem no cabeçalho.
-        var esquema = requisicao?.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? requisicao?.Scheme ?? "http";
+        // O esquema já vem corrigido pelo tratamento dos cabeçalhos de proxy (ProxyConfiavel), só quando o proxy é de confiança.
+        var esquema = requisicao?.Scheme ?? "http";
         var origem = requisicao is null ? "" : $"{esquema}://{requisicao.Host}";
         return $"{origem}{Caminho}/{chave}";
     }

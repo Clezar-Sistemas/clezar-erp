@@ -45,6 +45,9 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      # Só aceita requisições para estes nomes (API_HOSTS, separados por ';', ex.: erp.minha-rede.ts.net). O healthcheck chama "localhost", que entra sozinho.
+      # Sem API_HOSTS, aceita qualquer nome (como antes).
+      AllowedHosts: ${API_HOSTS:+localhost;}${API_HOSTS:-*}
       ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_app;Password=${DB_APP_PASSWORD}
       Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
       # Cria o primeiro administrador global se ainda não existir; a senha obriga troca no primeiro login.
