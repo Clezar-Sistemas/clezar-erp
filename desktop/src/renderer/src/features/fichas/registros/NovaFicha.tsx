@@ -9,7 +9,7 @@ import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import { avisosDeSaldo } from "@/shared/pdv/saldo";
-import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterConfiguracaoParaFicha, registrarFicha, type ConfiguracaoDeVendas } from "./api";
+import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterComissaoPadraoDoRevendedor, obterConfiguracaoParaFicha, registrarFicha, type ConfiguracaoDeVendas } from "./api";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
 import { adicionarAFicha, comissaoDoTexto, montarPedidoDeFicha, totalDaFicha, type LinhaDaFicha } from "./valores";
 
@@ -43,6 +43,18 @@ export function NovaFicha({ aoRegistrada, aoCancelar }: { aoRegistrada: () => vo
       atual = false;
     };
   }, []);
+
+  // Ao escolher o revendedor, a comissão já vem com o padrão dele (se tiver); continua editável.
+  useEffect(() => {
+    if (!revendedorId) return;
+    let atual = true;
+    void obterComissaoPadraoDoRevendedor(revendedorId).then((padrao) => {
+      if (atual && padrao !== null) setComissao(String(padrao).replace(".", ","));
+    });
+    return () => {
+      atual = false;
+    };
+  }, [revendedorId]);
 
   const { pecas, valor } = useMemo(() => totalDaFicha(carrinho), [carrinho]);
 

@@ -57,4 +57,6 @@ export interface CadastroDePessoa extends TextosDoCadastro, RotasDoCadastro, Lei
   comCompras?: boolean;
   /** Mostra, no cadastro, quanto a pessoa já comprou (cliente e revendedor). */
   comVendas?: boolean;
+  /** Mostra o campo "Comissão padrão (%)" (só o revendedor). */
+  comComissaoPadrao?: boolean;
 }

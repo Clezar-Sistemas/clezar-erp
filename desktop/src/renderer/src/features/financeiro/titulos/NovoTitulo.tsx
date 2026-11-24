@@ -93,6 +93,8 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
             primeiroVencimento: vencimento || null,
             meioDePagamentoId: meioId || null,
             bandeira: comBandeira ? bandeira : null,
+            // Conta lançada à mão vale o que foi digitado: a taxa só é repassada na venda.
+            repassarTaxaAoCliente: false,
           })
         : await lancarContaAPagar({
             ...comum,

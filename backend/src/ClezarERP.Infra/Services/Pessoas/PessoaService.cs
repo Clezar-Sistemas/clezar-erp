@@ -54,6 +54,11 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
     /// <summary>Todos os dados da pessoa, para a consulta e a edição.</summary>
     protected abstract TDto Mapear(TPessoa pessoa);
 
+    /// <summary>Campos que só um tipo de pessoa tem (a comissão padrão do revendedor). Roda logo depois da normalização comum.</summary>
+    protected virtual void AplicarEspecifico(TPessoa pessoa, TRequest dados)
+    {
+    }
+
     private static (bool Ok, bool Valor) Booleano(string texto) => bool.TryParse(texto, out var valor) ? (true, valor) : (false, false);
 
     public Task<PaginaDeResultado<TResumo>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
@@ -69,6 +74,7 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
     {
         var pessoa = new TPessoa();
         Aplicar(pessoa, dados);
+        AplicarEspecifico(pessoa, dados);
 
         if (await DocumentoEmUsoAsync(pessoa.Documento, null, ct))
         {
@@ -88,6 +94,7 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
         }
 
         Aplicar(pessoa, dados);
+        AplicarEspecifico(pessoa, dados);
 
         if (await DocumentoEmUsoAsync(pessoa.Documento, id, ct))
         {

@@ -5,6 +5,7 @@ import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import type { components } from "@comum/api/schema";
+import { prontasDeOutrosClientes } from "./valores";
 
 export type StatusDaEncomenda = components["schemas"]["StatusDaEncomenda"];
 export type SituacaoDoPrazo = components["schemas"]["SituacaoDoPrazo"];
@@ -71,6 +72,14 @@ export async function carregarOutrasDoCliente(clienteId: string, exceto: string)
   const ids = (data?.itens ?? []).filter((e) => e.id !== exceto && (e.status === "Aberta" || e.status === "EmProducao" || e.status === "Pronta")).map((e) => e.id);
   const completas = await Promise.all(ids.map((id) => obterEncomenda(id)));
   return completas.flatMap((c) => (c.registro ? [c.registro] : []));
+}
+
+/** As encomendas de outros clientes que já têm peça pronta para entregar (a lista de "levar também"). Vazia se não deu para carregar. */
+export async function carregarProntasDeOutrosClientes(clienteId: string, exceto: string): Promise<EncomendaResumo[]> {
+  const listas = await Promise.all(
+    (["Aberta", "EmProducao", "Pronta"] as const).map((status) => clienteApi().GET("/api/encomendas", { params: { query: { filtro: [`status:${status}`], tamanho: 50, ordenar: "previsao" } } })),
+  );
+  return prontasDeOutrosClientes(listas.flatMap((l) => l.data?.itens ?? []), clienteId, exceto);
 }
 
 export const carregarMeiosParaEncomenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));

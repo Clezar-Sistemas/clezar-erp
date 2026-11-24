@@ -7,7 +7,7 @@ namespace ClezarERP.Application.Financeiro.Meios;
 public sealed record TaxaDeCartaoDto(BandeiraDeCartao Bandeira, int Parcelas, decimal TaxaPercentual);
 
 /// <summary>Linha das listagens e do seletor rápido.</summary>
-public sealed record MeioDePagamentoResumoDto(Guid Id, string Nome, MetodoDePagamento Tipo, string? ContaBancaria, bool AceitaParcelas, bool Ativo);
+public sealed record MeioDePagamentoResumoDto(Guid Id, string Nome, MetodoDePagamento Tipo, string? ContaBancaria, bool AceitaParcelas, bool Ativo, QuemPagaATaxa QuemPagaATaxa);
 
 public sealed record MeioDePagamentoDto(
     Guid Id,

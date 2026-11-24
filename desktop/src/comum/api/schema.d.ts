@@ -481,6 +481,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Entidade?: string;
+                    EntidadeId?: string;
+                    UsuarioId?: string;
+                    Acao?: string;
+                    De?: string;
+                    Ate?: string;
+                    Pagina?: number | string;
+                    Tamanho?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfRegistroDeAuditoriaDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfRegistroDeAuditoriaDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfRegistroDeAuditoriaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auditoria/entidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string[];
+                        "application/json": string[];
+                        "text/json": string[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -7953,6 +8036,8 @@ export interface components {
             /** Format: uuid */
             categoriaFinanceiraId: null | string;
             observacao: null | string;
+            /** @default false */
+            repassarTaxaAoCliente: boolean;
         };
         ContaRecorrenteDto: {
             /** Format: uuid */
@@ -8693,6 +8778,7 @@ export interface components {
             contaBancaria: null | string;
             aceitaParcelas: boolean;
             ativo: boolean;
+            quemPagaATaxa: components["schemas"]["QuemPagaATaxa"];
         };
         MensagemDeWhatsappDto: {
             /** Format: uuid */
@@ -8925,6 +9011,11 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfRegistroDeAuditoriaDto: {
+            itens: components["schemas"]["RegistroDeAuditoriaDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfRevendedorResumoDto: {
             itens: components["schemas"]["RevendedorResumoDto"][];
             /** Format: int32 */
@@ -9103,6 +9194,19 @@ export interface components {
         RefreshRequest: {
             refreshToken: string;
         };
+        RegistroDeAuditoriaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            quando: string;
+            /** Format: uuid */
+            usuarioId: null | string;
+            usuario: string;
+            entidade: string;
+            entidadeId: string;
+            acao: string;
+            alteracoes: string;
+        };
         ResultadoDaConciliacaoDto: {
             /** Format: uuid */
             transacaoId: string;
@@ -9178,6 +9282,8 @@ export interface components {
             liquido: number | string;
             /** Format: date */
             previsaoDeRecebimento: null | string;
+            /** Format: double */
+            acrescimoDaTaxa: number | string;
         };
         RevendedorDto: {
             /** Format: uuid */
@@ -9201,6 +9307,8 @@ export interface components {
             ativo: boolean;
             /** Format: uint32 */
             versao: number | string;
+            /** Format: double */
+            comissaoPadrao: null | number | string;
         };
         RevendedorRequest: {
             nome: string;
@@ -9221,6 +9329,8 @@ export interface components {
             observacao: null | string;
             /** Format: uint32 */
             versao: null | number | string;
+            /** Format: double */
+            comissaoPadrao?: null | number | string;
         };
         RevendedorResumoDto: {
             /** Format: uuid */
@@ -9231,6 +9341,8 @@ export interface components {
             cidade: null | string;
             uf: null | string;
             ativo: boolean;
+            /** Format: double */
+            comissaoPadrao: null | number | string;
         };
         SaldoDaContaDto: {
             /** Format: uuid */

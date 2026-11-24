@@ -379,11 +379,11 @@ dialog::backdrop {
 }
 
 /* Ao abrir a tela de um módulo, as colunas descem de cima para baixo com fade (o fundo da tela não anima).
-   24px, rápida (220 ms), com atraso por coluna definido em cada uma. */
+   16px, rápida (140 ms), com atraso por coluna definido em cada uma. */
 @keyframes revelar {
   from {
     opacity: 0;
-    transform: translateY(-1.5rem);
+    transform: translateY(-1rem);
   }
 
   to {
@@ -421,7 +421,7 @@ dialog::backdrop {
 
 .revelar {
   /* backwards: antes do atraso, a coluna já nasce escondida (sem piscar no estado final). */
-  animation: revelar 220ms ease-out backwards;
+  animation: revelar 140ms ease-out backwards;
 }
 
 /* Avisos (Toasts.tsx): entram e saem deslizando; a barra de baixo mostra quanto tempo falta. */

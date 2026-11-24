@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
@@ -189,6 +190,7 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar }: { fichaId: string; aoFe
         </form>
       ) : (
         <div className="flex justify-end gap-3">
+          <VerHistorico entidade="Ficha" id={ficha.id} />
           {ficha.status === "Aberta" && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar ficha

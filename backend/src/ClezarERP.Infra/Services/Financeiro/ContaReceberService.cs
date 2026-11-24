@@ -203,8 +203,12 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         var taxa = ehCartao ? TaxaDe(meio!, bandeira!.Value, dados.Parcelas) : null;
 
         // A operadora antecipa no crédito parcelado: o cliente paga em n vezes, mas o dinheiro cai de uma só.
+        // Taxa repassada: o cliente paga o valor da venda mais a taxa, para a empresa receber o valor da venda inteiro (valor / (1 − taxa)).
+        var repassar = dados.RepassarTaxaAoCliente && taxa is > 0 and < 100;
+        var valorDoTitulo = repassar ? Arredondar(dados.Valor / (1m - taxa!.Value / 100m)) : dados.Valor;
+
         var umSoTitulo = ehCartao && meio!.Tipo == MetodoDePagamento.CartaoDeCredito && meio.Modo == ModoDeRecebimento.TudoJunto;
-        var parcelas = umSoTitulo ? [new ParcelaCalculada(1, vencimento, dados.Valor)] : Parcelamento.Mensais(dados.Valor, dados.Parcelas, vencimento);
+        var parcelas = umSoTitulo ? [new ParcelaCalculada(1, vencimento, valorDoTitulo)] : Parcelamento.Mensais(valorDoTitulo, dados.Parcelas, vencimento);
 
         var titulos = parcelas.Select(p => new ContaReceber
         {
@@ -220,6 +224,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
             Bandeira = bandeira,
             ParcelasNoCartao = ehCartao ? dados.Parcelas : null,
             TaxaPercentual = taxa,
+            TaxaRepassadaAoCliente = repassar,
             ValorLiquidoPrevisto = taxa is { } t ? p.Valor - Arredondar(p.Valor * t / 100m) : null,
             OrigemTipo = origemTipo,
             OrigemId = origemId,

@@ -6,6 +6,12 @@ import { z } from "zod";
 import { cepValido, cpfOuCnpjValido, formatarCep, formatarDocumento, formatarTelefone, soDigitos, telefoneValido, UFS } from "@/shared/lib/documentos";
 import type { PedidoDePessoa, PessoaCompleta } from "./cadastro";
 
+/** Comissão digitada ("12,5"): de 0 a 100, até 2 casas. */
+const comissaoValida = (t: string) => {
+  const n = Number(t.trim().replace(",", "."));
+  return Number.isFinite(n) && n >= 0 && n <= 100 && Math.round(n * 100) / 100 === n;
+};
+
 const opcional = (texto: string, valido: (t: string) => boolean) => texto.trim() === "" || valido(texto);
 
 export const esquemaDePessoa = z.object({
@@ -23,6 +29,8 @@ export const esquemaDePessoa = z.object({
     latitude: z.string().refine((t) => t === "" || (Number.isFinite(Number(t)) && Math.abs(Number(t)) <= 90), "Latitude inválida."),
     longitude: z.string().refine((t) => t === "" || (Number.isFinite(Number(t)) && Math.abs(Number(t)) <= 180), "Longitude inválida."),
     observacao: z.string().max(1000, "Máximo de 1000 caracteres."),
+    // Só o revendedor usa (a comissão que a ficha nova já traz); nos outros cadastros fica em branco.
+    comissaoPadrao: z.string().refine((t) => t.trim() === "" || comissaoValida(t), "A comissão vai de 0 a 100%, com até 2 casas."),
 });
 
 export const VALORES_EM_BRANCO: ValoresDePessoa = {
@@ -40,6 +48,7 @@ export const VALORES_EM_BRANCO: ValoresDePessoa = {
   latitude: "",
   longitude: "",
   observacao: "",
+  comissaoPadrao: "",
 };
 
 /** Cadastro vindo da API (dígitos puros, null) → valores do formulário (texto mascarado, vazio). */
@@ -59,11 +68,15 @@ export function dePessoaParaValores(c: PessoaCompleta): ValoresDePessoa {
     latitude: c.latitude == null ? "" : String(c.latitude),
     longitude: c.longitude == null ? "" : String(c.longitude),
     observacao: c.observacao ?? "",
+    comissaoPadrao: (() => {
+      const padrao = (c as { comissaoPadrao?: number | null }).comissaoPadrao;
+      return padrao == null ? "" : String(padrao).replace(".", ",");
+    })(),
   };
 }
 
 /** Valores do formulário (texto) → pedido da API: vazio vira null e documento, telefone e CEP vão só com dígitos. */
-export function paraPedido(v: ValoresDePessoa, versao: number | string | null): PedidoDePessoa {
+export function paraPedido(v: ValoresDePessoa, versao: number | string | null, comComissaoPadrao = false): PedidoDePessoa {
   const texto = (t: string) => (t.trim() === "" ? null : t.trim());
   const digitos = (t: string) => (soDigitos(t) === "" ? null : soDigitos(t));
   const numero = (t: string) => (t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : null);
@@ -83,6 +96,8 @@ export function paraPedido(v: ValoresDePessoa, versao: number | string | null): 
     longitude: numero(v.longitude),
     observacao: texto(v.observacao),
     versao,
+    // Só o revendedor manda a comissão padrão (vazio = sem padrão).
+    ...(comComissaoPadrao ? { comissaoPadrao: v.comissaoPadrao.trim() === "" ? null : Number(v.comissaoPadrao.trim().replace(",", ".")) } : {}),
   };
 }
 
@@ -102,4 +117,6 @@ export interface ValoresDePessoa {
   latitude: string;
   longitude: string;
   observacao: string;
+  /** Só do revendedor, como texto ("" = sem padrão). */
+  comissaoPadrao: string;
 }

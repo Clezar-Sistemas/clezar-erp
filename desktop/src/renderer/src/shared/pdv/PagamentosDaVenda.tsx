@@ -24,12 +24,14 @@ interface Props {
   aoMudar: (pagamentos: PagamentoEmEdicao[]) => void;
   /** O que faltar pagar não é erro: fica a receber (o acerto de ficha e a entrega de encomenda). */
   restanteFicaAReceber?: boolean;
+  /** O documento repassa a taxa do cartão ao cliente quando o meio manda (a venda, o acerto de ficha e a entrega; o sinal da encomenda não). */
+  repassaTaxa?: boolean;
 }
 
 const ehCartao = (m: MeioParaPdv | undefined) => m?.tipo === "CartaoDeCredito" || m?.tipo === "CartaoDeDebito";
 
 /** Os pagamentos da venda: um ou mais meios, que precisam somar o total. "Falta" e "Sobra" mostram a conta; o novo pagamento já vem com o que falta. */
-export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar, restanteFicaAReceber = false }: Props) {
+export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar, restanteFicaAReceber = false, repassaTaxa = false }: Props) {
   const restante = restanteDosPagamentos(total, pagamentos);
   const opcoes = meios.filter((m) => m.ativo).map((m) => ({ valor: m.id, rotulo: m.nome }));
 
@@ -61,6 +63,11 @@ export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar, restanteF
           </div>
         );
       })}
+      {repassaTaxa && pagamentos.some((p) => meios.find((m) => m.id === p.meioId)?.quemPagaATaxa === "Cliente" && ehCartao(meios.find((m) => m.id === p.meioId))) && (
+        <p className="text-xs text-suave" role="note">
+          Neste cartão a taxa fica por conta do cliente: o valor acima é o da venda, e o que ele passa na maquininha vem somado da taxa (aparece no resumo depois de registrar).
+        </p>
+      )}
       <div className="flex items-center justify-between">
         <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => aoMudar([...pagamentos, pagamentoEmBranco(Math.max(restante, 0))])}>
           <IconeMais className="mr-1 size-4" /> Adicionar pagamento

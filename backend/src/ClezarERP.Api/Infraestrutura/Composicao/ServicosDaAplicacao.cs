@@ -31,6 +31,7 @@ using ClezarERP.Infra.Services.Encomendas;
 using ClezarERP.Infra.Services.Fichas;
 using ClezarERP.Infra.Services.Vendas;
 using ClezarERP.Application.Financeiro.Bancos;
+using ClezarERP.Application.Plataforma.Auditoria;
 using ClezarERP.Application.Plataforma.Dados;
 using Microsoft.AspNetCore.DataProtection;
 using ClezarERP.Application.Financeiro.CategoriasFinanceiras;
@@ -132,6 +133,7 @@ internal static class ServicosDaAplicacao
         services.AddHttpClient(JobDeBancos.NomeDoCliente, c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<IJobDeAdministracao, JobDeBancos>();
         services.AddScoped<IJobsAdminService, JobsAdminService>();
+        services.AddScoped<IAuditoriaService, AuditoriaService>();
         services.AddSingleton<ICatalogoDeIntegracoes, CatalogoDeIntegracoes>();
         services.AddSingleton<IConfiguracaoDeIntegracoes, ConfiguracaoDeIntegracoes>();
         services.AddScoped<IIntegracoesAdminService, IntegracoesAdminService>();

@@ -2074,6 +2074,12 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("taxa_percentual");
 
+                    b.Property<bool>("TaxaRepassadaAoCliente")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("taxa_repassada_ao_cliente");
+
                     b.Property<int>("TotalDeParcelas")
                         .HasColumnType("integer")
                         .HasColumnName("total_de_parcelas");
@@ -3082,6 +3088,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("cidade");
 
+                    b.Property<decimal?>("ComissaoPadrao")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("comissao_padrao");
+
                     b.Property<string>("Complemento")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -3164,6 +3175,8 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("revendedores", null, t =>
                         {
                             t.HasCheckConstraint("ck_revendedores_cep", "cep IS NULL OR cep ~ '^[0-9]{8}$'");
+
+                            t.HasCheckConstraint("ck_revendedores_comissao_padrao", "comissao_padrao IS NULL OR comissao_padrao between 0 and 100");
 
                             t.HasCheckConstraint("ck_revendedores_documento", "documento IS NULL OR documento ~ '^([0-9]{11}|[0-9]{14})$'");
 

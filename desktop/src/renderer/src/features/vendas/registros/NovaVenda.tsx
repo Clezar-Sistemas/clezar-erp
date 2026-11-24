@@ -139,7 +139,7 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
     </>
   );
 
-  const pagamento = pagamentos.length > 0 ? <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} /> : <p className="rounded-padrao border border-dashed border-borda px-3 py-6 text-center text-sm text-suave">Adicione um produto no passo Principal para informar o pagamento.</p>;
+  const pagamento = pagamentos.length > 0 ? <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} repassaTaxa /> : <p className="rounded-padrao border border-dashed border-borda px-3 py-6 text-center text-sm text-suave">Adicione um produto no passo Principal para informar o pagamento.</p>;
 
   const resumo = (
     <Conferencia
