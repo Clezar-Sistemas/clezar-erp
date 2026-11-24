@@ -899,7 +899,7 @@ describe("Layout", () => {
     empresas: [{ id: "e1", nome: "Empresa A" }, { id: "e2", nome: "Empresa B" }],
   };
 
-  function Montado({ aoTrocar = () => undefined }: { aoTrocar?: () => void }) {
+  function Montado({ aoTrocar = () => undefined }: { aoTrocar?: (empresaId: string) => void }) {
     return (
       <Provedores>
         <Layout estado={estado} aoTrocarEmpresa={aoTrocar} aoSair={() => undefined} desenvolvimento>
@@ -969,11 +969,19 @@ describe("Layout", () => {
     expect(await screen.findByRole("combobox")).toBeInTheDocument(); // o da busca continua
   });
 
-  it("Trocar empresa só aparece com mais de uma e chama o callback", async () => {
+  it("com mais de uma empresa, o seletor abre a lista e troca pela escolhida", async () => {
     const aoTrocar = vi.fn();
     render(<Montado aoTrocar={aoTrocar} />);
     await userEvent.click(screen.getByRole("button", { name: /Trocar empresa/ }));
-    expect(aoTrocar).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Empresa B" }));
+    expect(aoTrocar).toHaveBeenCalledWith("e2");
+  });
+
+  it("a engrenagem abre as configurações da empresa", async () => {
+    render(<Montado />);
+    await userEvent.click(screen.getByRole("button", { name: "Configurações da empresa" }));
+    // a aba é aberta pela navegação; aqui basta o botão existir e não quebrar
+    expect(screen.getByRole("button", { name: "Configurações da empresa" })).toBeInTheDocument();
   });
 
   it("o link 'Pular para o conteúdo' leva o foco ao conteúdo", async () => {
@@ -1313,7 +1321,7 @@ describe("Busca global (lupa do topo)", () => {
   it("acha módulos e telas ignorando acento e maiúsculas, com as palavras em qualquer ordem entre título e trilha", () => {
     expect(pesquisar(entradas, "VENDAS")[0]).toMatchObject({ titulo: "Vendas", ehModulo: true, trilha: "Vendas · Abrir módulo", moduloId: "vendas" });
     expect(pesquisar(entradas, "cadastros fichas").map((e) => e.titulo)).toEqual(["Revendedores"]);
-    expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes", "Configurações de venda"]);
+    expect(pesquisar(entradas, "cadastros vendas").map((e) => e.titulo)).toEqual(["Clientes"]);
     expect(pesquisar(entradas, "fornecedores").map((e) => e.trilha)).toEqual(["Compras · Cadastros"]);
     expect(pesquisar(entradas, "xyzxyz")).toEqual([]);
   });

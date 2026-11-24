@@ -4,6 +4,8 @@ export interface ItemDeModulo {
   rotulo: string;
   /** Telas ainda não desenvolvidas aparecem na tela do módulo, esmaecidas, com o motivo. */
   disponivel: boolean;
+  /** Em vez de abrir uma aba, abre um diálogo sobre a tela atual (ex.: parametrizar um módulo). */
+  dialogo?: boolean;
   icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto" | "banco" | "cartao" | "receber" | "pagar" | "carteira" | "extrato" | "conciliacao" | "fluxo" | "agenda";
 }
 
@@ -28,6 +30,8 @@ export interface Modulo {
   somenteDesenvolvimento?: boolean;
   /** Módulo da administração da plataforma: só o administrador o vê, e ele não vê nenhum outro. */
   somenteAdministrador?: boolean;
+  /** Abre por outro caminho (a engrenagem do topo), não pelo menu lateral. */
+  foraDoMenu?: boolean;
 }
 
 /** Todo módulo abre, mesmo sem nenhuma tela dentro: a tela do módulo mostra só o que existe. */
@@ -40,7 +44,6 @@ export const MODULOS: Modulo[] = [
   modulo("vendas", "Vendas", {
     cadastros: [
       { id: "cadastros/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" },
-      { id: "vendas/configuracao", rotulo: "Configurações de venda", disponivel: true, icone: "prancheta" },
     ],
     operacoes: [{ id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" }],
     registros: [{ id: "vendas/vendas", rotulo: "Vendas", disponivel: true, icone: "documento" }],
@@ -108,6 +111,19 @@ export const MODULOS: Modulo[] = [
     relatorios: [{ id: "financeiro/resultado-por-categoria", rotulo: "Resultado por categoria", disponivel: true, icone: "fluxo" }],
   }),
   modulo("fiscal", "Fiscal", {}),
+  // As configurações são da empresa; cada módulo contribui com a sua. Abre pela engrenagem do topo.
+  {
+    ...modulo("empresa", "Configurações da empresa", {
+      // Uma operação por módulo; as que ainda não têm parâmetros aparecem esmaecidas.
+      operacoes: [
+        { id: "vendas/configuracao", rotulo: "Parametrizar vendas", disponivel: true, dialogo: true, icone: "prancheta" },
+        { id: "empresa/parametros-de-compras", rotulo: "Parametrizar compras", disponivel: false, icone: "prancheta" },
+        { id: "empresa/parametros-de-estoque", rotulo: "Parametrizar estoque", disponivel: false, icone: "prancheta" },
+        { id: "empresa/parametros-do-financeiro", rotulo: "Parametrizar financeiro", disponivel: false, icone: "prancheta" },
+      ],
+    }),
+    foraDoMenu: true,
+  },
   { id: "exemplo", rotulo: "Padrões (exemplo)", disponivel: true, somenteDesenvolvimento: true },
   {
     ...modulo("administracao", "Administração", {
@@ -124,7 +140,7 @@ export const MODULOS: Modulo[] = [
 
 /** O administrador usa só a administração; os demais usuários, só o sistema. */
 export function modulosVisiveis(desenvolvimento: boolean, administrador = false): Modulo[] {
-  return MODULOS.filter((m) => (administrador ? m.somenteAdministrador : !m.somenteAdministrador && (desenvolvimento || !m.somenteDesenvolvimento)));
+  return MODULOS.filter((m) => (administrador ? m.somenteAdministrador : !m.somenteAdministrador && !m.foraDoMenu && (desenvolvimento || !m.somenteDesenvolvimento)));
 }
 
 /** Rota em que a navegação começa: o Início do sistema, ou a Administração para o administrador. */

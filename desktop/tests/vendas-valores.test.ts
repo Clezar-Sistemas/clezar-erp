@@ -110,8 +110,8 @@ describe("pedido de venda", () => {
 describe("Vendas no menu", () => {
   const vendas = MODULOS.find((m) => m.id === "vendas")!;
 
-  it("tem a configuração nos cadastros, a nova venda nas operações, a lista nos registros e o relatório", () => {
-    expect(vendas.frentes?.cadastros?.map((i) => i.id)).toEqual(["cadastros/clientes", "vendas/configuracao"]);
+  it("tem o cadastro de clientes, a nova venda nas operações, a lista nos registros e o relatório", () => {
+    expect(vendas.frentes?.cadastros?.map((i) => i.id)).toEqual(["cadastros/clientes"]);
     expect(vendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["vendas/vendas/nova"]);
     expect(vendas.frentes?.registros?.map((i) => i.id)).toEqual(["vendas/vendas"]);
     expect(vendas.frentes?.relatorios?.map((i) => i.id)).toEqual(["vendas/por-produto"]);
@@ -120,7 +120,7 @@ describe("Vendas no menu", () => {
   it("dá título às abas e junta nova venda e venda aberta na mesma aba", () => {
     expect(tituloDaRota("vendas/vendas")).toBe("Vendas");
     expect(tituloDaRota("vendas/vendas/nova")).toBe("Nova venda");
-    expect(tituloDaRota("vendas/configuracao")).toBe("Configurações de venda");
+    expect(tituloDaRota("vendas/configuracao")).toBe("Parametrizar vendas");
     expect(tipoDaRota("vendas/vendas/nova")).toBe(tipoDaRota("vendas/vendas/abc"));
   });
 });

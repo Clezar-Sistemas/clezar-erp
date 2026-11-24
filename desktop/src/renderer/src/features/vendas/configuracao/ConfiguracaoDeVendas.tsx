@@ -19,7 +19,7 @@ function Opcao({ rotulo, ajuda, marcada, aoMudar }: { rotulo: string; ajuda: str
 }
 
 /** As escolhas da empresa para vender: o que fazer com venda sem saldo, o alerta de prazo das encomendas e as mensagens de WhatsApp. */
-export function ConfiguracaoDeVendas() {
+export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {}) {
   const notificar = useNotificar();
   const [original, setOriginal] = useState<Configuracao | null>(null);
   const [permitir, setPermitir] = useState(false);
@@ -70,6 +70,7 @@ export function ConfiguracaoDeVendas() {
       if (resultado.ok) {
         aplicar(resultado.registro);
         notificar({ tipo: "sucesso", texto: "Configuração salva." });
+        aoSalvar?.();
         return;
       }
       const primeiroCampo = Object.values(resultado.campos ?? {})[0];
@@ -83,17 +84,14 @@ export function ConfiguracaoDeVendas() {
 
   return (
     <form
-      className="mx-auto flex max-w-2xl flex-col gap-6 p-6"
+      className="flex flex-col gap-6"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         void salvar();
       }}
     >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">Configurações de venda</h1>
-        <p className="text-sm text-suave">Valem para a empresa toda: vendas, fichas e encomendas.</p>
-      </header>
+      <p className="text-sm text-suave">Valem para a empresa toda: vendas, fichas e encomendas.</p>
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-medium">Venda sem estoque</legend>
