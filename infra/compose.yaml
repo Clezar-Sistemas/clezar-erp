@@ -58,6 +58,16 @@ services:
       Updates__Directory: /updates
       # Dados que a plataforma gera (lista de bancos consultada pelo job, chaves que cifram os segredos das integrações): precisa sobreviver a reinício.
       Dados__Pasta: /dados
+      # Fotos de produto (ADR 0008). Sem R2 configurado, o provedor Local grava no volume `dados` (sobrevive a reinício e entra no backup).
+      # Para usar o Cloudflare R2, defina ARMAZENAMENTO_PROVEDOR=R2 e as cinco variáveis R2_* no .env (ou cadastre a integração em
+      # Administração > Integrações, que tem prioridade). Com R2 e alguma variável vazia, a API se recusa a subir.
+      Armazenamento__Provedor: ${ARMAZENAMENTO_PROVEDOR:-Local}
+      Armazenamento__PastaLocal: /dados/imagens
+      Armazenamento__R2__ServiceUrl: ${R2_SERVICE_URL:-}
+      Armazenamento__R2__UrlPublica: ${R2_URL_PUBLICA:-}
+      Armazenamento__R2__Bucket: ${R2_BUCKET:-}
+      Armazenamento__R2__AccessKeyId: ${R2_ACCESS_KEY_ID:-}
+      Armazenamento__R2__SecretAccessKey: ${R2_SECRET_ACCESS_KEY:-}
       # WhatsApp automático (ADR 0018): liga quando as duas variáveis estão preenchidas (WHATSAPP_WORKER_URL=http://whatsapp-worker:3110 e
       # um segredo longo em WHATSAPP_WORKER_SEGREDO), e o worker abaixo sobe com `--profile whatsapp`. Vazias, o recurso fica desligado.
       Whatsapp__Worker__Url: ${WHATSAPP_WORKER_URL:-}
