@@ -63,6 +63,16 @@ O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVID
 - Cada tela de listagem aparece com **duas requisições** no log da API em desenvolvimento. É esperado: o `<StrictMode>` do React (`desktop/src/renderer/src/app/main.tsx`) monta, desmonta e monta de novo cada componente em dev, e o efeito de carga da grid (`DataGrid.tsx`) dispara a requisição nas duas montagens. O cliente aborta a primeira e só a segunda alimenta a tela, mas o servidor já tinha recebido e responde 200 às duas. No build de produção do Electron sai uma só. Não remova o StrictMode por causa disso; ele serve para pegar bugs de efeito.
 - Tinha o container antigo `clezar-dev-db` (porta 5433, de versões anteriores deste passo a passo)? Pode remover: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
 
+## WhatsApp automático (opcional)
+Precisa do worker Node ([whatsapp-worker/README.md](whatsapp-worker/README.md)) e de um número secundário. O F5 já liga a API ao worker (`launchSettings.json`, porta 3110); suba o worker em outro terminal:
+
+```bash
+cd whatsapp-worker && npm install
+WORKER_SEGREDO=segredo-de-desenvolvimento-do-worker API_URL=http://localhost:8080 CHROMIUM_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run dev
+```
+
+(`CHROMIUM_PATH` é opcional: aponta um Chrome/Brave já instalado, em vez de baixar o Chromium.) Sem configurar `Whatsapp:Worker` na API, o recurso fica desligado e nada mais é afetado.
+
 ## Fluxo de trabalho
 
 Toda mudança entra por branch + PR com CI verde. A proteção de branch do GitHub não está disponível no plano Free para repositório privado, então um hook local bloqueia push direto na `main`. Ative uma vez por clone:

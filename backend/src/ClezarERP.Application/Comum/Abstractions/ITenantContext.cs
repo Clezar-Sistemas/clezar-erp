@@ -19,3 +19,12 @@ public static class ClaimsDoSistema
     /// <summary>Presente enquanto o usuário ainda precisa trocar a senha temporária.</summary>
     public const string TrocarSenha = "trocar_senha";
 }
+
+/// <summary>
+/// Define a empresa de quem não tem sessão de usuário (o worker de WhatsApp chamando a API, a varredura da fila). Só vale para o escopo
+/// atual, e o chamador é quem garante que a empresa é legítima (segredo do worker, ou a lista de empresas do banco).
+/// </summary>
+public interface IEmpresaDoProcesso
+{
+    void Definir(Guid empresaId);
+}

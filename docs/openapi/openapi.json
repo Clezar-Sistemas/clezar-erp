@@ -9942,6 +9942,301 @@
           }
         }
       }
+    },
+    "/api/whatsapp/numeros": {
+      "get": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumeroDeWhatsappRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumeroDeWhatsappRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/NumeroDeWhatsappRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/numeros/{id}/conectar": {
+      "post": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/numeros/{id}/desconectar": {
+      "post": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumeroDeWhatsappDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/numeros/{id}": {
+      "delete": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/whatsapp/mensagens": {
+      "get": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "numeroId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MensagemDeWhatsappDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MensagemDeWhatsappDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MensagemDeWhatsappDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensagemDeWhatsappRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensagemDeWhatsappRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/MensagemDeWhatsappRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemDeWhatsappDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemDeWhatsappDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagemDeWhatsappDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/eventos": {
+      "get": {
+        "tags": [
+          "Whatsapp"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15588,6 +15883,102 @@
           }
         }
       },
+      "MensagemDeWhatsappDto": {
+        "required": [
+          "id",
+          "numeroId",
+          "destino",
+          "texto",
+          "quantidadeDeFotos",
+          "status",
+          "tentativas",
+          "enviarApos",
+          "enviadaEm",
+          "erro"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "quantidadeDeFotos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tentativas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "enviarApos": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enviadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "erro": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MensagemDeWhatsappRequest": {
+        "required": [
+          "numeroId",
+          "destino",
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destino": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "fotos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MetodoDePagamento": {
         "enum": [
           "Dinheiro",
@@ -15733,6 +16124,62 @@
             "items": {
               "$ref": "#/components/schemas/ItemDeFichaRequest"
             }
+          }
+        }
+      },
+      "NumeroDeWhatsappDto": {
+        "required": [
+          "id",
+          "apelido",
+          "telefone",
+          "status",
+          "limiteDiario"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "apelido": {
+            "type": "string"
+          },
+          "telefone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "limiteDiario": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "NumeroDeWhatsappRequest": {
+        "required": [
+          "apelido",
+          "limiteDiario"
+        ],
+        "type": "object",
+        "properties": {
+          "apelido": {
+            "type": "string"
+          },
+          "limiteDiario": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -19182,6 +19629,9 @@
     },
     {
       "name": "Vendas"
+    },
+    {
+      "name": "Whatsapp"
     }
   ]
 }

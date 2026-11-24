@@ -55,6 +55,10 @@ services:
       Updates__Directory: /updates
       # Dados que a plataforma gera (lista de bancos consultada pelo job, chaves que cifram os segredos das integrações): precisa sobreviver a reinício.
       Dados__Pasta: /dados
+      # WhatsApp automático (ADR 0018): liga quando as duas variáveis estão preenchidas (WHATSAPP_WORKER_URL=http://whatsapp-worker:3110 e
+      # um segredo longo em WHATSAPP_WORKER_SEGREDO), e o worker abaixo sobe com `--profile whatsapp`. Vazias, o recurso fica desligado.
+      Whatsapp__Worker__Url: ${WHATSAPP_WORKER_URL:-}
+      Whatsapp__Worker__Segredo: ${WHATSAPP_WORKER_SEGREDO:-}
     volumes:
       - ./updates:/updates:ro
       - dados:/dados
@@ -73,9 +77,43 @@ services:
       retries: 5
     networks: [interna]
 
+  # Worker do WhatsApp (ADR 0018). Opcional: só sobe com `docker compose --profile whatsapp ... up -d --build`.
+  # Sem `ports`: só a API, pela rede interna, alcança o worker. O segredo é o mesmo da API (WHATSAPP_WORKER_SEGREDO, 16+ letras;
+  # o worker se recusa a subir sem ele). Cada número conectado é um Chromium inteiro: meça a memória antes de ligar mais de um.
+  whatsapp-worker:
+    profiles: ["whatsapp"]
+    build:
+      context: ../whatsapp-worker
+    init: true # o Chromium deixa processos filhos para trás; o init os recolhe
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      WORKER_SEGREDO: ${WHATSAPP_WORKER_SEGREDO:-}
+      API_URL: http://api:8080
+    volumes:
+      - whatsapp_sessoes:/dados
+    # Um Chromium que vaza memória não pode derrubar o banco e a API: o limite o reinicia sozinho (as sessões voltam do volume).
+    mem_limit: ${WHATSAPP_WORKER_MEMORIA:-1536m}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3110/saude').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [interna]
+
 networks:
   interna:
 
 volumes:
   pgdata:
   dados:
+  # As sessões do WhatsApp (equivalem a estar logado nas contas): trate como segredo.
+  whatsapp_sessoes:

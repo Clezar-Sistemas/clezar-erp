@@ -2,6 +2,8 @@ import type { EstadoSessao, RequisicaoApi, RespostaApi, ResultadoAcao, SessaoAut
 
 export interface DependenciasSessao {
   fetch: typeof fetch;
+  /** Para conexões que ficam abertas (eventos ao vivo): sem o prazo de 30 s das chamadas comuns. Sem isto, usa `fetch`. */
+  fetchSemPrazo?: typeof fetch;
   servidor(): string | null;
   refreshGuardado: { ler(): Promise<string | null>; gravar(token: string | null): Promise<void> };
   agora(): number;
@@ -96,6 +98,31 @@ export class GerenteDeSessao {
     let resposta = await this.enviar(base, req);
     if (resposta.status === 401 && this.refreshToken && (await this.renovar())) {
       resposta = await this.enviar(base, req);
+    }
+    return resposta;
+  }
+
+  /**
+   * Abre uma conexão de eventos ao vivo (SSE) em nome do usuário. O token fica aqui: o renderer só recebe os eventos.
+   * Devolve null sem sessão ou com caminho não permitido; quem chama decide se tenta de novo.
+   */
+  async abrirFluxo(caminho: string, sinal: AbortSignal): Promise<Response | null> {
+    const base = this.dep.servidor();
+    if (!base || !caminho.startsWith("/api/") || caminho.startsWith("/api/auth/") || caminho.includes("..")) return null;
+
+    if (this.accessToken && this.dep.agora() >= this.expiraEm - MARGEM_EXPIRACAO_MS) {
+      await this.renovar();
+    }
+    if (!this.accessToken) return null;
+
+    const abrir = () =>
+      (this.dep.fetchSemPrazo ?? this.dep.fetch)(`${base}${caminho}`, {
+        headers: { Authorization: `Bearer ${this.accessToken}`, Accept: "text/event-stream" },
+        signal: sinal,
+      });
+    let resposta = await abrir();
+    if (resposta.status === 401 && this.refreshToken && (await this.renovar())) {
+      resposta = await abrir();
     }
     return resposta;
   }

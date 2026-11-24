@@ -22,6 +22,7 @@ using ClezarERP.Application.Compras.Consultas;
 using ClezarERP.Application.Compras.Registros;
 using ClezarERP.Application.Encomendas.Registros;
 using ClezarERP.Application.Fichas.Registros;
+using ClezarERP.Api.Infraestrutura.Whatsapp;
 using ClezarERP.Application.Vendas.Configuracao;
 using ClezarERP.Application.Vendas.Consultas;
 using ClezarERP.Application.Vendas.Registros;
@@ -76,7 +77,9 @@ internal static class ServicosDaAplicacao
         services.AddHttpContextAccessor();
         // O "hoje" do sistema é o de Brasília, não o do servidor.
         services.AddSingleton<TimeProvider>(RelogioDoBrasil.Instancia);
-        services.AddScoped<ITenantContext, HttpTenantContext>();
+        services.AddScoped<HttpTenantContext>();
+        services.AddScoped<ITenantContext>(p => p.GetRequiredService<HttpTenantContext>());
+        services.AddScoped<IEmpresaDoProcesso>(p => p.GetRequiredService<HttpTenantContext>());
         services.AddScoped<TenantConnectionInterceptor>();
         services.AddDbContext<ClezarDbContext>((provedor, options) =>
             options.UseNpgsql(
@@ -114,6 +117,8 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
         services.AddScoped<IImportadorDeProdutos, ImportadorDeProdutos>();
         services.AddScoped<IConfiguracaoDeVendasService, ConfiguracaoDeVendasService>();
+
+        services.AddWhatsapp(configuration);
         services.AddScoped<VendaService>();
         services.AddScoped<IVendaService>(sp => sp.GetRequiredService<VendaService>());
         services.AddScoped<IRegistradorDeVendaDeDocumento>(sp => sp.GetRequiredService<VendaService>());

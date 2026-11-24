@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { ClezarBridge, EstadoAtualizacao, EstadoSessao } from "@comum/tipos";
+import type { ClezarBridge, EstadoAtualizacao, EstadoSessao, EventoDeWhatsapp } from "@comum/tipos";
+
+// Um ouvinte só no IPC: o processo principal abre a conexão com a API enquanto houver alguém ouvindo, e fecha quando o último sai.
+const ouvintesDeWhatsapp = new Set<(evento: EventoDeWhatsapp) => void>();
+const aoChegarEventoDeWhatsapp = (_evento: unknown, evento: EventoDeWhatsapp) => {
+  for (const ouvinte of ouvintesDeWhatsapp) ouvinte(evento);
+};
 
 const bridge: ClezarBridge = {
   versao: process.env["npm_package_version"] ?? "",
@@ -28,7 +34,18 @@ const bridge: ClezarBridge = {
     cidades: (uf) => ipcRenderer.invoke("endereco:cidades", uf),
   },
   whatsapp: {
-    enviar: (pedido) => ipcRenderer.invoke("whatsapp:enviar", pedido),
+    aoReceberEvento: (ouvinte) => {
+      if (ouvintesDeWhatsapp.size === 0) {
+        ipcRenderer.on("whatsapp:evento", aoChegarEventoDeWhatsapp);
+        void ipcRenderer.invoke("whatsapp:ouvir");
+      }
+      ouvintesDeWhatsapp.add(ouvinte);
+      return () => {
+        if (!ouvintesDeWhatsapp.delete(ouvinte) || ouvintesDeWhatsapp.size > 0) return;
+        ipcRenderer.removeListener("whatsapp:evento", aoChegarEventoDeWhatsapp);
+        void ipcRenderer.invoke("whatsapp:parar");
+      };
+    },
   },
   atualizacao: {
     estado: () => ipcRenderer.invoke("atualizacao:estado"),

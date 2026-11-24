@@ -7,6 +7,9 @@
  * tests/tokens.test.ts (texto >= 4.5:1, bordas de campos >= 3:1).
  */
 :root {
+  /* QR code (WhatsApp): preto sobre branco nos dois temas, porque o leitor do celular não lê o código invertido. */
+  --qr-fundo: oklch(1 0 0);
+  --qr-tinta: oklch(0 0 0);
   --moldura: oklch(0.935 0.006 250);
   --fundo: oklch(0.977 0.004 250);
   --fundo-suave: oklch(0.955 0.005 250);
@@ -51,6 +54,8 @@
 }
 
 :root[data-tema="escuro"] {
+  --qr-fundo: oklch(1 0 0);
+  --qr-tinta: oklch(0 0 0);
   /* Cinza quente e suave, sem o preto quase puro e sem o branco puro: menos contraste bruto cansa menos a vista (como o tema escuro do Claude). */
   --moldura: oklch(0.19 0.005 80);
   --fundo: oklch(0.235 0.005 80);

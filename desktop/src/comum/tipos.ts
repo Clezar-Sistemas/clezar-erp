@@ -57,9 +57,13 @@ export interface ClezarBridge {
     /** Municípios de uma UF (IBGE), em ordem alfabética. */
     cidades(uf: string): Promise<ResultadoCidades>;
   };
-  /** Envio de fotos pelo WhatsApp sem API: salva as fotos numa pasta temporária, abre a pasta e a conversa do cliente. */
+  /** WhatsApp automático (ADR 0018): o envio é pela API; aqui só chegam os eventos ao vivo dos números. */
   whatsapp: {
-    enviar(pedido: PedidoDeWhatsapp): Promise<ResultadoDeWhatsapp>;
+    /**
+     * Ouve os eventos ao vivo dos números de WhatsApp da empresa (QR code, status, resultado de envio). Só ouve: quem abre a conexão
+     * com a API é o processo principal, que tem o token. Devolve a função que para de ouvir.
+     */
+    aoReceberEvento(ouvinte: (evento: EventoDeWhatsapp) => void): () => void;
   };
   atualizacao: {
     estado(): Promise<EstadoAtualizacao>;
@@ -68,16 +72,15 @@ export interface ClezarBridge {
   };
 }
 
-export interface PedidoDeWhatsapp {
-  /** Telefone do cliente (dígitos, com ou sem o 55). */
-  telefone: string;
-  /** Mensagem que já vem escrita na conversa. */
-  texto: string;
-  /** Fotos na ordem em que aparecem na pasta; `nome` vira o nome do arquivo. */
-  fotos: { url: string; nome: string }[];
+/**
+ * Algo que aconteceu num número de WhatsApp. `tipo`: `qr` (dados é o QR code, segredo de login: só mostrar, nunca guardar),
+ * `status` (dados é o novo status do número) ou `mensagem` (dados é um JSON com `id`, `status`, `destino` e `erro` da mensagem).
+ */
+export interface EventoDeWhatsapp {
+  tipo: string;
+  numeroId: string;
+  dados: string | null;
 }
-
-export type ResultadoDeWhatsapp = { ok: true; fotos: number; semFoto: string[] } | { ok: false; erro: string };
 
 export type ResultadoCidades = { ok: true; cidades: string[] } | { ok: false; erro: string };
 
