@@ -22,3 +22,6 @@ out/
 infra/updates/*
 !infra/updates/.gitkeep
 
+
+# Worker do WhatsApp: sessões salvas (equivalem a estar logado na conta) e saída do build
+/whatsapp-worker/dados/
