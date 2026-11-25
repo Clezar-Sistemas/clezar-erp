@@ -35,3 +35,5 @@ const desligar = (sinal: string): void => {
 };
 process.on("SIGINT", () => desligar("SIGINT"));
 process.on("SIGTERM", () => desligar("SIGTERM"));
+// Fechar o terminal (parar o F5) manda SIGHUP: sem isto os navegadores ficariam abertos.
+process.on("SIGHUP", () => desligar("SIGHUP"));

@@ -32,17 +32,24 @@
       "preLaunchTask": "desktop-preparar",
       "env": { "CLEZAR_SERVIDOR": "http://localhost:8080" },
       "console": "integratedTerminal"
+    },
+    {
+      "name": "Worker do WhatsApp",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "scripts/worker-dev.sh",
+      "cwd": "${workspaceFolder}"
     }
   ],
   "compounds": [
     {
       "name": "Tudo: API (hot reload) + Desktop",
-      "configurations": ["API (hot reload)", "Desktop (Electron, hot reload)"],
+      "configurations": ["API (hot reload)", "Desktop (Electron, hot reload)", "Worker do WhatsApp"],
       "stopAll": true
     },
     {
       "name": "Tudo: API (debugger) + Desktop",
-      "configurations": ["API (debugger)", "Desktop (Electron, hot reload)"],
+      "configurations": ["API (debugger)", "Desktop (Electron, hot reload)", "Worker do WhatsApp"],
       "preLaunchTask": "banco-pronto",
       "stopAll": true
     }
