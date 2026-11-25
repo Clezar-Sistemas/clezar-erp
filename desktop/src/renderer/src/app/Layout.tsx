@@ -67,49 +67,58 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      {/* O menu é a barra do topo: a logo, os módulos (o nome aparece só no que está aberto) e, à direita, a busca, as telas em
-          andamento, a empresa, o tema e a conta. No macOS os botões da janela ficam à esquerda, antes da logo. */}
-      <header className={cn("arrastavel relative flex h-14 shrink-0 items-center gap-1 pr-3", mac ? "pl-24" : "pl-3")}>
-        <div className="logo-pulo mr-2 flex h-10 shrink-0 items-center gap-2 pl-1 pr-3">
+      {/* O menu é a barra do topo, em três colunas: a logo; no meio, os módulos (só ícones; o nome vai na dica) seguidos da busca; e,
+          à direita, as telas em andamento, a empresa, o tema e a conta. As laterais dividem a sobra por igual, o que mantém o meio
+          centralizado; faltando largura, é o menu que encolhe e rola. No macOS os botões da janela ficam à esquerda, antes da
+          logo. */}
+      <header
+        className={cn(
+          "arrastavel relative grid h-14 shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center pr-3",
+          mac ? "pl-24" : "pl-3",
+        )}
+      >
+        <div className="logo-pulo flex h-10 items-center gap-2 justify-self-start pl-1 pr-3">
           <Mascote estado="acordada" className="size-8 shrink-0" />
-          <Marca className="whitespace-nowrap text-lg" />
+          <Marca className="hidden whitespace-nowrap text-lg xl:inline" />
         </div>
 
-        <nav aria-label="Módulos" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <ul className="flex w-max items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1">
+        {/* Com a busca aberta, o menu some junto com o crescer da pílula, que fica no lugar dele (sem o traço vazar por baixo). */}
+        <nav
+          aria-label="Módulos"
+          className={cn(
+            "min-w-0 overflow-x-auto transition-opacity duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            buscaAberta && "pointer-events-none opacity-0",
+          )}
+        >
+          <ul className="flex w-max items-center">
             {modulos.map((modulo) => {
               const ativo = moduloAtivo(modulo, rota);
-              // O nome aparece só no módulo em que a pessoa está; nos outros recolhe e fica o ícone (o nome vai na dica).
-              const comNome = ativo;
               return (
                 <li key={modulo.id} data-modulo={modulo.id}>
                   <Button
                     variante="fantasma"
-                    // Hover e ativo têm a mesma cara: uma pílula na cor do módulo, com o ícone na mesma cor.
+                    // A área de clique tem a altura da barra; o realce do mouse é o retângulo de dentro, e o módulo aberto leva o
+                    // traço embaixo, na cor dele.
                     className={cn(
-                      "h-10 gap-0 overflow-hidden whitespace-nowrap rounded-full px-2.5 transition-[background-color,color] duration-200 ease-out",
-                      "hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] hover:text-tinta hover:[&>span:first-child]:text-[var(--modulo-icone)]",
-                      ativo ? "bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] text-tinta [&>span:first-child]:text-[var(--modulo-icone)]" : "text-suave",
+                      "group relative h-14 rounded-none px-px hover:bg-transparent",
+                      "after:absolute after:inset-x-1 after:bottom-0 after:h-[3px] after:rounded-t-full after:transition-colors",
+                      ativo ? "after:bg-[var(--modulo-icone,var(--primaria))]" : "after:bg-transparent",
                     )}
                     aria-label={modulo.rotulo}
-                    title={comNome ? undefined : modulo.rotulo}
+                    title={modulo.rotulo}
                     aria-current={ativo ? "page" : undefined}
                     motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                     onClick={() => irParaModulo(modulo)}
                   >
-                    <span className="inline-flex shrink-0">
-                      <IconeDoModulo id={modulo.id} />
-                    </span>
-                    {/* Os nomes ficam sempre no lugar; recolhido, só ficam sem largura e invisíveis.
-                        A largura anima de 0fr a 1fr (até a largura real do texto): com max-width fixo, nomes curtos
-                        terminavam antes dos longos e a troca de módulo ficava dessincronizada. */}
                     <span
                       className={cn(
-                        "grid transition-[grid-template-columns,opacity,margin] duration-300 ease-in-out motion-reduce:transition-none",
-                        comNome ? "ml-2 grid-cols-[1fr] opacity-100" : "ml-0 grid-cols-[0fr] opacity-0",
+                        "inline-flex size-10 items-center justify-center rounded-lg transition-colors duration-200 ease-out xl:w-14 [&_svg]:size-6",
+                        "group-hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_16%,transparent)] group-hover:text-[var(--modulo-icone,var(--primaria))]",
+                        ativo ? "text-[var(--modulo-icone,var(--primaria))]" : "text-suave",
                       )}
                     >
-                      <span aria-hidden={!comNome} className="min-w-0 overflow-hidden whitespace-nowrap text-left">{modulo.rotulo}</span>
+                      <IconeDoModulo id={modulo.id} />
                     </span>
                   </Button>
                 </li>
@@ -117,9 +126,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
             })}
           </ul>
         </nav>
-
-        <div className="flex shrink-0 items-center gap-1 pl-2">
-          <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} expandido />
           <BuscaGlobal
             aberta={buscaAberta}
             aoAbrir={() => setBuscaAberta(true)}
@@ -127,6 +133,10 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
             modulos={modulos}
             aoEscolher={(entrada) => (entrada.ehModulo ? void trocarModulo(entrada.rota) : void abrir(entrada.rota))}
           />
+        </div>
+
+        <div className="flex items-center gap-1 justify-self-end pl-2">
+          <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} expandido />
           {!estado.administrador && (
             <button
               type="button"

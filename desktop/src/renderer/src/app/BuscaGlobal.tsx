@@ -15,6 +15,7 @@ interface Props {
 
 /** Igual ao `duration-300` da largura da pílula. */
 const DURACAO_DA_PILULA_MS = 300;
+const LARGURA_MINIMA_PX = 320;
 
 /**
  * Junta os resultados por módulo, na ordem em que cada módulo aparece primeiro: o módulo vem antes das telas dele, e as telas ficam
@@ -27,8 +28,8 @@ function agruparPorModulo(lista: EntradaDeBusca[]): EntradaDeBusca[] {
 }
 
 /**
- * Pesquisa de qualquer módulo ou tela do sistema, no menu do topo. Fechada é só a lupa; aberta
- * (clique ou Ctrl/⌘+K) vira uma pílula que cresce para a direita, sobre os botões ao lado, com a lista logo abaixo, sem escurecer nada. Setas escolhem, Enter abre,
+ * Pesquisa de qualquer módulo ou tela do sistema, no menu do topo, logo depois dos módulos. Fechada é só a lupa; aberta
+ * (clique ou Ctrl/⌘+K) vira uma pílula que cresce para a esquerda, sobre os módulos, com a lista logo abaixo, sem escurecer nada. Setas escolhem, Enter abre,
  * Esc ou clique fora fecham.
  */
 export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: Props) {
@@ -52,13 +53,13 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
     );
     return () => clearTimeout(fim);
   }, [aberta]);
-  // Largura da pílula aberta: do botão até a borda direita da janela, medida ao abrir (ela cobre, por um momento, o que está à direita).
-  // Sem medida (testes), um tamanho fixo.
+  // Largura da pílula aberta: da lupa até o começo do menu (o grupo em que ela está), medida ao abrir, para a busca ficar no lugar
+  // dos módulos; nunca menor que o mínimo legível. Sem medida (testes), um tamanho fixo.
   const [larguraAberta, setLarguraAberta] = useState<number | null>(null);
   useEffect(() => {
     if (!aberta) return;
-    const esquerda = raiz.current?.getBoundingClientRect().left;
-    setLarguraAberta(esquerda != null && window.innerWidth > 0 ? Math.max(0, window.innerWidth - esquerda - 12) || null : null);
+    const grupo = raiz.current?.parentElement?.getBoundingClientRect().width;
+    setLarguraAberta(grupo ? Math.max(LARGURA_MINIMA_PX, grupo) : null);
   }, [aberta]);
   const idLista = useId();
   const entradas = useMemo(() => entradasDeBusca(modulos), [modulos]);
@@ -133,9 +134,9 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
         <IconeBusca width={20} height={20} />
       </button>
 
-      {/* Aberta: a pílula nasce em cima da lupa e cresce para a direita, por cima dos botões ao lado e da tela; quem anima a largura (300 ms,
+      {/* Aberta: a pílula nasce em cima da lupa e cresce para a esquerda, por cima dos módulos e da tela; quem anima a largura (300 ms,
           ease-out, nos dois sentidos) leva junto a lista. */}
-      <div className={cn("absolute left-0 top-0", aberta ? "visible" : "invisible transition-[visibility] delay-300")}>
+      <div className={cn("absolute right-0 top-0", aberta ? "visible" : "invisible transition-[visibility] delay-300")}>
         <div
           style={aberta && larguraAberta != null ? { width: larguraAberta } : undefined}
           className={cn("relative transition-[width] duration-300 ease-out", aberta ? (larguraAberta == null ? "w-[min(34rem,calc(100vw-2rem))]" : "") : "w-9")}
@@ -198,7 +199,7 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
                     onMouseEnter={() => r.disponivel && setAtivo(escolhiveis.indexOf(r))}
                     onClick={() => escolher(r)}
                     className={cn(
-                      "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm",
+                      "flex min-h-9 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm",
                       !r.ehModulo && "ml-5",
                       selecionada && "bg-realce",
                       !r.disponivel && "cursor-not-allowed opacity-50",
