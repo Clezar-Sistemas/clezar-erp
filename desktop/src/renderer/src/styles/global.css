@@ -244,6 +244,17 @@ dialog::backdrop {
 }
 
 /* O Início não é um módulo, mas se comporta como um: a cor dele é neutra (a mesma da primária padrão). */
+[data-modulo="whatsapp"] {
+  --modulo: oklch(0.5 0.12 150);
+}
+
+:root[data-tema="escuro"] [data-modulo="whatsapp"] {
+  --modulo: oklch(0.5 0.12 150);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.78 0.14 150);
+  --modulo-icone: oklch(0.5 0.12 150);
+}
+
 [data-modulo="inicio"] {
   --modulo: oklch(0.26 0.01 70);
 }

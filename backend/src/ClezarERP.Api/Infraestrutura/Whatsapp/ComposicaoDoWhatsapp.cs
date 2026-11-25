@@ -1,4 +1,5 @@
 using ClezarERP.Application.Comum.Abstractions;
+using ClezarERP.Application.Whatsapp.Conversas;
 using ClezarERP.Application.Whatsapp.Gateway;
 using ClezarERP.Application.Whatsapp.Mensagens;
 using ClezarERP.Application.Whatsapp.Numeros;
@@ -24,6 +25,8 @@ public static class ComposicaoDoWhatsapp
         services.AddScoped<IFilaDeWhatsappService, FilaDeWhatsappService>();
         services.AddScoped<IDespachanteDeWhatsapp, DespachanteDeWhatsapp>();
         services.AddScoped<IEventosDoWorkerService, EventosDoWorkerService>();
+        services.AddScoped<IRecebimentoDeMensagensService, RecebimentoDeMensagensService>();
+        services.AddScoped<IConversasDeWhatsappService, ConversasDeWhatsappService>();
 
         if (opcoes.Configurado)
         {

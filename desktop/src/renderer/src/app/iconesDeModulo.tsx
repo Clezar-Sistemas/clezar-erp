@@ -30,6 +30,7 @@ import {
   IconeInicio,
   IconePadroes,
   IconeVendas,
+  IconeWhatsapp,
 } from "@/shared/ui/icones";
 
 const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -46,6 +47,7 @@ const ICONES: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   administracao: IconeCadastros,
   empresa: IconeEngrenagem,
   relatorios: IconeFluxo,
+  whatsapp: IconeWhatsapp,
 };
 
 export function IconeDoModulo({ id }: { id: string }) {

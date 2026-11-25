@@ -130,6 +130,8 @@ public static class ResultadoDeEncomenda
 
 public interface IEncomendaService
 {
+    Task<IReadOnlyList<EncomendaResumoDto>> EmAndamentoDoClienteAsync(Guid clienteId, CancellationToken ct);
+
     /// <summary>
     /// Busca por cliente e pelo número (<c>ENC-000001</c> ou só <c>1</c>, se existir). Filtros: <c>status</c>, <c>clienteId</c>, <c>prazo=atrasada|proxima</c>
     /// (calculado no servidor, antes da paginação) e o período <c>previsao</c>. Ordem padrão: previsão de entrega, da mais próxima.

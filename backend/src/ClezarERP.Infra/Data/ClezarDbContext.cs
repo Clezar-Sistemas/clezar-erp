@@ -90,6 +90,10 @@ public class ClezarDbContext : DbContext
 
     public DbSet<MensagemDeWhatsapp> MensagensDeWhatsapp => Set<MensagemDeWhatsapp>();
 
+    public DbSet<ConversaDeWhatsapp> ConversasDeWhatsapp => Set<ConversaDeWhatsapp>();
+
+    public DbSet<MensagemDaConversa> MensagensDasConversas => Set<MensagemDaConversa>();
+
     public DbSet<Encomenda> Encomendas => Set<Encomenda>();
 
     public DbSet<ItemDeEncomenda> ItensDeEncomenda => Set<ItemDeEncomenda>();
@@ -224,7 +228,9 @@ public class ClezarDbContext : DbContext
         GerarAuditoria(agora);
     }
 
-    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(IdempotencyRecord), typeof(Integracao), typeof(ExecucaoDeJob)];
+    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(IdempotencyRecord), typeof(Integracao), typeof(ExecucaoDeJob),
+        // O que se conversa no WhatsApp não vai para a auditoria: é volume alto e conteúdo pessoal do contato.
+        typeof(ConversaDeWhatsapp), typeof(MensagemDaConversa)];
 
     // Nunca vão para a auditoria: segredos e metadados que mudam a cada gravação.
     private static readonly HashSet<string> CamposOmitidos =

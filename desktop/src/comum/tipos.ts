@@ -60,7 +60,7 @@ export interface ClezarBridge {
   /** WhatsApp automático (ADR 0018): o envio é pela API; aqui só chegam os eventos ao vivo dos números. */
   whatsapp: {
     /**
-     * Ouve os eventos ao vivo dos números de WhatsApp da empresa (QR code, status, resultado de envio). Só ouve: quem abre a conexão
+     * Ouve os eventos ao vivo dos números de WhatsApp da empresa (QR code, status, resultado de envio, conversa que mudou). Só ouve: quem abre a conexão
      * com a API é o processo principal, que tem o token. Devolve a função que para de ouvir.
      */
     aoReceberEvento(ouvinte: (evento: EventoDeWhatsapp) => void): () => void;

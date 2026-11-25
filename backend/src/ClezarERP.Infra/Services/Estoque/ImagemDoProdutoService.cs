@@ -2,6 +2,7 @@ using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Infra.Data;
+using ClezarERP.Infra.Services.Comum;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Infra.Services.Estoque;
@@ -31,7 +32,7 @@ public sealed class ImagemDoProdutoService(ClezarDbContext db, IArmazenamentoDeI
             return ResultadoDeProduto.Erro(FalhaDeProduto.LimiteDeImagens);
         }
 
-        if (!TentarLer(dados.DadosBase64, out var conteudo, out var tipo, out var extensao))
+        if (!ImagemEmBase64.TentarLer(dados.DadosBase64, TamanhoMaximoEmBytes, out var conteudo, out var tipo, out var extensao))
         {
             return ResultadoDeProduto.Erro(FalhaDeProduto.ImagemInvalida);
         }
@@ -103,51 +104,5 @@ public sealed class ImagemDoProdutoService(ClezarDbContext db, IArmazenamentoDeI
         {
             imagem.Ordem = ordem++;
         }
-    }
-
-    /// <summary>Lê o base64 e descobre o tipo pelos primeiros bytes (JPEG, PNG ou WebP), sem acreditar no que o cliente declarou.</summary>
-    private static bool TentarLer(string base64, out byte[] conteudo, out string tipo, out string extensao)
-    {
-        conteudo = [];
-        tipo = "";
-        extensao = "";
-        if (string.IsNullOrWhiteSpace(base64) || base64.Length > TamanhoMaximoEmBytes * 4 / 3 + 8)
-        {
-            return false;
-        }
-
-        var texto = base64.Trim();
-        try
-        {
-            conteudo = Convert.FromBase64String(texto);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-
-        if (conteudo.Length is 0 or > TamanhoMaximoEmBytes)
-        {
-            return false;
-        }
-
-        if (conteudo is [0xFF, 0xD8, 0xFF, ..])
-        {
-            (tipo, extensao) = ("image/jpeg", "jpg");
-        }
-        else if (conteudo is [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ..])
-        {
-            (tipo, extensao) = ("image/png", "png");
-        }
-        else if (conteudo.Length > 12 && conteudo.AsSpan(0, 4).SequenceEqual("RIFF"u8) && conteudo.AsSpan(8, 4).SequenceEqual("WEBP"u8))
-        {
-            (tipo, extensao) = ("image/webp", "webp");
-        }
-        else
-        {
-            return false;
-        }
-
-        return true;
     }
 }

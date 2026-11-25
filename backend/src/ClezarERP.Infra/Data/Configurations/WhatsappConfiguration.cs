@@ -22,6 +22,47 @@ internal sealed class NumeroDeWhatsappConfiguration : IEntityTypeConfiguration<N
     }
 }
 
+internal sealed class ConversaDeWhatsappConfiguration : IEntityTypeConfiguration<ConversaDeWhatsapp>
+{
+    public void Configure(EntityTypeBuilder<ConversaDeWhatsapp> builder)
+    {
+        builder.ToTable("conversas_de_whatsapp", t => t.HasCheckConstraint("ck_conversas_de_whatsapp_nao_lidas", "nao_lidas >= 0"));
+
+        builder.Property(c => c.Telefone).HasMaxLength(20);
+        builder.Property(c => c.Nome).HasMaxLength(ConversaDeWhatsapp.TamanhoMaximoDoNome);
+        builder.Property(c => c.Previa).HasMaxLength(ConversaDeWhatsapp.TamanhoMaximoDaPrevia);
+
+        builder.HasOne(c => c.Numero).WithMany().HasForeignKey(c => c.NumeroId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(c => c.Cliente).WithMany().HasForeignKey(c => c.ClienteId).OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasIndex(c => new { c.NumeroId, c.Telefone }).IsUnique();
+        builder.HasIndex(c => new { c.EmpresaId, c.UltimaMensagemEm });
+    }
+}
+
+internal sealed class MensagemDaConversaConfiguration : IEntityTypeConfiguration<MensagemDaConversa>
+{
+    public void Configure(EntityTypeBuilder<MensagemDaConversa> builder)
+    {
+        builder.ToTable("mensagens_das_conversas", t =>
+        {
+            t.HasCheckConstraint("ck_mensagens_das_conversas_direcao", "direcao IN ('Recebida', 'Enviada')");
+            t.HasCheckConstraint("ck_mensagens_das_conversas_tipo", "tipo IN ('Texto', 'Foto', 'Outro')");
+        });
+
+        builder.Property(m => m.IdNoWhatsapp).HasMaxLength(MensagemDaConversa.TamanhoMaximoDoId);
+        builder.Property(m => m.Texto).HasMaxLength(MensagemDaConversa.TamanhoMaximoDoTexto);
+        builder.Property(m => m.FotoChave).HasMaxLength(120);
+        builder.Property(m => m.Direcao).HasConversion<string>().HasMaxLength(20);
+        builder.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(20);
+
+        builder.HasOne(m => m.Conversa).WithMany().HasForeignKey(m => m.ConversaId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(m => new { m.NumeroId, m.IdNoWhatsapp }).IsUnique();
+        builder.HasIndex(m => new { m.ConversaId, m.Em });
+    }
+}
+
 internal sealed class MensagemDeWhatsappConfiguration : IEntityTypeConfiguration<MensagemDeWhatsapp>
 {
     public void Configure(EntityTypeBuilder<MensagemDeWhatsapp> builder)

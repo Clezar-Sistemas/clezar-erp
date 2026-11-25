@@ -8,6 +8,7 @@ O worker não guarda nada de negócio. Os números e a fila ficam no banco da AP
 - **Uma sessão por número**, cada uma com seu Chromium. O QR sai pela API (`/api/interno/whatsapp/eventos`) e chega ao desktop por SSE.
 - **Uma fila por número, em série.** Antes de cada envio: "digitando" + espera aleatória de 1 a 5 s (`ESPERA_MINIMA_MS` / `ESPERA_MAXIMA_MS`). Só então envia.
 - **Fotos:** mensagem com fotos sai em partes (o texto e depois cada foto), cada parte com o seu "digitando" e a sua espera. As fotos são baixadas antes de enviar qualquer coisa (só `https:` ou a própria API, sem redirecionamento, JPEG/PNG/WebP, até 10 MB); se uma não baixar, nada é enviado. Se o texto foi e uma foto falhou, o aviso é `parcial` e a API não repete a mensagem inteira.
+- **Caixa de entrada** ([ADR 0019](../docs/adr/0019-caixa-de-entrada-do-whatsapp.md)): repassa à API cada mensagem que passa pelo número (recebida ou enviada; texto e foto, o resto só como aviso; grupos não). O conteúdo nunca vai para o log.
 - Conta à API cada resultado (`enviada` / `falhou` / `parcial`) com nova tentativa se a API estiver fora do ar.
 - Não reenvia mensagem repetida pela API (guarda os últimos 1000 ids enviados).
 - Ao reiniciar, **reabre sozinho** as sessões salvas. Se a API não conhece mais o número, descarta a sessão.

@@ -39,11 +39,35 @@ export interface Remetente {
   enviarFoto(destino: string, foto: FotoBaixada): Promise<void>;
 }
 
+/** Uma mensagem que passou pelo número, como a API a recebe (ADR 0019). */
+export interface MensagemDaConversa {
+  idNoWhatsapp: string;
+  /** O telefone do contato, só dígitos com DDI. */
+  telefone: string;
+  nome?: string;
+  /** Saiu deste número (pelo ERP ou pelo celular). */
+  deMim: boolean;
+  tipo: "texto" | "foto" | "outro";
+  texto: string;
+  fotoBase64?: string;
+  /** Data e hora ISO, pelo relógio do WhatsApp. */
+  em: string;
+}
+
+export type MensagemParaApi = MensagemDaConversa & ChaveDaSessao;
+
+/** Conta à API cada mensagem que passou pelo número. */
+export interface RelatorDeMensagens {
+  relatarMensagem(mensagem: MensagemParaApi): Promise<RespostaDaApi>;
+}
+
 /** Avisos que a sessão dá ao gerenciador. */
 export interface RetornosDaSessao {
   aoReceberQr(qr: string): void;
   aoFicarPronta(telefone: string): void;
   aoDesconectar(motivo: string): void;
+  /** A leitura pode demorar (baixar a foto); quem recebe entrega na ordem em que os avisos chegaram. */
+  aoPassarMensagem(leitura: Promise<MensagemDaConversa | null>): void;
 }
 
 export interface SessaoDoWhatsapp extends Remetente {

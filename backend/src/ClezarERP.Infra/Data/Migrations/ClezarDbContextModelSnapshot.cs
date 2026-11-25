@@ -3554,6 +3554,167 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.ConversaDeWhatsapp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<int>("NaoLidas")
+                        .HasColumnType("integer")
+                        .HasColumnName("nao_lidas");
+
+                    b.Property<string>("Nome")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome");
+
+                    b.Property<Guid>("NumeroId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("numero_id");
+
+                    b.Property<string>("Previa")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("previa");
+
+                    b.Property<string>("Telefone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("telefone");
+
+                    b.Property<DateTime>("UltimaMensagemEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultima_mensagem_em");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversas_de_whatsapp");
+
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("ix_conversas_de_whatsapp_cliente_id");
+
+                    b.HasIndex("EmpresaId", "UltimaMensagemEm")
+                        .HasDatabaseName("ix_conversas_de_whatsapp_empresa_id_ultima_mensagem_em");
+
+                    b.HasIndex("NumeroId", "Telefone")
+                        .IsUnique()
+                        .HasDatabaseName("ix_conversas_de_whatsapp_numero_id_telefone");
+
+                    b.ToTable("conversas_de_whatsapp", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conversas_de_whatsapp_nao_lidas", "nao_lidas >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.MensagemDaConversa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid>("ConversaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversa_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Direcao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("direcao");
+
+                    b.Property<DateTime>("Em")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("foto_chave");
+
+                    b.Property<string>("IdNoWhatsapp")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("id_no_whatsapp");
+
+                    b.Property<Guid>("NumeroId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("numero_id");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("texto");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mensagens_das_conversas");
+
+                    b.HasIndex("ConversaId", "Em")
+                        .HasDatabaseName("ix_mensagens_das_conversas_conversa_id_em");
+
+                    b.HasIndex("NumeroId", "IdNoWhatsapp")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mensagens_das_conversas_numero_id_id_no_whatsapp");
+
+                    b.ToTable("mensagens_das_conversas", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_mensagens_das_conversas_direcao", "direcao IN ('Recebida', 'Enviada')");
+
+                            t.HasCheckConstraint("ck_mensagens_das_conversas_tipo", "tipo IN ('Texto', 'Foto', 'Outro')");
+                        });
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.MensagemDeWhatsapp", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4253,6 +4414,38 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Cliente");
 
                     b.Navigation("Revendedor");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.ConversaDeWhatsapp", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Pessoas.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversas_de_whatsapp_clientes_cliente_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Whatsapp.NumeroDeWhatsapp", "Numero")
+                        .WithMany()
+                        .HasForeignKey("NumeroId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversas_de_whatsapp_numeros_de_whatsapp_numero_id");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Numero");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.MensagemDaConversa", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Whatsapp.ConversaDeWhatsapp", "Conversa")
+                        .WithMany()
+                        .HasForeignKey("ConversaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_mensagens_das_conversas_conversas_de_whatsapp_conversa_id");
+
+                    b.Navigation("Conversa");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.MensagemDeWhatsapp", b =>

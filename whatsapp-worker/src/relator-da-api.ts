@@ -1,4 +1,4 @@
-import type { EventoParaApi, Relator, RespostaDaApi } from "./tipos.js";
+import type { EventoParaApi, MensagemParaApi, Relator, RelatorDeMensagens, RespostaDaApi } from "./tipos.js";
 
 export interface OpcoesDoRelator {
   urlDaApi: string;
@@ -16,7 +16,7 @@ const CABECALHO_DO_SEGREDO = "X-Worker-Segredo";
  * Conta à API o que aconteceu. O QR não tem nova tentativa (o WhatsApp gera outro em segundos); o resto tenta de novo com espera
  * crescente, porque a API pode estar reiniciando. O QR nunca vai para o log.
  */
-export class RelatorDaApi implements Relator {
+export class RelatorDaApi implements Relator, RelatorDeMensagens {
   private readonly buscar: typeof fetch;
   private readonly esperar: (ms: number) => Promise<void>;
   private readonly tentativas: number;
@@ -30,22 +30,32 @@ export class RelatorDaApi implements Relator {
   }
 
   async relatar(evento: EventoParaApi): Promise<RespostaDaApi> {
-    const maximo = evento.tipo === "qr" ? 1 : this.tentativas;
+    const resposta = await this.insistir("eventos", evento, evento.tipo === "qr" ? 1 : this.tentativas);
+    if (resposta === "erro") console.error(`[api] Não consegui avisar "${evento.tipo}" do número ${evento.numeroId}.`);
+    return resposta;
+  }
+
+  async relatarMensagem(mensagem: MensagemParaApi): Promise<RespostaDaApi> {
+    const resposta = await this.insistir("mensagens", mensagem, this.tentativas);
+    if (resposta === "erro") console.error(`[api] Não consegui entregar uma mensagem do número ${mensagem.numeroId}.`);
+    return resposta;
+  }
+
+  private async insistir(rota: string, corpo: object, maximo: number): Promise<RespostaDaApi> {
     for (let tentativa = 1; tentativa <= maximo; tentativa++) {
-      const resposta = await this.tentar(evento);
+      const resposta = await this.tentar(rota, corpo);
       if (resposta !== "erro") return resposta;
       if (tentativa < maximo) await this.esperar(1000 * 2 ** (tentativa - 1));
     }
-    console.error(`[api] Não consegui avisar "${evento.tipo}" do número ${evento.numeroId}.`);
     return "erro";
   }
 
-  private async tentar(evento: EventoParaApi): Promise<RespostaDaApi> {
+  private async tentar(rota: string, corpo: object): Promise<RespostaDaApi> {
     try {
-      const resposta = await this.buscar(new URL("/api/interno/whatsapp/eventos", this.opcoes.urlDaApi), {
+      const resposta = await this.buscar(new URL(`/api/interno/whatsapp/${rota}`, this.opcoes.urlDaApi), {
         method: "POST",
         headers: { "Content-Type": "application/json", [CABECALHO_DO_SEGREDO]: this.opcoes.segredo },
-        body: JSON.stringify(evento),
+        body: JSON.stringify(corpo),
         signal: AbortSignal.timeout(this.prazoMs),
       });
       if (resposta.ok) return "ok";

@@ -35,6 +35,7 @@ import { EmAbertoPorRevendedor } from "@/features/fichas/registros/EmAbertoPorRe
 import { FichasLista } from "@/features/fichas/registros/FichasLista";
 import { NovaFichaNaAba } from "@/features/fichas/registros/NovaFichaNaAba";
 import { AvisosDeWhatsapp } from "@/app/AvisosDeWhatsapp";
+import { WhatsappTela } from "@/app/WhatsappTela";
 import { ConfiguracoesDaEmpresa } from "@/app/ConfiguracoesDaEmpresa";
 import { NovaVendaNaAba } from "@/features/vendas/registros/NovaVendaNaAba";
 import { VendasLista } from "@/features/vendas/registros/VendasLista";
@@ -175,6 +176,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   const modulo = moduloDaRota(rota);
   // O relatório aberto pelo menu de um módulo é a mesma tela do menu Relatórios.
   const relatorio = rotaCanonica(rota);
+  if (rota === "whatsapp") return <WhatsappTela />;
   if (rota === "relatorios/cadastro") return <RelatoriosLista />;
   if (CADASTRO_DE_EMPRESAS.ehRota(rota)) return <EmpresasRotas />;
   if (CADASTRO_DE_USUARIOS.ehRota(rota)) return <UsuariosRotas />;

@@ -1,6 +1,7 @@
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import pkg from "whatsapp-web.js";
+import { lerMensagem, type MensagemBruta } from "./leitor-de-mensagens.js";
 import type { ArmazemDeSessoes, ChaveDaSessao, FabricaDeSessao, FotoBaixada, RetornosDaSessao, SessaoDoWhatsapp } from "./tipos.js";
 
 const { Client, LocalAuth, MessageMedia } = pkg;
@@ -52,6 +53,11 @@ class SessaoWhatsappWeb implements SessaoDoWhatsapp {
     cliente.on("ready", () => this.retornos.aoFicarPronta(cliente.info?.wid?.user ?? ""));
     cliente.on("auth_failure", (mensagem: string) => this.retornos.aoDesconectar(`Falha de autenticação: ${mensagem}`));
     cliente.on("disconnected", (motivo: string) => this.retornos.aoDesconectar(String(motivo)));
+
+    // Recebidas e enviadas (pelo ERP ou pelo celular): o que passar a partir de agora entra na caixa de entrada.
+    cliente.on("message_create", (mensagem) => {
+      this.retornos.aoPassarMensagem(lerMensagem(mensagem as unknown as MensagemBruta, async (lid) => (await cliente.getContactLidAndPhone([lid]))[0]?.pn));
+    });
 
     await cliente.initialize();
   }

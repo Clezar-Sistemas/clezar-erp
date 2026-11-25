@@ -88,7 +88,7 @@ describe("cores dos módulos", () => {
   const modulos = [...css.matchAll(/^\[data-modulo="([\w-]+)"\]/gm)].map((m) => m[1]!);
 
   it("há uma cor para cada módulo com tela, mais a neutra do Início", () => {
-    expect(modulos.sort()).toEqual(["administracao", "cadastros", "compras", "empresa", "encomendas", "estoque", "fichas", "financeiro", "fiscal", "inicio", "relatorios", "vendas"]);
+    expect(modulos.sort()).toEqual(["administracao", "cadastros", "compras", "empresa", "encomendas", "estoque", "fichas", "financeiro", "fiscal", "inicio", "relatorios", "vendas", "whatsapp"]);
   });
 
   describe.each(Object.keys(temas) as (keyof typeof temas)[])("no tema %s", (nome) => {

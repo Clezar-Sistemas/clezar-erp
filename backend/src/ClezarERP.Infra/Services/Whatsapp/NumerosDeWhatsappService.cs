@@ -106,7 +106,7 @@ public sealed class NumerosDeWhatsappService(
             return new ResultadoDeNumero(null, "status", "Desconecte o número antes de remover.");
         }
 
-        if (await db.MensagensDeWhatsapp.AnyAsync(m => m.NumeroId == id, ct))
+        if (await db.MensagensDeWhatsapp.AnyAsync(m => m.NumeroId == id, ct) || await db.ConversasDeWhatsapp.AnyAsync(c => c.NumeroId == id, ct))
         {
             return new ResultadoDeNumero(null, "id", "Esse número tem mensagens no histórico e não pode ser removido.");
         }

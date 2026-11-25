@@ -127,6 +127,8 @@ export const MODULOS: Modulo[] = [
     cadastros: [{ id: "relatorios/cadastro", rotulo: "Cadastro de relatórios", disponivel: true, icone: "documento" }],
     relatorios: RELATORIOS.map((r) => itemDeRelatorio(r, rotaDoRelatorio(r))),
   }),
+  // A caixa de entrada (ADR 0019). Abre pelo botão do topo, ao lado da engrenagem.
+  { id: "whatsapp", rotulo: "WhatsApp", disponivel: true, foraDoMenu: true },
   // As configurações são da empresa; cada módulo contribui com a sua. Abre pela engrenagem do topo.
   {
     ...modulo("empresa", "Configurações da empresa", {
