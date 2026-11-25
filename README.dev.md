@@ -51,8 +51,9 @@ O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVID
 | **API (hot reload)** | `dotnet watch`: salvou um `.cs`, a API se atualiza sozinha. |
 | **API (debugger)** | Debugger do .NET com breakpoints (sem hot reload). |
 | **Desktop (Electron, hot reload)** | O app com recarga automática; breakpoints no processo principal. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento. |
-| **Tudo: API (hot reload) + Desktop** | As duas juntas, com hot reload. |
-| **Tudo: API (debugger) + Desktop** | As duas juntas, com debugger na API. |
+| **Worker do WhatsApp** | O worker do WhatsApp automático (porta 3110), com breakpoints. |
+| **Tudo: API (hot reload) + Desktop** | API, app e worker juntos, com hot reload. |
+| **Tudo: API (debugger) + Desktop** | API, app e worker juntos, com debugger na API. |
 
 **Bom saber**
 - Mudou o modelo do banco? Gere a migration; ela é aplicada no próximo F5 (passo `preparar-banco`).
@@ -63,15 +64,14 @@ O app já abre apontando para a API local: o `launch.json` define `CLEZAR_SERVID
 - Cada tela de listagem aparece com **duas requisições** no log da API em desenvolvimento. É esperado: o `<StrictMode>` do React (`desktop/src/renderer/src/app/main.tsx`) monta, desmonta e monta de novo cada componente em dev, e o efeito de carga da grid (`DataGrid.tsx`) dispara a requisição nas duas montagens. O cliente aborta a primeira e só a segunda alimenta a tela, mas o servidor já tinha recebido e responde 200 às duas. No build de produção do Electron sai uma só. Não remova o StrictMode por causa disso; ele serve para pegar bugs de efeito.
 - Tinha o container antigo `clezar-dev-db` (porta 5433, de versões anteriores deste passo a passo)? Pode remover: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
 
-## WhatsApp automático (opcional)
-Precisa do worker Node ([whatsapp-worker/README.md](whatsapp-worker/README.md)) e de um número secundário. O F5 já liga a API ao worker (`launchSettings.json`, porta 3110); suba o worker em outro terminal:
+## WhatsApp automático
+O F5 sobe também o worker Node ([whatsapp-worker/README.md](whatsapp-worker/README.md)): as duas opções **Tudo** incluem a configuração **Worker do WhatsApp**, que roda `scripts/worker-dev.sh` (na primeira vez ele instala as dependências). Para rodar sem o VS Code:
 
 ```bash
-cd whatsapp-worker && npm install
-WORKER_SEGREDO=segredo-de-desenvolvimento-do-worker API_URL=http://localhost:8080 CHROMIUM_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run dev
+scripts/worker-dev.sh
 ```
 
-(`CHROMIUM_PATH` é opcional: aponta um Chrome/Brave já instalado, em vez de baixar o Chromium.) Sem configurar `Whatsapp:Worker` na API, o recurso fica desligado e nada mais é afetado.
+O script usa o Chrome, Brave ou Chromium instalado (ou o caminho em `CHROMIUM_PATH`). Use **só um número secundário**: as sessões salvas em `whatsapp-worker/dados/` são reabertas a cada F5.
 
 ## Fluxo de trabalho
 

@@ -11,7 +11,7 @@ O worker não guarda nada de negócio. Os números e a fila ficam no banco da AP
 - Conta à API cada resultado (`enviada` / `falhou` / `parcial`) com nova tentativa se a API estiver fora do ar.
 - Não reenvia mensagem repetida pela API (guarda os últimos 1000 ids enviados).
 - Ao reiniciar, **reabre sozinho** as sessões salvas. Se a API não conhece mais o número, descarta a sessão.
-- Ao desligar (`SIGINT`/`SIGTERM`), fecha os navegadores e **mantém** as sessões salvas.
+- Ao desligar (`SIGINT`/`SIGTERM`/`SIGHUP`), fecha os navegadores e **mantém** as sessões salvas.
 
 ## Rodar
 Node 22+. Na primeira vez, `npm install` não baixa o Chromium (o npm 11 bloqueia scripts de instalação): aprove o do `puppeteer` ou aponte um Chromium/Chrome já instalado.
@@ -26,7 +26,7 @@ npm install-scripts approve puppeteer   # baixa o Chromium (ou use CHROMIUM_PATH
 WORKER_SEGREDO=<o mesmo da API> API_URL=http://localhost:8080 npm run dev
 ```
 
-Em desenvolvimento (F5), a API já vem ligada ao worker pelo `launchSettings.json`: use `WORKER_SEGREDO=segredo-de-desenvolvimento-do-worker`. Em outros ambientes, o mesmo par liga o recurso na API:
+Em desenvolvimento, o F5 já sobe o worker (`scripts/worker-dev.sh`, com o mesmo segredo que o `launchSettings.json` dá à API). Em outros ambientes, o mesmo par liga o recurso na API:
 
 ```json
 "Whatsapp": { "Worker": { "Url": "http://localhost:3110", "Segredo": "<o mesmo do worker>" } }
