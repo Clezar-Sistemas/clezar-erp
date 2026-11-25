@@ -12,7 +12,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
   const { abrir } = useNavegacao();
   const abrirItem = (item: ItemDeModulo) => (item.dialogo && aoAbrirDialogo ? aoAbrirDialogo(item) : void abrir(item.id));
   const motivo = "Esta tela ainda não foi desenvolvida.";
-  // Os relatórios ficam no módulo Relatórios: nos demais, a coluna vazia não aparece.
+  // Módulo sem relatório não mostra a coluna vazia.
   const frentes = FRENTES.filter((f) => f.id !== "relatorios" || (modulo.frentes?.relatorios ?? []).length > 0);
 
   return (

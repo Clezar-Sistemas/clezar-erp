@@ -942,15 +942,17 @@ describe("Layout", () => {
     expect(screen.queryByRole("button", { name: /Administração/ })).not.toBeInTheDocument();
   });
 
-  it("o nome do módulo aparece só no módulo aberto; nos outros fica o ícone", async () => {
+  it("o menu mostra só ícones, com o nome do módulo na dica, e marca o módulo aberto", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
-    expect(within(menu).getByText("Início")).toHaveAttribute("aria-hidden", "false"); // é o módulo aberto
-    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true");
+    const vendas = within(menu).getByRole("button", { name: "Vendas" });
+    expect(vendas).toHaveAttribute("title", "Vendas");
+    expect(vendas).toHaveTextContent("");
+    expect(vendas).not.toHaveAttribute("aria-current");
 
-    await userEvent.click(within(menu).getByRole("button", { name: "Vendas" }));
-    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "false");
-    expect(within(menu).getByText("Início")).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(vendas);
+    expect(vendas).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getByRole("button", { name: "Início" })).not.toHaveAttribute("aria-current");
   });
 
   it("por enquanto o único atalho de teclado é o Ctrl/⌘+K da busca: os demais não fazem nada", async () => {
@@ -963,7 +965,7 @@ describe("Layout", () => {
     }
 
     expect(document.body.innerHTML).toBe(antes); // nada mudou na tela
-    expect(within(menu).getByText("Vendas")).toHaveAttribute("aria-hidden", "true");
+    expect(within(menu).getByRole("button", { name: "Vendas" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 
