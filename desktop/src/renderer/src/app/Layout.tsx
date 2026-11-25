@@ -4,6 +4,7 @@ import { EmAndamento } from "@/app/EmAndamento";
 import { VoltarDaAba } from "@/app/VoltarDaAba";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
+import { BotaoDoWhatsapp } from "@/app/BotaoDoWhatsapp";
 import { IconeEngrenagem } from "@/shared/ui/icones";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
 import { ehMac, useAtalho } from "@/app/atalhos";
@@ -137,6 +138,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
 
         <div className="flex items-center gap-1 justify-self-end pl-2">
           <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} expandido />
+          {!estado.administrador && <BotaoDoWhatsapp key={estado.empresaAtivaId} aoAbrir={() => void abrir("whatsapp")} />}
           {!estado.administrador && (
             <button
               type="button"
