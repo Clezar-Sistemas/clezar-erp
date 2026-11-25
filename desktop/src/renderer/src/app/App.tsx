@@ -4,7 +4,8 @@ import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { Layout } from "@/app/Layout";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
-import { moduloDaRota, rotaInicial } from "@/app/modulos";
+import { moduloDaRota, rotaCanonica, rotaInicial } from "@/app/modulos";
+import { RelatoriosLista } from "@/features/relatorios/RelatoriosLista";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
 import { CADASTRO_DE_PRODUTOS } from "@/features/estoque/produtos/cadastro";
@@ -172,6 +173,9 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
 
 const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
+  // O relatório aberto pelo menu de um módulo é a mesma tela do menu Relatórios.
+  const relatorio = rotaCanonica(rota);
+  if (rota === "relatorios/cadastro") return <RelatoriosLista />;
   if (CADASTRO_DE_EMPRESAS.ehRota(rota)) return <EmpresasRotas />;
   if (CADASTRO_DE_USUARIOS.ehRota(rota)) return <UsuariosRotas />;
   if (CADASTRO_DE_INTEGRACOES.ehRota(rota)) return <IntegracoesRotas />;
@@ -190,21 +194,21 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_CONTAS_BANCARIAS.ehRota(rota)) return <ContasBancariasRotas />;
   if (CADASTRO_DE_CONTAS_RECORRENTES.ehRota(rota)) return <ContasRecorrentesRotas />;
   if (rota === "financeiro/gerar-contas-recorrentes") return <GerarContasRecorrentes />;
-  if (rota === "relatorios/resultado-por-categoria") return <ResultadoPorCategoria />;
+  if (relatorio === "relatorios/resultado-por-categoria") return <ResultadoPorCategoria />;
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
   if (rota === "encomendas/encomendas/nova") return <NovaEncomendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
   if (rota === "encomendas/encomendas") return <EncomendasLista />;
   if (rota === "fichas/fichas/nova") return <NovaFichaNaAba />;
   if (rota === "fichas/fichas") return <FichasLista />;
-  if (rota === "relatorios/fichas-em-aberto") return <EmAbertoPorRevendedor />;
+  if (relatorio === "relatorios/fichas-em-aberto") return <EmAbertoPorRevendedor />;
   if (rota === "vendas/vendas/nova") return <NovaVendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
   if (rota === "vendas/vendas") return <VendasLista />;
-  if (rota === "relatorios/vendas-por-produto") return <VendasPorProduto />;
+  if (relatorio === "relatorios/vendas-por-produto") return <VendasPorProduto />;
   if (rota === "compras/compras/nova") return <NovaCompraNaAba />;
   if (rota === "compras/compras") return <ComprasLista />;
   if (rota.startsWith("compras/compras/")) return <DetalheDaCompraNaAba key={rota} compraId={rota.slice("compras/compras/".length)} />;
-  if (rota === "relatorios/compras-por-fornecedor") return <ComprasPorFornecedor />;
+  if (relatorio === "relatorios/compras-por-fornecedor") return <ComprasPorFornecedor />;
   if (CADASTRO_DE_MEIOS.ehRota(rota)) return <MeiosRotas />;
   if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
   if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;

@@ -12,6 +12,7 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`features/hub/ExemploPadro
 ## Layout e teclado
 
 - `Layout`: empresa ativa sempre visível, usuário, troca de empresa, menu de módulos, "Pular para o conteúdo".
+- Menu de módulos: na barra do topo, **centralizado**, só ícones (o nome vai na dica e no rótulo acessível); o módulo aberto tem o ícone na cor dele e um traço embaixo. Fiscal vem antes de Relatórios, e a lupa da busca fecha a fila. Sem espaço, o menu rola.
 - Atalhos de teclado (`useAtalho`, em `app/atalhos.tsx`): **por enquanto o único é Ctrl/⌘+K, que abre a busca global.** Os demais (menu, módulos, abas, novo, salvar, cancelar, ajuda) foram removidos de propósito; a infraestrutura continua pronta para quando voltarmos a definir atalhos. O Esc que fecha a busca, a lista de clientes e o menu do usuário é comportamento do componente, não atalho.
 - Módulo ainda não desenvolvido aparece desabilitado com o motivo.
 
@@ -28,7 +29,7 @@ Cada tela aberta é uma aba (`NavegacaoProvider` em `app/navegacao.tsx`). **A pr
 ## Módulos, cores e tela do módulo
 Cada módulo (Vendas, Encomendas, Fichas, Compras, Estoque, Financeiro, Fiscal) tem uma cor própria, usada na aba aberta (borda e título), no item do menu, nos botões e no foco dentro dele. Os tokens ficam em `styles/global.css` (`[data-modulo="x"] { --modulo }`, claro e escuro) e o contraste é testado em `tests/tokens.test.ts`. Dentro de `[data-modulo]`, `--primaria` passa a ser a cor do módulo, então os componentes não precisam saber de qual módulo são.
 
-A tela do módulo (`features/hub/Hub.tsx`) abre pelo menu lateral e lista as telas dele em quatro frentes: **Cadastros**, **Operações** (botões grandes), **Registros e consultas** e **Relatórios**. Telas novas entram em `app/modulos.ts`, na frente certa do módulo certo (um cadastro de clientes fica em Vendas, fornecedores em Compras, produtos em Estoque, formas de pagamento em Financeiro). Item `disponivel: false` aparece esmaecido com o motivo.
+A tela do módulo (`features/hub/Hub.tsx`) abre pelo menu lateral e lista as telas dele em quatro frentes: **Cadastros**, **Operações** (botões grandes), **Registros e consultas** e **Relatórios**. Relatório novo é uma linha no catálogo `app/relatorios.ts`: ele aparece no menu do módulo, no menu Relatórios e no **Cadastro de relatórios** (tipos Padrão e, no futuro, Personalizado). Telas novas entram em `app/modulos.ts`, na frente certa do módulo certo (um cadastro de clientes fica em Vendas, fornecedores em Compras, produtos em Estoque, formas de pagamento em Financeiro). Item `disponivel: false` aparece esmaecido com o motivo.
 
 ## Grid (`DataGrid`)
 
@@ -54,7 +55,7 @@ Em um cadastro com endereço, use os campos CEP, Rua, Número, Complemento, Bair
 
 ## Busca global
 
-A lupa no topo (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `app/busca.ts`). Ela se alimenta sozinha de `app/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
+A lupa no topo, depois do menu de módulos (ou Ctrl/⌘+K, o único atalho de teclado do app por enquanto) abre a busca de qualquer módulo ou tela do sistema (`BuscaGlobal`, `app/busca.ts`), que cresce da lupa para a esquerda e ocupa o lugar do menu de módulos (campo sobre os ícones, lista logo abaixo). Ela se alimenta sozinha de `app/modulos.ts`: toda tela cadastrada ali já é encontrada, sem acento nem maiúsculas, por título, módulo ou frente ("operacoes", "cadastros vendas"). Telas em breve aparecem esmaecidas e não abrem. Setas escolhem, Enter abre (a tela de um módulo troca de módulo; as demais abrem em outra aba), Esc fecha.
 
 ## Ações indisponíveis
 

@@ -1,3 +1,5 @@
+import { RELATORIOS, rotaDoRelatorio, rotaDoRelatorioNoModulo, type Relatorio } from "./relatorios";
+
 export interface ItemDeModulo {
   /** Rota completa, por exemplo "cadastros/clientes". */
   id: string;
@@ -39,6 +41,15 @@ function modulo(id: string, rotulo: string, frentes: Modulo["frentes"]): Modulo 
   return { id, rotulo, frentes, disponivel: true };
 }
 
+function itemDeRelatorio(r: Relatorio, id: string): ItemDeModulo {
+  return { id, rotulo: r.nome, disponivel: true, icone: "fluxo" };
+}
+
+/** Os relatórios que aparecem também no menu do próprio módulo. */
+function relatoriosDe(moduloId: Relatorio["moduloId"]): ItemDeModulo[] {
+  return RELATORIOS.filter((r) => r.moduloId === moduloId).map((r) => itemDeRelatorio(r, rotaDoRelatorioNoModulo(r)));
+}
+
 export const MODULOS: Modulo[] = [
   { id: "inicio", rotulo: "Início", disponivel: true },
   modulo("vendas", "Vendas", {
@@ -47,6 +58,7 @@ export const MODULOS: Modulo[] = [
     ],
     operacoes: [{ id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" }],
     registros: [{ id: "vendas/vendas", rotulo: "Vendas", disponivel: true, icone: "documento" }],
+    relatorios: relatoriosDe("vendas"),
   }),
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
@@ -59,6 +71,7 @@ export const MODULOS: Modulo[] = [
     cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
     operacoes: [{ id: "fichas/fichas/nova", rotulo: "Nova ficha", disponivel: true, icone: "mais" }],
     registros: [{ id: "fichas/fichas", rotulo: "Fichas", disponivel: true, icone: "documento" }],
+    relatorios: relatoriosDe("fichas"),
   }),
   modulo("compras", "Compras", {
     cadastros: [
@@ -67,6 +80,7 @@ export const MODULOS: Modulo[] = [
     ],
     operacoes: [{ id: "compras/compras/nova", rotulo: "Nova compra", disponivel: true, icone: "mais" }],
     registros: [{ id: "compras/compras", rotulo: "Compras", disponivel: true, icone: "documento" }],
+    relatorios: relatoriosDe("compras"),
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
@@ -105,17 +119,14 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "fluxo" },
       { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "agenda" },
     ],
-  }),
-  // Os relatórios de todas as áreas num menu só, em vez de um relatório sozinho dentro de cada módulo.
-  modulo("relatorios", "Relatórios", {
-    relatorios: [
-      { id: "relatorios/vendas-por-produto", rotulo: "Vendas por produto", disponivel: true, icone: "fluxo" },
-      { id: "relatorios/fichas-em-aberto", rotulo: "Fichas em aberto por revendedor", disponivel: true, icone: "fluxo" },
-      { id: "relatorios/compras-por-fornecedor", rotulo: "Compras por fornecedor", disponivel: true, icone: "fluxo" },
-      { id: "relatorios/resultado-por-categoria", rotulo: "Resultado por categoria", disponivel: true, icone: "fluxo" },
-    ],
+    relatorios: relatoriosDe("financeiro"),
   }),
   modulo("fiscal", "Fiscal", {}),
+  // Todos os relatórios juntos (cada um também aparece no menu do próprio módulo) e o cadastro deles.
+  modulo("relatorios", "Relatórios", {
+    cadastros: [{ id: "relatorios/cadastro", rotulo: "Cadastro de relatórios", disponivel: true, icone: "documento" }],
+    relatorios: RELATORIOS.map((r) => itemDeRelatorio(r, rotaDoRelatorio(r))),
+  }),
   // As configurações são da empresa; cada módulo contribui com a sua. Abre pela engrenagem do topo.
   {
     ...modulo("empresa", "Configurações da empresa", {
@@ -224,6 +235,7 @@ export function tituloDaRota(rota: string): string {
  */
 const MESMA_TELA: Record<string, string> = {
   "encomendas/clientes": "cadastros/clientes",
+  ...Object.fromEntries(RELATORIOS.map((r) => [rotaDoRelatorioNoModulo(r), rotaDoRelatorio(r)])),
 };
 
 /** A rota da tela de origem ("encomendas/clientes/c1" → "cadastros/clientes/c1"): duas rotas com a mesma canônica são a mesma tela. */
