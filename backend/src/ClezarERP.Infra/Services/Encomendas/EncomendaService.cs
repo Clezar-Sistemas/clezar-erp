@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Encomendas.Registros;
@@ -64,26 +65,44 @@ public sealed class EncomendaService(
         var pagina = await origem.ListarAsync(
             CriarMapa(hoje, limite),
             ajustados,
-            e => new EncomendaResumoDto(
-                e.Id,
-                e.Numero,
-                "",
-                e.DataDoPedido,
-                e.PrevisaoDeEntrega,
-                e.ClienteId,
-                e.Cliente.Nome,
-                e.Status,
-                (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega < hoje ? SituacaoDoPrazo.Atrasada
-                    : (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega <= limite ? SituacaoDoPrazo.Proxima
-                    : SituacaoDoPrazo.NoPrazo,
-                e.Itens.Sum(i => i.Solicitada),
-                e.Itens.Sum(i => i.Fabricada),
-                e.Itens.Sum(i => i.Entregue),
-                e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario)),
+            Resumo(hoje, limite),
             ct);
 
         return new PaginaDeResultado<EncomendaResumoDto>([.. pagina.Itens.Select(e => e with { Referencia = Referenciar(e.Numero) })], pagina.Total);
     }
+
+    public async Task<IReadOnlyList<EncomendaResumoDto>> EmAndamentoDoClienteAsync(Guid clienteId, CancellationToken ct)
+    {
+        var hoje = Hoje;
+        var limite = hoje.AddDays((await configuracao.ObterAsync(ct)).DiasDeAlertaDeEncomenda);
+        var encomendas = await db.Encomendas.AsNoTracking()
+            .Where(e => e.ClienteId == clienteId
+                && (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta))
+            .OrderBy(e => e.PrevisaoDeEntrega)
+            .Take(20)
+            .Select(Resumo(hoje, limite))
+            .ToListAsync(ct);
+
+        return [.. encomendas.Select(e => e with { Referencia = Referenciar(e.Numero) })];
+    }
+
+    private static Expression<Func<Encomenda, EncomendaResumoDto>> Resumo(DateOnly hoje, DateOnly limite) =>
+        e => new EncomendaResumoDto(
+            e.Id,
+            e.Numero,
+            "",
+            e.DataDoPedido,
+            e.PrevisaoDeEntrega,
+            e.ClienteId,
+            e.Cliente.Nome,
+            e.Status,
+            (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega < hoje ? SituacaoDoPrazo.Atrasada
+                : (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega <= limite ? SituacaoDoPrazo.Proxima
+                : SituacaoDoPrazo.NoPrazo,
+            e.Itens.Sum(i => i.Solicitada),
+            e.Itens.Sum(i => i.Fabricada),
+            e.Itens.Sum(i => i.Entregue),
+            e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario));
 
     public async Task<TotaisDeEncomendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {

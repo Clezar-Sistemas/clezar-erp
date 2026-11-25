@@ -4991,6 +4991,260 @@
         }
       }
     },
+    "/api/whatsapp/conversas": {
+      "get": {
+        "tags": [
+          "ConversasDeWhatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversaDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversaDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/conversas/{id}/mensagens": {
+      "get": {
+        "tags": [
+          "ConversasDeWhatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BalaoDaConversaDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BalaoDaConversaDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BalaoDaConversaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ConversasDeWhatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespostaNaConversaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespostaNaConversaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RespostaNaConversaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalaoDaConversaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalaoDaConversaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalaoDaConversaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/conversas/{id}/lida": {
+      "post": {
+        "tags": [
+          "ConversasDeWhatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/whatsapp/conversas/{id}/cliente": {
+      "put": {
+        "tags": [
+          "ConversasDeWhatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteDaConversaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteDaConversaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteDaConversaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/encomendas": {
       "get": {
         "tags": [
@@ -5189,6 +5443,55 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TotaisDeEncomendasDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/encomendas/cliente/{clienteId}/em-andamento": {
+      "get": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EncomendaResumoDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EncomendaResumoDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EncomendaResumoDto"
+                  }
                 }
               }
             }
@@ -10733,6 +11036,53 @@
           }
         }
       },
+      "BalaoDaConversaDto": {
+        "required": [
+          "id",
+          "direcao",
+          "tipo",
+          "texto",
+          "fotoUrl",
+          "em",
+          "status",
+          "erro"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direcao": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "fotoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "erro": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BancoDto": {
         "required": [
           "id",
@@ -11209,6 +11559,21 @@
           },
           "encontrada": {
             "type": "boolean"
+          }
+        }
+      },
+      "ClienteDaConversaRequest": {
+        "required": [
+          "clienteId"
+        ],
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -13121,6 +13486,71 @@
           },
           "ativo": {
             "type": "boolean"
+          }
+        }
+      },
+      "ConversaDto": {
+        "required": [
+          "id",
+          "numeroId",
+          "numeroApelido",
+          "telefone",
+          "nome",
+          "clienteId",
+          "clienteNome",
+          "previa",
+          "ultimaMensagemEm",
+          "naoLidas"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroApelido": {
+            "type": "string"
+          },
+          "telefone": {
+            "type": "string"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clienteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "clienteNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previa": {
+            "type": "string"
+          },
+          "ultimaMensagemEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "naoLidas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -17685,6 +18115,23 @@
           }
         }
       },
+      "RespostaNaConversaRequest": {
+        "required": [
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string"
+          },
+          "fotoBase64": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ResultadoDaConciliacaoDto": {
         "required": [
           "transacaoId",
@@ -19581,6 +20028,9 @@
     },
     {
       "name": "ContasRecorrentes"
+    },
+    {
+      "name": "ConversasDeWhatsapp"
     },
     {
       "name": "Encomendas"

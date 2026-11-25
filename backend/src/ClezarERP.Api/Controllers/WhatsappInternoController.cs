@@ -19,11 +19,20 @@ namespace ClezarERP.Api.Controllers;
 [Route("api/interno/whatsapp")]
 public sealed class WhatsappInternoController(
     IEventosDoWorkerService eventos,
+    IRecebimentoDeMensagensService mensagens,
     IEmpresaDoProcesso empresaDoProcesso,
     IOptions<WhatsappWorkerOptions> opcoes) : ControllerBase
 {
     [HttpPost("eventos")]
-    public async Task<IActionResult> ReceberEvento(EventoDoWorkerRequest evento, CancellationToken ct)
+    public Task<IActionResult> ReceberEvento(EventoDoWorkerRequest evento, CancellationToken ct) =>
+        ReceberAsync(evento.EmpresaId, () => eventos.ReceberAsync(evento, ct));
+
+    /// <summary>Uma mensagem que passou pelo número (ADR 0019). A foto vem junto, em base64.</summary>
+    [HttpPost("mensagens")]
+    public Task<IActionResult> ReceberMensagem(MensagemDoWorkerRequest mensagem, CancellationToken ct) =>
+        ReceberAsync(mensagem.EmpresaId, () => mensagens.ReceberAsync(mensagem, ct));
+
+    private async Task<IActionResult> ReceberAsync(Guid empresaId, Func<Task<ResultadoDoEvento>> receber)
     {
         // Sem segredo configurado, a rota nem existe.
         if (!opcoes.Value.Configurado)
@@ -36,8 +45,8 @@ public sealed class WhatsappInternoController(
             return Unauthorized();
         }
 
-        empresaDoProcesso.Definir(evento.EmpresaId);
-        var resultado = await eventos.ReceberAsync(evento, ct);
+        empresaDoProcesso.Definir(empresaId);
+        var resultado = await receber();
         if (resultado.Ok)
         {
             return NoContent();

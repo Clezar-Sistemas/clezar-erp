@@ -3646,6 +3646,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/whatsapp/conversas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConversaDto"][];
+                        "application/json": components["schemas"]["ConversaDto"][];
+                        "text/json": components["schemas"]["ConversaDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/conversas/{id}/mensagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BalaoDaConversaDto"][];
+                        "application/json": components["schemas"]["BalaoDaConversaDto"][];
+                        "text/json": components["schemas"]["BalaoDaConversaDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RespostaNaConversaRequest"];
+                    "text/json": components["schemas"]["RespostaNaConversaRequest"];
+                    "application/*+json": components["schemas"]["RespostaNaConversaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BalaoDaConversaDto"];
+                        "application/json": components["schemas"]["BalaoDaConversaDto"];
+                        "text/json": components["schemas"]["BalaoDaConversaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/conversas/{id}/lida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConversaDto"];
+                        "application/json": components["schemas"]["ConversaDto"];
+                        "text/json": components["schemas"]["ConversaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whatsapp/conversas/{id}/cliente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClienteDaConversaRequest"];
+                    "text/json": components["schemas"]["ClienteDaConversaRequest"];
+                    "application/*+json": components["schemas"]["ClienteDaConversaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConversaDto"];
+                        "application/json": components["schemas"]["ConversaDto"];
+                        "text/json": components["schemas"]["ConversaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/encomendas": {
         parameters: {
             query?: never;
@@ -3747,6 +3938,45 @@ export interface paths {
                         "text/plain": components["schemas"]["TotaisDeEncomendasDto"];
                         "application/json": components["schemas"]["TotaisDeEncomendasDto"];
                         "text/json": components["schemas"]["TotaisDeEncomendasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/cliente/{clienteId}/em-andamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clienteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaResumoDto"][];
+                        "application/json": components["schemas"]["EncomendaResumoDto"][];
+                        "text/json": components["schemas"]["EncomendaResumoDto"][];
                     };
                 };
             };
@@ -7534,6 +7764,18 @@ export interface components {
             meioDePagamentoId: null | string;
             observacao: null | string;
         };
+        BalaoDaConversaDto: {
+            /** Format: uuid */
+            id: string;
+            direcao: string;
+            tipo: string;
+            texto: string;
+            fotoUrl: null | string;
+            /** Format: date-time */
+            em: string;
+            status: string;
+            erro: null | string;
+        };
         BancoDto: {
             /** Format: uuid */
             id: string;
@@ -7655,6 +7897,10 @@ export interface components {
             parentId: null | string;
             ativo: boolean;
             encontrada: boolean;
+        };
+        ClienteDaConversaRequest: {
+            /** Format: uuid */
+            clienteId: null | string;
         };
         ClienteDto: {
             /** Format: uuid */
@@ -8099,6 +8345,23 @@ export interface components {
             /** Format: date */
             ultimaCompetencia: null | string;
             ativo: boolean;
+        };
+        ConversaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            numeroId: string;
+            numeroApelido: string;
+            telefone: string;
+            nome: null | string;
+            /** Format: uuid */
+            clienteId: null | string;
+            clienteNome: null | string;
+            previa: string;
+            /** Format: date-time */
+            ultimaMensagemEm: string;
+            /** Format: int32 */
+            naoLidas: number | string;
         };
         CriadosNaImportacaoDto: {
             /** Format: int32 */
@@ -9206,6 +9469,10 @@ export interface components {
             entidadeId: string;
             acao: string;
             alteracoes: string;
+        };
+        RespostaNaConversaRequest: {
+            texto: string;
+            fotoBase64?: null | string;
         };
         ResultadoDaConciliacaoDto: {
             /** Format: uuid */
