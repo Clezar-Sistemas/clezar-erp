@@ -14,6 +14,25 @@ function montar() {
 }
 
 describe("GerenciadorDeSessoes", () => {
+  it("entrega as mensagens à API na ordem em que passaram, mesmo que a primeira demore a ser lida", async () => {
+    const { fabrica, relator, gerenciador } = montar();
+    gerenciador.iniciar(CHAVE);
+    const { retornos } = fabrica.criadas[0]!;
+    const base = { telefone: "5511999998888", deMim: false, tipo: "texto" as const, texto: "", em: "2026-01-01T00:00:00.000Z" };
+    let terminar!: () => void;
+
+    retornos.aoPassarMensagem(new Promise((resolver) => (terminar = () => resolver({ ...base, idNoWhatsapp: "1" }))));
+    retornos.aoPassarMensagem(Promise.reject(new Error("falhou")));
+    retornos.aoPassarMensagem(Promise.resolve({ ...base, idNoWhatsapp: "2" }));
+    await assentar();
+    expect(relator.mensagens).toHaveLength(0);
+    terminar();
+    await assentar();
+
+    expect(relator.mensagens.map((m) => m.idNoWhatsapp)).toEqual(["1", "2"]);
+    expect(relator.mensagens[0]).toMatchObject({ empresaId: EMPRESA, numeroId: NUMERO });
+  });
+
   it("abre a sessão uma vez só, mesmo se pedirem de novo", () => {
     const { fabrica, gerenciador } = montar();
 

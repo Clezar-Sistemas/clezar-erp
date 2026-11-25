@@ -4,7 +4,9 @@ import type {
   EventoParaApi,
   FabricaDeSessao,
   FotoBaixada,
+  MensagemParaApi,
   Relator,
+  RelatorDeMensagens,
   RespostaDaApi,
   RetornosDaSessao,
   SessaoDoWhatsapp,
@@ -75,8 +77,14 @@ export class FabricaFalsa implements FabricaDeSessao {
   }
 }
 
-export class RelatorFalso implements Relator {
+export class RelatorFalso implements Relator, RelatorDeMensagens {
   eventos: EventoParaApi[] = [];
+  mensagens: MensagemParaApi[] = [];
+
+  async relatarMensagem(mensagem: MensagemParaApi): Promise<RespostaDaApi> {
+    this.mensagens.push(mensagem);
+    return this.resposta;
+  }
   resposta: RespostaDaApi = "ok";
 
   async relatar(evento: EventoParaApi): Promise<RespostaDaApi> {

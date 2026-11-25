@@ -4,8 +4,10 @@ import {
   type ArmazemDeSessoes,
   type ChaveDaSessao,
   type FabricaDeSessao,
+  type MensagemDaConversa,
   type PedidoDeEnvio,
   type Relator,
+  type RelatorDeMensagens,
   type SessaoDoWhatsapp,
 } from "./tipos.js";
 
@@ -19,6 +21,8 @@ interface SessaoAberta {
   telefone?: string;
   /** O QR mais recente e quando chegou: quem pede de novo para conectar recebe este, sem abrir outro navegador. */
   ultimoQr?: { texto: string; em: number };
+  /** Entrega das mensagens à API, uma de cada vez, na ordem em que passaram. */
+  entregas: Promise<void>;
 }
 
 /** Um QR do WhatsApp vale uns 20 s; passado isso é melhor recomeçar a sessão do que mostrar um código morto. */
@@ -31,7 +35,7 @@ export class GerenciadorDeSessoes {
   constructor(
     private readonly fabrica: FabricaDeSessao,
     private readonly armazem: ArmazemDeSessoes,
-    private readonly relator: Relator,
+    private readonly relator: Relator & RelatorDeMensagens,
     private readonly opcoesDaFila: OpcoesDaFila = OPCOES_PADRAO,
     private readonly agora: () => number = Date.now,
   ) {}
@@ -55,6 +59,7 @@ export class GerenciadorDeSessoes {
     const aberta: SessaoAberta = {
       chave,
       pronta: false,
+      entregas: Promise.resolve(),
       criadaEm: this.agora(),
       sessao: undefined as unknown as SessaoDoWhatsapp,
       fila: undefined as unknown as FilaDeEnvio,
@@ -70,6 +75,7 @@ export class GerenciadorDeSessoes {
         void this.relatar(chave, "pronto", { dados: telefone });
       },
       aoDesconectar: (motivo) => void this.aoDesconectar(aberta, motivo),
+      aoPassarMensagem: (leitura) => this.entregar(aberta, leitura),
     });
     aberta.fila = new FilaDeEnvio(
       aberta.sessao,
@@ -145,6 +151,19 @@ export class GerenciadorDeSessoes {
         await aberta.sessao.parar().catch(() => undefined);
       }),
     );
+  }
+
+  private entregar(aberta: SessaoAberta, leitura: Promise<MensagemDaConversa | null>): void {
+    // Já começa a observar a leitura: uma falha enquanto espera a vez não pode derrubar o processo.
+    const lida = leitura.catch((erro: unknown) => {
+      // Só o motivo: o conteúdo da conversa nunca vai para o log.
+      console.warn(`[sessao] Não consegui ler uma mensagem do número ${aberta.chave.numeroId}: ${erro instanceof Error ? erro.message : "erro"}`);
+      return null;
+    });
+    aberta.entregas = aberta.entregas.then(async () => {
+      const mensagem = await lida;
+      if (mensagem) await this.relator.relatarMensagem({ ...aberta.chave, ...mensagem });
+    });
   }
 
   private async aoDesconectar(aberta: SessaoAberta, motivo: string): Promise<void> {
