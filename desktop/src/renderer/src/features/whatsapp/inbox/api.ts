@@ -39,3 +39,8 @@ export async function vincularCliente(id: string, clienteId: string | null): Pro
   const { data, error, response } = await clienteApi().PUT("/api/whatsapp/conversas/{id}/cliente", { params: { path: { id } }, body: { clienteId } });
   return data ? null : motivo(response.status, error as CorpoDeErro);
 }
+
+export async function vincularRevendedor(id: string, revendedorId: string | null): Promise<string | null> {
+  const { data, error, response } = await clienteApi().PUT("/api/whatsapp/conversas/{id}/revendedor", { params: { path: { id } }, body: { revendedorId } });
+  return data ? null : motivo(response.status, error as CorpoDeErro);
+}

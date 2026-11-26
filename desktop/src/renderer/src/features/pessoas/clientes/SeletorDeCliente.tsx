@@ -28,6 +28,8 @@ function resumoDe(c: ClienteCompleto): ClienteResumo {
 
 interface Props {
   rotulo?: string;
+  /** Como se chama quem é procurado, nos textos da lista ("cliente", "revendedor"). */
+  nome?: string;
   valor: ClienteResumo | null;
   aoEscolher: (cliente: ClienteResumo | null) => void;
   /** Oferece “Cadastrar …” quando a busca não acha ninguém. */
@@ -43,7 +45,7 @@ interface Props {
  * Escolha rápida de cliente para venda, ficha e encomenda: digite nome, telefone ou documento (com ou sem máscara),
  * setas escolhem, Enter confirma, Esc fecha. Se não existir, cadastra na hora e já fica selecionado.
  */
-export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permitirCadastro = false, autoFoco, atrasoMs = 200, buscar = buscarNaApi, criar = criarCliente }: Props) {
+export function SeletorDeCliente({ rotulo = "Cliente", nome = "cliente", valor, aoEscolher, permitirCadastro = false, autoFoco, atrasoMs = 200, buscar = buscarNaApi, criar = criarCliente }: Props) {
   const idBase = useId();
   const idLista = `${idBase}-lista`;
   const [termo, setTermo] = useState("");
@@ -59,7 +61,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
   const oferecerCadastro = permitirCadastro && !falhou;
   const semResultado = termo.trim() !== "" && !carregando && !falhou && resultados.length === 0;
   const opcoes = oferecerCadastro ? [...resultados, "cadastrar" as const] : resultados;
-  const textoDoCadastro = termo.trim().length >= 2 ? `Cadastrar “${termo.trim()}”` : "Cadastrar novo cliente";
+  const textoDoCadastro = termo.trim().length >= 2 ? `Cadastrar “${termo.trim()}”` : `Cadastrar novo ${nome}`;
 
   // Busca com pausa; resposta de uma digitação antiga nunca sobrescreve a mais nova.
   useEffect(() => {
@@ -178,7 +180,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", valor, aoEscolher, permit
           )}
           {semResultado && (
             <li role="status" className="px-3 py-2 text-sm text-suave">
-              {termo.trim() ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado."}
+              {termo.trim() ? `Nenhum ${nome} encontrado.` : `Nenhum ${nome} cadastrado.`}
             </li>
           )}
           {resultados.map((c, i) => (
@@ -239,9 +241,21 @@ function descricaoDe(c: ClienteResumo): string {
     .join(" · ");
 }
 
-function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { aberto: boolean; nomeInicial: string; criar: Criar; aoFechar: () => void; aoCriar: (c: ClienteResumo) => void }) {
+interface PropsDoCadastroRapido {
+  aberto: boolean;
+  nomeInicial: string;
+  telefoneInicial?: string;
+  titulo?: string;
+  rotuloDoSalvar?: string;
+  criar?: Criar;
+  aoFechar: () => void;
+  aoCriar: (c: ClienteResumo) => void;
+}
+
+/** Nome, telefone e e-mail numa gaveta, para cadastrar sem sair da tela. */
+export function CadastroRapido({ aberto, nomeInicial, telefoneInicial = "", titulo = "Cadastro rápido de cliente", rotuloDoSalvar = "Cadastrar e escolher", criar = criarCliente, aoFechar, aoCriar }: PropsDoCadastroRapido) {
   const [nome, setNome] = useState(nomeInicial);
-  const [telefone, setTelefone] = useState("");
+  const [telefone, setTelefone] = useState(mascararTelefone(telefoneInicial));
   const [email, setEmail] = useState("");
   const notificar = useNotificar();
   const [salvando, setSalvando] = useState(false);
@@ -249,10 +263,10 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
   useEffect(() => {
     if (aberto) {
       setNome(nomeInicial);
-      setTelefone("");
+      setTelefone(mascararTelefone(telefoneInicial));
       setEmail("");
     }
-  }, [aberto, nomeInicial]);
+  }, [aberto, nomeInicial, telefoneInicial]);
 
   async function salvar() {
     if (nome.trim().length < 2) return notificar({ tipo: "erro", texto: "Informe o nome (mínimo 2 letras)." });
@@ -266,7 +280,7 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
   }
 
   return (
-    <Gaveta aberto={aberto} aoFechar={aoFechar} titulo="Cadastro rápido de cliente">
+    <Gaveta aberto={aberto} aoFechar={aoFechar} titulo={titulo}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -291,7 +305,7 @@ function CadastroRapido({ aberto, nomeInicial, criar, aoFechar, aoCriar }: { abe
             Cancelar
           </Button>
           <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : undefined}>
-            Cadastrar e escolher
+            {rotuloDoSalvar}
           </Button>
         </div>
       </form>

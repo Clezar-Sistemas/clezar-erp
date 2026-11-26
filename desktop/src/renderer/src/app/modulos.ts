@@ -173,6 +173,18 @@ function todosOsItens(m: Modulo): ItemDeModulo[] {
   return Object.values(m.frentes ?? {}).flat();
 }
 
+/**
+ * Uma operação "nova" pode abrir já com a pessoa escolhida ("vendas/vendas/nova/{id}"): é a mesma tela, na mesma aba, da rota sem o id.
+ */
+function semContato(rota: string): string {
+  return rota.replace(/(\/nova)\/[^/]+$/, "$1");
+}
+
+/** O id que acompanha a rota de uma operação "nova", se houver. */
+export function pessoaDaRota(rota: string, operacao: string): string | undefined {
+  return rota.startsWith(`${operacao}/`) ? rota.slice(operacao.length + 1) : undefined;
+}
+
 /** O módulo a que a rota pertence: a tela do próprio módulo ("vendas") ou uma das telas dele ("cadastros/clientes/novo"). */
 export function moduloDaRota(rota: string): Modulo | undefined {
   return MODULOS.find((m) => rota === m.id || rota.startsWith(`${m.id}/`) || todosOsItens(m).some((i) => rota === i.id || rota.startsWith(`${i.id}/`)));
@@ -217,6 +229,8 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */
 export function tituloDaRota(rota: string): string {
+  const base = semContato(rota);
+  if (base !== rota) return tituloDaRota(base);
   const raiz = Object.keys(RECURSOS).find((r) => rota === r || rota.startsWith(`${r}/`));
   if (raiz) {
     const { plural, cadastro } = RECURSOS[raiz]!;
@@ -254,6 +268,8 @@ export function rotaCanonica(rota: string): string {
  * ("cadastros/clientes#registro"); qualquer outra rota é um tipo só dela (a lista, a tela do módulo, uma consulta...).
  */
 export function tipoDaRota(rota: string): string {
+  const base = semContato(rota);
+  if (base !== rota) return tipoDaRota(base);
   const canonica = rotaCanonica(rota);
   for (const modulo of MODULOS) {
     for (const item of todosOsItens(modulo)) {

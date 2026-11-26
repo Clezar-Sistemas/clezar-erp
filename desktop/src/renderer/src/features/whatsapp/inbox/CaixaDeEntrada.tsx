@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { Divisor, useLarguraAjustavel } from "@/shared/ui/Divisor";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
 import { marcarLida, type Conversa } from "./api";
 import { Chat } from "./Chat";
@@ -14,10 +16,14 @@ interface Props {
   aoConfigurarNumeros: () => void;
 }
 
-/** A caixa de entrada: conversas à esquerda, o chat no meio e o contato à direita (ADR 0019). */
+/** A caixa de entrada: conversas à esquerda, o chat no meio e o contato à direita (ADR 0019), com as colunas ajustáveis. */
 export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }: Props) {
   const [busca, setBusca] = useState("");
+  const colunaDasConversas = useLarguraAjustavel("whatsapp.largura.conversas", { padrao: 288, minima: 220, maxima: 480 });
+  const colunaDoContato = useLarguraAjustavel("whatsapp.largura.contato", { padrao: 352, minima: 288, maxima: 600 });
   const { conversas, falhou, recarregar } = useConversas(busca);
+  const [soNaoLidas, setSoNaoLidas] = useState(false);
+  const listadas = soNaoLidas ? conversas?.filter((c) => Number(c.naoLidas) > 0) : conversas;
   const [selecionada, setSelecionada] = useState<Conversa | null>(null);
   // A busca pode tirar a conversa aberta da lista; ela continua aberta com o último dado conhecido.
   const aberta = conversas?.find((c) => c.id === selecionada?.id) ?? selecionada;
@@ -37,7 +43,7 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
 
   return (
     <div className="flex h-full min-h-0">
-      <aside className="flex w-72 shrink-0 flex-col border-r border-borda">
+      <aside style={{ width: colunaDasConversas.largura }} className="flex min-w-[220px] flex-col">
         <div className="flex items-center gap-2 border-b border-borda p-3">
           <input
             type="search"
@@ -51,6 +57,22 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
             Números
           </Button>
         </div>
+        <div role="group" aria-label="Filtrar conversas" className="flex gap-1.5 border-b border-borda px-3 py-2">
+          {[
+            { rotulo: "Todas", valor: false },
+            { rotulo: "Não lidas", valor: true },
+          ].map((f) => (
+            <button
+              key={f.rotulo}
+              type="button"
+              aria-pressed={soNaoLidas === f.valor}
+              onClick={() => setSoNaoLidas(f.valor)}
+              className={cn("rounded-full border border-borda px-3 py-0.5 text-xs font-medium", soNaoLidas === f.valor ? "border-primaria bg-primaria text-primaria-texto" : "text-suave hover:bg-realce")}
+            >
+              {f.rotulo}
+            </button>
+          ))}
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {conversas === null && !falhou && <Carregando rotulo="Carregando as conversas" />}
           {conversas === null && falhou && (
@@ -62,16 +84,19 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
               descricao={busca ? undefined : "Com um número conectado, as mensagens que chegarem ou saírem a partir de agora aparecem aqui."}
             />
           )}
-          {conversas && conversas.length > 0 && (
-            <ListaDeConversas conversas={conversas} selecionadaId={aberta?.id ?? null} mostrarNumero={variosNumeros} aoEscolher={(id) => setSelecionada(conversas.find((c) => c.id === id) ?? null)} />
+          {soNaoLidas && Number(conversas?.length) > 0 && listadas?.length === 0 && <EstadoVazio titulo="Nenhuma conversa não lida" />}
+          {listadas && listadas.length > 0 && (
+            <ListaDeConversas conversas={listadas} selecionadaId={aberta?.id ?? null} mostrarNumero={variosNumeros} aoEscolher={(id) => setSelecionada(listadas.find((c) => c.id === id) ?? null)} />
           )}
         </div>
       </aside>
+      <Divisor rotulo="Largura da lista de conversas" coluna={colunaDasConversas} lado="esquerda" />
 
       {aberta ? (
         <>
           <Chat key={aberta.id} conversa={aberta} />
-          <aside aria-label="Contato" className="hidden w-80 shrink-0 overflow-y-auto border-l border-borda lg:block">
+          <Divisor rotulo="Largura do painel do contato" coluna={colunaDoContato} lado="direita" className="hidden lg:block" />
+          <aside aria-label="Contato" style={{ width: colunaDoContato.largura }} className="hidden min-w-72 overflow-y-auto lg:block">
             {painelDoContato(aberta, () => void recarregar())}
           </aside>
         </>

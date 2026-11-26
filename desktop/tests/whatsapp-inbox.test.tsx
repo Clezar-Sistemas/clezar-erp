@@ -27,6 +27,8 @@ const maria: Conversa = {
   nome: "Maria",
   clienteId: null,
   clienteNome: null,
+  revendedorId: null,
+  revendedorNome: null,
   previa: "Tem tamanho G?",
   ultimaMensagemEm: "2026-11-24T12:00:00Z",
   naoLidas: 2,

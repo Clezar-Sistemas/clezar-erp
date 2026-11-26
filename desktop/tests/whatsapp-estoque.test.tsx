@@ -62,7 +62,7 @@ const SALDOS: SaldoResumo[] = [
   { produtoId: "p2", referencia: "B-2", produto: "Pijama curto", marca: "Marca", grade: "Adulto", categoria: null, imagemUrl: null, total: 0, ativo: true, tamanhos: [{ skuId: "s4", tamanho: "U", quantidade: 0 }] },
 ];
 
-const NUMERO_VENDAS = { id: "n1", apelido: "Vendas", telefone: "5541988887777", status: "Conectado", limiteDiario: 200 };
+const NUMERO_VENDAS = { id: "n1", apelido: "Vendas", telefone: "5541988887777", status: "Conectado" };
 
 async function abrirTela() {
   api.carregarSaldos.mockResolvedValue({ itens: SALDOS, total: 2 });
@@ -146,8 +146,8 @@ describe("enviar no WhatsApp", () => {
   it("com mais de um número conectado, deixa escolher por qual enviar", async () => {
     whatsapp.listarNumeros.mockResolvedValue([
       NUMERO_VENDAS,
-      { id: "n2", apelido: "Cobrança", telefone: null, status: "Conectado", limiteDiario: 100 },
-      { id: "n3", apelido: "Reserva", telefone: null, status: "Desconectado", limiteDiario: 100 },
+      { id: "n2", apelido: "Cobrança", telefone: null, status: "Conectado" },
+      { id: "n3", apelido: "Reserva", telefone: null, status: "Desconectado" },
     ]);
     const dialogo = await marcarEAbrir();
     await escolherMaria(dialogo);
