@@ -25,6 +25,11 @@ public sealed class ConversaDeWhatsapp : EntidadeTenant
 
     public Cliente? Cliente { get; set; }
 
+    /// <summary>Revendedor escolhido à mão. Sem ele, o revendedor é achado pelo telefone, como o cliente.</summary>
+    public Guid? RevendedorId { get; set; }
+
+    public Revendedor? Revendedor { get; set; }
+
     public string Previa { get; set; } = string.Empty;
 
     public DateTime UltimaMensagemEm { get; set; }

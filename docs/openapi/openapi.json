@@ -5245,6 +5245,66 @@
         }
       }
     },
+    "/api/whatsapp/conversas/{id}/revendedor": {
+      "put": {
+        "tags": [
+          "ConversasDeWhatsapp"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevendedorDaConversaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevendedorDaConversaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RevendedorDaConversaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/encomendas": {
       "get": {
         "tags": [
@@ -13498,6 +13558,8 @@
           "nome",
           "clienteId",
           "clienteNome",
+          "revendedorId",
+          "revendedorNome",
           "previa",
           "ultimaMensagemEm",
           "naoLidas"
@@ -13532,6 +13594,19 @@
             "format": "uuid"
           },
           "clienteNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revendedorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "revendedorNome": {
             "type": [
               "null",
               "string"
@@ -16562,8 +16637,7 @@
           "id",
           "apelido",
           "telefone",
-          "status",
-          "limiteDiario"
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -16582,34 +16656,17 @@
           },
           "status": {
             "type": "string"
-          },
-          "limiteDiario": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           }
         }
       },
       "NumeroDeWhatsappRequest": {
         "required": [
-          "apelido",
-          "limiteDiario"
+          "apelido"
         ],
         "type": "object",
         "properties": {
           "apelido": {
             "type": "string"
-          },
-          "limiteDiario": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           }
         }
       },
@@ -18452,6 +18509,21 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "RevendedorDaConversaRequest": {
+        "required": [
+          "revendedorId"
+        ],
+        "type": "object",
+        "properties": {
+          "revendedorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

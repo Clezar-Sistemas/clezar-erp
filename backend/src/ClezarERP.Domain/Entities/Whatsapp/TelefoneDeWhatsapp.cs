@@ -18,6 +18,14 @@ public static class TelefoneDeWhatsapp
             : digitos;
     }
 
+    /// <summary>O telefone de um cadastro (só dígitos, com ou sem o 55) na forma que a conversa usa.</summary>
+    public static string DoCadastro(string digitos)
+    {
+        ArgumentNullException.ThrowIfNull(digitos);
+
+        return Canonico(digitos.Length is 10 or 11 ? Brasil + digitos : digitos);
+    }
+
     /// <summary>As formas em que o telefone pode estar gravado: com e sem o 55, com e sem o nono dígito.</summary>
     public static IReadOnlyList<string> Variantes(string canonico)
     {

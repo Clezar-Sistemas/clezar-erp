@@ -22,7 +22,7 @@ vi.mock("@/features/whatsapp/api", () => api);
 const { NumerosDeWhatsapp } = await import("@/features/whatsapp/NumerosDeWhatsapp");
 
 function numero(apelido: string, status = "Desconectado", extra: Partial<NumeroDeWhatsapp> = {}): NumeroDeWhatsapp {
-  return { id: `id-${apelido}`, apelido, telefone: null, status, limiteDiario: 200, ...extra };
+  return { id: `id-${apelido}`, apelido, telefone: null, status, ...extra };
 }
 
 // A tela ouve em dois lugares (os números e as mensagens): o evento chega aos dois, como na ponte de verdade.
@@ -225,25 +225,22 @@ describe("Números de WhatsApp", () => {
     expect(api.removerNumero).toHaveBeenCalledWith("id-Vendas");
   });
 
-  it("adiciona um número com o nome e o limite, e limpa o formulário", async () => {
+  it("adiciona um número com o nome e limpa o formulário", async () => {
     api.listarNumeros.mockResolvedValue([]);
-    api.criarNumero.mockResolvedValue({ ok: true, valor: numero("Vendas", "Desconectado", { limiteDiario: 150 }) });
+    api.criarNumero.mockResolvedValue({ ok: true, valor: numero("Vendas", "Desconectado") });
     const usuario = userEvent.setup();
     abrir();
     await screen.findByText("Nenhum número ainda");
 
     await usuario.type(screen.getByLabelText("Nome do número"), "  Vendas ");
-    const limite = screen.getByLabelText("Mensagens por dia");
-    await usuario.clear(limite);
-    await usuario.type(limite, "150");
     await usuario.click(screen.getByRole("button", { name: "Adicionar número" }));
 
-    await waitFor(() => expect(api.criarNumero).toHaveBeenCalledWith({ apelido: "Vendas", limiteDiario: 150 }));
+    await waitFor(() => expect(api.criarNumero).toHaveBeenCalledWith({ apelido: "Vendas" }));
     expect(await screen.findByRole("listitem", { name: "Número Vendas" })).toBeInTheDocument();
     expect(screen.getByLabelText("Nome do número")).toHaveValue("");
   });
 
-  it("não deixa adicionar sem nome nem com limite fora de 1 a 1000", async () => {
+  it("não deixa adicionar sem nome", async () => {
     api.listarNumeros.mockResolvedValue([]);
     const usuario = userEvent.setup();
     abrir();
@@ -255,11 +252,6 @@ describe("Números de WhatsApp", () => {
     await usuario.type(screen.getByLabelText("Nome do número"), "Vendas");
     expect(adicionar()).not.toHaveAttribute("aria-disabled", "true");
 
-    const limite = screen.getByLabelText("Mensagens por dia");
-    await usuario.clear(limite);
-    await usuario.type(limite, "5000");
-    expect(adicionar()).toHaveAttribute("aria-disabled", "true");
-    expect(api.criarNumero).not.toHaveBeenCalled();
   });
 
   it("para de ouvir os eventos ao sair da tela", async () => {

@@ -8,6 +8,8 @@ public sealed record ConversaDto(
     string? Nome,
     Guid? ClienteId,
     string? ClienteNome,
+    Guid? RevendedorId,
+    string? RevendedorNome,
     string Previa,
     DateTime UltimaMensagemEm,
     int NaoLidas);
@@ -23,6 +25,9 @@ public sealed record RespostaNaConversaRequest(string Texto, string? FotoBase64 
 
 /// <summary>Nulo desfaz a escolha: o cliente volta a ser achado pelo telefone.</summary>
 public sealed record ClienteDaConversaRequest(Guid? ClienteId);
+
+/// <summary>Nulo desfaz a escolha: o revendedor volta a ser achado pelo telefone.</summary>
+public sealed record RevendedorDaConversaRequest(Guid? RevendedorId);
 
 public sealed record ResultadoDeConversa<T>(T? Valor, string? Campo = null, string? Mensagem = null, bool NaoEncontrado = false)
     where T : class
@@ -44,4 +49,6 @@ public interface IConversasDeWhatsappService
     Task<ResultadoDeConversa<ConversaDto>> MarcarLidaAsync(Guid conversaId, CancellationToken ct);
 
     Task<ResultadoDeConversa<ConversaDto>> VincularClienteAsync(Guid conversaId, ClienteDaConversaRequest dados, CancellationToken ct);
+
+    Task<ResultadoDeConversa<ConversaDto>> VincularRevendedorAsync(Guid conversaId, RevendedorDaConversaRequest dados, CancellationToken ct);
 }

@@ -3596,6 +3596,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("previa");
 
+                    b.Property<Guid?>("RevendedorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revendedor_id");
+
                     b.Property<string>("Telefone")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3617,6 +3621,9 @@ namespace ClezarERP.Infra.Data.Migrations
 
                     b.HasIndex("ClienteId")
                         .HasDatabaseName("ix_conversas_de_whatsapp_cliente_id");
+
+                    b.HasIndex("RevendedorId")
+                        .HasDatabaseName("ix_conversas_de_whatsapp_revendedor_id");
 
                     b.HasIndex("EmpresaId", "UltimaMensagemEm")
                         .HasDatabaseName("ix_conversas_de_whatsapp_empresa_id_ultima_mensagem_em");
@@ -3832,10 +3839,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
 
-                    b.Property<int>("LimiteDiario")
-                        .HasColumnType("integer")
-                        .HasColumnName("limite_diario");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3862,8 +3865,6 @@ namespace ClezarERP.Infra.Data.Migrations
 
                     b.ToTable("numeros_de_whatsapp", null, t =>
                         {
-                            t.HasCheckConstraint("ck_numeros_de_whatsapp_limite", "limite_diario between 1 and 1000");
-
                             t.HasCheckConstraint("ck_numeros_de_whatsapp_status", "status IN ('Desconectado', 'AguardandoQr', 'Conectado')");
                         });
                 });
@@ -4431,9 +4432,17 @@ namespace ClezarERP.Infra.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_conversas_de_whatsapp_numeros_de_whatsapp_numero_id");
 
+                    b.HasOne("ClezarERP.Domain.Entities.Pessoas.Revendedor", "Revendedor")
+                        .WithMany()
+                        .HasForeignKey("RevendedorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversas_de_whatsapp_revendedores_revendedor_id");
+
                     b.Navigation("Cliente");
 
                     b.Navigation("Numero");
+
+                    b.Navigation("Revendedor");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Whatsapp.MensagemDaConversa", b =>

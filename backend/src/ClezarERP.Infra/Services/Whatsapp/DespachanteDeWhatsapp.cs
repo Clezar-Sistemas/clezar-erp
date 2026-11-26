@@ -20,8 +20,6 @@ public sealed class DespachanteDeWhatsapp(
 {
     public const int TamanhoDoLote = 10;
 
-    public static readonly TimeSpan JanelaDoLimite = TimeSpan.FromHours(24);
-
     public static readonly TimeSpan PrazoDoEnvio = TimeSpan.FromMinutes(10);
 
     private static readonly TimeSpan EsperaSemWorker = TimeSpan.FromSeconds(30);
@@ -98,12 +96,10 @@ public sealed class DespachanteDeWhatsapp(
         }
 
         var agora = relogio.GetUtcNow().UtcDateTime;
-        var desde = agora - JanelaDoLimite;
         var enviando = await db.MensagensDeWhatsapp.CountAsync(m => m.NumeroId == numeroId && m.Status == StatusDaMensagem.Enviando, ct);
-        var enviadasNaJanela = await db.MensagensDeWhatsapp.CountAsync(m => m.NumeroId == numeroId && m.Status == StatusDaMensagem.Enviada && m.EnviadaEm >= desde, ct);
 
-        // O limite diário conta o que já saiu e o que está a caminho; o lote limita quantas ficam na memória do worker de uma vez.
-        var vagas = Math.Min(numero.LimiteDiario - enviadasNaJanela - enviando, TamanhoDoLote - enviando);
+        // O lote limita quantas ficam na memória do worker de uma vez.
+        var vagas = TamanhoDoLote - enviando;
         if (vagas <= 0)
         {
             return;
