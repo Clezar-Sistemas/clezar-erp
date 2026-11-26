@@ -1,3 +1,4 @@
+import { IconeCadastros } from "@/shared/ui/icones";
 import { z } from "zod";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { ListaDeCadastro } from "@/app/ListaDeCadastro";
@@ -5,7 +6,6 @@ import { RotasDeCadastro } from "@/app/RotasDeCadastro";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import type { ColunaGrid } from "@/shared/grid/logica";
-import { IconeCadastros } from "@/shared/ui/icones";
 import { alterarSituacaoDaEmpresa, atualizarEmpresa, carregarEmpresas, criarEmpresa, obterEmpresa, type Empresa } from "./api";
 import { CADASTRO_DE_EMPRESAS } from "./cadastro";
 

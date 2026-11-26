@@ -556,9 +556,9 @@ describe("DataGrid · ações da linha", () => {
     // Na linha a ordem é a mesma: o menu (três pontos), a ação principal, os dados e a sobra por último.
     const celulas = screen.getByText("Pessoa 0").closest("tr")!.querySelectorAll("td");
     expect(celulas).toHaveLength(cabecalhos.length);
-    expect(celulas[0]).toHaveClass("sticky", "left-0", "bg-fundo");
+    expect(celulas[0]).toHaveClass("sticky", "left-0", "bg-fundo-suave");
     expect(within(celulas[0] as HTMLElement).getByRole("button", { name: "Mais opções" })).toBeInTheDocument();
-    expect(celulas[1]).toHaveClass("sticky", "bg-fundo");
+    expect(celulas[1]).toHaveClass("sticky", "bg-fundo-suave");
     expect(celulas[1]).toHaveStyle({ left: "36px" });
     // O ícone fica centralizado na coluna.
     expect(within(celulas[1] as HTMLElement).getByRole("button", { name: "Ver Pessoa 0" }).parentElement).toHaveClass("justify-center");

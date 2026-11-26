@@ -118,7 +118,7 @@ const LARGURA_DAS_ACOES = 56;
 const LARGURA_DA_SELECAO = 40;
 
 /** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
-const CELULA_FIXA = "sticky bg-fundo bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
+const CELULA_FIXA = "sticky bg-fundo-suave bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
 
 export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, recarregarRef, arvore, detalhe, selecao }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
@@ -339,7 +339,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             aria-label="Buscar"
             value={buscaDigitada}
             placeholder="Buscar"
-            className="h-10 rounded-full border-transparent bg-fundo-suave pl-11 shadow-none focus-visible:bg-fundo"
+            className="h-10 rounded-full border-transparent bg-campo pl-11 shadow-none focus-visible:bg-cartao"
             onChange={(e) => setBuscaDigitada(e.target.value)}
           />
           <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
@@ -356,7 +356,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           <IconeBusca width={18} height={18} className={cn(carregando && "lupa-procurando")} />
         </button>
         {selecao && marcadas.size > 0 && (
-          <div role="group" aria-label="Ações para as linhas marcadas" className="flex shrink-0 items-center gap-1 rounded-full bg-fundo-suave py-0.5 pl-3 pr-1 text-sm">
+          <div role="group" aria-label="Ações para as linhas marcadas" className="flex shrink-0 items-center gap-1 rounded-full bg-cartao py-0.5 pl-3 pr-1 text-sm">
             <span className="mr-1 font-medium tabular-nums">{marcadas.size === 1 ? "1 marcada" : `${marcadas.size} marcadas`}</span>
             {selecao.acoes.map((a) => (
               <button
@@ -648,10 +648,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         ) : (
           <table className="border-collapse text-sm" style={{ tableLayout: "fixed", width: "100%", minWidth: larguraTotal }}>
             <caption className="sr-only">{titulo}</caption>
-            <thead className="sticky top-0 z-10 bg-fundo-suave text-left text-xs text-suave">
+            <thead className="sticky top-0 z-10 bg-cartao text-left text-xs text-suave">
               <tr>
                 {selecao && (
-                  <th scope="col" style={{ width: LARGURA_DA_SELECAO }} className="sticky left-0 z-20 h-11 select-none bg-fundo-suave px-3 shadow-[inset_-1px_0_0_var(--borda)]">
+                  <th scope="col" style={{ width: LARGURA_DA_SELECAO }} className="sticky left-0 z-20 h-11 select-none bg-cartao px-3 shadow-[inset_-1px_0_0_var(--borda)]">
                     <input
                       type="checkbox"
                       aria-label="Marcar todas desta página"
@@ -670,11 +670,11 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         (abrir). O z-20 as põe acima das alças de redimensionar (z-10): as colunas de dados passam por baixo delas, e
                         as alças não podem aparecer por cima. */}
                     {temMenu && (
-                      <th scope="col" style={{ width: LARGURA_DO_MENU, left: larguraDaSelecao }} className="sticky left-0 z-20 h-11 select-none bg-fundo-suave px-1 font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
+                      <th scope="col" style={{ width: LARGURA_DO_MENU, left: larguraDaSelecao }} className="sticky left-0 z-20 h-11 select-none bg-cartao px-1 font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
                         <span className="sr-only">Menu</span>
                       </th>
                     )}
-                    <th scope="col" style={{ width: LARGURA_DAS_ACOES, left: larguraDaSelecao + larguraDoMenu }} className="sticky z-20 h-11 select-none whitespace-nowrap bg-fundo-suave px-3 text-center font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
+                    <th scope="col" style={{ width: LARGURA_DAS_ACOES, left: larguraDaSelecao + larguraDoMenu }} className="sticky z-20 h-11 select-none whitespace-nowrap bg-cartao px-3 text-center font-semibold shadow-[inset_-1px_0_0_var(--borda)]">
                       Ação
                     </th>
                   </>
@@ -806,7 +806,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   let quantas = 0;
                   while (i + quantas < todos.length && textoDoGrupo(colunaDoGrupo, todos[i + quantas]!) === grupo) quantas++;
                   tituloDoGrupo = (
-                    <tr key={`grupo:${i}`} className="border-t border-borda bg-fundo-suave">
+                    <tr key={`grupo:${i}`} className="border-t border-borda bg-cartao">
                       <td colSpan={visiveis.length + colunasDeAcao + 1} className="px-3 py-0">
                         <button type="button" aria-expanded={!recolhido} className="flex h-10 w-full cursor-pointer items-center gap-2 text-left text-sm" onClick={() => alternarGrupo(grupo)}>
                           <IconeSeta className={cn("shrink-0 text-suave transition-transform", recolhido && "-rotate-90")} />
@@ -893,7 +893,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                 );
                 const emDetalhe =
                   detalhe && ramo && !ramo.recolhida ? (
-                    <tr key={`detalhe:${idDaLinha(linha)}`} className="border-t border-borda bg-fundo-suave">
+                    <tr key={`detalhe:${idDaLinha(linha)}`} className="border-t border-borda bg-cartao">
                       <td colSpan={visiveis.length + colunasDeAcao + 1} className="px-3 py-3">
                         {detalhe(linha)}
                       </td>

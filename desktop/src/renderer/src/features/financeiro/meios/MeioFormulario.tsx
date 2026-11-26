@@ -1,6 +1,6 @@
+import { IconeCadastros } from "@/shared/ui/icones";
 import { useEffect, useRef } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { IconeCadastros } from "@/shared/ui/icones";
 import { CampoFlag, CampoMascarado, CampoSelecao, CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";

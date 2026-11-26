@@ -4,23 +4,20 @@ import { moduloDaRota } from "@/app/modulos";
 import { tituloDaAba, type Aba } from "@/app/navegacao";
 import { Popover } from "@/shared/ui/Popover";
 import { IconeFechar } from "@/shared/ui/icones";
-import { cn } from "@/shared/lib/utils";
 
 interface Props {
   abas: Aba[];
   ativaId: string;
   ativar(id: string): void;
   fechar(id: string): Promise<boolean>;
-  /** Nomes do menu à mostra: mostra o nome ("Em andamento") ao lado do contador. */
-  expandido?: boolean;
 }
 
 /**
  * Telas deixadas de lado enquanto a pessoa faz outra coisa (uma venda pela metade, um cadastro aberto). Substitui a barra de abas:
- * só aparece quando há alguma, como um contador discreto no menu do topo; clicar mostra a lista para voltar a uma ou descartá-la.
+ * só aparece quando há alguma, como um contador discreto (só o número; o nome vai na dica) no menu do topo; clicar mostra a lista para voltar a uma ou descartá-la.
  * A primeira aba (a tela do módulo atual) não conta: ela é o próprio menu.
  */
-export function EmAndamento({ abas, ativaId, ativar, fechar, expandido = false }: Props) {
+export function EmAndamento({ abas, ativaId, ativar, fechar }: Props) {
   const [aberto, setAberto] = useState(false);
   const pendentes = abas.slice(1).filter((a) => a.id !== ativaId);
   if (pendentes.length === 0) return null;
@@ -37,14 +34,11 @@ export function EmAndamento({ abas, ativaId, ativar, fechar, expandido = false }
           aria-expanded={aberto}
           aria-label={`Em andamento: ${pendentes.length}`}
           title={rotulo}
-          className="flex h-9 items-center overflow-hidden whitespace-nowrap rounded-full px-1.5 text-sm font-medium text-texto hover:bg-realce"
+          className="inline-flex size-9 items-center justify-center rounded-full font-medium hover:bg-realce"
           onClick={() => setAberto((a) => !a)}
         >
           <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primaria text-xs text-primaria-texto">
             {pendentes.length}
-          </span>
-          <span aria-hidden={!expandido} className={cn("overflow-hidden truncate text-left transition-[max-width,opacity,margin] duration-200", expandido ? "ml-2 mr-1.5 max-w-32 opacity-100" : "ml-0 mr-0 max-w-0 opacity-0")}>
-            Em andamento
           </span>
         </button>
       }

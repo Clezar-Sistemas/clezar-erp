@@ -11,6 +11,7 @@ import { useNavegacao } from "@/app/navegacao";
 import { carregarEncomendas, type EncomendaResumo } from "@/features/encomendas/registros/api";
 import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus } from "@/features/encomendas/registros/valores";
 import { agruparPorDia, diasDaJanela, faixaDaJanela, inicioDaJanela, paraIso, pontosDoDia, SEMANAS_DA_JANELA, siglaDoMes, SITUACOES_DO_CALENDARIO, somarDias, type SituacaoNoCalendario } from "./calendario";
+import { IconeDoModulo } from "@/app/iconesDeModulo";
 
 const COR_DO_PONTO: Record<SituacaoNoCalendario, string> = { novo: "bg-suave", producao: "bg-acao-amarelo", parcial: "bg-alerta", pronta: "bg-acao-verde", atrasada: "bg-perigo" };
 const TOM_DO_SELO: Record<SituacaoNoCalendario, TomDoSelo> = { novo: "neutro", producao: "alerta", parcial: "alerta", pronta: "sucesso", atrasada: "perigo" };
@@ -142,11 +143,12 @@ export function CalendarioDeEntregas() {
                 {menuDoDia === d.iso && (
                   <div role="menu" aria-label={`Criar em ${formatarData(d.iso)}`} className="menu-descendo absolute right-0 top-full z-20 mt-1 w-44 rounded-padrao border border-borda bg-cartao p-1 shadow-cartao">
                     {[
-                      { rotulo: "Nova venda", rota: "vendas/vendas/nova" },
-                      { rotulo: "Nova ficha", rota: "fichas/fichas/nova" },
-                      { rotulo: "Nova encomenda", rota: "encomendas/encomendas/nova" },
+                      { rotulo: "Nova venda", modulo: "vendas", rota: "vendas/vendas/nova" },
+                      { rotulo: "Nova ficha", modulo: "fichas", rota: "fichas/fichas/nova" },
+                      { rotulo: "Nova encomenda", modulo: "encomendas", rota: "encomendas/encomendas/nova" },
                     ].map((opcao) => (
-                      <button key={opcao.rota} type="button" role="menuitem" className="flex h-9 w-full items-center rounded-padrao px-2 text-left text-sm hover:bg-realce" onClick={() => criar(opcao.rota, d.iso)}>
+                      <button key={opcao.rota} type="button" role="menuitem" data-modulo={opcao.modulo} className="flex h-9 w-full items-center gap-2 rounded-padrao [&_svg]:size-4 [&_svg]:text-[var(--modulo-icone,var(--primaria))] px-2 text-left text-sm hover:bg-realce" onClick={() => criar(opcao.rota, d.iso)}>
+                        <IconeDoModulo id={opcao.modulo} />
                         {opcao.rotulo}
                       </button>
                     ))}

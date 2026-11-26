@@ -16,7 +16,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
   const frentes = FRENTES.filter((f) => f.id !== "relatorios" || (modulo.frentes?.relatorios ?? []).length > 0);
 
   return (
-    <div className="flex min-h-full flex-col overflow-x-hidden bg-[color-mix(in_oklab,var(--modulo)_9%,var(--fundo))]">
+    <div className="flex min-h-full flex-col overflow-x-hidden bg-[color-mix(in_oklab,var(--modulo)_9%,var(--fundo-suave))]">
       <header className="flex shrink-0 items-center gap-3 px-3 py-2">
         <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primaria text-primaria-texto shadow-sm [&_svg]:size-5">
           <IconeDoModulo id={modulo.id} />

@@ -27,6 +27,8 @@ interface Props<TValores extends FieldValues, TRegistro extends { id: string; no
   campos(form: UseFormReturn<TValores>, contexto: { registro: TRegistro | null; atualizando: boolean }): ReactNode;
   /** Blocos extras do painel da direita, abaixo da situação (ex.: a foto do registro). Só aparece com um registro já existente. */
   lateral?(contexto: { registro: TRegistro }): ReactNode;
+  /** Os campos têm uma coluna extra ao lado (fotos). */
+  largo?: boolean;
   id?: string;
   editar?: boolean;
   duplicar?: boolean;
@@ -48,6 +50,7 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
   paraPedido,
   campos,
   lateral,
+  largo,
   id,
   editar,
   duplicar,
@@ -87,6 +90,8 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
       // Recria o formulário quando o cadastro muda no servidor (nova versão), para não editar dado velho.
       key={registro ? `${registro.id}:${registro.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
       titulo={textos.dados}
+      tituloNaBarra={titulo}
+      largo={largo}
       rotuloSalvar={atualizando ? "Salvar alterações" : textos.cadastrar}
       schema={schema}
       valoresIniciais={(registro ? deRegistro(registro) : valoresEmBranco) as DefaultValues<TValores>}
@@ -98,7 +103,7 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
       aoCancelar={() => void fechar()}
       acoes={
         somenteLeitura && registro ? (
-          <Button className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${raiz}/${registro.id}/editar`)}>
+          <Button tamanho="pequeno" className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${raiz}/${registro.id}/editar`)}>
             <IconeLapis />
             Editar
           </Button>

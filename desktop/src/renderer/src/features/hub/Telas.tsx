@@ -5,6 +5,7 @@ import { Cartao } from "@/shared/ui/cartao";
 import { Formulario } from "@/app/Formulario";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
 import { useAbas } from "@/app/navegacao";
+import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { IconeEsquerda } from "@/shared/ui/icones";
 import { ToggleTema } from "@/app/ToggleTema";
 import type { EstadoSessao } from "@comum/tipos";
@@ -137,7 +138,16 @@ export interface AbaDoInicio {
   id: string;
   rotulo: string;
   conteudo: ReactNode;
+  /** O ícone e o módulo que dá a cor dele. */
+  icone?: ReactNode;
+  modulo?: string;
 }
+
+const ATALHOS_DO_INICIO = [
+  { rotulo: "Nova ficha", modulo: "fichas", rota: "fichas/fichas/nova" },
+  { rotulo: "Nova encomenda", modulo: "encomendas", rota: "encomendas/encomendas/nova" },
+  { rotulo: "Nova venda", modulo: "vendas", rota: "vendas/vendas/nova" },
+];
 
 export function Inicio({ estado, abas = [] }: { estado: EstadoSessao; abas?: AbaDoInicio[] }) {
   const [abaAtiva, setAbaAtiva] = useState(abas[0]?.id ?? "");
@@ -151,13 +161,12 @@ export function Inicio({ estado, abas = [] }: { estado: EstadoSessao; abas?: Aba
           <p className="text-suave">Você está em {empresa?.nome}.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variante="contorno" onClick={() => void abrir("fichas/fichas/nova")}>
-            Nova ficha
-          </Button>
-          <Button variante="contorno" onClick={() => void abrir("encomendas/encomendas/nova")}>
-            Nova encomenda
-          </Button>
-          <Button onClick={() => void abrir("vendas/vendas/nova")}>Nova venda</Button>
+          {ATALHOS_DO_INICIO.map((a) => (
+            <Button key={a.rota} data-modulo={a.modulo} className="gap-2 [&_svg]:size-5" onClick={() => void abrir(a.rota)}>
+              <IconeDoModulo id={a.modulo} />
+              {a.rotulo}
+            </Button>
+          ))}
         </div>
       </div>
       {abas.length > 1 && (
@@ -167,12 +176,14 @@ export function Inicio({ estado, abas = [] }: { estado: EstadoSessao; abas?: Aba
               key={a.id}
               type="button"
               role="tab"
+              data-modulo={a.modulo}
               id={`inicio-aba-${a.id}`}
               aria-selected={a.id === abaAtiva}
               aria-controls={`inicio-painel-${a.id}`}
-              className={cn("-mb-px h-10 border-b-2 px-4 text-sm font-medium transition-colors", a.id === abaAtiva ? "border-primaria text-tinta" : "border-transparent text-suave hover:text-tinta")}
+              className={cn("-mb-px flex h-10 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors [&_svg]:size-4 [&_svg]:text-[var(--modulo-icone,var(--primaria))]", a.id === abaAtiva ? "border-primaria text-tinta" : "border-transparent text-suave hover:text-tinta")}
               onClick={() => setAbaAtiva(a.id)}
             >
+              {a.icone}
               {a.rotulo}
             </button>
           ))}

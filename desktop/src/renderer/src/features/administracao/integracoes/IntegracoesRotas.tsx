@@ -1,3 +1,4 @@
+import { IconeCadastros } from "@/shared/ui/icones";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
@@ -8,7 +9,6 @@ import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { useAoMudar } from "@/shared/lib/mudancas";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
-import { IconeCadastros } from "@/shared/ui/icones";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { criarIntegracao, listarIntegracoes, obterIntegracao, salvarIntegracao, type Integracao, type PedidoDeIntegracao } from "./api";
 import { CADASTRO_DE_INTEGRACOES } from "./cadastro";

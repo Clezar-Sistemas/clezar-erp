@@ -8,7 +8,7 @@ function iniciais(nome: string): string {
 
 export function Avatar({ nome, className }: { nome: string; className?: string }) {
   return (
-    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-fundo-suave text-xs font-semibold text-texto", className)}>
+    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-realce text-xs font-semibold text-texto", className)}>
       {iniciais(nome)}
     </span>
   );

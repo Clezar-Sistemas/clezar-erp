@@ -121,7 +121,8 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
   const idOpcao = (rota: string) => `${idLista}-${rota.replace(/[^a-z0-9]/gi, "-")}`;
 
   return (
-    <div ref={raiz} className="nao-arrastavel relative z-50 size-9">
+    // As margens deixam a lupa com a mesma largura de um módulo: o menu fica com espaços iguais e o meio dele cai entre dois ícones.
+    <div ref={raiz} className="nao-arrastavel relative z-50 mx-[3px] size-9 shrink-0 xl:mx-[11px]">
       {/* Fechada: só a lupa, na fila de botões da direita. */}
       <button
         type="button"
