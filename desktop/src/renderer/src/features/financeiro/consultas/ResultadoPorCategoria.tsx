@@ -31,7 +31,7 @@ function Tabela({ titulo, linhas, total }: { titulo: string; linhas: LinhaDoResu
                   <td className="px-3 py-1.5 text-right tabular-nums">{reais(l.valor)}</td>
                 </tr>
               ))}
-              <tr className="border-t border-borda bg-fundo font-medium">
+              <tr className="border-t border-borda bg-fundo-suave font-medium">
                 <th scope="row" className="px-3 py-1.5 text-left font-medium">Total</th>
                 <td className="px-3 py-1.5 text-right tabular-nums">{reais(total)}</td>
               </tr>

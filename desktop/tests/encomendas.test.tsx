@@ -256,7 +256,7 @@ describe("detalhe da encomenda", () => {
   it("mostra itens e recebíveis, avisa por WhatsApp e cancela devolvendo o fabricado ao estoque", async () => {
     api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda(), status: 200 });
     api.cancelarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda({ status: "Cancelada", motivoDoCancelamento: "Desistiu", canceladaEm: "2026-11-17" }) });
-    whatsapp.listarNumeros.mockResolvedValue([{ id: "n1", apelido: "Vendas", telefone: "5541988887777", status: "Conectado", limiteDiario: 200 }]);
+    whatsapp.listarNumeros.mockResolvedValue([{ id: "n1", apelido: "Vendas", telefone: "5541988887777", status: "Conectado" }]);
     whatsapp.enfileirarMensagem.mockResolvedValue({ ok: true, valor: {} });
     const aoMudar = vi.fn();
     render(

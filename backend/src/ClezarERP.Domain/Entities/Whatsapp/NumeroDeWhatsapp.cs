@@ -20,10 +20,6 @@ public enum StatusDoNumero
 /// </summary>
 public sealed class NumeroDeWhatsapp : EntidadeTenant
 {
-    public const int LimiteDiarioPadrao = 200;
-
-    public const int LimiteDiarioMaximo = 1000;
-
     /// <summary>Como a loja chama o número ("Vendas", "Cobrança").</summary>
     public string Apelido { get; set; } = string.Empty;
 
@@ -31,7 +27,4 @@ public sealed class NumeroDeWhatsapp : EntidadeTenant
     public string? Telefone { get; set; }
 
     public StatusDoNumero Status { get; set; } = StatusDoNumero.Desconectado;
-
-    /// <summary>Quantas mensagens o número envia por dia; passou disso, o resto espera o dia seguinte.</summary>
-    public int LimiteDiario { get; set; } = LimiteDiarioPadrao;
 }

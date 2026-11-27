@@ -44,6 +44,7 @@ public sealed class VendaService(
         .FiltroIgual("status", v => v.Status, texto => (Enum.TryParse<StatusDaVenda>(texto, true, out var status), status))
         .FiltroIgual("origem", v => v.Origem, texto => (Enum.TryParse<OrigemDaVenda>(texto, true, out var origem), origem))
         .FiltroIgual("clienteId", v => v.ClienteId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
+        .FiltroIgual("revendedorId", v => v.RevendedorId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
         .Filtro("data", texto =>
         {
             var (de, ate) = PeriodoDeDatas.Ler("data", texto);

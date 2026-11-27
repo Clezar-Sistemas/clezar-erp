@@ -37,7 +37,7 @@ export function NumeroDeWhatsappCard({ numero, qr, ocupado, aoConectar, aoDescon
         <div className="flex min-w-0 flex-col gap-1">
           <span className="truncate font-medium">{numero.apelido}</span>
           <span className="text-sm text-suave">
-            {numero.telefone ? formatarTelefone(numero.telefone) : "Telefone aparece quando conectar"} · até {numero.limiteDiario} mensagens por dia
+            {numero.telefone ? formatarTelefone(numero.telefone) : "Telefone aparece quando conectar"}
           </span>
         </div>
         <Selo tom={situacao.tom}>{situacao.rotulo}</Selo>

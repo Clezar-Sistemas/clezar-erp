@@ -14,7 +14,7 @@ public interface IEventosDoWorkerService
     Task<ResultadoDoEvento> ReceberAsync(EventoDoWorkerRequest evento, CancellationToken ct);
 }
 
-/// <summary>Tira mensagens da fila do banco e entrega ao worker, respeitando o limite diário do número.</summary>
+/// <summary>Tira mensagens da fila do banco e entrega ao worker, um lote por vez.</summary>
 public interface IDespachanteDeWhatsapp
 {
     /// <summary>Despacha o que cabe do número da empresa atual. Sem efeito se o número não está conectado.</summary>

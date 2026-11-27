@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ClezarERP.Api.Controllers;
 
-/// <summary>A caixa de entrada do WhatsApp: conversas, mensagens, respostas e o cliente de cada contato (ADR 0019).</summary>
+/// <summary>A caixa de entrada do WhatsApp: conversas, mensagens, respostas e o cliente ou revendedor de cada contato (ADR 0019).</summary>
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 [Route("api/whatsapp/conversas")]
@@ -39,6 +39,13 @@ public sealed class ConversasDeWhatsappController(IConversasDeWhatsappService co
     public async Task<ActionResult<ConversaDto>> VincularCliente(Guid id, ClienteDaConversaRequest dados, CancellationToken ct)
     {
         var resultado = await conversas.VincularClienteAsync(id, dados, ct);
+        return resultado.Sucesso ? Ok(resultado.Valor) : Falha(resultado);
+    }
+
+    [HttpPut("{id:guid}/revendedor")]
+    public async Task<ActionResult<ConversaDto>> VincularRevendedor(Guid id, RevendedorDaConversaRequest dados, CancellationToken ct)
+    {
+        var resultado = await conversas.VincularRevendedorAsync(id, dados, ct);
         return resultado.Sucesso ? Ok(resultado.Valor) : Falha(resultado);
     }
 

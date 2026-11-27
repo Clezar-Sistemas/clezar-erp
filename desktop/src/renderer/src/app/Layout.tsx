@@ -71,19 +71,14 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       {/* O menu é a barra do topo, em três colunas: a logo; no meio, os módulos (só ícones; o nome vai na dica) seguidos da busca; e,
           à direita, as telas em andamento, a empresa, o tema e a conta. As laterais dividem a sobra por igual, o que mantém o meio
           centralizado; faltando largura, é o menu que encolhe e rola. No macOS os botões da janela ficam à esquerda, antes da
-          logo. */}
-      <header
-        className={cn(
-          "arrastavel relative grid h-14 shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center pr-3",
-          mac ? "pl-24" : "pl-3",
-        )}
-      >
-        <div className="logo-pulo flex h-10 items-center gap-2 justify-self-start pl-1 pr-3">
+          logo; o espaço deles é da coluna da logo, e não do topo todo, para o meio do menu ser o meio da janela. */}
+      <header className="arrastavel relative grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center px-3">
+        <div className={cn("logo-pulo flex h-10 items-center gap-2 justify-self-start pr-3", mac ? "pl-[84px]" : "pl-1")}>
           <Mascote estado="acordada" className="size-8 shrink-0" />
           <Marca className="hidden whitespace-nowrap text-lg xl:inline" />
         </div>
 
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center">
         {/* Com a busca aberta, o menu some junto com o crescer da pílula, que fica no lugar dele (sem o traço vazar por baixo). */}
         <nav
           aria-label="Módulos"
@@ -136,9 +131,9 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           />
         </div>
 
-        <div className="flex items-center gap-1 justify-self-end pl-2">
-          <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} expandido />
-          {!estado.administrador && <BotaoDoWhatsapp key={estado.empresaAtivaId} aoAbrir={() => void abrir("whatsapp")} />}
+        <div className="flex max-w-full min-w-0 items-center gap-1 justify-self-end pl-2 [&>*]:shrink-0 [&>.seletor-de-empresa]:shrink">
+          <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} />
+          {!estado.administrador && <BotaoDoWhatsapp key={estado.empresaAtivaId} ativo={rota === "whatsapp"} aoAbrir={() => void abrir("whatsapp")} />}
           {!estado.administrador && (
             <button
               type="button"
@@ -159,7 +154,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </div>
       </header>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-borda bg-fundo">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-borda bg-fundo-suave">
         <VoltarDaAba abas={abas} ativaId={ativaId} comBotao={comBotaoDeVoltar} fechar={fechar} />
         <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
           {children}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoErro } from "@/shared/ui/Estados";
-import { IconeCadastros, IconeLapis, IconeNota, IconePino } from "@/shared/ui/icones";
+import { IconeLapis, IconePino, IconeCadastros, IconeNota } from "@/shared/ui/icones";
 import { MapaDoEndereco } from "@/shared/ui/MapaDoEndereco";
 import { CampoAreaDeTexto, CampoMascarado, CampoSelecao, CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
@@ -60,6 +60,7 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
       // Recria o formulário quando o cadastro muda no servidor (nova versão), para não editar dado velho.
       key={registro ? `${registro.id}:${registro.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
       titulo={`Dados do ${cadastro.singular}`}
+      tituloNaBarra={titulo}
       rotuloSalvar={atualizando ? "Salvar alterações" : cadastro.cadastrar}
       schema={esquemaDePessoa}
       valoresIniciais={registro ? (duplicar ? { ...dePessoaParaValores(registro), documento: "" } : dePessoaParaValores(registro)) : VALORES_EM_BRANCO}
@@ -71,7 +72,7 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
       aoCancelar={() => void fechar()}
       acoes={
         somenteLeitura && registro ? (
-          <Button className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${LISTA}/${registro.id}/editar`)}>
+          <Button tamanho="pequeno" className="gap-2 [&_svg]:size-4" onClick={() => void navegar(`${LISTA}/${registro.id}/editar`)}>
             <IconeLapis />
             Editar
           </Button>

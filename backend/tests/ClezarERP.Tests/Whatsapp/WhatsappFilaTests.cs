@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ClezarERP.Tests.Whatsapp;
 
-/// <summary>A fila de WhatsApp de ponta a ponta com o worker de mentira: despacho, limite diário, resultado de cada envio e varredura.</summary>
+/// <summary>A fila de WhatsApp de ponta a ponta com o worker de mentira: despacho, resultado de cada envio e varredura.</summary>
 [Collection(PostgresCollection.Nome)]
 public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
 {
@@ -59,9 +59,9 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
 
-    private async Task<Guid> NumeroAsync(string apelido = "Vendas", int limite = 100, bool conectado = true)
+    private async Task<Guid> NumeroAsync(string apelido = "Vendas", bool conectado = true)
     {
-        var resposta = await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido, limiteDiario = limite });
+        var resposta = await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido });
         var id = (await CorpoAsync(resposta)).GetProperty("id").GetGuid();
         if (conectado)
         {
@@ -141,31 +141,6 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
         var ultima = await MensagemAsync(mensagem);
         Assert.Equal("Falhou", ultima.GetProperty("status").GetString());
         Assert.Equal(3, ultima.GetProperty("tentativas").GetInt32());
-    }
-
-    [Fact]
-    public async Task Respeita_o_limite_diario_do_numero()
-    {
-        var numero = await NumeroAsync(limite: 2);
-        var primeiras = new[] { await EnfileirarAsync(numero), await EnfileirarAsync(numero) };
-        var terceira = await EnfileirarAsync(numero);
-
-        Assert.Equal(2, _gateway.Enviadas.Count);
-        Assert.Equal("Pendente", await StatusAsync(terceira));
-
-        // Mesmo com as duas enviadas, o limite das últimas 24 h segura a terceira.
-        foreach (var id in primeiras)
-        {
-            await EventoAsync(numero, "enviada", id);
-        }
-
-        Assert.Equal(2, _gateway.Enviadas.Count);
-        Assert.Equal("Pendente", await StatusAsync(terceira));
-
-        // Passadas 24 h, a janela libera e a varredura despacha a terceira.
-        _relogio.Avancar(TimeSpan.FromHours(25));
-        await VarrerAsync();
-        Assert.Equal(terceira, _gateway.Enviadas[^1].MensagemId);
     }
 
     [Fact]

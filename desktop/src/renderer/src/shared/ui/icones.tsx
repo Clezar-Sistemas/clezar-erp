@@ -414,8 +414,12 @@ export const IconeEngrenagem = (p: Props) => (
 );
 export const IconeWhatsapp = (p: Props) => (
   <Icone {...p}>
-    <path d="M3.5 20.5 4.8 16a8.5 8.5 0 1 1 3.3 3.2z" />
-    <path d="M9 8.5c-.8 3 3.5 7.3 6.5 6.5l.5-1.8-2.2-1-1 1c-1.2-.5-2-1.3-2.5-2.5l1-1-1-2.2z" />
+    <path d="M3 21l1.6-4.7A9 9 0 1 1 7.8 19.4z" />
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M9.1 7.3c.3 0 .6 0 .8.5l.8 1.9c.1.2 0 .5-.1.7l-.6.7c.8 1.5 2 2.6 3.6 3.4l.7-.8c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 1.200-1.100 2.100-2.400 2.100-3.400 0-7.600-4.100-7.600-7.300 0-1.300 1-2.4 1.900-2.4z"
+    />
   </Icone>
 );
 export const IconeSair = (p: Props) => (

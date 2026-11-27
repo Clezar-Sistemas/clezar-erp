@@ -10,7 +10,7 @@ describe("rolagem do app", () => {
   });
 
   it("a área de rolagem de cada aba é posicionada, para que campos escondidos (sr-only) nela rolem junto e não vazem para a página", () => {
-    expect(app).toMatch(/className="relative h-full overflow-auto [^"]*bg-fundo"/);
+    expect(app).toMatch(/className="relative h-full overflow-auto [^"]*bg-fundo-suave"/);
   });
 
   it("a barra de rolagem reserva seu espaço (gutter estável): abrir uma seção não empurra o conteúdo para o lado", () => {

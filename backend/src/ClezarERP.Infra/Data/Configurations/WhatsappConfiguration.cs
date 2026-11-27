@@ -8,11 +8,7 @@ internal sealed class NumeroDeWhatsappConfiguration : IEntityTypeConfiguration<N
 {
     public void Configure(EntityTypeBuilder<NumeroDeWhatsapp> builder)
     {
-        builder.ToTable("numeros_de_whatsapp", t =>
-        {
-            t.HasCheckConstraint("ck_numeros_de_whatsapp_status", "status IN ('Desconectado', 'AguardandoQr', 'Conectado')");
-            t.HasCheckConstraint("ck_numeros_de_whatsapp_limite", "limite_diario between 1 and 1000");
-        });
+        builder.ToTable("numeros_de_whatsapp", t => t.HasCheckConstraint("ck_numeros_de_whatsapp_status", "status IN ('Desconectado', 'AguardandoQr', 'Conectado')"));
 
         builder.Property(n => n.Apelido).HasMaxLength(60);
         builder.Property(n => n.Telefone).HasMaxLength(20);
@@ -34,6 +30,7 @@ internal sealed class ConversaDeWhatsappConfiguration : IEntityTypeConfiguration
 
         builder.HasOne(c => c.Numero).WithMany().HasForeignKey(c => c.NumeroId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(c => c.Cliente).WithMany().HasForeignKey(c => c.ClienteId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(c => c.Revendedor).WithMany().HasForeignKey(c => c.RevendedorId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasIndex(c => new { c.NumeroId, c.Telefone }).IsUnique();
         builder.HasIndex(c => new { c.EmpresaId, c.UltimaMensagemEm });

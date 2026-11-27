@@ -46,7 +46,7 @@ export function PosicaoFinanceira({ pessoaId }: { pessoaId: string }) {
   if (!aReceber && !aPagar) return <p className="text-sm text-suave sm:col-span-2">Nenhuma conta a receber nem a pagar com esta pessoa.</p>;
 
   return (
-    <div className="flex flex-col gap-6 sm:col-span-2 sm:flex-row sm:gap-10">
+    <div className="flex flex-wrap gap-x-10 gap-y-6 sm:col-span-2">
       {aReceber && (
         <dl aria-label="A receber" className="min-w-64 flex-1">
           <Linha rotulo="A receber em aberto" valor={posicao.aReceberAberto} />

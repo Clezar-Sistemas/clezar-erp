@@ -1,9 +1,9 @@
 namespace ClezarERP.Application.Whatsapp.Numeros;
 
 /// <summary>Um número da empresa. <c>Status</c> é <c>Desconectado</c>, <c>AguardandoQr</c> ou <c>Conectado</c>.</summary>
-public sealed record NumeroDeWhatsappDto(Guid Id, string Apelido, string? Telefone, string Status, int LimiteDiario);
+public sealed record NumeroDeWhatsappDto(Guid Id, string Apelido, string? Telefone, string Status);
 
-public sealed record NumeroDeWhatsappRequest(string Apelido, int LimiteDiario);
+public sealed record NumeroDeWhatsappRequest(string Apelido);
 
 public sealed record ResultadoDeNumero(NumeroDeWhatsappDto? Valor, string? Campo = null, string? Mensagem = null, bool NaoEncontrado = false, bool Conflito = false)
 {

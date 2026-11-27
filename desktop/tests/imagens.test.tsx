@@ -12,22 +12,15 @@ const imagem = vi.hoisted(() => ({ reduzirFoto: vi.fn(), paraBase64: vi.fn(), me
 vi.mock("@/features/estoque/produtos/api", () => api);
 vi.mock("@/shared/lib/imagem", async (original) => ({ ...(await original<typeof import("@/shared/lib/imagem")>()), reduzirFoto: imagem.reduzirFoto, paraBase64: imagem.paraBase64 }));
 
-const { FotoPrincipalDoProduto, ImagensDoProduto, useFotosDoProduto } = await import("@/features/estoque/produtos/ImagensDoProduto");
+const { ImagensDoProduto, useFotosDoProduto } = await import("@/features/estoque/produtos/ImagensDoProduto");
 const { medidasReduzidas } = await import("@/shared/lib/imagem");
 
 const foto = (id: string): ImagemDoProduto => ({ id, url: `https://fotos.exemplo/${id}.jpg`, principal: false });
 const arquivo = (nome = "foto.jpg", tipo = "image/jpeg") => new File([new Uint8Array([1, 2, 3])], nome, { type: tipo });
 const comImagens = (imagens: ImagemDoProduto[]) => ({ imagens }) as ProdutoCompleto;
 
-/** As duas partes que compartilham as fotos no formulário: a principal em "Dados" e a grade de fotos. */
 function Painel({ produtoId, imagens, pendentes }: { produtoId?: string; imagens: ImagemDoProduto[]; pendentes: { current: Blob[] } }) {
-  const fotos = useFotosDoProduto(produtoId, imagens, pendentes);
-  return (
-    <>
-      <FotoPrincipalDoProduto fotos={fotos} />
-      <ImagensDoProduto fotos={fotos} />
-    </>
-  );
+  return <ImagensDoProduto fotos={useFotosDoProduto(produtoId, imagens, pendentes)} />;
 }
 
 function abrir(props: { produtoId?: string; imagens?: ImagemDoProduto[]; somenteLeitura?: boolean } = {}) {
@@ -61,17 +54,14 @@ describe("medidas da foto reduzida", () => {
 });
 
 describe("fotos do produto em cadastro", () => {
-  it("começa sem fotos; ao escolher, a principal aparece nos dois lugares e o arquivo espera para ser enviado", async () => {
+  it("começa sem fotos; ao escolher, a principal aparece em destaque e o arquivo espera para ser enviado", async () => {
     const { pendentes } = abrir();
-    expect(screen.getByText("Sem foto principal")).toBeInTheDocument();
     expect(screen.getByText(/0 de 5/)).toBeInTheDocument();
 
     await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo("a.jpg"), arquivo("b.jpg")]);
 
     expect(await screen.findByText(/2 de 5/)).toBeInTheDocument();
-    // Em "Dados do produto" e no primeiro espaço da grade.
-    expect(screen.getByAltText("Foto principal do produto")).toHaveAttribute("src", "blob:previa-1");
-    expect(screen.getByAltText("Foto principal em destaque")).toBeInTheDocument();
+    expect(screen.getByAltText("Foto principal em destaque")).toHaveAttribute("src", "blob:previa-1");
     expect(screen.getByRole("button", { name: "Ver a foto 2" })).toBeInTheDocument();
     expect(pendentes.current).toHaveLength(2);
     expect(api.adicionarImagem).not.toHaveBeenCalled();
@@ -87,7 +77,7 @@ describe("fotos do produto em cadastro", () => {
     expect(screen.getByAltText("Foto em destaque")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Tornar principal" }));
     expect(pendentes.current).toEqual([b, a]);
-    expect(screen.getByAltText("Foto principal do produto")).toHaveAttribute("src", "blob:previa-2");
+    expect(screen.getByAltText("Foto principal em destaque")).toHaveAttribute("src", "blob:previa-2");
 
     await userEvent.click(screen.getByRole("button", { name: "Remover" }));
     expect(pendentes.current).toEqual([a]);
@@ -127,14 +117,6 @@ describe("arrastar e soltar", () => {
     expect(imagem.reduzirFoto).toHaveBeenCalledOnce();
   });
 
-  it("soltar na foto principal, em Dados do produto, também adiciona", async () => {
-    const { pendentes } = abrir();
-
-    soltar(screen.getByText("Sem foto principal").closest("figure")!, [arquivo()]);
-
-    await waitFor(() => expect(pendentes.current).toHaveLength(1));
-  });
-
   it("na consulta soltar não faz nada", () => {
     abrir({ produtoId: "p1", imagens: [foto("i1")], somenteLeitura: true });
 
@@ -148,7 +130,6 @@ describe("fotos do produto já cadastrado", () => {
   it("mostra as fotos que ele tem, com a primeira como principal", async () => {
     abrir({ produtoId: "p1", imagens: [foto("i1"), foto("i2")] });
 
-    expect(screen.getByAltText("Foto principal do produto")).toHaveAttribute("src", "https://fotos.exemplo/i1.jpg");
     expect(screen.getByAltText("Foto principal em destaque")).toHaveAttribute("src", "https://fotos.exemplo/i1.jpg");
     // A principal fica com o botão marcado (estrela cheia) em vez de sumir, e clicar nele não grava nada.
     const botao = screen.getByRole("button", { name: "Principal" });
@@ -189,7 +170,7 @@ describe("fotos do produto já cadastrado", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ver a foto 2" }));
     await userEvent.click(screen.getByRole("button", { name: "Tornar principal" }));
     await waitFor(() => expect(api.tornarImagemPrincipal).toHaveBeenCalledWith("p1", "i2"));
-    expect(await screen.findByAltText("Foto principal do produto")).toHaveAttribute("src", "https://fotos.exemplo/i2.jpg");
+    expect(await screen.findByAltText("Foto principal em destaque")).toHaveAttribute("src", "https://fotos.exemplo/i2.jpg");
 
     await userEvent.click(screen.getByRole("button", { name: "Remover" }));
     await waitFor(() => expect(api.removerImagem).toHaveBeenCalledWith("p1", "i2"));
@@ -198,7 +179,7 @@ describe("fotos do produto já cadastrado", () => {
   it("na consulta só mostra: sem adicionar, trocar nem remover", () => {
     abrir({ produtoId: "p1", imagens: [foto("i1")], somenteLeitura: true });
 
-    expect(screen.getByAltText("Foto principal do produto")).toBeInTheDocument();
+    expect(screen.getByAltText("Foto principal em destaque")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remover" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Escolher fotos")).not.toBeInTheDocument();

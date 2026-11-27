@@ -32,12 +32,7 @@ public sealed class NumerosDeWhatsappService(
             return new ResultadoDeNumero(null, "apelido", $"Dê um nome ao número, com até {MaximoDoApelido} letras.");
         }
 
-        if (dados.LimiteDiario is < 1 or > NumeroDeWhatsapp.LimiteDiarioMaximo)
-        {
-            return new ResultadoDeNumero(null, "limiteDiario", $"O limite vai de 1 a {NumeroDeWhatsapp.LimiteDiarioMaximo} mensagens por dia.");
-        }
-
-        var numero = new NumeroDeWhatsapp { Apelido = apelido, LimiteDiario = dados.LimiteDiario };
+        var numero = new NumeroDeWhatsapp { Apelido = apelido };
         db.NumerosDeWhatsapp.Add(numero);
         try
         {
@@ -139,5 +134,5 @@ public sealed class NumerosDeWhatsappService(
         return new ResultadoDeNumero(Mapear(numero));
     }
 
-    private static NumeroDeWhatsappDto Mapear(NumeroDeWhatsapp n) => new(n.Id, n.Apelido, n.Telefone, n.Status.ToString(), n.LimiteDiario);
+    private static NumeroDeWhatsappDto Mapear(NumeroDeWhatsapp n) => new(n.Id, n.Apelido, n.Telefone, n.Status.ToString());
 }

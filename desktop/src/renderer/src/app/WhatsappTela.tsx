@@ -1,4 +1,4 @@
-import { PainelDoContatoNoWhatsapp } from "@/app/PainelDoContatoNoWhatsapp";
+import { PainelDoContato } from "@/app/contatoDoWhatsapp/PainelDoContato";
 import { useAbaAtiva, useNavegacao } from "@/app/navegacao";
 import { CaixaDeEntrada } from "@/features/whatsapp/inbox/CaixaDeEntrada";
 
@@ -10,7 +10,7 @@ export function WhatsappTela() {
     <CaixaDeEntrada
       visivel={visivel}
       aoConfigurarNumeros={() => void abrir("empresa")}
-      painelDoContato={(conversa, aoMudar) => <PainelDoContatoNoWhatsapp key={conversa.id} conversa={conversa} aoMudar={aoMudar} />}
+      painelDoContato={(conversa, aoMudar) => <PainelDoContato key={conversa.id} conversa={conversa} aoMudar={aoMudar} />}
     />
   );
 }

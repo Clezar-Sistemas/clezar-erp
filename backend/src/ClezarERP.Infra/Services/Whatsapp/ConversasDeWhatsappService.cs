@@ -3,6 +3,7 @@ using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Whatsapp.Conversas;
 using ClezarERP.Application.Whatsapp.Gateway;
 using ClezarERP.Application.Whatsapp.Mensagens;
+using ClezarERP.Domain.Entities.Pessoas;
 using ClezarERP.Domain.Entities.Whatsapp;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Services.Comum;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Infra.Services.Whatsapp;
 
-/// <summary>A caixa de entrada (ADR 0019): consultar as conversas, responder pela fila e ligar o contato a um cliente.</summary>
+/// <summary>A caixa de entrada (ADR 0019): consultar as conversas, responder pela fila e ligar o contato a um cliente ou revendedor.</summary>
 public sealed class ConversasDeWhatsappService(
     ClezarDbContext db,
     ITenantContext tenant,
@@ -26,15 +27,21 @@ public sealed class ConversasDeWhatsappService(
 
     public async Task<IReadOnlyList<ConversaDto>> ListarAsync(string? busca, CancellationToken ct)
     {
-        var consulta = db.ConversasDeWhatsapp.AsNoTracking().Include(c => c.Numero).Include(c => c.Cliente).AsQueryable();
+        var consulta = db.ConversasDeWhatsapp.AsNoTracking().Include(c => c.Numero).Include(c => c.Cliente).Include(c => c.Revendedor).AsQueryable();
         var termo = busca?.Trim();
         if (!string.IsNullOrEmpty(termo))
         {
             var padrao = $"%{termo}%";
             var digitos = new string(termo.Where(char.IsAsciiDigit).ToArray());
+            // O nome na tela pode vir do cadastro achado só pelo telefone: a busca também precisa achar por ele.
+            var deClientes = await TelefonesPorNomeAsync(db.Clientes, padrao, ct);
+            var deRevendedores = await TelefonesPorNomeAsync(db.Revendedores, padrao, ct);
             consulta = consulta.Where(c =>
                 (c.Nome != null && EF.Functions.ILike(c.Nome, padrao))
                 || (c.Cliente != null && EF.Functions.ILike(c.Cliente.Nome, padrao))
+                || (c.Revendedor != null && EF.Functions.ILike(c.Revendedor.Nome, padrao))
+                || (c.ClienteId == null && deClientes.Contains(c.Telefone))
+                || (c.RevendedorId == null && deRevendedores.Contains(c.Telefone))
                 || (digitos != "" && c.Telefone.Contains(digitos)));
         }
 
@@ -126,6 +133,18 @@ public sealed class ConversasDeWhatsappService(
         return await AlterarAsync(conversaId, c => c.ClienteId = dados.ClienteId, ct);
     }
 
+    public async Task<ResultadoDeConversa<ConversaDto>> VincularRevendedorAsync(Guid conversaId, RevendedorDaConversaRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        if (dados.RevendedorId is { } revendedorId && !await db.Revendedores.AnyAsync(r => r.Id == revendedorId, ct))
+        {
+            return new(null, "revendedorId", "Esse revendedor não existe.");
+        }
+
+        return await AlterarAsync(conversaId, c => c.RevendedorId = dados.RevendedorId, ct);
+    }
+
     private async Task<ResultadoDeConversa<ConversaDto>> AlterarAsync(Guid conversaId, Action<ConversaDeWhatsapp> alterar, CancellationToken ct)
     {
         var conversa = await db.ConversasDeWhatsapp.FirstOrDefaultAsync(c => c.Id == conversaId, ct);
@@ -152,32 +171,56 @@ public sealed class ConversasDeWhatsappService(
             publicador.Publicar(EmpresaId, RecebimentoDeMensagensService.EventoDaConversa(conversa.NumeroId, conversa.Id));
         }
 
-        var atual = await db.ConversasDeWhatsapp.AsNoTracking().Include(c => c.Numero).Include(c => c.Cliente).FirstAsync(c => c.Id == conversaId, ct);
+        var atual = await db.ConversasDeWhatsapp.AsNoTracking().Include(c => c.Numero).Include(c => c.Cliente).Include(c => c.Revendedor).FirstAsync(c => c.Id == conversaId, ct);
         return new((await MapearAsync([atual], ct))[0]);
     }
 
-    /// <summary>Sem cliente escolhido à mão, acha pelo telefone (uma consulta só para a lista inteira).</summary>
+    /// <summary>Sem cliente ou revendedor escolhido à mão, acha pelo telefone (uma consulta por cadastro para a lista inteira).</summary>
     private async Task<IReadOnlyList<ConversaDto>> MapearAsync(IReadOnlyList<ConversaDeWhatsapp> conversas, CancellationToken ct)
     {
-        var telefones = conversas.Where(c => c.ClienteId is null).SelectMany(c => TelefoneDeWhatsapp.Variantes(c.Telefone)).Distinct().ToList();
-        var clientes = telefones.Count == 0
-            ? []
-            : await db.Clientes.AsNoTracking()
-                .Where(c => c.Ativo && c.Telefone != null && telefones.Contains(c.Telefone))
-                .OrderBy(c => c.CriadoEm)
-                .Select(c => new { c.Id, c.Nome, c.Telefone })
-                .ToListAsync(ct);
+        var clientes = await PorTelefoneAsync(db.Clientes, conversas.Where(c => c.ClienteId is null), ct);
+        var revendedores = await PorTelefoneAsync(db.Revendedores, conversas.Where(c => c.RevendedorId is null), ct);
 
         return conversas.Select(c =>
         {
-            var formas = c.ClienteId is null ? TelefoneDeWhatsapp.Variantes(c.Telefone) : [];
-            var achado = clientes.FirstOrDefault(x => formas.Contains(x.Telefone!));
+            var formas = TelefoneDeWhatsapp.Variantes(c.Telefone);
+            var cliente = c.ClienteId is null ? clientes.FirstOrDefault(x => formas.Contains(x.Telefone)) : null;
+            var revendedor = c.RevendedorId is null ? revendedores.FirstOrDefault(x => formas.Contains(x.Telefone)) : null;
             return new ConversaDto(
                 c.Id, c.NumeroId, c.Numero?.Apelido ?? string.Empty, c.Telefone, c.Nome,
-                c.ClienteId ?? achado?.Id, c.Cliente?.Nome ?? achado?.Nome,
+                c.ClienteId ?? cliente?.Id, c.Cliente?.Nome ?? cliente?.Nome,
+                c.RevendedorId ?? revendedor?.Id, c.Revendedor?.Nome ?? revendedor?.Nome,
                 c.Previa, c.UltimaMensagemEm, c.NaoLidas);
         }).ToList();
     }
+
+    /// <summary>Os telefones, na forma da conversa, de quem tem esse nome no cadastro.</summary>
+    private static async Task<List<string>> TelefonesPorNomeAsync<TPessoa>(IQueryable<TPessoa> cadastro, string padrao, CancellationToken ct)
+        where TPessoa : Pessoa
+    {
+        var telefones = await cadastro.AsNoTracking()
+            .Where(p => p.Ativo && p.Telefone != null && EF.Functions.ILike(p.Nome, padrao))
+            .Select(p => p.Telefone!)
+            .ToListAsync(ct);
+
+        return telefones.Select(TelefoneDeWhatsapp.DoCadastro).ToList();
+    }
+
+    private static async Task<IReadOnlyList<PessoaPorTelefone>> PorTelefoneAsync<TPessoa>(
+        IQueryable<TPessoa> cadastro, IEnumerable<ConversaDeWhatsapp> conversas, CancellationToken ct)
+        where TPessoa : Pessoa
+    {
+        var telefones = conversas.SelectMany(c => TelefoneDeWhatsapp.Variantes(c.Telefone)).Distinct().ToList();
+        return telefones.Count == 0
+            ? []
+            : await cadastro.AsNoTracking()
+                .Where(p => p.Ativo && p.Telefone != null && telefones.Contains(p.Telefone))
+                .OrderBy(p => p.CriadoEm)
+                .Select(p => new PessoaPorTelefone(p.Id, p.Nome, p.Telefone!))
+                .ToListAsync(ct);
+    }
+
+    private sealed record PessoaPorTelefone(Guid Id, string Nome, string Telefone);
 
     private BalaoDaConversaDto Balao(MensagemDaConversa m) => new(
         m.Id, m.Direcao.ToString(), m.Tipo.ToString(), m.Texto,

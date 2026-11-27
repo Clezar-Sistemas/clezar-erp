@@ -3837,6 +3837,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/whatsapp/conversas/{id}/revendedor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RevendedorDaConversaRequest"];
+                    "text/json": components["schemas"]["RevendedorDaConversaRequest"];
+                    "application/*+json": components["schemas"]["RevendedorDaConversaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ConversaDto"];
+                        "application/json": components["schemas"]["ConversaDto"];
+                        "text/json": components["schemas"]["ConversaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/encomendas": {
         parameters: {
             query?: never;
@@ -8357,6 +8402,9 @@ export interface components {
             /** Format: uuid */
             clienteId: null | string;
             clienteNome: null | string;
+            /** Format: uuid */
+            revendedorId: null | string;
+            revendedorNome: null | string;
             previa: string;
             /** Format: date-time */
             ultimaMensagemEm: string;
@@ -9111,13 +9159,9 @@ export interface components {
             apelido: string;
             telefone: null | string;
             status: string;
-            /** Format: int32 */
-            limiteDiario: number | string;
         };
         NumeroDeWhatsappRequest: {
             apelido: string;
-            /** Format: int32 */
-            limiteDiario: number | string;
         };
         /** @enum {unknown} */
         OrigemDaVenda: "Balcao" | "WhatsApp" | "Ficha" | "Encomenda";
@@ -9551,6 +9595,10 @@ export interface components {
             previsaoDeRecebimento: null | string;
             /** Format: double */
             acrescimoDaTaxa: number | string;
+        };
+        RevendedorDaConversaRequest: {
+            /** Format: uuid */
+            revendedorId: null | string;
         };
         RevendedorDto: {
             /** Format: uuid */

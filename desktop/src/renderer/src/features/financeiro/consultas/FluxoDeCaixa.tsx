@@ -60,7 +60,7 @@ export function FluxoDeCaixa() {
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">Fluxo de caixa por dia</caption>
                 <thead>
-                  <tr className="bg-fundo text-left text-xs text-suave">
+                  <tr className="bg-fundo-suave text-left text-xs text-suave">
                     <th scope="col" className="px-3 py-2 font-medium">Dia</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">A receber</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">A pagar</th>

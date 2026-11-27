@@ -121,24 +121,19 @@ describe("conversão do formulário", () => {
 });
 
 describe("cadastro de categoria", () => {
-  it("mostra no topo a seção 'Dados da categoria' mesmo sendo a única, e as ações ficam no rodapé", async () => {
+  it("mostra a seção sem abas, com Cancelar e Cadastrar na barra do topo", async () => {
     render(
       <Provedores rota="estoque/categorias/novo">
         <CategoriaFormulario />
       </Provedores>,
     );
 
-    const secoes = await screen.findByRole("navigation", { name: "Seções do formulário" });
-    // Já vem selecionada (destacada), sem precisar rolar nem clicar.
-    expect(within(secoes).getByRole("button", { name: "Dados da categoria" })).toHaveAttribute("aria-current", "true");
+    expect(await screen.findByRole("region", { name: "Dados da categoria" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Seções do formulário" })).not.toBeInTheDocument();
 
-    // Cancelar e Cadastrar não estão na barra de cima, e sim no rodapé, depois do conteúdo.
-    const barra = secoes.parentElement!;
-    expect(within(barra).queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
-    expect(within(barra).queryByRole("button", { name: "Cadastrar categoria" })).not.toBeInTheDocument();
-    const rodape = screen.getByRole("button", { name: "Cadastrar categoria" }).closest(".sticky")!;
-    expect(rodape).toHaveClass("bottom-0");
-    expect(within(rodape as HTMLElement).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
+    const barra = screen.getByRole("button", { name: "Cadastrar categoria" }).closest("[data-barra-do-formulario]") as HTMLElement;
+    expect(barra).toHaveClass("top-0");
+    expect(within(barra).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
   });
 
   it("o cadastro novo cria uma categoria principal quando nada é escolhido", async () => {

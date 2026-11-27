@@ -40,7 +40,7 @@ public sealed class WhatsappTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<Guid> CriarNumeroAsync(HttpClient cliente, string apelido = "Vendas")
     {
-        var resposta = await cliente.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido, limiteDiario = 100 });
+        var resposta = await cliente.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido });
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
         return (await CorpoAsync(resposta)).GetProperty("id").GetGuid();
     }
@@ -53,9 +53,8 @@ public sealed class WhatsappTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(id, lista[0].GetProperty("id").GetGuid());
         Assert.Equal("Desconectado", lista[0].GetProperty("status").GetString());
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "Vendas", limiteDiario = 100 })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "  ", limiteDiario = 100 })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "Outro", limiteDiario = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "Vendas" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "  " })).StatusCode);
     }
 
     [Fact]

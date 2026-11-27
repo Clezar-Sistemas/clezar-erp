@@ -20,7 +20,7 @@ O ADR 0009 descartou a automação do WhatsApp Web porque viola os termos do Wha
 ## Fila e proteção contra banimento
 - Uma fila **por número**, processada em série: um número nunca envia duas mensagens ao mesmo tempo.
 - Antes de cada envio, o worker espera um tempo **aleatório de 1 a 5 segundos** e dispara o estado "digitando" (`sendStateTyping`) para parecer uma pessoa escrevendo.
-- Cada número tem um **limite diário** de mensagens; passou dele, a mensagem fica pendente para o dia seguinte.
+- **Não há limite diário** de mensagens por número (havia; foi removido em 2026-11-25). Volume alto num número aumenta o risco de banimento, e o controle fica com a loja.
 - Mensagem que falha volta para a fila até um número máximo de tentativas; depois fica como `Falhou`, com o motivo.
 
 ## Como a fila anda
@@ -28,9 +28,8 @@ O ADR 0009 descartou a automação do WhatsApp Web porque viola os termos do Wha
 2. A API entrega ao worker só um **lote de 10** por número (`Enviando`): o worker guarda a fila em memória, então o que está em andamento é o que se perderia num reinício dele.
 3. O worker avisa cada resultado em `/api/interno/whatsapp/eventos` (`enviada` ou `falhou`), e cada aviso abre vaga para o próximo lote.
 4. `falhou` volta a fila com espera crescente (1, 2 min...) e desiste na 3ª tentativa. Worker **fora do ar** não gasta tentativa: a mensagem só espera 30 s.
-5. O **limite diário** é uma janela móvel de 24 h (enviadas + em andamento), não o dia do calendário: é mais seguro para o número.
-6. Uma **varredura** a cada 30 s, por empresa ativa, cobre o que o evento perdeu: devolve à fila o envio preso há mais de 10 min (worker reiniciado) e despacha o que esperava o número conectar. Só roda com o worker configurado.
-7. O worker nunca envia duas vezes o mesmo `mensagemId`: repetição só reconfirma.
+5. Uma **varredura** a cada 30 s, por empresa ativa, cobre o que o evento perdeu: devolve à fila o envio preso há mais de 10 min (worker reiniciado) e despacha o que esperava o número conectar. Só roda com o worker configurado.
+6. O worker nunca envia duas vezes o mesmo `mensagemId`: repetição só reconfirma.
 
 ## Segurança
 - A empresa vem sempre da sessão autenticada. O worker só aceita chamadas da API, com segredo compartilhado, e as chamadas dele para a API (eventos) usam o mesmo segredo e informam a empresa do número, que a API confere no banco.

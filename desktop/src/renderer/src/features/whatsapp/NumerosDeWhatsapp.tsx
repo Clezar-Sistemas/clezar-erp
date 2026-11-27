@@ -34,8 +34,8 @@ export function NumerosDeWhatsapp() {
     }
   }
 
-  async function adicionar(apelido: string, limiteDiario: number): Promise<boolean> {
-    const resultado = await criarNumero({ apelido, limiteDiario });
+  async function adicionar(apelido: string): Promise<boolean> {
+    const resultado = await criarNumero({ apelido });
     if (!resultado.ok) {
       notificar({ tipo: "erro", texto: resultado.erro });
       return false;

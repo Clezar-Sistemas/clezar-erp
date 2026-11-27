@@ -46,7 +46,7 @@ public sealed class WhatsappConversasTests(PostgresFixture postgres) : IAsyncLif
         _worker = _api.CreateClient();
         _worker.DefaultRequestHeaders.Add(WhatsappWorkerOptions.CabecalhoDoSegredo, Segredo);
 
-        var criado = await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "Vendas", limiteDiario = 100 });
+        var criado = await _ana.PostAsJsonAsync(U("/api/whatsapp/numeros"), new { apelido = "Vendas" });
         _numero = (await CorpoAsync(criado)).GetProperty("id").GetGuid();
         await _worker.PostAsJsonAsync(U("/api/interno/whatsapp/eventos"), new { empresaId = _empresaAna, numeroId = _numero, tipo = "pronto", dados = "5511988887777" });
     }
@@ -174,6 +174,39 @@ public sealed class WhatsappConversasTests(PostgresFixture postgres) : IAsyncLif
         var outro = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/clientes"), new { nome = "João" }));
         var vinculada = await _ana.PutAsJsonAsync(U($"/api/whatsapp/conversas/{conversa.GetProperty("id").GetGuid()}/cliente"), new { clienteId = outro.GetProperty("id").GetGuid() });
         Assert.Equal("João", (await CorpoAsync(vinculada)).GetProperty("clienteNome").GetString());
+    }
+
+    [Fact]
+    public async Task O_contato_e_ligado_ao_revendedor_pelo_telefone_ou_a_mao()
+    {
+        var porTelefone = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/revendedores"), new { nome = "Rita Revende", telefone = "(11) 99999-8888" }));
+        await ChegaAsync("a");
+
+        var conversa = (await ConversasAsync())[0];
+        Assert.Equal(porTelefone.GetProperty("id").GetGuid(), conversa.GetProperty("revendedorId").GetGuid());
+        Assert.Equal("Rita Revende", conversa.GetProperty("revendedorNome").GetString());
+        Assert.Equal(JsonValueKind.Null, conversa.GetProperty("clienteId").ValueKind);
+
+        var outro = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/revendedores"), new { nome = "Paulo" }));
+        var id = conversa.GetProperty("id").GetGuid();
+        var vinculada = await _ana.PutAsJsonAsync(U($"/api/whatsapp/conversas/{id}/revendedor"), new { revendedorId = outro.GetProperty("id").GetGuid() });
+        Assert.Equal("Paulo", (await CorpoAsync(vinculada)).GetProperty("revendedorNome").GetString());
+
+        var inexistente = await _ana.PutAsJsonAsync(U($"/api/whatsapp/conversas/{id}/revendedor"), new { revendedorId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.BadRequest, inexistente.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_busca_acha_pelo_nome_do_cadastro_ligado_so_pelo_telefone()
+    {
+        // Sem o 55 e sem o nono dígito, como o cadastro pode guardar; a conversa não tem nome vindo do WhatsApp.
+        await _ana.PostAsJsonAsync(U("/api/clientes"), new { nome = "Luana", telefone = "(11) 9999-8888" });
+        await ChegaAsync("a", deMim: true);
+
+        async Task<int> AchadasAsync(string busca) => (await CorpoAsync(await _ana.GetAsync(U($"/api/whatsapp/conversas?busca={busca}")))).GetArrayLength();
+
+        Assert.Equal(1, await AchadasAsync("luan"));
+        Assert.Equal(0, await AchadasAsync("rita"));
     }
 
     [Fact]

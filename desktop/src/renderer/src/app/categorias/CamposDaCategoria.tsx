@@ -1,6 +1,6 @@
+import { IconeCadastros } from "@/shared/ui/icones";
 import type { ReactNode } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
-import { IconeCadastros } from "@/shared/ui/icones";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { SeletorDeCategoria } from "./SeletorDeCategoria";

@@ -23,10 +23,10 @@ function hojeEmTexto(agora = new Date()): string {
  * Enviar uma ficha ao revendedor: a busca de produtos e as quantidades por tamanho são as do PDV; o preço é o de atacado, copiado ao
  * enviar. O servidor é a palavra final: saldo e dados são conferidos lá.
  */
-export function NovaFicha({ aoRegistrada, aoCancelar }: { aoRegistrada: () => void; aoCancelar?: () => void }) {
+export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoRegistrada: () => void; aoCancelar?: () => void; revendedorInicial?: string }) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
-  const [revendedorId, setRevendedorId] = useState("");
+  const [revendedorId, setRevendedorId] = useState(revendedorInicial ?? "");
   const [data, setData] = useState(hojeEmTexto());
   const [prazo, setPrazo] = useState("");
   const [comissao, setComissao] = useState("0");

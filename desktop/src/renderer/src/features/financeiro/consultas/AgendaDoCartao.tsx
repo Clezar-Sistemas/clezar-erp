@@ -44,7 +44,7 @@ export function AgendaDoCartao() {
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">Recebimentos do cartão por dia e meio de pagamento</caption>
                 <thead>
-                  <tr className="bg-fundo text-left text-xs text-suave">
+                  <tr className="bg-fundo-suave text-left text-xs text-suave">
                     <th scope="col" className="px-3 py-2 font-medium">Dia</th>
                     <th scope="col" className="px-3 py-2 font-medium">Meio de pagamento</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">Títulos</th>

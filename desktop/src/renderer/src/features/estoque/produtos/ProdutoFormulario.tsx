@@ -1,10 +1,10 @@
+import { IconeProduto, IconeCarteira, IconeGrade } from "@/shared/ui/icones";
 import { useCallback, useRef, type RefObject } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { paraBase64 } from "@/shared/lib/imagem";
 import { CampoDuasOpcoes, CampoSelecao, CampoTexto, CampoValor } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
-import { IconeCadastros, IconeEstoque, IconeFoto } from "@/shared/ui/icones";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { carregarMarcas } from "@/features/estoque/marcas/api";
 import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
@@ -18,12 +18,12 @@ import { CampoDeCategoria } from "@/features/estoque/categorias/CampoDeCategoria
 import { adicionarImagem, atualizarProduto, criarProduto, obterProduto, type PedidoDeProduto, type ProdutoCompleto } from "./api";
 import { CADASTRO_DE_PRODUTOS } from "./cadastro";
 import { EstoqueInicial } from "./EstoqueInicial";
-import { FotoPrincipalDoProduto, ImagensDoProduto, useFotosDoProduto } from "./ImagensDoProduto";
+import { ImagensDoProduto, useFotosDoProduto } from "./ImagensDoProduto";
 import { SkusDoProduto } from "./SkusDoProduto";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { deProdutoParaValores, esquemaDeProduto, paraPedido, VALORES_EM_BRANCO, type ValoresDeProduto } from "./valores";
 
-/** Cadastro, consulta (somente leitura), edição e cópia de um produto (REF), com dados, grade e tamanhos, e fotos em partes separadas por uma linha. */
+/** Cadastro, consulta (somente leitura), edição e cópia de um produto (REF), com dados, preços e grade em sequência e as fotos numa coluna ao lado. */
 export function ProdutoFormulario({ id, editar, duplicar }: { id?: string; editar?: boolean; duplicar?: boolean }) {
   const notificar = useNotificar();
   // As fotos escolhidas no cadastro novo esperam aqui até o produto existir.
@@ -49,6 +49,7 @@ export function ProdutoFormulario({ id, editar, duplicar }: { id?: string; edita
   return (
     <FormularioDeCadastro
       textos={CADASTRO_DE_PRODUTOS}
+      largo
       raiz={CADASTRO_DE_PRODUTOS.raiz}
       obter={obterProduto}
       criar={criar}
@@ -74,15 +75,13 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
   const grades = useOpcoesDoCadastro(carregarGrades, gradeId, registro?.grade, CADASTRO_DE_GRADES.raiz, "as grades");
   // Os tamanhos da grade escolhida, na ordem dela: alimentam o estoque inicial do cadastro novo.
   const tamanhosDaGrade = grades.registros?.find((g) => g.id === gradeId)?.tamanhos ?? [];
-  // As fotos vivem aqui para a principal aparecer em "Dados do produto" e a grade de fotos editá-las, no mesmo estado.
   const fotos = useFotosDoProduto(registro && atualizando ? registro.id : undefined, registro && atualizando ? registro.imagens : [], fotosPendentes);
 
   return (
-    // Três partes, separadas por uma linha (sem cartões): dados, grade e tamanhos, e fotos.
-    <>
-      <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_PRODUTOS.dados} className="sm:grid-cols-12">
-        {/* Em terços: todas as linhas terminam nas mesmas bordas. A foto ocupa a altura toda ao lado. */}
-        <div className="grid gap-x-5 gap-y-5 sm:col-span-9 sm:grid-cols-3">
+    // Os campos numa coluna e as fotos ao lado; em janela estreita as fotos vão para baixo.
+    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <SecaoDoFormulario icone={<IconeProduto />} titulo={CADASTRO_DE_PRODUTOS.dados} className="sm:grid-cols-3">
           <div className="sm:col-span-2">
             <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
           </div>
@@ -96,40 +95,36 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
             <CampoDeCategoria controle={form.control} nome="categoriaId" rotulo="Categoria" vazio="Sem categoria" />
           </div>
           <CampoDuasOpcoes controle={form.control} nome="fechado" rotulo="Modalidade" opcaoFalsa="Aberto" opcaoVerdadeira="Fechado" />
+        </SecaoDoFormulario>
 
-          {/* Os três valores na mesma linha. */}
+        <SecaoDoFormulario icone={<IconeCarteira />} titulo="Preços" className="sm:grid-cols-3">
           <CampoValor controle={form.control} nome="precoVarejo" rotulo="Preço de varejo" />
           <CampoValor controle={form.control} nome="precoAtacado" rotulo="Preço de atacado" />
           <CampoValor controle={form.control} nome="custo" rotulo="Custo" ajuda="Só para a margem. Zerado = não informado." />
-        </div>
-        <div className="sm:col-span-3">
-          <FotoPrincipalDoProduto fotos={fotos} />
-        </div>
-      </SecaoDoFormulario>
+        </SecaoDoFormulario>
 
-      <SecaoDoFormulario icone={<IconeEstoque />} titulo="Grade e tamanhos" className="items-start sm:grid-cols-12">
-        <div className="sm:col-span-4">
-          <CampoSelecao
-            controle={form.control}
-            nome="gradeId"
-            rotulo="Grade"
-            obrigatorio
-            digitavel
-            somenteDaLista
-            opcoes={grades.opcoes}
-            // A grade se escolhe na criação; depois dela saem os SKUs e ela não muda mais.
-            desabilitado={atualizando}
-            ajuda={atualizando ? "A grade não muda depois de cadastrada." : "Cada tamanho vira um SKU."}
-          />
-        </div>
-        <div className="sm:col-span-8">
-          {registro && atualizando ? <SkusDoProduto produtoId={registro.id} skus={registro.skus} /> : <EstoqueInicial form={form} tamanhos={tamanhosDaGrade} />}
-        </div>
-      </SecaoDoFormulario>
+        <SecaoDoFormulario icone={<IconeGrade />} titulo="Grade e tamanhos" className="items-start sm:grid-cols-12">
+          <div className="sm:col-span-4">
+            <CampoSelecao
+              controle={form.control}
+              nome="gradeId"
+              rotulo="Grade"
+              obrigatorio
+              digitavel
+              somenteDaLista
+              opcoes={grades.opcoes}
+              // A grade se escolhe na criação; depois dela saem os SKUs e ela não muda mais.
+              desabilitado={atualizando}
+              ajuda={atualizando ? "A grade não muda depois de cadastrada." : "Cada tamanho vira um SKU."}
+            />
+          </div>
+          <div className="sm:col-span-8">
+            {registro && atualizando ? <SkusDoProduto produtoId={registro.id} skus={registro.skus} /> : <EstoqueInicial form={form} tamanhos={tamanhosDaGrade} />}
+          </div>
+        </SecaoDoFormulario>
+      </div>
 
-      <SecaoDoFormulario icone={<IconeFoto />} titulo="Fotos" className="sm:grid-cols-1">
-        <ImagensDoProduto fotos={fotos} />
-      </SecaoDoFormulario>
-    </>
+      <ImagensDoProduto fotos={fotos} />
+    </div>
   );
 }

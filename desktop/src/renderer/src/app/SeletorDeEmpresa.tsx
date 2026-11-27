@@ -34,16 +34,16 @@ export function SeletorDeEmpresa({ empresas, ativaId, aoTrocar }: Props) {
   const rotulo = (
     <>
       <Avatar nome={ativa?.nome ?? ""} className="size-6 text-[0.65rem]" />
-      <span className="max-w-48 truncate">{ativa?.nome}</span>
+      <span className="max-w-48 min-w-0 truncate">{ativa?.nome}</span>
     </>
   );
 
   return (
-    <div ref={area} className="relative flex items-center">
+    <div ref={area} className="seletor-de-empresa relative flex min-w-0 items-center">
       {podeTrocar ? (
         <button
           type="button"
-          className="flex h-9 items-center gap-2 rounded-padrao px-2 text-sm font-medium hover:bg-realce"
+          className="flex h-9 min-w-0 items-center gap-2 rounded-padrao px-2 text-sm font-medium hover:bg-realce [&>:not(span:last-of-type)]:shrink-0"
           aria-label={`Trocar empresa (atual: ${ativa?.nome ?? ""})`}
           aria-haspopup="menu"
           aria-expanded={aberto}
@@ -53,7 +53,7 @@ export function SeletorDeEmpresa({ empresas, ativaId, aoTrocar }: Props) {
           <IconeSeta className="text-suave" />
         </button>
       ) : (
-        <span className="flex h-9 items-center gap-2 px-2 text-sm font-medium" title="Empresa ativa">
+        <span className="flex h-9 min-w-0 items-center gap-2 px-2 text-sm font-medium [&>:first-child]:shrink-0" title="Empresa ativa">
           {rotulo}
         </span>
       )}

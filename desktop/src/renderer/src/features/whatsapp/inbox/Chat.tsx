@@ -1,3 +1,4 @@
+import { Avatar } from "@/app/Avatar";
 import { Carregando } from "@/shared/ui/Estados";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarTelefone } from "../NumeroDeWhatsappCard";
@@ -23,12 +24,15 @@ export function Chat({ conversa }: { conversa: Conversa }) {
   }
 
   return (
-    <section aria-label={`Conversa com ${nomeDaConversa(conversa)}`} className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="border-b border-borda px-4 py-2.5">
-        <h2 className="truncate font-medium">{nomeDaConversa(conversa)}</h2>
-        <p className="truncate text-xs text-suave">
-          {formatarTelefone(conversa.telefone)} · pelo número {conversa.numeroApelido}
-        </p>
+    <section aria-label={`Conversa com ${nomeDaConversa(conversa)}`} className="flex min-h-0 min-w-80 flex-1 flex-col">
+      <header className="flex items-center gap-3 border-b border-borda px-4 py-2.5">
+        <Avatar nome={nomeDaConversa(conversa)} className="size-10 text-sm" />
+        <div className="min-w-0">
+          <h2 className="truncate font-medium">{nomeDaConversa(conversa)}</h2>
+          <p className="truncate text-xs text-suave">
+            {formatarTelefone(conversa.telefone)} · pelo número {conversa.numeroApelido}
+          </p>
+        </div>
       </header>
       {baloes ? <Baloes baloes={baloes} /> : <div className="flex-1"><Carregando rotulo="Carregando a conversa" /></div>}
       <Compositor aoEnviar={enviar} />

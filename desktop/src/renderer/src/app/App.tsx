@@ -2,9 +2,10 @@ import { memo, useEffect, useState } from "react";
 import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { Layout } from "@/app/Layout";
+import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
-import { moduloDaRota, rotaCanonica, rotaInicial } from "@/app/modulos";
+import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial } from "@/app/modulos";
 import { RelatoriosLista } from "@/features/relatorios/RelatoriosLista";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
@@ -90,10 +91,10 @@ const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES, CADASTRO_D
 function abasDoInicio() {
   const hoje = paraIso(new Date());
   return [
-    { id: "principal", rotulo: "Principal", conteudo: <CalendarioDeEntregas /> },
-    { id: "producao", rotulo: "Produção", conteudo: <FilaDeProducao /> },
-    { id: "vendas", rotulo: "Vendas do dia", conteudo: <VendasDoDia hoje={hoje} /> },
-    { id: "financeiro", rotulo: "Financeiro", conteudo: <LeituraDoPeriodo hoje={hoje} /> },
+    { id: "principal", rotulo: "Principal", modulo: "inicio", icone: <IconeDoModulo id="inicio" />, conteudo: <CalendarioDeEntregas /> },
+    { id: "producao", rotulo: "Produção", modulo: "encomendas", icone: <IconeDoModulo id="encomendas" />, conteudo: <FilaDeProducao /> },
+    { id: "vendas", rotulo: "Vendas do dia", modulo: "vendas", icone: <IconeDoModulo id="vendas" />, conteudo: <VendasDoDia hoje={hoje} /> },
+    { id: "financeiro", rotulo: "Financeiro", modulo: "financeiro", icone: <IconeDoModulo id="financeiro" />, conteudo: <LeituraDoPeriodo hoje={hoje} /> },
   ];
 }
 
@@ -161,7 +162,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
       {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
       {abas.map((aba) => (
         <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] bg-fundo">
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] bg-fundo-suave">
             <Conteudo rota={aba.rota} estado={estado} />
           </div>
         </PainelDaAba>
@@ -199,12 +200,19 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (relatorio === "relatorios/resultado-por-categoria") return <ResultadoPorCategoria />;
   if (CADASTRO_DE_CATEGORIAS_FINANCEIRAS.ehRota(rota)) return <CategoriasFinanceirasRotas />;
   if (CADASTRO_DE_CONDICOES_DE_PAGAMENTO.ehRota(rota)) return <CondicoesDePagamentoRotas />;
-  if (rota === "encomendas/encomendas/nova") return <NovaEncomendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
+  // As operações "nova" podem vir com a pessoa escolhida (abertas pelo WhatsApp). A `key` recomeça a tela quando ela muda.
+  if (rota === "encomendas/encomendas/nova" || rota.startsWith("encomendas/encomendas/nova/")) {
+    const clienteId = pessoaDaRota(rota, "encomendas/encomendas/nova");
+    return <NovaEncomendaNaAba key={rota} seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda clienteInicial={clienteId} aoEscolher={aoEscolher} />} />;
+  }
   if (rota === "encomendas/encomendas") return <EncomendasLista />;
-  if (rota === "fichas/fichas/nova") return <NovaFichaNaAba />;
+  if (rota === "fichas/fichas/nova" || rota.startsWith("fichas/fichas/nova/")) return <NovaFichaNaAba key={rota} revendedorInicial={pessoaDaRota(rota, "fichas/fichas/nova")} />;
   if (rota === "fichas/fichas") return <FichasLista />;
   if (relatorio === "relatorios/fichas-em-aberto") return <EmAbertoPorRevendedor />;
-  if (rota === "vendas/vendas/nova") return <NovaVendaNaAba seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda aoEscolher={aoEscolher} />} />;
+  if (rota === "vendas/vendas/nova" || rota.startsWith("vendas/vendas/nova/")) {
+    const clienteId = pessoaDaRota(rota, "vendas/vendas/nova");
+    return <NovaVendaNaAba key={rota} seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda clienteInicial={clienteId} aoEscolher={aoEscolher} />} />;
+  }
   if (rota === "vendas/vendas") return <VendasLista />;
   if (relatorio === "relatorios/vendas-por-produto") return <VendasPorProduto />;
   if (rota === "compras/compras/nova") return <NovaCompraNaAba />;

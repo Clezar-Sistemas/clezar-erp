@@ -155,40 +155,8 @@ export function useFotosDoProduto(
   };
 }
 
-/** A foto principal em "Dados do produto": só mostra (quem edita é a parte "Fotos"). Soltar uma imagem aqui também a adiciona. */
-export function FotoPrincipalDoProduto({ fotos }: { fotos: FotosDoProduto }) {
-  const somenteLeitura = useSomenteLeitura();
-  const principal = fotos.fotos[0];
-  return (
-    <figure
-      className="flex h-full min-h-48 flex-col gap-1.5"
-      onDragOver={(e) => !somenteLeitura && !fotos.cheio && e.preventDefault()}
-      onDrop={(e) => {
-        if (somenteLeitura || fotos.cheio) return;
-        e.preventDefault();
-        void fotos.adicionar(imagensDoArraste(e));
-      }}
-    >
-      <div className="flex flex-1 items-center justify-center overflow-hidden rounded-padrao border border-borda bg-fundo-suave">
-        {principal ? (
-          <img
-            src={principal.url}
-            alt="Foto principal do produto"
-            className="size-full object-contain"
-          />
-        ) : (
-          <IconeImagemMais className="size-8 text-suave" />
-        )}
-      </div>
-      <figcaption className="text-center text-xs text-suave">
-        {principal ? "Foto principal" : "Sem foto principal"}
-      </figcaption>
-    </figure>
-  );
-}
-
 /**
- * As fotos do produto: uma visualização grande em cima e, embaixo, cinco espaços (a principal e 4 extras). Clicar num espaço
+ * As fotos do produto, numa coluna: uma visualização grande em cima e, embaixo, cinco espaços (a principal e 4 extras). Clicar num espaço
  * mostra aquela foto em tamanho grande, e as ações (adicionar, tornar principal, remover) agem sobre a que está à vista. Para
  * adicionar, também dá para clicar no primeiro espaço vazio ou arrastar imagens para cá.
  */
@@ -214,7 +182,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
     <section
       aria-label="Fotos do produto"
       className={cn(
-        "mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-padrao",
+        "mx-auto flex w-full max-w-72 flex-col gap-3 rounded-padrao",
         arrastando > 0 &&
           "outline-2 outline-offset-4 outline-dashed outline-primaria",
       )}
@@ -231,9 +199,10 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
         void adicionar(imagensDoArraste(e));
       }}
     >
-      {/* A foto grande e, ao lado, os cinco espaços em coluna (da altura da foto) e os botões. */}
-      <div className="flex gap-3">
-        <div className="flex aspect-square min-w-0 flex-1 items-center justify-center overflow-hidden rounded-padrao border border-borda bg-fundo-suave">
+      <h3 className="text-sm font-medium text-suave">Fotos</h3>
+      {/* A foto grande, os cinco espaços em linha e os botões. */}
+      <div className="flex flex-col gap-2">
+        <div className="flex aspect-[3/4] min-w-0 items-center justify-center overflow-hidden rounded-padrao border border-borda bg-fundo-suave">
           {atual ? (
             <img
               src={atual.url}
@@ -252,7 +221,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
         </div>
 
         <ul
-          className="grid w-20 shrink-0 grid-rows-5 gap-1.5"
+          className="grid grid-cols-5 gap-1.5"
           aria-label="Miniaturas"
         >
           {Array.from({ length: MAXIMO_DE_FOTOS }, (_, i) => {
@@ -261,7 +230,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
               // O primeiro espaço vazio também adiciona (clicar nele abre a escolha de arquivos).
               const adiciona = i === lista.length && !somenteLeitura;
               return (
-                <li key={`vazio-${i}`} className="min-h-0">
+                <li key={`vazio-${i}`} className="aspect-square min-w-0">
                   <button
                     type="button"
                     aria-label={
@@ -283,7 +252,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
               );
             }
             return (
-              <li key={foto.id} className="min-h-0">
+              <li key={foto.id} className="aspect-square min-w-0">
                 <button
                   type="button"
                   aria-label={
@@ -304,7 +273,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
                     className="size-full object-cover"
                   />
                   {i === 0 && (
-                    <span className="absolute inset-x-0 bottom-0 bg-primaria/85 text-center text-[0.6rem] font-medium leading-4 text-primaria-texto">
+                    <span className="absolute inset-x-0 bottom-0 truncate bg-primaria/85 text-center text-[0.55rem] font-medium leading-4 text-primaria-texto">
                       Principal
                     </span>
                   )}
@@ -314,7 +283,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
           })}
         </ul>
         {!somenteLeitura && (
-          <div className="flex w-40 shrink-0 flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <input
               ref={entrada}
               type="file"
@@ -332,6 +301,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
             <Button
               type="button"
               variante="contorno"
+              className="w-full gap-2 [&_svg]:size-4"
               motivoDesabilitado={
                 fotos.ocupado
                   ? "Aguarde..."
