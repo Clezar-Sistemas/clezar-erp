@@ -32,6 +32,7 @@ const maria: Conversa = {
   previa: "Tem tamanho G?",
   ultimaMensagemEm: "2026-11-24T12:00:00Z",
   naoLidas: 2,
+  fotoDoPerfilUrl: null,
 };
 
 const ouvintes = new Set<(evento: EventoDeWhatsapp) => void>();

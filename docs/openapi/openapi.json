@@ -13562,7 +13562,8 @@
           "revendedorNome",
           "previa",
           "ultimaMensagemEm",
-          "naoLidas"
+          "naoLidas",
+          "fotoDoPerfilUrl"
         ],
         "type": "object",
         "properties": {
@@ -13626,6 +13627,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "fotoDoPerfilUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

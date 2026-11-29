@@ -26,6 +26,7 @@ internal sealed class ConversaDeWhatsappConfiguration : IEntityTypeConfiguration
 
         builder.Property(c => c.Telefone).HasMaxLength(20);
         builder.Property(c => c.Nome).HasMaxLength(ConversaDeWhatsapp.TamanhoMaximoDoNome);
+        builder.Property(c => c.FotoDoPerfilChave).HasMaxLength(120);
         builder.Property(c => c.Previa).HasMaxLength(ConversaDeWhatsapp.TamanhoMaximoDaPrevia);
 
         builder.HasOne(c => c.Numero).WithMany().HasForeignKey(c => c.NumeroId).OnDelete(DeleteBehavior.Restrict);

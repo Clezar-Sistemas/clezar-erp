@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Conversa } from "@/features/whatsapp/inbox/api";
@@ -26,6 +26,7 @@ const base: Conversa = {
   previa: "Oi",
   ultimaMensagemEm: "2026-11-24T12:00:00Z",
   naoLidas: 0,
+  fotoDoPerfilUrl: null,
 };
 
 const abrirPainel = (conversa: Conversa) =>
@@ -57,6 +58,16 @@ describe("Painel do contato no WhatsApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cadastrar revendedor" }));
 
     expect(screen.getAllByDisplayValue("Luana").length).toBeGreaterThan(0);
+  });
+
+  it("mostra a foto de perfil e volta às iniciais se ela não carregar", () => {
+    const { container } = abrirPainel({ ...base, fotoDoPerfilUrl: "https://imagens.test/maria.jpg" });
+    const foto = container.querySelector('img[src="https://imagens.test/maria.jpg"]')!;
+    expect(foto).toBeTruthy();
+
+    fireEvent.error(foto);
+
+    expect(container.querySelector("img")).toBeNull();
   });
 
   it("de um cliente, mostra vendas e encomendas e abre a nova venda com ele escolhido", async () => {

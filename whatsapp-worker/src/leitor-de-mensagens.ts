@@ -1,3 +1,4 @@
+import type { BuscadorDeFotoDoPerfil } from "./foto-do-perfil.js";
 import type { MensagemDaConversa } from "./tipos.js";
 
 /** O pedaço de uma mensagem do whatsapp-web.js que o leitor usa. */
@@ -39,17 +40,23 @@ async function telefoneDe(id: string, resolver: ResolvedorDeTelefone): Promise<s
 }
 
 /** Traduz a mensagem do WhatsApp para o que a API grava. Null: não é uma conversa individual que interesse. */
-export async function lerMensagem(bruta: MensagemBruta, resolver: ResolvedorDeTelefone): Promise<MensagemDaConversa | null> {
+export async function lerMensagem(
+  bruta: MensagemBruta,
+  resolver: ResolvedorDeTelefone,
+  fotoDoPerfil?: BuscadorDeFotoDoPerfil,
+): Promise<MensagemDaConversa | null> {
   const aviso = AVISOS[bruta.type];
   if (bruta.type !== "chat" && bruta.type !== "image" && !aviso) return null;
 
-  const telefone = await telefoneDe(bruta.fromMe ? bruta.to : bruta.from, resolver);
+  const contatoId = bruta.fromMe ? bruta.to : bruta.from;
+  const telefone = await telefoneDe(contatoId, resolver);
   if (!telefone) return null;
 
   const base = { idNoWhatsapp: bruta.id._serialized, telefone, deMim: bruta.fromMe, em: new Date(bruta.timestamp * 1000).toISOString() };
   const contato = bruta.fromMe ? undefined : await bruta.getContact().catch(() => undefined);
   const nome = contato?.pushname || contato?.name;
-  const comNome = nome ? { ...base, nome } : base;
+  const foto = await fotoDoPerfil?.(contatoId);
+  const comNome = { ...base, ...(nome ? { nome } : {}), ...(foto ? { fotoDoPerfilBase64: foto } : {}) };
 
   if (aviso) return { ...comNome, tipo: "outro", texto: aviso };
 

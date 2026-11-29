@@ -190,7 +190,8 @@ public sealed class ConversasDeWhatsappService(
                 c.Id, c.NumeroId, c.Numero?.Apelido ?? string.Empty, c.Telefone, c.Nome,
                 c.ClienteId ?? cliente?.Id, c.Cliente?.Nome ?? cliente?.Nome,
                 c.RevendedorId ?? revendedor?.Id, c.Revendedor?.Nome ?? revendedor?.Nome,
-                c.Previa, c.UltimaMensagemEm, c.NaoLidas);
+                c.Previa, c.UltimaMensagemEm, c.NaoLidas,
+                c.FotoDoPerfilChave is null ? null : armazenamento.UrlDe(c.FotoDoPerfilChave));
         }).ToList();
     }
 

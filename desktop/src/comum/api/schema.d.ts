@@ -8410,6 +8410,7 @@ export interface components {
             ultimaMensagemEm: string;
             /** Format: int32 */
             naoLidas: number | string;
+            fotoDoPerfilUrl: null | string;
         };
         CriadosNaImportacaoDto: {
             /** Format: int32 */

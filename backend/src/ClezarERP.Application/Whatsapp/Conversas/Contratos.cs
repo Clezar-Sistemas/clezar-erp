@@ -12,7 +12,8 @@ public sealed record ConversaDto(
     string? RevendedorNome,
     string Previa,
     DateTime UltimaMensagemEm,
-    int NaoLidas);
+    int NaoLidas,
+    string? FotoDoPerfilUrl);
 
 /// <summary>
 /// Um balão da conversa. <c>Direcao</c>: <c>Recebida</c> ou <c>Enviada</c>; <c>Tipo</c>: <c>Texto</c>, <c>Foto</c> ou <c>Outro</c>;
