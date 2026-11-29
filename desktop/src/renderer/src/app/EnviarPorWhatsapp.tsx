@@ -9,6 +9,7 @@ import { SeletorDeCliente } from "@/features/pessoas/clientes/SeletorDeCliente";
 import { enfileirarMensagem } from "@/features/whatsapp/api";
 import { formatarTelefone } from "@/features/whatsapp/NumeroDeWhatsappCard";
 import { useNumerosConectados } from "./useNumerosConectados";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 /** O que vai para o cliente: a foto (se houver) e a linha da mensagem de cada item (ex.: "• A-1 · Pijama longo · tamanhos: P, M"). */
 export interface ItemParaWhatsapp {
@@ -149,11 +150,12 @@ export function EnviarPorWhatsapp({ aberto, itens, aoFechar, aoEnviado, clienteF
         )}
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="mensagem-whatsapp">Mensagem</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="mensagem-whatsapp">Mensagem</Label>
+            <DicaDeAjuda texto="A mensagem entra na fila do número e sai sozinha, com uma pequena espera antes de cada parte, como se alguém estivesse digitando." />
+          </div>
           <AreaDeTexto id="mensagem-whatsapp" rows={6} value={texto} onChange={(e) => setTextoEditado(e.target.value)} />
         </div>
-
-        <p className="text-xs text-suave">A mensagem entra na fila do número e sai sozinha, com uma pequena espera antes de cada parte, como se alguém estivesse digitando.</p>
 
         <div className="flex justify-end gap-2">
           <Button variante="contorno" onClick={aoFechar}>

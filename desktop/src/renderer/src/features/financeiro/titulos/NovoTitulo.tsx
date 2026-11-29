@@ -184,12 +184,11 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
             </Campo>
           )}
           {!(!receber && condicaoId) && (
-            <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"}>
+            <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"} ajuda={receber ? "Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis)." : undefined}>
               {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
             </Campo>
           )}
         </div>
-        {receber && vencimento === "" && <p className="-mt-2 text-xs text-suave">Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis).</p>}
 
         <Campo rotulo={receber ? "Categoria (opcional)" : "Categoria"}>
           {(id) => <Combobox id={id} valor={categoriaId} aoMudar={setCategoriaId} opcoes={receber ? [{ valor: "", rotulo: "Sem categoria" }, ...categorias.opcoes] : categorias.opcoes} digitavel somenteDaLista vazioSemTexto />}

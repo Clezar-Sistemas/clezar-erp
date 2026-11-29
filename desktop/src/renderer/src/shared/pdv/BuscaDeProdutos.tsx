@@ -104,29 +104,31 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
       <div className="grid grid-cols-[minmax(0,1fr)_9rem_6rem_auto] items-end gap-3 max-sm:grid-cols-2">
         <div className="relative flex flex-col gap-1.5 max-sm:col-span-2">
           <Label htmlFor={`${idDoTamanho}-produto`} className="text-xs font-bold uppercase tracking-wide text-suave">Produto</Label>
-          <IconeBusca className="pointer-events-none absolute left-3 top-[2.45rem] size-4 text-suave" />
-          <Input
-            id={`${idDoTamanho}-produto`}
-            ref={entrada}
-            data-foco-inicial
-            aria-label="Buscar produto"
-            aria-expanded={aberta}
-            autoComplete="off"
-            className="pl-9"
-            value={busca}
-            // Clicar no campo não lista nada: a lista abre quando a pessoa começa a digitar.
-            onFocus={(e) => {
-              if (escolhido) e.currentTarget.select();
-            }}
-            onBlur={() => setAberta(false)}
-            onChange={(e) => {
-              setBusca(e.target.value);
-              setEscolhido(null);
-              setTamanho("");
-              setAberta(true);
-            }}
-            onKeyDown={aoApertar}
-          />
+          <div className="relative">
+            <IconeBusca className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
+            <Input
+              id={`${idDoTamanho}-produto`}
+              ref={entrada}
+              data-foco-inicial
+              aria-label="Buscar produto"
+              aria-expanded={aberta}
+              autoComplete="off"
+              className="pl-9"
+              value={busca}
+              // Clicar no campo não lista nada: a lista abre quando a pessoa começa a digitar.
+              onFocus={(e) => {
+                if (escolhido) e.currentTarget.select();
+              }}
+              onBlur={() => setAberta(false)}
+              onChange={(e) => {
+                setBusca(e.target.value);
+                setEscolhido(null);
+                setTamanho("");
+                setAberta(true);
+              }}
+              onKeyDown={aoApertar}
+            />
+          </div>
           {aberta && busca.trim() !== "" && (
             <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-padrao border border-borda bg-cartao p-1 shadow-cartao" onMouseDown={(e) => e.preventDefault()}>
               {produtos === null ? (

@@ -7,6 +7,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { carregarVendasPorProduto, type VendasPorProduto as Consulta } from "./api";
 import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
@@ -40,12 +41,10 @@ export function VendasPorProduto() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <header className="flex items-start gap-2">
+      <header className="flex items-center gap-2">
         <VoltarDoDesvio />
-        <div className="flex flex-col gap-1">
-          <h1 className="text-lg font-semibold">Vendas por produto</h1>
-          <p className="text-sm text-suave">Quanto se vendeu de cada produto no período, pela data da venda e já com os descontos. As vendas canceladas não entram.</p>
-        </div>
+        <h1 className="text-lg font-semibold">Vendas por produto</h1>
+        <DicaDeAjuda texto="Quanto se vendeu de cada produto no período, pela data da venda e já com os descontos. As vendas canceladas não entram." />
       </header>
 
       <form

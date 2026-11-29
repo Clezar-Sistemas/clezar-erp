@@ -6,6 +6,7 @@ import { avisarMudanca } from "@/shared/lib/mudancas";
 import { enviarPlanilha, type ResultadoDaImportacao } from "./api";
 import { linhasComErro, MAXIMO_DE_BYTES, MAXIMO_DE_LINHAS, modeloDeImportacao, paraBase64, relatorioDeErrosEmCsv } from "./valores";
 import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 /** Baixa um texto como arquivo (o navegador do Electron abre o diálogo de salvar). */
 function baixar(nome: string, texto: string) {
@@ -78,12 +79,10 @@ export function ImportarProdutos() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 p-6">
-      <header className="flex items-start gap-2">
+      <header className="flex items-center gap-2">
         <VoltarDoDesvio />
-        <div className="flex flex-col gap-1">
-          <h1 className="text-lg font-semibold">Importar produtos</h1>
-          <p className="text-sm text-suave">Cadastre vários produtos de uma vez por planilha (CSV ou Excel, até {MAXIMO_DE_LINHAS} linhas). Primeiro se confere tudo; só se não houver nenhum problema é que se importa.</p>
-        </div>
+        <h1 className="text-lg font-semibold">Importar produtos</h1>
+        <DicaDeAjuda texto={`Cadastre vários produtos de uma vez por planilha (CSV ou Excel, até ${MAXIMO_DE_LINHAS} linhas). Primeiro se confere tudo; só se não houver nenhum problema é que se importa.`} />
       </header>
 
       <section aria-label="Como preencher" className="flex flex-col gap-2 rounded-padrao border border-borda p-4 text-sm">

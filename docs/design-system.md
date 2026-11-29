@@ -70,7 +70,7 @@ A lupa no topo, depois do menu de módulos (ou Ctrl/⌘+K, o único atalho de te
 
 `EstadoVazio`, `EstadoErro` (rede, sessão expirada, sem permissão, não encontrado, conflito, validação, servidor com código de rastreio, via `classificarResposta`), `Carregando` e avisos (`useNotificar`: erro interrompe leitores de tela, os demais esperam). Confirmações: `useConfirmar()`.
 
-**Padrão: pouco texto de apoio.** Texto explicativo fixo na tela só quando todo mundo precisa dele. Se ajuda uma vez ou só quem tem dúvida, vira um **"i" com tooltip** (`DicaDeAjuda`; em campo, a prop `ajuda` já faz isso, ao lado do rótulo). Se é óbvio ("as fotos sobem quando você cadastrar"), **não se escreve**. O rótulo bem escolhido substitui a maioria dos textos de apoio.
+**Padrão: pouco texto de apoio.** Texto explicativo fixo na tela só quando todo mundo precisa dele. Se ajuda uma vez ou só quem tem dúvida, vira um **"i" com tooltip** (`DicaDeAjuda`; em campo, a prop `ajuda` já faz isso, ao lado do rótulo). Se é óbvio ("as fotos sobem quando você cadastrar"), **não se escreve**. O rótulo bem escolhido substitui a maioria dos textos de apoio. Explicação não vai entre parênteses no rótulo nem em parágrafo embaixo do título: vai na `ajuda` (`CampoTexto`, `Campo`, `SeletorDeCliente`) ou num `DicaDeAjuda` ao lado do título; no rótulo ficam só "(opcional)" e a unidade. Continuam à vista os avisos antes de ação destrutiva e as mensagens de lista vazia.
 
 **Campo sem placeholder.** Nada de exemplo, instrução, "Selecione", "0" ou "Carregando..." dentro do campo: quem identifica o campo é o rótulo visível (em busca, o ícone de lupa, com `aria-label`). Exceção só em caso extremo e único, registrada com o porquê em `tests/placeholders.test.ts`, que falha para qualquer outro uso.
 

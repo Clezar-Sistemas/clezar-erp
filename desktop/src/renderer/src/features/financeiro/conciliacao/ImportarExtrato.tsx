@@ -64,7 +64,7 @@ function Formulario({ aoFechar, aoImportado }: Props) {
         }}
       >
         <Campo rotulo="Conta">{(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas.opcoes} somenteDaLista />}</Campo>
-        <Campo rotulo="Arquivo OFX">
+        <Campo rotulo="Arquivo OFX" ajuda='O extrato OFX se baixa no internet banking, em "Extrato" › "Exportar". Importar o mesmo arquivo duas vezes não duplica nada.'>
           {(id) => (
             <Input
               id={id}
@@ -75,7 +75,6 @@ function Formulario({ aoFechar, aoImportado }: Props) {
             />
           )}
         </Campo>
-        <p className="text-xs text-suave">O extrato OFX se baixa no internet banking, em "Extrato" › "Exportar". Importar o mesmo arquivo duas vezes não duplica nada.</p>
         <div className="flex justify-end gap-3">
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar

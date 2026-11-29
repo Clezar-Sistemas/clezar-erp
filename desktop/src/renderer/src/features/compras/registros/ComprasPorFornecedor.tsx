@@ -8,6 +8,7 @@ import { formatarData } from "@/shared/lib/formatos";
 import { Campo } from "@/shared/ui/Campo";
 import { carregarComprasPorFornecedor, type ComprasPorFornecedor as Consulta } from "./api";
 import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
@@ -41,12 +42,10 @@ export function ComprasPorFornecedor() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <header className="flex items-start gap-2">
+      <header className="flex items-center gap-2">
         <VoltarDoDesvio />
-        <div className="flex flex-col gap-1">
-          <h1 className="text-lg font-semibold">Compras por fornecedor</h1>
-          <p className="text-sm text-suave">Quanto se comprou de cada fornecedor no período, pela data da compra. As compras canceladas não entram.</p>
-        </div>
+        <h1 className="text-lg font-semibold">Compras por fornecedor</h1>
+        <DicaDeAjuda texto="Quanto se comprou de cada fornecedor no período, pela data da compra. As compras canceladas não entram." />
       </header>
 
       <form
