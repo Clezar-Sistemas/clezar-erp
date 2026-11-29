@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { reais } from "@/features/financeiro/titulos/valores";
 import { carregarFluxoDeCaixa, type FluxoDeCaixa as Fluxo } from "./api";
 import { PeriodoDaConsulta, useConsultaDePeriodo } from "./useConsultaDePeriodo";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 function Resumo({ rotulo, valor, tom }: { rotulo: string; valor: number | string; tom?: "perigo" | "sucesso" }) {
   const negativo = Number(valor) < 0;
@@ -28,9 +29,12 @@ export function FluxoDeCaixa() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold">Fluxo de caixa</h1>
-        <p className="text-sm text-suave">O que está em aberto, dia a dia, e o saldo que sobra. Considera só o que ainda não foi baixado.</p>
+      <header className="flex items-start gap-2">
+        <VoltarDoDesvio />
+        <div className="flex flex-col gap-1">
+          <h1 className="text-lg font-semibold">Fluxo de caixa</h1>
+          <p className="text-sm text-suave">O que está em aberto, dia a dia, e o saldo que sobra. Considera só o que ainda não foi baixado.</p>
+        </div>
       </header>
 
       <PeriodoDaConsulta {...consulta} />

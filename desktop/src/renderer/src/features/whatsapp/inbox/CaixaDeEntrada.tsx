@@ -7,6 +7,7 @@ import { marcarLida, type Conversa } from "./api";
 import { Chat } from "./Chat";
 import { ListaDeConversas } from "./ListaDeConversas";
 import { useConversas } from "./useConversas";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 interface Props {
   /** A aba da tela está à vista: só então a conversa aberta conta como lida. */
@@ -45,6 +46,7 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
     <div className="flex h-full min-h-0">
       <aside style={{ width: colunaDasConversas.largura }} className="flex min-w-[220px] flex-col">
         <div className="flex items-center gap-2 border-b border-borda p-3">
+          <VoltarDoDesvio />
           <input
             type="search"
             aria-label="Buscar conversa"

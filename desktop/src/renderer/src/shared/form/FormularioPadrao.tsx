@@ -11,7 +11,7 @@ import { useBloqueioDeNavegacao } from "@/app/navegacao";
 import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { SomenteLeituraProvider } from "./contexto";
-import { useRegistrarVoltar } from "@/shared/ui/VoltarDoDesvio";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 z.config(z.locales.ptBR());
 
@@ -33,7 +33,7 @@ interface Props<T extends FieldValues> {
   aoCancelar?: () => void;
   /** Edição: "Salvar" fica habilitado mesmo sem alterações (salvar e sair da tela). Por padrão, só com alterações. */
   salvarSemAlteracoes?: boolean;
-  /** O que o ícone de voltar faz (consulta: sai da tela e volta para a de origem). Sem ele, vale `aoCancelar`; sem os dois, não há ícone. */
+  /** O que o ícone de voltar faz (consulta: sai da tela e volta para a de origem). Sem ele, vale `aoCancelar`; sem os dois, vale o desvio. */
   voltar?: () => void;
   /** Botões extras na barra do topo, antes de Cancelar e Salvar (na consulta: "Editar"). */
   acoes?: ReactNode;
@@ -82,7 +82,6 @@ export function FormularioPadrao<T extends FieldValues>({
   const emAndamento = useRef(false);
   // Na consulta, `voltar` sai sem perguntar nada; nos demais, vale o que "Cancelar" faz (sair da tela, com a pergunta se houver alterações).
   const aoVoltar = voltar ?? aoCancelar;
-  useRegistrarVoltar(Boolean(aoVoltar));
 
   useBloqueioDeNavegacao(isDirty && !somenteLeitura);
 
@@ -151,10 +150,12 @@ export function FormularioPadrao<T extends FieldValues>({
       >
         {/* A barra do topo, presa: voltar e título à esquerda; o estado ("Não salvo") e as ações à direita. */}
         <div data-barra-do-formulario="" className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borda bg-cartao px-6 py-2.5">
-          {aoVoltar && (
+          {aoVoltar ? (
             <Button type="button" variante="fantasma" tamanho="pequeno" className="-ml-3 shrink-0 [&_svg]:size-5" aria-label="Voltar" title="Voltar" onClick={() => void aoVoltar()}>
               <IconeEsquerda />
             </Button>
+          ) : (
+            <VoltarDoDesvio />
           )}
           {tituloNaBarra && <span aria-hidden="true" className="min-w-0 truncate text-sm font-medium">{tituloNaBarra}</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2">

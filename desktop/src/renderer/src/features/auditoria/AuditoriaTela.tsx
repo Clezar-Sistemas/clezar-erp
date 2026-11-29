@@ -6,6 +6,7 @@ import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useSugestao } from "@/shared/lib/sugestoes";
 import { lerAlteracoes } from "./alteracoes";
 import { listarAuditoria, listarEntidadesAuditadas, TAMANHO_DA_PAGINA, type FiltroDaAuditoria, type RegistroDeAuditoria } from "./api";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 const ACOES = [
   { valor: "", rotulo: "Todas as ações" },
@@ -50,7 +51,10 @@ export function AuditoriaTela() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <h1 className="text-xl font-semibold">Auditoria</h1>
+      <div className="flex items-center gap-2">
+        <VoltarDoDesvio />
+        <h1 className="text-xl font-semibold">Auditoria</h1>
+      </div>
 
       <form className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] items-end gap-3" onSubmit={(e) => e.preventDefault()}>
         <div className="flex flex-col gap-1">
