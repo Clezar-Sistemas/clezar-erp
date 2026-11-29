@@ -13,8 +13,6 @@ interface Base<T extends FieldValues> {
   nome: Path<T>;
   rotulo: string;
   ajuda?: string;
-  /** Dica dentro do campo vazio (formato esperado), no lugar de um texto embaixo. */
-  placeholder?: string;
   /** O rótulo continua para leitores de tela, mas não aparece (campos de uma lista, em que o título da seção já diz o que é). */
   rotuloOculto?: boolean;
   /** Marca o rótulo com um asterisco vermelho: o campo é obrigatório. (O servidor e o esquema é que exigem; isto só avisa.) */
@@ -41,7 +39,11 @@ function Moldura({ id, rotulo, ajuda, rotuloOculto, obrigatorio, children }: { i
   );
 }
 
-export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder, rotuloOculto, transformar, tipo = "text" }: Base<T> & { tipo?: "text" | "password" | "email" | "month" }) {
+export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder, rotuloOculto, transformar, tipo = "text" }: Base<T> & {
+  tipo?: "text" | "password" | "email" | "month";
+  /** Exceção à regra de não usar placeholder (ver docs/design-system.md): só quando a informação não cabe no rótulo nem na `ajuda`. */
+  placeholder?: string;
+}) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
@@ -73,7 +75,7 @@ export function CampoTexto<T extends FieldValues>({ controle, nome, rotulo, obri
 }
 
 /** Texto de várias linhas, com quebra de linha (observações). */
-export function CampoAreaDeTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda, placeholder }: Base<T>) {
+export function CampoAreaDeTexto<T extends FieldValues>({ controle, nome, rotulo, obrigatorio, ajuda }: Base<T>) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
   const { field, fieldState } = useController({ control: controle, name: nome });
@@ -81,7 +83,6 @@ export function CampoAreaDeTexto<T extends FieldValues>({ controle, nome, rotulo
     <Moldura id={id} obrigatorio={obrigatorio} rotulo={rotulo} ajuda={ajuda}>
       <AreaDeTexto
         id={id}
-        placeholder={placeholder}
         {...field}
         value={field.value ?? ""}
         disabled={somenteLeitura}
@@ -215,7 +216,6 @@ export function CampoMascarado<T extends FieldValues>({
   rotulo,
   obrigatorio,
   ajuda,
-  placeholder,
   mascara,
   inputMode = "numeric",
 }: Base<T> & { mascara: (texto: string) => string; inputMode?: "numeric" | "decimal" | "text" }) {
@@ -227,7 +227,6 @@ export function CampoMascarado<T extends FieldValues>({
       <Input
         id={id}
         inputMode={inputMode}
-        placeholder={placeholder}
         autoComplete="off"
         {...field}
         value={field.value ?? ""}
@@ -253,7 +252,6 @@ export function CampoSelecao<T extends FieldValues>({
   somenteDaLista,
   vazioSemTexto,
   filtrar,
-  placeholder,
 }: Base<T> & { opcoes: OpcaoDaLista[]; vazio?: string; desabilitado?: boolean; digitavel?: boolean; somenteDaLista?: boolean; vazioSemTexto?: boolean; filtrar?: (opcoes: OpcaoDaLista[], consulta: string) => OpcaoDaLista[] }) {
   const id = useId();
   const somenteLeitura = useSomenteLeitura();
@@ -270,7 +268,6 @@ export function CampoSelecao<T extends FieldValues>({
         somenteDaLista={somenteDaLista}
         vazioSemTexto={vazioSemTexto}
         filtrar={filtrar}
-        placeholder={placeholder}
         desabilitado={somenteLeitura || desabilitado}
         aria-invalid={fieldState.invalid || undefined}
         aria-describedby={ajuda ? `${id}-ajuda` : undefined}

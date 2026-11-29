@@ -3,6 +3,8 @@ import { Carregando } from "@/shared/ui/Estados";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { carregarEmAbertoPorRevendedor, type LinhaDeRevendedor } from "./api";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
@@ -25,9 +27,10 @@ export function EmAbertoPorRevendedor() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <header className="flex flex-col gap-1">
+      <header className="flex items-center gap-2">
+        <VoltarDoDesvio />
         <h1 className="text-lg font-semibold">Fichas em aberto por revendedor</h1>
-        <p className="text-sm text-suave">O que está com cada revendedor agora (fichas abertas e parciais), do maior valor para o menor.</p>
+        <DicaDeAjuda texto="O que está com cada revendedor agora (fichas abertas e parciais), do maior valor para o menor." />
       </header>
 
       {falhou ? (

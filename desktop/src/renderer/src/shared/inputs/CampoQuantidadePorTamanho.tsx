@@ -63,7 +63,6 @@ export function CampoQuantidadePorTamanho({ rotulo, tamanhos, valores, aoMudar, 
                 readOnly={somenteLeitura}
                 aria-label={`${rotulo}, tamanho ${tamanho}`}
                 value={valores[tamanho] ? String(valores[tamanho]) : ""}
-                placeholder="0"
                 onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => aoMudar(tamanho, Math.min(Number(e.target.value.replace(/\D/g, "") || 0), MAXIMO))}
                 onKeyDown={(e) => {
@@ -72,7 +71,7 @@ export function CampoQuantidadePorTamanho({ rotulo, tamanhos, valores, aoMudar, 
                     avancar(tamanho);
                   }
                 }}
-                className="h-10 w-full rounded-lg border border-borda-campo bg-campo px-1 text-center text-sm tabular-nums text-texto placeholder:text-suave disabled:bg-fundo-suave disabled:opacity-60"
+                className="h-10 w-full rounded-lg border border-borda-campo bg-campo px-1 text-center text-sm tabular-nums text-texto disabled:bg-fundo-suave disabled:opacity-60"
               />
             </div>
           );

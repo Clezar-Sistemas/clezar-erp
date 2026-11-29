@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { EmAndamento } from "@/app/EmAndamento";
-import { VoltarDaAba } from "@/app/VoltarDaAba";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { BotaoDoWhatsapp } from "@/app/BotaoDoWhatsapp";
@@ -24,7 +23,7 @@ interface Props {
 }
 
 export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, children }: Props) {
-  const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo, comBotaoDeVoltar } = useAbas();
+  const { abas, ativaId, ativar, abrir, fechar, irParaModulo: trocarModulo } = useAbas();
   const rota = abas.find((a) => a.id === ativaId)?.rota ?? rotaInicial(estado.administrador);
   const [buscaAberta, setBuscaAberta] = useState(false);
   // A coruja do topo tem animações infinitas dentro do SVG (rodam na thread principal, repintando a barra o tempo todo). Enquanto a
@@ -155,7 +154,6 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       </header>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-borda bg-fundo-suave">
-        <VoltarDaAba abas={abas} ativaId={ativaId} comBotao={comBotaoDeVoltar} fechar={fechar} />
         <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 outline-none">
           {children}
         </main>

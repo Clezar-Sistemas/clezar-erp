@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
@@ -192,7 +192,7 @@ describe("cadastro de categoria", () => {
     );
 
     const campo = screen.getByRole("combobox");
-    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
+    await act(async () => {}); // a árvore chega
     await userEvent.click(campo);
 
     const opcoes = await screen.findAllByRole("option");
@@ -216,7 +216,7 @@ describe("cadastro de categoria", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
+    await act(async () => {}); // a árvore chega
     await userEvent.type(screen.getByRole("combobox"), "curto");
 
     const opcoes = await screen.findAllByRole("option");
@@ -239,7 +239,7 @@ describe("cadastro de categoria", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
+    await act(async () => {}); // a árvore chega
     await userEvent.type(screen.getByRole("combobox"), "curto");
     await userEvent.tab();
     // Sem escolher, o que foi digitado some e o campo volta ao que estava (nenhuma: categoria principal, campo vazio).
@@ -276,7 +276,7 @@ describe("cadastro de categoria", () => {
       </Provedores>,
     );
 
-    await waitFor(() => expect(screen.queryByPlaceholderText("Carregando categorias...")).not.toBeInTheDocument());
+    await act(async () => {}); // a árvore chega
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.click(await screen.findByRole("option", { name: "Nenhuma (categoria principal)" }));
     expect(screen.getByRole("combobox")).toHaveValue("");

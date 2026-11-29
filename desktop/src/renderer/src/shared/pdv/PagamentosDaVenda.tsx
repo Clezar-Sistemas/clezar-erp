@@ -45,7 +45,7 @@ export function PagamentosDaVenda({ total, pagamentos, meios, aoMudar, restanteF
         const meio = meios.find((m) => m.id === p.meioId);
         return (
           <div key={p.chave} className="grid grid-cols-[1fr_9rem_auto] items-end gap-2 sm:grid-cols-[1fr_9rem_5rem_11rem_auto]">
-            <Combobox aria-label={`Meio do pagamento ${i + 1}`} valor={p.meioId} aoMudar={(meioId) => alterar(p.chave, { meioId, parcelas: "1" })} opcoes={opcoes} somenteDaLista vazioSemTexto placeholder="Meio de pagamento" />
+            <Combobox aria-label={`Meio do pagamento ${i + 1}`} valor={p.meioId} aoMudar={(meioId) => alterar(p.chave, { meioId, parcelas: "1" })} opcoes={opcoes} somenteDaLista vazioSemTexto />
             <CampoMoeda aria-label={`Valor do pagamento ${i + 1}`} valor={p.valor} aoMudar={(valor) => alterar(p.chave, { valor })} />
             {meio?.aceitaParcelas ? (
               <Input aria-label={`Parcelas do pagamento ${i + 1}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={p.parcelas} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(p.chave, { parcelas: e.target.value.replace(/\D/g, "").slice(0, 2) })} />

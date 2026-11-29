@@ -4,6 +4,7 @@ import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
 import { Selo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { executarJob, listarExecucoes, listarJobs, type Execucao, type Job } from "./api";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 const quando = (data: string) => new Date(data).toLocaleString("pt-BR");
 
@@ -47,7 +48,10 @@ export function JobsTela() {
   const nomes = new Map(jobs.map((j) => [j.chave, j.nome]));
   return (
     <div className="flex flex-col gap-8 p-6">
-      <h1 className="text-xl font-semibold">Jobs</h1>
+      <div className="flex items-center gap-2">
+        <VoltarDoDesvio />
+        <h1 className="text-xl font-semibold">Jobs</h1>
+      </div>
 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-3">
         {jobs.map((j) => (

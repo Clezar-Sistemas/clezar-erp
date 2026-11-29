@@ -9,6 +9,7 @@ import { formatarDocumento, formatarTelefone, mascararTelefone, soDigitos, telef
 import { cn } from "@/shared/lib/utils";
 import { paraPedido, VALORES_EM_BRANCO } from "@/features/pessoas/valores";
 import { criarCliente, type ClienteCompleto, type ClienteResumo } from "./api";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 type Buscar = (termo: string, sinal: AbortSignal) => Promise<ClienteResumo[]>;
 type Criar = typeof criarCliente;
@@ -28,6 +29,8 @@ function resumoDe(c: ClienteCompleto): ClienteResumo {
 
 interface Props {
   rotulo?: string;
+  /** Explicação que vira um "i" ao lado do rótulo. */
+  ajuda?: string;
   /** Como se chama quem é procurado, nos textos da lista ("cliente", "revendedor"). */
   nome?: string;
   valor: ClienteResumo | null;
@@ -45,7 +48,7 @@ interface Props {
  * Escolha rápida de cliente para venda, ficha e encomenda: digite nome, telefone ou documento (com ou sem máscara),
  * setas escolhem, Enter confirma, Esc fecha. Se não existir, cadastra na hora e já fica selecionado.
  */
-export function SeletorDeCliente({ rotulo = "Cliente", nome = "cliente", valor, aoEscolher, permitirCadastro = false, autoFoco, atrasoMs = 200, buscar = buscarNaApi, criar = criarCliente }: Props) {
+export function SeletorDeCliente({ rotulo = "Cliente", ajuda, nome = "cliente", valor, aoEscolher, permitirCadastro = false, autoFoco, atrasoMs = 200, buscar = buscarNaApi, criar = criarCliente }: Props) {
   const idBase = useId();
   const idLista = `${idBase}-lista`;
   const [termo, setTermo] = useState("");
@@ -124,7 +127,10 @@ export function SeletorDeCliente({ rotulo = "Cliente", nome = "cliente", valor, 
   if (valor) {
     return (
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{rotulo}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm font-medium">{rotulo}</span>
+          {ajuda && <DicaDeAjuda texto={ajuda} />}
+        </div>
         <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-borda-campo bg-campo pl-3 pr-1">
           <p className="truncate text-sm">{valor.nome}</p>
           <button
@@ -143,7 +149,10 @@ export function SeletorDeCliente({ rotulo = "Cliente", nome = "cliente", valor, 
 
   return (
     <div className="relative flex flex-col gap-1.5">
-      <Label htmlFor={`${idBase}-entrada`}>{rotulo}</Label>
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor={`${idBase}-entrada`}>{rotulo}</Label>
+        {ajuda && <DicaDeAjuda texto={ajuda} />}
+      </div>
       <Input
         id={`${idBase}-entrada`}
         ref={entrada}
@@ -154,7 +163,6 @@ export function SeletorDeCliente({ rotulo = "Cliente", nome = "cliente", valor, 
         aria-activedescendant={aberto && opcoes.length > 0 ? `${idBase}-opcao-${ativo}` : undefined}
         autoComplete="off"
         autoFocus={autoFoco}
-        placeholder="Nome, telefone ou CPF/CNPJ"
         value={termo}
         onFocus={() => setAberto(true)}
         onBlur={() => setTimeout(() => setAberto(false), 120)}

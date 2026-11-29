@@ -3,6 +3,8 @@ import { cn } from "@/shared/lib/utils";
 import { reais } from "@/features/financeiro/titulos/valores";
 import { carregarResultadoPorCategoria, type LinhaDoResultado } from "./api";
 import { diaDaquiA, PeriodoDaConsulta, useConsultaDePeriodo } from "./useConsultaDePeriodo";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 function Resumo({ rotulo, valor, destaque }: { rotulo: string; valor: number | string; destaque?: boolean }) {
   const negativo = Number(valor) < 0;
@@ -53,9 +55,10 @@ export function ResultadoPorCategoria() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <header className="flex flex-col gap-1">
+      <header className="flex items-center gap-2">
+        <VoltarDoDesvio />
         <h1 className="text-lg font-semibold">Resultado por categoria</h1>
-        <p className="text-sm text-suave">O que entrou e saiu de fato no período, por categoria. Conta o que foi recebido e pago, não o que ainda vai vencer.</p>
+        <DicaDeAjuda texto="O que entrou e saiu de fato no período, por categoria. Conta o que foi recebido e pago, não o que ainda vai vencer." />
       </header>
 
       <PeriodoDaConsulta {...consulta} />

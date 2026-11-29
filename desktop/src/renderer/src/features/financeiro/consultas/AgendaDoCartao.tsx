@@ -3,6 +3,8 @@ import { formatarData } from "@/shared/lib/formatos";
 import { reais } from "@/features/financeiro/titulos/valores";
 import { carregarAgendaDoCartao } from "./api";
 import { PeriodoDaConsulta, useConsultaDePeriodo } from "./useConsultaDePeriodo";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 function Resumo({ rotulo, valor }: { rotulo: string; valor: number | string }) {
   return (
@@ -20,9 +22,10 @@ export function AgendaDoCartao() {
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <header className="flex flex-col gap-1">
+      <header className="flex items-center gap-2">
+        <VoltarDoDesvio />
         <h1 className="text-lg font-semibold">Agenda do cartão</h1>
-        <p className="text-sm text-suave">O que as operadoras ainda vão depositar, por dia e meio de pagamento. Considera só o que está em aberto.</p>
+        <DicaDeAjuda texto="O que as operadoras ainda vão depositar, por dia e meio de pagamento. Considera só o que está em aberto." />
       </header>
 
       <PeriodoDaConsulta {...consulta} />

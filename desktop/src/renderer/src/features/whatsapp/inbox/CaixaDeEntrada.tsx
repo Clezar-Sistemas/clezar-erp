@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { IconeBusca } from "@/shared/ui/icones";
 import { Divisor, useLarguraAjustavel } from "@/shared/ui/Divisor";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
 import { marcarLida, type Conversa } from "./api";
 import { Chat } from "./Chat";
 import { ListaDeConversas } from "./ListaDeConversas";
 import { useConversas } from "./useConversas";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 interface Props {
   /** A aba da tela está à vista: só então a conversa aberta conta como lida. */
@@ -45,14 +47,17 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
     <div className="flex h-full min-h-0">
       <aside style={{ width: colunaDasConversas.largura }} className="flex min-w-[220px] flex-col">
         <div className="flex items-center gap-2 border-b border-borda p-3">
-          <input
-            type="search"
-            aria-label="Buscar conversa"
-            placeholder="Buscar conversa"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="min-w-0 flex-1 rounded-padrao border border-borda bg-cartao px-3 py-1.5 text-sm"
-          />
+          <VoltarDoDesvio />
+          <div className="relative min-w-0 flex-1">
+            <IconeBusca className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
+            <input
+              type="search"
+              aria-label="Buscar conversa"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="w-full rounded-padrao border border-borda bg-cartao py-1.5 pl-9 pr-3 text-sm"
+            />
+          </div>
           <Button variante="fantasma" tamanho="pequeno" onClick={aoConfigurarNumeros}>
             Números
           </Button>

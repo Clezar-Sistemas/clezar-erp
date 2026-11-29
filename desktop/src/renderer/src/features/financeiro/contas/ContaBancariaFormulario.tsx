@@ -39,7 +39,7 @@ function CamposDaConta({ form }: { form: UseFormReturn<ValoresDeConta> }) {
       <CampoSelecao controle={form.control} nome="tipo" rotulo="Tipo" obrigatorio opcoes={TIPOS_DE_CONTA} somenteDaLista />
       {tipo === "ContaCorrente" && (
         <>
-          <CampoSelecao controle={form.control} nome="bancoId" rotulo="Banco" obrigatorio opcoes={bancos.opcoes} digitavel somenteDaLista placeholder={bancos.carregando ? "Carregando..." : undefined} />
+          <CampoSelecao controle={form.control} nome="bancoId" rotulo="Banco" obrigatorio opcoes={bancos.opcoes} digitavel somenteDaLista />
           <CampoTexto controle={form.control} nome="agencia" rotulo="Agência" />
           <CampoTexto controle={form.control} nome="numero" rotulo="Número da conta" />
         </>

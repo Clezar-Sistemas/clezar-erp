@@ -27,7 +27,6 @@ interface Props {
   vazioSemTexto?: boolean;
   /** Filtro próprio no lugar do "contém o texto" (ex.: a árvore: achada com as de cima e as de baixo). Recebe todas as opções e o texto. */
   filtrar?: (opcoes: OpcaoDaLista[], consulta: string) => OpcaoDaLista[];
-  placeholder?: string;
   desabilitado?: boolean;
   aoSair?: () => void;
   /** Versão pequena, em pílula (filtros e rodapé das listas): o campo é baixo e a lista abre larga o bastante para o texto mais longo. */
@@ -48,7 +47,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "
  * Lista de escolha própria do sistema (no lugar do <select> nativo, que usa o menu do macOS/Windows):
  * mesma aparência dos campos, abre logo abaixo, navega pelas setas e, se `digitavel`, filtra enquanto se digita.
  */
-export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto: vazioPedido, filtrar, placeholder, desabilitado, aoSair, compacto = false, abrirParaCima = false, className, ...aria }: Props) {
+export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto: vazioPedido, filtrar, desabilitado, aoSair, compacto = false, abrirParaCima = false, className, ...aria }: Props) {
   const idLista = useId();
   const [aberta, setAberta] = useState(false);
   const [consulta, setConsulta] = useState<string | null>(null); // null: ainda não digitou, mostra tudo
@@ -123,7 +122,6 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
         autoComplete="off"
         readOnly={!digitavel}
         disabled={desabilitado}
-        placeholder={placeholder}
         // Aberto, o campo mostra o que se digita. Em `somenteDaLista` começa vazio (a escolha atual fica destacada na lista): senão o
         // que se digita se somaria ao texto da escolha ("Nenhuma (categoria principal)curto") e nada casaria.
         value={aberta && digitavel && (consulta !== null || somenteDaLista) ? (consulta ?? "") : rotuloDoValor}
@@ -141,7 +139,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
         }}
         onKeyDown={aoTeclar}
         className={cn(
-          "w-full border text-texto placeholder:text-suave focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
+          "w-full border text-texto focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
           compacto ? "h-8 truncate rounded-full border-transparent bg-fundo-suave pl-3 pr-8 text-xs" : cn("h-10 rounded-lg border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
           !digitavel && "cursor-pointer disabled:cursor-not-allowed",
         )}

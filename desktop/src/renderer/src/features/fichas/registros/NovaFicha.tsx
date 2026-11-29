@@ -107,7 +107,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
         <Campo rotulo="Comissão do revendedor (%)">
           {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissao} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setComissao(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
         </Campo>
-        <Campo rotulo="Observação (opcional)" className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} placeholder="Observação geral da ficha..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        <Campo rotulo="Observação (opcional)" className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       </div>
     </>
   );

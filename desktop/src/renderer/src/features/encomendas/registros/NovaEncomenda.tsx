@@ -149,7 +149,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
         </div>
       )}
 
-      <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} placeholder="Observação geral da encomenda..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+      <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
     </>
   );
 
@@ -159,7 +159,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
         <h2 className="text-sm font-medium">Sinal (opcional)</h2>
         <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
         {restante > 0 && (
-          <Campo rotulo="O restante vence em (vazio: na previsão de entrega)" className="flex max-w-xs flex-col gap-1.5">
+          <Campo rotulo="O restante vence em" ajuda="Vazio: vence na previsão de entrega." className="flex max-w-xs flex-col gap-1.5">
             {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
           </Campo>
         )}

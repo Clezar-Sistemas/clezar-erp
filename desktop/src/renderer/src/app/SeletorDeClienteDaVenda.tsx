@@ -27,7 +27,8 @@ export function SeletorDeClienteDaVenda({ aoEscolher, clienteInicial }: { aoEsco
   }, [clienteInicial]);
   return (
     <SeletorDeCliente
-      rotulo="Cliente (vazio é consumidor final)"
+      rotulo="Cliente"
+      ajuda="Vazio é consumidor final."
       valor={cliente}
       aoEscolher={(c) => {
         mexeu.current = true;

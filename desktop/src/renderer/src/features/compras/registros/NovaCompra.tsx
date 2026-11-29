@@ -19,6 +19,7 @@ import {
 } from "./api";
 import { Campo } from "@/shared/ui/Campo";
 import { ehAVista, itemEmBranco, previaDasParcelas, quantidadeDoItem, totaisDaCompra, totalDoItemEmCentavos, valorUnitarioDoItem, type ItemEmEdicao } from "./valores";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 interface Props {
   aberto: boolean;
@@ -302,7 +303,7 @@ function ItensDaCompra({ itens, aoMudar }: { itens: ItemEmEdicao[]; aoMudar: (it
         <Button type="button" variante="contorno" tamanho="pequeno" motivoDesabilitado={itens.length >= MAXIMO_DE_ITENS ? `No máximo ${MAXIMO_DE_ITENS} itens.` : undefined} onClick={() => aoMudar([...itens, itemEmBranco()])}>
           <IconeMais className="mr-1 size-4" /> Adicionar item
         </Button>
-        <p className="text-xs text-suave">Enter passa para o próximo campo; no último, abre outra linha.</p>
+        <DicaDeAjuda texto="Enter passa para o próximo campo; no último, abre outra linha." />
       </div>
     </section>
   );

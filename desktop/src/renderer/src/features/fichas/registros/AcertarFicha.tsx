@@ -13,6 +13,7 @@ import { cn } from "@/shared/lib/utils";
 import { acertarFicha, buscarProdutosParaFicha, carregarMeiosParaFicha, type Ficha, type ResultadoDoAcerto } from "./api";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
 import { adicionarAFicha, comissaoDoTexto, montarPedidoDeAcerto, quantidadeDoAcerto, resumoDoAcerto, sobraDoItem, type LinhaDaFicha, type LinhaDoAcerto } from "./valores";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 interface Props {
   ficha: Ficha | null;
@@ -113,7 +114,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
         }}
       >
         <p className="text-sm text-suave">
-          {ficha.revendedor} · comissão de {String(Number(ficha.comissaoPercentual)).replace(".", ",")}% sobre o que vendeu. Digite o que foi vendido e o que voltou; o que sobra continua com o revendedor.
+          {ficha.revendedor} · comissão de {String(Number(ficha.comissaoPercentual)).replace(".", ",")}% sobre o que vendeu. <DicaDeAjuda texto="Digite o que foi vendido e o que voltou; o que sobra continua com o revendedor." />
         </p>
 
         <div className="max-h-72 overflow-auto rounded-padrao border border-borda">
@@ -140,10 +141,10 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
                     </td>
                     <td className="px-2 py-1 text-right tabular-nums">{Number(i.saldo)}</td>
                     <td className="px-1.5 py-1">
-                      <Input aria-label={`Vendeu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" placeholder="0" value={linha.vendida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "vendida", e.target.value)} />
+                      <Input aria-label={`Vendeu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={linha.vendida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "vendida", e.target.value)} />
                     </td>
                     <td className="px-1.5 py-1">
-                      <Input aria-label={`Devolveu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" placeholder="0" value={linha.devolvida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "devolvida", e.target.value)} />
+                      <Input aria-label={`Devolveu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={linha.devolvida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "devolvida", e.target.value)} />
                     </td>
                     <td className={cn("px-2 py-1 text-right tabular-nums", Number.isNaN(sobra) && "text-perigo")}>{Number.isNaN(sobra) ? "—" : sobra}</td>
                   </tr>
@@ -180,19 +181,19 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
           </>
         )}
 
-        <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" className="mt-1" checked={manter} onChange={(e) => setManter(e.target.checked)} />
-          <span>
+        <div className="flex items-center gap-1.5">
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" checked={manter} onChange={(e) => setManter(e.target.checked)} />
             <span className="font-medium">Manter o saldo numa nova ficha</span>
-            <span className="block text-suave">O que continua com o revendedor passa para uma ficha nova (sem mexer no estoque), e dá para mandar peças novas junto. A ficha atual fica finalizada.</span>
-          </span>
-        </label>
+          </label>
+          <DicaDeAjuda texto="O que continua com o revendedor passa para uma ficha nova (sem mexer no estoque), e dá para mandar peças novas junto. A ficha atual fica finalizada." />
+        </div>
 
         {manter && (
           <div className="flex flex-col gap-3 rounded-padrao border border-borda p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Campo rotulo="Prazo de acerto da nova ficha (opcional)">{(id) => <Input id={id} type="date" value={prazoNova} onChange={(e) => setPrazoNova(e.target.value)} />}</Campo>
-              <Campo rotulo="Comissão da nova ficha (%, vazio mantém a atual)">
+              <Campo rotulo="Comissão da nova ficha (%)" ajuda="Vazio mantém a atual.">
                 {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissaoNova} onChange={(e) => setComissaoNova(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
               </Campo>
             </div>

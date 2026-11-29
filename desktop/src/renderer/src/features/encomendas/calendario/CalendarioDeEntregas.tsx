@@ -12,6 +12,7 @@ import { carregarEncomendas, type EncomendaResumo } from "@/features/encomendas/
 import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus } from "@/features/encomendas/registros/valores";
 import { agruparPorDia, diasDaJanela, faixaDaJanela, inicioDaJanela, paraIso, pontosDoDia, SEMANAS_DA_JANELA, siglaDoMes, SITUACOES_DO_CALENDARIO, somarDias, type SituacaoNoCalendario } from "./calendario";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 const COR_DO_PONTO: Record<SituacaoNoCalendario, string> = { novo: "bg-suave", producao: "bg-acao-amarelo", parcial: "bg-alerta", pronta: "bg-acao-verde", atrasada: "bg-perigo" };
 const TOM_DO_SELO: Record<SituacaoNoCalendario, TomDoSelo> = { novo: "neutro", producao: "alerta", parcial: "alerta", pronta: "sucesso", atrasada: "perigo" };
@@ -175,11 +176,12 @@ export function CalendarioDeEntregas() {
       </section>
 
       <section aria-label="Encomendas do dia" className="flex min-h-64 flex-col gap-3 lg:border-l lg:border-borda lg:pl-6">
-        <h2 className="text-lg font-semibold">Encomendas do dia</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-lg font-semibold">Encomendas do dia</h2>
+          <DicaDeAjuda texto="Clique em uma data com pontos para ver as encomendas previstas, ou passe o mouse numa data e use o + para criar." />
+        </div>
         <p className="text-sm text-suave">{itensDoSelecionado.length === 0 ? `Nenhuma encomenda para ${formatarData(selecionado)}.` : `Previstas para ${formatarData(selecionado)}`}</p>
-        {itensDoSelecionado.length === 0 ? (
-          <p className="border-t border-borda pt-3 text-sm text-suave">Clique em uma data com pontos para ver as encomendas previstas, ou passe o mouse numa data e use o + para criar.</p>
-        ) : (
+        {itensDoSelecionado.length > 0 && (
           <ul className="flex flex-col divide-y divide-borda border-y border-borda">
             {itensDoSelecionado.map(({ encomenda, situacao }) => (
               <li key={encomenda.id} className="flex flex-wrap items-center justify-between gap-2 py-3">

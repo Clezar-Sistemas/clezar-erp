@@ -6,6 +6,7 @@ import { reais } from "@/features/financeiro/titulos/valores";
 import { AjustarConta } from "./AjustarConta";
 import { carregarSaldos, type SaldoDaConta } from "./api";
 import { TransferirEntreContas } from "./TransferirEntreContas";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 /** O saldo de cada conta (o inicial mais os lançamentos), com a soma de todas e os atalhos para transferir e ajustar. */
 export function SaldosDasContas() {
@@ -29,11 +30,14 @@ export function SaldosDasContas() {
   return (
     <div className="flex flex-col gap-4 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">Saldo das contas</h1>
-          <p className="text-sm text-suave">
-            Total nas contas ativas: <strong className={cn("tabular-nums", total < 0 ? "text-perigo" : "text-texto")}>{reais(total / 100)}</strong>
-          </p>
+        <div className="flex items-start gap-2">
+          <VoltarDoDesvio />
+          <div>
+            <h1 className="text-lg font-semibold">Saldo das contas</h1>
+            <p className="text-sm text-suave">
+              Total nas contas ativas: <strong className={cn("tabular-nums", total < 0 ? "text-perigo" : "text-texto")}>{reais(total / 100)}</strong>
+            </p>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button variante="contorno" onClick={() => setTransferindo(true)} motivoDesabilitado={ativas.length < 2 ? "Cadastre ao menos duas contas." : undefined}>

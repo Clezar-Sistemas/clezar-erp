@@ -135,7 +135,6 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
                         aria-label={`Quantidade do tamanho ${s.tamanho}`}
                         inputMode="numeric"
                         autoComplete="off"
-                        placeholder="0"
                         data-foco-inicial={i === 0 ? "" : undefined}
                         className="h-9 text-right tabular-nums"
                         value={quantidades[s.id] ?? ""}

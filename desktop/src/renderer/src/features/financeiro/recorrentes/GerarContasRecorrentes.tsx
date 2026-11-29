@@ -56,8 +56,7 @@ export function GerarContasRecorrentes() {
             void gerar();
           }}
         >
-          <p className="text-sm text-suave">Cria as contas a pagar de cada conta recorrente ativa, dos meses que ainda não foram geradas, até o mês escolhido.</p>
-          <Campo rotulo="Até o mês de">{(id) => <Input id={id} type="month" data-foco-inicial value={mes} onChange={(e) => setMes(e.target.value)} />}</Campo>
+          <Campo rotulo="Até o mês de" ajuda="Cria as contas a pagar de cada conta recorrente ativa, dos meses que ainda não foram geradas, até o mês escolhido.">{(id) => <Input id={id} type="month" data-foco-inicial value={mes} onChange={(e) => setMes(e.target.value)} />}</Campo>
           <div className="flex justify-end gap-3">
             <Button type="button" variante="fantasma" onClick={() => void fechar({ forcar: true })}>
               Cancelar

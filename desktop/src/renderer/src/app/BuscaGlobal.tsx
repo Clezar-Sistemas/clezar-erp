@@ -159,9 +159,8 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
               aria-autocomplete="list"
               aria-hidden={aberta ? undefined : true}
               tabIndex={aberta ? 0 : -1}
-              placeholder="Pesquisar menus..."
               className={cn(
-                "min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none transition-opacity duration-200 placeholder:text-suave",
+                "min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none transition-opacity duration-200",
                 aberta ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
               )}
             />

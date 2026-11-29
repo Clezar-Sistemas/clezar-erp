@@ -101,7 +101,7 @@ describe("cadastro de grade", () => {
     });
   });
 
-  it("os campos de tamanho não mostram rótulo numerado, só a dica de exemplo; o nome continua para leitores de tela, e as mensagens de erro vêm juntas abaixo", async () => {
+  it("os campos de tamanho não mostram rótulo numerado nem placeholder; o nome continua para leitores de tela, e as mensagens de erro vêm juntas abaixo", async () => {
     render(
       <Provedores rota="estoque/grades/novo">
         <GradeFormulario />
@@ -109,7 +109,7 @@ describe("cadastro de grade", () => {
     );
 
     const campo = screen.getByLabelText("Tamanho 1");
-    expect(campo).toHaveAttribute("placeholder", "Ex.: P");
+    expect(campo).not.toHaveAttribute("placeholder");
     // O rótulo existe (acessível), mas escondido da tela: "Tamanho 1" em cima do campo parecia o nome do tamanho.
     expect(screen.getByText("Tamanho 1")).toHaveClass("sr-only");
     expect(screen.getByText(/na ordem em que devem aparecer/)).toBeInTheDocument();

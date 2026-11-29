@@ -4,6 +4,7 @@ import { IconeDireita, IconeEsquerda, IconeFechar, IconeSalvar } from "@/shared/
 import { BlocoLateral, PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { useBloqueioDeNavegacao } from "@/app/navegacao";
+import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 
 export interface Passo {
   id: string;
@@ -48,7 +49,9 @@ export function TelaEmPassos({ titulo, passos, lateral, rotuloDoRegistrar, rotul
     <form className="flex min-h-full flex-col bg-fundo-suave" noValidate aria-label={titulo} aria-busy={salvando} onSubmit={aoEnviar}>
       <div className="sticky top-0 z-10 border-b border-borda bg-cartao">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-6 py-2.5">
-          <span />
+          <div className="flex items-center">
+            <VoltarDoDesvio />
+          </div>
           <nav aria-label="Passos" className="flex min-w-0 gap-1 overflow-x-auto">
             {passos.map((p, i) => (
               <button

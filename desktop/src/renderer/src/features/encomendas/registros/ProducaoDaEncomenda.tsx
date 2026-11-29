@@ -86,7 +86,7 @@ function FormularioDaProducao({ encomenda, aoFechar, aoRegistrada }: Props & { e
                   <td className="px-2 py-1 text-right tabular-nums">{Number(i.fabricada)}</td>
                   <td className="px-2 py-1 text-right tabular-nums">{faltaFabricar(i)}</td>
                   <td className="px-1.5 py-1">
-                    <Input aria-label={`Fabricou agora de ${i.referencia} ${i.tamanho}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" placeholder="0" value={valores[i.id] ?? ""} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setValores((v) => ({ ...v, [i.id]: e.target.value.replace(/[^\d+-]/g, "").slice(0, 6) }))} />
+                    <Input aria-label={`Fabricou agora de ${i.referencia} ${i.tamanho}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={valores[i.id] ?? ""} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setValores((v) => ({ ...v, [i.id]: e.target.value.replace(/[^\d+-]/g, "").slice(0, 6) }))} />
                   </td>
                 </tr>
               ))}
