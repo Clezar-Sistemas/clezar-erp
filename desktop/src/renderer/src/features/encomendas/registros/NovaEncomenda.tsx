@@ -149,7 +149,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
         </div>
       )}
 
-      <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} placeholder="Observação geral da encomenda..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+      <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
     </>
   );
 

@@ -30,7 +30,7 @@ export function NovoNumeroDeWhatsapp({ aoAdicionar }: { aoAdicionar: (apelido: s
       }}
     >
       <Campo rotulo="Nome do número" className="flex min-w-48 flex-1 flex-col gap-1.5">
-        {(id) => <Input id={id} value={apelido} maxLength={60} placeholder="Ex.: Vendas" onChange={(e) => setApelido(e.target.value)} />}
+        {(id) => <Input id={id} value={apelido} maxLength={60} onChange={(e) => setApelido(e.target.value)} />}
       </Campo>
       <Button type="submit" disabled={salvando} motivoDesabilitado={motivo}>
         Adicionar número

@@ -338,7 +338,6 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             type="search"
             aria-label="Buscar"
             value={buscaDigitada}
-            placeholder="Buscar"
             className="h-10 rounded-full border-transparent bg-campo pl-11 shadow-none focus-visible:bg-cartao"
             onChange={(e) => setBuscaDigitada(e.target.value)}
           />
@@ -434,13 +433,16 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             }
             rodape={
               <form
-                className="flex gap-2"
+                className="flex items-end gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   salvarVisaoAtual();
                 }}
               >
-                <Input aria-label="Nome da visualização" placeholder="Nome da visualização" value={nomeDaVisao} onChange={(e) => setNomeDaVisao(e.target.value)} />
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-suave">
+                  Nome da visualização
+                  <Input value={nomeDaVisao} onChange={(e) => setNomeDaVisao(e.target.value)} />
+                </label>
                 <Button type="submit" aria-label="Salvar visualização" className="shrink-0 px-3" motivoDesabilitado={nomeDaVisao.trim() ? undefined : "Dê um nome à visualização."} dica="fim">
                   <IconeSalvar width={18} height={18} />
                 </Button>

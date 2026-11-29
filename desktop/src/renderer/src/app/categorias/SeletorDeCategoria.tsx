@@ -50,7 +50,6 @@ export function SeletorDeCategoria<T extends FieldValues, C extends ResumoDeCate
       somenteDaLista
       vazioSemTexto
       filtrar={filtrar}
-      placeholder={arvore ? undefined : "Carregando categorias..."}
       opcoes={opcoes}
       ajuda={ajuda}
     />

@@ -197,7 +197,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
                   <td className="px-2 py-1 text-right tabular-nums">{Number(i.disponivel)}</td>
                   <td className="px-2 py-1 text-right tabular-nums">{formatarCentavos(emCentavos(i.precoUnitario))}</td>
                   <td className="px-1.5 py-1">
-                    <Input aria-label={`Entregar de ${e.referencia} ${i.referencia} ${i.tamanho}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" placeholder="0" value={quantidades[i.id] ?? ""} onFocus={(ev) => ev.currentTarget.select()} onChange={(ev) => setQuantidades((q) => ({ ...q, [i.id]: ev.target.value.replace(/\D/g, "").slice(0, 5) }))} />
+                    <Input aria-label={`Entregar de ${e.referencia} ${i.referencia} ${i.tamanho}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={quantidades[i.id] ?? ""} onFocus={(ev) => ev.currentTarget.select()} onChange={(ev) => setQuantidades((q) => ({ ...q, [i.id]: ev.target.value.replace(/\D/g, "").slice(0, 5) }))} />
                   </td>
                 </tr>
               ))}

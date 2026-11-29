@@ -68,7 +68,7 @@ export function EditorDeTamanhos({ form }: { form: UseFormReturn<ValoresDeGrade>
             }}
           >
             <div className="w-20 [&_input]:text-center [&_input]:font-medium">
-              <CampoTexto controle={form.control} nome={`tamanhos.${i}.nome`} rotulo={`Tamanho ${i + 1}`} rotuloOculto placeholder="Ex.: P" transformar={emMaiusculas} />
+              <CampoTexto controle={form.control} nome={`tamanhos.${i}.nome`} rotulo={`Tamanho ${i + 1}`} rotuloOculto transformar={emMaiusculas} />
             </div>
             {!somenteLeitura && (
               <div className="flex items-center">

@@ -140,10 +140,10 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
                     </td>
                     <td className="px-2 py-1 text-right tabular-nums">{Number(i.saldo)}</td>
                     <td className="px-1.5 py-1">
-                      <Input aria-label={`Vendeu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" placeholder="0" value={linha.vendida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "vendida", e.target.value)} />
+                      <Input aria-label={`Vendeu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={linha.vendida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "vendida", e.target.value)} />
                     </td>
                     <td className="px-1.5 py-1">
-                      <Input aria-label={`Devolveu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" placeholder="0" value={linha.devolvida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "devolvida", e.target.value)} />
+                      <Input aria-label={`Devolveu de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={linha.devolvida} onFocus={(e) => e.currentTarget.select()} onChange={(e) => alterar(i.id, "devolvida", e.target.value)} />
                     </td>
                     <td className={cn("px-2 py-1 text-right tabular-nums", Number.isNaN(sobra) && "text-perigo")}>{Number.isNaN(sobra) ? "—" : sobra}</td>
                   </tr>

@@ -130,7 +130,7 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_10rem_minmax(0,2fr)]">
         {seletorDeCliente(setClienteId)}
         <Campo rotulo="Data">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} placeholder="Observação geral da venda..." value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       </div>
 
       <BuscaDeProdutos tipoDePreco={tipoDePreco} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaVenda} aoAdicionar={aoAdicionarProduto} />

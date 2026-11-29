@@ -90,7 +90,6 @@ function CamposDoMeio({ form, registro, meioNovo }: { form: UseFormReturn<Valore
           opcoes={contas.opcoes}
           digitavel
           somenteDaLista
-          placeholder={contas.carregando ? "Carregando..." : undefined}
         />
         <CampoMascarado
           controle={form.control}

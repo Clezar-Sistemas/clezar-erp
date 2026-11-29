@@ -113,7 +113,6 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
             aria-expanded={aberta}
             autoComplete="off"
             className="pl-9"
-            placeholder="Buscar por nome ou referência..."
             value={busca}
             // Clicar no campo não lista nada: a lista abre quando a pessoa começa a digitar.
             onFocus={(e) => {
@@ -168,7 +167,6 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
             }}
             opcoes={opcoesDeTamanho}
             desabilitado={!escolhido}
-            placeholder="Selecione"
             somenteDaLista
           />
         </div>

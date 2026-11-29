@@ -154,7 +154,6 @@ export function SeletorDeCliente({ rotulo = "Cliente", nome = "cliente", valor, 
         aria-activedescendant={aberto && opcoes.length > 0 ? `${idBase}-opcao-${ativo}` : undefined}
         autoComplete="off"
         autoFocus={autoFoco}
-        placeholder="Nome, telefone ou CPF/CNPJ"
         value={termo}
         onFocus={() => setAberto(true)}
         onBlur={() => setTimeout(() => setAberto(false), 120)}
