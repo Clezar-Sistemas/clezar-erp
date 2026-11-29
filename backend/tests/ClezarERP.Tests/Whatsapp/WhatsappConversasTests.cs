@@ -64,7 +64,7 @@ public sealed class WhatsappConversasTests(PostgresFixture postgres) : IAsyncLif
 
     private static async Task<JsonElement> CorpoAsync(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
 
-    private Task<HttpResponseMessage> ChegaAsync(string id, string texto = "Oi", string telefone = "551199998888", bool deMim = false, string tipo = "texto", string? foto = null) =>
+    private Task<HttpResponseMessage> ChegaAsync(string id, string texto = "Oi", string telefone = "551199998888", bool deMim = false, string tipo = "texto", string? foto = null, string? perfil = null) =>
         _worker.PostAsJsonAsync(U("/api/interno/whatsapp/mensagens"), new
         {
             empresaId = _empresaAna,
@@ -76,6 +76,7 @@ public sealed class WhatsappConversasTests(PostgresFixture postgres) : IAsyncLif
             tipo,
             texto,
             fotoBase64 = foto,
+            fotoDoPerfilBase64 = perfil,
             em = DateTimeOffset.UtcNow,
         });
 
@@ -132,6 +133,28 @@ public sealed class WhatsappConversasTests(PostgresFixture postgres) : IAsyncLif
         Assert.Equal("Foto", balao.GetProperty("tipo").GetString());
         Assert.Contains($"/{_empresaAna}/", balao.GetProperty("fotoUrl").GetString(), StringComparison.Ordinal);
         Assert.Equal("Foto", (await ConversasAsync())[0].GetProperty("previa").GetString());
+    }
+
+    [Fact]
+    public async Task Foto_de_perfil_fica_na_conversa_e_so_troca_quando_muda()
+    {
+        async Task<string?> FotoAsync() => (await ConversasAsync())[0].GetProperty("fotoDoPerfilUrl").GetString();
+
+        await ChegaAsync("a");
+        Assert.Null(await FotoAsync());
+
+        await ChegaAsync("b", perfil: Png);
+        var primeira = await FotoAsync();
+        Assert.Contains($"/{_empresaAna}/", primeira, StringComparison.Ordinal);
+
+        // A mesma foto, ou uma mensagem sem foto, não muda nada.
+        await ChegaAsync("c", perfil: Png);
+        await ChegaAsync("d");
+        Assert.Equal(primeira, await FotoAsync());
+
+        var outra = Convert.ToBase64String([0xFF, 0xD8, 0xFF, 1, 2, 3]);
+        await ChegaAsync("e", perfil: outra);
+        Assert.NotEqual(primeira, await FotoAsync());
     }
 
     [Fact]

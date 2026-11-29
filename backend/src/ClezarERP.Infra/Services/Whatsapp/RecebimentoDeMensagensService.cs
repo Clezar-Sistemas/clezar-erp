@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Whatsapp.Gateway;
@@ -17,6 +18,8 @@ public sealed class RecebimentoDeMensagensService(
     IPublicadorDeEventosDeWhatsapp publicador) : IRecebimentoDeMensagensService
 {
     public const int TamanhoMaximoDaFoto = 5 * 1024 * 1024;
+
+    private const int TamanhoMaximoDaFotoDoPerfil = 1024 * 1024;
 
     private const int Tentativas = 3;
 
@@ -45,13 +48,13 @@ public sealed class RecebimentoDeMensagensService(
         var chave = tipo == TipoDeConteudo.Foto ? await GuardarFotoAsync(mensagem, ct) : null;
 
         // Duas mensagens ao mesmo tempo podem disputar a mesma conversa (criação ou contador): tenta de novo com o que ficou no banco.
+        ConversaDeWhatsapp conversa;
         for (var tentativa = 1; ; tentativa++)
         {
             try
             {
-                var conversa = await GravarAsync(mensagem, TelefoneDeWhatsapp.Canonico(telefone), tipo, chave, ct);
-                publicador.Publicar(mensagem.EmpresaId, EventoDaConversa(mensagem.NumeroId, conversa.Id));
-                return new ResultadoDoEvento(true);
+                conversa = await GravarAsync(mensagem, TelefoneDeWhatsapp.Canonico(telefone), tipo, chave, ct);
+                break;
             }
             catch (DbUpdateException ex) when (tentativa < Tentativas
                 && (ex is DbUpdateConcurrencyException || ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }))
@@ -68,6 +71,11 @@ public sealed class RecebimentoDeMensagensService(
                 }
             }
         }
+
+        // Fora do laço acima: um problema com a foto de perfil não pode parecer mensagem repetida.
+        await AtualizarFotoDoPerfilAsync(conversa, mensagem.FotoDoPerfilBase64, ct);
+        publicador.Publicar(mensagem.EmpresaId, EventoDaConversa(mensagem.NumeroId, conversa.Id));
+        return new ResultadoDoEvento(true);
     }
 
     internal static EventoDeWhatsapp EventoDaConversa(Guid numeroId, Guid conversaId) =>
@@ -87,6 +95,43 @@ public sealed class RecebimentoDeMensagensService(
         var chave = $"{db.EmpresaAtual}/{Guid.NewGuid():N}.{extensao}";
         await armazenamento.SalvarAsync(chave, conteudo, tipo, ct);
         return chave;
+    }
+
+    /// <summary>Guarda só a foto atual: a mesma foto não é regravada e a anterior é apagada.</summary>
+    private async Task AtualizarFotoDoPerfilAsync(ConversaDeWhatsapp conversa, string? base64, CancellationToken ct)
+    {
+        if (!ImagemEmBase64.TentarLer(base64, TamanhoMaximoDaFotoDoPerfil, out var conteudo, out var tipo, out var extensao))
+        {
+            return;
+        }
+
+        var resumo = Convert.ToHexStringLower(SHA256.HashData(conteudo))[..16];
+        var chave = $"{db.EmpresaAtual}/{conversa.Id:N}{resumo}.{extensao}";
+        var anterior = conversa.FotoDoPerfilChave;
+        if (anterior == chave)
+        {
+            return;
+        }
+
+        await armazenamento.SalvarAsync(chave, conteudo, tipo, ct);
+        conversa.FotoDoPerfilChave = chave;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Chegou outra mensagem no mesmo instante: relê e grava só a foto.
+            await db.Entry(conversa).ReloadAsync(ct);
+            anterior = conversa.FotoDoPerfilChave;
+            conversa.FotoDoPerfilChave = chave;
+            await db.SaveChangesAsync(ct);
+        }
+
+        if (anterior is not null && anterior != chave)
+        {
+            await armazenamento.ExcluirAsync(anterior, ct);
+        }
     }
 
     private async Task<ConversaDeWhatsapp> GravarAsync(MensagemDoWorkerRequest m, string telefone, TipoDeConteudo tipo, string? chave, CancellationToken ct)

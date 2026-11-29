@@ -12,6 +12,7 @@ const gerenciador = new GerenciadorDeSessoes(
   new FabricaDeSessaoWhatsappWeb({
     pastaDeSessoes: config.pastaDeSessoes,
     semSandbox: config.semSandbox,
+    baixar: criarBaixadorDeFotos({ urlDaApi: config.urlDaApi }),
     ...(config.caminhoDoChromium ? { caminhoDoChromium: config.caminhoDoChromium } : {}),
   }),
   new ArmazemDeSessoesEmDisco(config.pastaDeSessoes),

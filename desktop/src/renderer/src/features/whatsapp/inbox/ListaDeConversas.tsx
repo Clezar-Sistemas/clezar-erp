@@ -22,7 +22,7 @@ export function ListaDeConversas({ conversas, selecionadaId, mostrarNumero, aoEs
             onClick={() => aoEscolher(c.id)}
             className={cn("flex w-full items-center gap-3 border-b border-borda px-3 py-2.5 text-left hover:bg-realce", c.id === selecionadaId && "bg-realce")}
           >
-            <Avatar nome={nomeDaConversa(c)} className="size-10 text-sm" />
+            <Avatar nome={nomeDaConversa(c)} foto={c.fotoDoPerfilUrl} className="size-10 text-sm" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-baseline justify-between gap-2">
                 <span className={cn("truncate font-medium", Number(c.naoLidas) > 0 && "font-semibold")}>{nomeDaConversa(c)}</span>

@@ -50,6 +50,8 @@ export interface MensagemDaConversa {
   tipo: "texto" | "foto" | "outro";
   texto: string;
   fotoBase64?: string;
+  /** A foto de perfil do contato, quando acabou de ser buscada. */
+  fotoDoPerfilBase64?: string;
   /** Data e hora ISO, pelo relógio do WhatsApp. */
   em: string;
 }

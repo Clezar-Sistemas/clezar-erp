@@ -3577,6 +3577,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
 
+                    b.Property<string>("FotoDoPerfilChave")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("foto_do_perfil_chave");
+
                     b.Property<int>("NaoLidas")
                         .HasColumnType("integer")
                         .HasColumnName("nao_lidas");

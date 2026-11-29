@@ -75,7 +75,7 @@ export function PainelDoContato({ conversa, aoMudar }: { conversa: Conversa; aoM
   return (
     <div className="flex flex-col">
       <div className="flex flex-col items-center gap-1.5 px-4 pt-5 pb-4 text-center">
-        <Avatar nome={nomeDaConversa(conversa)} className="size-16 text-lg" />
+        <Avatar nome={nomeDaConversa(conversa)} foto={conversa.fotoDoPerfilUrl} className="size-16 text-lg" />
         <p className="max-w-full truncate font-medium">{nomeDaConversa(conversa)}</p>
         <p className="text-sm text-suave">{formatarTelefone(conversa.telefone)}</p>
         <div className="flex gap-1.5">

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
 
 function iniciais(nome: string): string {
@@ -6,10 +7,12 @@ function iniciais(nome: string): string {
   return ((partes[0]![0] ?? "") + (partes.length > 1 ? (partes[partes.length - 1]![0] ?? "") : "")).toUpperCase();
 }
 
-export function Avatar({ nome, className }: { nome: string; className?: string }) {
+/** A foto, quando houver, ou as iniciais do nome. Foto que não carrega volta para as iniciais. */
+export function Avatar({ nome, foto, className }: { nome: string; foto?: string | null; className?: string }) {
+  const [quebrada, setQuebrada] = useState<string | null>(null);
   return (
-    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-realce text-xs font-semibold text-texto", className)}>
-      {iniciais(nome)}
+    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-realce text-xs font-semibold text-texto", className)}>
+      {foto && foto !== quebrada ? <img src={foto} alt="" className="size-full object-cover" onError={() => setQuebrada(foto)} /> : iniciais(nome)}
     </span>
   );
 }

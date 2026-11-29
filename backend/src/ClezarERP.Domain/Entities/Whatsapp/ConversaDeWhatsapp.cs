@@ -20,6 +20,9 @@ public sealed class ConversaDeWhatsapp : EntidadeTenant
     /// <summary>O nome que o contato usa no WhatsApp.</summary>
     public string? Nome { get; set; }
 
+    /// <summary>A foto de perfil atual do contato no armazenamento. O nome do arquivo muda quando a foto muda.</summary>
+    public string? FotoDoPerfilChave { get; set; }
+
     /// <summary>Cliente escolhido à mão. Sem ele, o cliente é achado pelo telefone na hora de mostrar.</summary>
     public Guid? ClienteId { get; set; }
 

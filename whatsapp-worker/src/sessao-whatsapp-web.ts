@@ -1,8 +1,9 @@
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import pkg from "whatsapp-web.js";
+import { criarBuscadorDeFotoDoPerfil } from "./foto-do-perfil.js";
 import { lerMensagem, type MensagemBruta } from "./leitor-de-mensagens.js";
-import type { ArmazemDeSessoes, ChaveDaSessao, FabricaDeSessao, FotoBaixada, RetornosDaSessao, SessaoDoWhatsapp } from "./tipos.js";
+import type { ArmazemDeSessoes, BaixadorDeFotos, ChaveDaSessao, FabricaDeSessao, FotoBaixada, RetornosDaSessao, SessaoDoWhatsapp } from "./tipos.js";
 
 const { Client, LocalAuth, MessageMedia } = pkg;
 
@@ -17,6 +18,8 @@ export interface OpcoesDoWhatsappWeb {
   caminhoDoChromium?: string;
   /** Necessário em Docker rodando como root. Desligado, o Chromium usa o sandbox. */
   semSandbox: boolean;
+  /** Baixa a foto de perfil dos contatos. Sem isto, as conversas ficam só com as iniciais. */
+  baixar?: BaixadorDeFotos;
 }
 
 const idDoCliente = (chave: ChaveDaSessao): string => `${chave.empresaId}${SEPARADOR}${chave.numeroId}`;
@@ -55,8 +58,11 @@ class SessaoWhatsappWeb implements SessaoDoWhatsapp {
     cliente.on("disconnected", (motivo: string) => this.retornos.aoDesconectar(String(motivo)));
 
     // Recebidas e enviadas (pelo ERP ou pelo celular): o que passar a partir de agora entra na caixa de entrada.
+    const fotoDoPerfil = this.opcoes.baixar && criarBuscadorDeFotoDoPerfil({ obterUrl: (id) => cliente.getProfilePicUrl(id), baixar: this.opcoes.baixar });
     cliente.on("message_create", (mensagem) => {
-      this.retornos.aoPassarMensagem(lerMensagem(mensagem as unknown as MensagemBruta, async (lid) => (await cliente.getContactLidAndPhone([lid]))[0]?.pn));
+      this.retornos.aoPassarMensagem(
+        lerMensagem(mensagem as unknown as MensagemBruta, async (lid) => (await cliente.getContactLidAndPhone([lid]))[0]?.pn, fotoDoPerfil),
+      );
     });
 
     await cliente.initialize();
