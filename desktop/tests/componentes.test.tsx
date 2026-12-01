@@ -567,18 +567,18 @@ describe("DataGrid · ações da linha", () => {
     expect(celulas[2]).toHaveTextContent("Pessoa 0");
   });
 
-  it("cada coluna de dados termina numa linha vertical, no cabeçalho e em todas as linhas", async () => {
+  it("a tabela não é riscada por linhas verticais entre as colunas", async () => {
     montar();
     await screen.findByText("Pessoa 0");
     const cabecalhos = screen.getAllByRole("columnheader");
     const dados = cabecalhos.slice(2);
 
     expect(dados.length).toBeGreaterThan(0);
-    for (const th of dados) expect(th).toHaveClass("border-r", "border-borda");
+    for (const th of dados) expect(th).not.toHaveClass("border-r");
     for (const linha of screen.getAllByText(/^Pessoa \d$/).map((c) => c.closest("tr")!)) {
       const celulas = [...linha.querySelectorAll("td")];
       // As de dados (entre as duas fixas e a sobra do fim) têm a linha; as fixas usam sombra interna, que acompanha a rolagem.
-      for (const td of celulas.slice(2, -1)) expect(td).toHaveClass("border-r", "border-borda");
+      for (const td of celulas.slice(2, -1)) expect(td).not.toHaveClass("border-r");
       expect(celulas.at(-1)).not.toHaveClass("border-r");
     }
   });

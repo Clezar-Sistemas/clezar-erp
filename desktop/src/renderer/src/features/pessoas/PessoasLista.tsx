@@ -1,3 +1,5 @@
+import { Avatar } from "@/app/Avatar";
+import { Selo } from "@/shared/ui/selo";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { IconeAbrir, IconeCopiar, IconeInativar, IconeOlho, IconeReativar } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -13,11 +15,16 @@ const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "N�
 
 // Os `id` são os nomes que o servidor publica para ordenar e filtrar (ver ClienteService e RevendedorService, que publicam os mesmos).
 const COLUNAS: ColunaGrid<PessoaResumo>[] = [
-  { id: "nome", titulo: "Nome", celula: (c) => c.nome, larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "nome", titulo: "Nome", celula: (c) => (
+    <span className="flex min-w-0 items-center gap-3">
+      <Avatar nome={c.nome} className="size-9" />
+      <span className="truncate font-medium">{c.nome}</span>
+    </span>
+  ), larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
   { id: "documento", titulo: "CPF/CNPJ", celula: (c) => formatarDocumento(c.documento) || "—", ordenavel: true },
   { id: "telefone", titulo: "Telefone", celula: (c) => (c.telefone ? formatarTelefone(c.telefone) : "—"), ordenavel: true },
   { id: "cidade", titulo: "Cidade", celula: (c) => (c.cidade ? `${c.cidade}${c.uf ? `/${c.uf}` : ""}` : "—"), ordenavel: true, agrupavel: true, grupo: (c) => (c.cidade ? `${c.cidade}${c.uf ? `/${c.uf}` : ""}` : ""), filtro: { tipo: "texto" } },
-  { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (c) => <Selo tom={c.ativo ? "sucesso" : "neutro"}>{c.ativo ? "Sim" : "Não"}</Selo>, ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 export function PessoasLista({ cadastro }: { cadastro: CadastroDePessoa }) {

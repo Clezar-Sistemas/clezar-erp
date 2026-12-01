@@ -13,7 +13,7 @@ export function BotaoDoWhatsapp({ ativo = false, aoAbrir }: { ativo?: boolean; a
       type="button"
       data-modulo="whatsapp"
       className={cn(
-        "relative inline-flex size-9 items-center justify-center rounded-full hover:bg-[color-mix(in_oklab,var(--modulo)_16%,transparent)] hover:text-tinta",
+        "vidro relative inline-flex size-10 items-center justify-center rounded-full border hover:bg-[color-mix(in_oklab,var(--modulo)_16%,transparent)] hover:text-tinta",
         ativo ? "bg-[color-mix(in_oklab,var(--modulo)_22%,transparent)] text-tinta" : "text-suave",
       )}
       aria-current={ativo ? "page" : undefined}

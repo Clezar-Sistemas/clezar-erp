@@ -140,7 +140,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
         onKeyDown={aoTeclar}
         className={cn(
           "w-full border text-texto focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
-          compacto ? "h-8 truncate rounded-full border-transparent bg-fundo-suave pl-3 pr-8 text-xs" : cn("h-10 rounded-lg border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
+          compacto ? "h-8 truncate rounded-full border-transparent bg-campo pl-3 pr-8 text-xs" : cn("h-10 rounded-lg border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
           !digitavel && "cursor-pointer disabled:cursor-not-allowed",
         )}
         {...aria}

@@ -15,7 +15,7 @@ const COLUNAS: ColunaGrid<ContaBancariaResumo>[] = [
   { id: "banco", titulo: "Banco", celula: (c) => <BancoDaConta nome={c.banco} />, grupo: (c) => c.banco ?? "", larguraPadrao: 260 },
   { id: "agencia", titulo: "Agência", celula: (c) => c.agencia ?? "—", larguraPadrao: 110 },
   { id: "numero", titulo: "Conta", celula: (c) => c.numero ?? "—", larguraPadrao: 140 },
-  { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 export function ContasBancariasLista() {

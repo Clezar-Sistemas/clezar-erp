@@ -22,7 +22,7 @@ const COLUNAS: ColunaGrid<MeioResumo>[] = [
     ), grupo: (m) => rotuloDoTipo(m.tipo), larguraPadrao: 180, ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: TIPOS } },
   { id: "contaBancaria", titulo: "Cai na conta", celula: (m) => m.contaBancaria ?? "—", larguraPadrao: 220 },
   { id: "aceitaParcelas", titulo: "Parcelas", celula: (m) => (m.aceitaParcelas ? "Aceita" : "À vista"), larguraPadrao: 110 },
-  { id: "ativo", titulo: "Ativo", celula: (m) => (m.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (m) => (m.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 /** A ação da lista vazia: cria Dinheiro, PIX, débito e crédito de uma vez, para a empresa não começar do zero. */

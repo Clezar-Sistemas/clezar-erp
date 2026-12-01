@@ -47,7 +47,7 @@ export function TelaEmPassos({ titulo, passos, lateral, rotuloDoRegistrar, rotul
 
   return (
     <form className="flex min-h-full flex-col bg-fundo-suave" noValidate aria-label={titulo} aria-busy={salvando} onSubmit={aoEnviar}>
-      <div className="sticky top-0 z-10 border-b border-borda bg-cartao">
+      <div className="superficie-de-trabalho sticky top-0 z-10 border-b border-borda bg-cartao">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 px-6 py-2.5">
           <div className="flex items-center">
             <VoltarDoDesvio />
@@ -92,7 +92,7 @@ export function TelaEmPassos({ titulo, passos, lateral, rotuloDoRegistrar, rotul
         </PainelLateral>
       </div>
 
-      <div data-rodape-do-formulario="" className="sticky bottom-0 z-10 border-t border-borda bg-cartao">
+      <div data-rodape-do-formulario="" className="superficie-de-trabalho sticky bottom-0 z-10 border-t border-borda bg-cartao">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-3 px-6 py-3">
           {aoCancelar && (
             <Button type="button" variante="fantasma" className="gap-2 [&_svg]:size-4" onClick={aoCancelar}>

@@ -62,7 +62,7 @@ function colunasDeTitulo(lado: LadoDoTitulo, categorias: { valor: string; rotulo
         t.atrasado ? <Selo tom="perigo">Atrasado</Selo> : <Selo tom={TOM_DO_STATUS[t.status]}>{rotuloDoStatus(t.status)}</Selo>,
       larguraPadrao: 130,
       ordenavel: true,
-      filtro: { tipo: "selecao", opcoes: STATUS_DO_TITULO },
+      filtro: { tipo: "selecao", opcoes: STATUS_DO_TITULO, emPilulas: true },
     },
     // Só filtra: "atrasado" já aparece na coluna acima. O servidor calcula pelo vencimento.
     { id: "situacao", titulo: "Prazo", celula: (t) => (t.atrasado ? "Vencido" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: SITUACOES } },

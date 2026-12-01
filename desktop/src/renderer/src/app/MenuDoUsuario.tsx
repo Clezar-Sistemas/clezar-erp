@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/Avatar";
+import { useSaida } from "@/shared/lib/useSaida";
 import { useTema } from "@/shared/lib/tema";
-import { IconeLua, IconeSair, IconeSol } from "@/shared/ui/icones";
+import { IconeLua, IconeSair, IconeSeta, IconeSol } from "@/shared/ui/icones";
 
 /** A foto (iniciais) da conta e o menu que ela abre: nome e login, trocar o tema (claro/escuro) e Sair. Fecha com Esc ou clicando fora. */
 export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: string; aoSair: () => void }) {
   const [aberto, setAberto] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const { preferencia, escolher } = useTema();
+  const { montado, saindo, painel } = useSaida<HTMLDivElement>(aberto);
   const escuro = preferencia === "escuro" || (preferencia === "sistema" && typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
 
   useEffect(() => {
@@ -24,25 +26,32 @@ export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: st
     };
   }, [aberto]);
 
-  const item = "flex w-full items-center gap-2 rounded-padrao px-2 py-2 text-left text-sm hover:bg-realce";
+  const item = "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-realce";
 
   return (
     <div ref={area} className="relative">
       <button
         type="button"
-        className="rounded-full hover:ring-2 hover:ring-borda"
+        className="flex cursor-pointer items-center gap-2 rounded-full pr-1 text-sm hover:bg-realce [&>svg]:text-suave"
         aria-label={`Conta de ${nome}`}
         aria-haspopup="menu"
         aria-expanded={aberto}
         onClick={() => setAberto((a) => !a)}
       >
-        <Avatar nome={nome} className="size-9" />
+        <Avatar nome={nome} className="size-10" />
+        <span aria-hidden="true" className="hidden max-w-40 truncate xl:inline">
+          Olá, <span className="font-semibold">{nome.split(" ")[0]}</span>
+        </span>
+        <IconeSeta className={aberto ? "rotate-180 transition-transform duration-300" : "transition-transform duration-300"} />
       </button>
-      {aberto && (
-        <div role="menu" className="menu-descendo absolute right-0 top-full z-30 mt-2 w-60 rounded-padrao border border-borda bg-cartao p-2 shadow-cartao">
-          <div className="px-2 py-1.5">
-            <p className="truncate text-sm font-medium">{nome}</p>
-            <p className="truncate text-xs text-suave">{login}</p>
+      {montado && (
+        <div ref={painel} role="menu" data-saindo={saindo || undefined} className="menu-descendo menu-da-direita absolute right-0 top-full z-30 mt-3 w-64 rounded-3xl border border-borda bg-cartao p-2 shadow-cartao">
+          <div className="flex items-center gap-3 border-b border-borda px-2 pb-3 pt-1.5">
+            <Avatar nome={nome} className="size-11" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{nome}</p>
+              <p className="truncate text-xs text-suave">{login}</p>
+            </div>
           </div>
           <button
             type="button"

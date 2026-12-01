@@ -66,11 +66,11 @@ export function VendasPorProduto() {
       ) : (
         <>
           <dl className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
-            <div className="flex flex-col gap-0.5 rounded-padrao border border-borda bg-cartao px-4 py-3">
+            <div className="flex flex-col gap-0.5 vidro rounded-padrao border px-4 py-3">
               <dt className="text-xs text-suave">Peças vendidas</dt>
               <dd className="text-lg font-semibold tabular-nums">{Number(dados.pecas)}</dd>
             </div>
-            <div className="flex flex-col gap-0.5 rounded-padrao border border-borda bg-cartao px-4 py-3">
+            <div className="flex flex-col gap-0.5 vidro rounded-padrao border px-4 py-3">
               <dt className="text-xs text-suave">Total vendido</dt>
               <dd className="text-lg font-semibold tabular-nums">{emReais(dados.total)}</dd>
             </div>

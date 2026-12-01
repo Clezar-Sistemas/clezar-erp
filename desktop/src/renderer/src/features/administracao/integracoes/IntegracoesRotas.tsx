@@ -55,7 +55,7 @@ function ListaDeIntegracoes() {
               .map((i) => {
                 const s = situacao(i);
                 return (
-                  <li key={i.id} className="flex flex-col gap-3 rounded-2xl border border-borda bg-cartao p-4 shadow-cartao">
+                  <li key={i.id} className="flex flex-col gap-3 vidro rounded-2xl border p-4">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-medium">{i.nome}</h3>
                       <Selo tom={s.tom}>{s.texto}</Selo>

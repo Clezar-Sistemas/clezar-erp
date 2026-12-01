@@ -20,7 +20,8 @@ export interface ColunaGrid<T> {
      * Escolha numa lista. `dependeDe` é o id de outra coluna com filtro: este fica desabilitado até ela ser escolhida,
      * trocá-la limpa este, e `opcoes` pode ser uma função dos filtros de agora (ex.: os tamanhos da grade escolhida).
      */
-    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string }
+    /** `emPilulas`: para opções fixas e poucas, que ficam ao lado da busca. Nunca para listas vindas do banco. */
+    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string; emPilulas?: boolean }
     /** Intervalo de datas, enviado ao servidor como "de..ate" (AAAA-MM-DD; qualquer ponta pode ficar vazia). */
     | { tipo: "periodo" }
     /** Botões de alternar (ex.: "atrasadas", "próximas do prazo"): clicar escolhe o valor, clicar de novo limpa. */

@@ -62,7 +62,7 @@ export function LeituraDoPeriodo({ hoje }: { hoje: string }) {
 
 function Cartao({ rotulo, valor, tom = "normal" }: { rotulo: string; valor: string; tom?: "normal" | "perigo" }) {
   return (
-    <div className="rounded-2xl border border-borda bg-cartao p-4 shadow-cartao">
+    <div className="vidro rounded-2xl border p-4">
       <dt className="text-xs text-suave">{rotulo}</dt>
       <dd className={tom === "perigo" ? "mt-1 text-xl font-semibold text-perigo" : "mt-1 text-xl font-semibold"}>{valor}</dd>
     </div>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
+import { Cenario } from "@/shared/ui/Cenario";
 import { Cartao } from "@/shared/ui/cartao";
 import { CampoSenha, Input, Label } from "@/shared/ui/campos";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
@@ -44,7 +45,8 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
   }
 
   return (
-    <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+    <main className="relative isolate flex h-full items-center justify-center p-6">
+      <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
       <Cartao>

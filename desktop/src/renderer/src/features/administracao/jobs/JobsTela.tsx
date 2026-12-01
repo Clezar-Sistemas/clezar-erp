@@ -55,7 +55,7 @@ export function JobsTela() {
 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-3">
         {jobs.map((j) => (
-          <li key={j.chave} className="flex flex-col gap-3 rounded-2xl border border-borda bg-cartao p-4 shadow-cartao">
+          <li key={j.chave} className="flex flex-col gap-3 vidro rounded-2xl border p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-medium">{j.nome}</h2>
               {j.ultimaExecucao ? <Selo tom={j.ultimaExecucao.sucesso ? "sucesso" : "perigo"}>{j.ultimaExecucao.sucesso ? "Última deu certo" : "Última falhou"}</Selo> : <Selo>Nunca rodou</Selo>}

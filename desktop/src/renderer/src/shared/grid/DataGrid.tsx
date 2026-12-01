@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
+import { Segmentado } from "@/shared/ui/Segmentado";
 import { Popover } from "@/shared/ui/Popover";
 import { AcaoDaLinha, AcoesDaLinha } from "@/shared/ui/AcoesDaLinha";
 import { MenuDeAcoes, type ItemDoMenu } from "@/shared/ui/MenuDeAcoes";
@@ -279,6 +280,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   }
 
   const filtraveis = colunas.filter((c) => c.filtro);
+  // Filtro marcado com `emPilulas` fica ao lado da busca; o resto fica na linha de filtros, que recolhe.
+  const segmentados = filtraveis.flatMap((c) =>
+    c.filtro?.tipo === "selecao" && c.filtro.emPilulas && Array.isArray(c.filtro.opcoes)
+      ? [{ coluna: c, opcoes: [{ valor: "", rotulo: "Todos" }, ...c.filtro.opcoes] }]
+      : [],
+  );
+  const naLinha = filtraveis.filter((c) => !segmentados.some((x) => x.coluna.id === c.id));
+  const filtrar = (id: string, valor: string) => mudarParams((p) => limparDependentes(definirFiltro(p, id, valor), colunas, id));
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
@@ -308,8 +317,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             : `Não dá para agrupar por ${colunas.find((c) => c.id === colunaArrastada)?.titulo ?? "esta coluna"}`}
         </div>
       )}
-      <div className="flex shrink-0 items-center gap-2 px-3 py-2">
+      <div className="painel-da-grade surgir mx-3 mt-3 flex min-h-0 flex-1 flex-col rounded-3xl border border-borda">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-3">
         <VoltarDoDesvio />
+        {naLinha.length > 0 && (
         <button
           type="button"
           className="inline-flex h-10 items-center gap-0.5 rounded-padrao px-2 text-texto hover:text-tinta active:scale-90"
@@ -321,6 +332,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           <IconeFiltro width={18} height={18} />
           {filtrosAbertos ? <IconeSetaCima width={17} height={17} /> : <IconeSeta width={17} height={17} />}
         </button>
+        )}
         {novo && (
           <button
             type="button"
@@ -332,7 +344,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <IconeMais width={18} height={18} />
           </button>
         )}
-        <div className="relative w-72 min-w-0">
+        <div className="relative min-w-48 max-w-2xl flex-1">
           <Input
             id={idBusca}
             type="search"
@@ -343,17 +355,9 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           />
           <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
-        {/* Consultar de novo com os filtros de agora, sem recarregar o app inteiro (⌘R): a lupa se mexe enquanto procura. */}
-        <button
-          type="button"
-          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-95 disabled:cursor-default"
-          aria-label="Consultar"
-          title="Consultar de novo com os filtros atuais"
-          disabled={carregando}
-          onClick={recarregar}
-        >
-          <IconeBusca width={18} height={18} className={cn(carregando && "lupa-procurando")} />
-        </button>
+        {segmentados.map(({ coluna, opcoes }) => (
+          <Segmentado key={coluna.id} rotulo={coluna.titulo} opcoes={opcoes} valor={params.filtros[coluna.id] ?? ""} aoMudar={(v) => filtrar(coluna.id, v)} />
+        ))}
         {selecao && marcadas.size > 0 && (
           <div role="group" aria-label="Ações para as linhas marcadas" className="flex shrink-0 items-center gap-1 rounded-full bg-cartao py-0.5 pl-3 pr-1 text-sm">
             <span className="mr-1 font-medium tabular-nums">{marcadas.size === 1 ? "1 marcada" : `${marcadas.size} marcadas`}</span>
@@ -374,6 +378,17 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           </div>
         )}
         <div className="ml-auto flex items-center gap-1">
+        {/* Consultar de novo com os filtros de agora, sem recarregar o app inteiro (⌘R): a lupa se mexe enquanto procura. */}
+        <button
+          type="button"
+          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-realce active:scale-95 disabled:cursor-default"
+          aria-label="Consultar"
+          title="Consultar de novo com os filtros atuais"
+          disabled={carregando}
+          onClick={recarregar}
+        >
+          <IconeBusca width={18} height={18} className={cn(carregando && "lupa-procurando")} />
+        </button>
           {colunasAgrupaveis.length > 0 && (
             <Popover
               aberto={menu === "agrupar"}
@@ -579,15 +594,15 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         </div>
       )}
 
-      {filtrosAbertos && (filtraveis.length > 0 || temFiltroAtivo(params, filtrosIniciais)) && (
+      {((filtrosAbertos && naLinha.length > 0) || temFiltroAtivo(params, filtrosIniciais)) && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pb-3 pt-1">
-          {filtraveis.map((coluna) => (
+          {filtrosAbertos && naLinha.map((coluna) => (
             <FiltroDaColuna
               key={coluna.id}
               coluna={coluna}
               valor={params.filtros[coluna.id] ?? ""}
               filtros={params.filtros}
-              aoMudar={(v) => mudarParams((p) => limparDependentes(definirFiltro(p, coluna.id, v), colunas, coluna.id))}
+              aoMudar={(v) => filtrar(coluna.id, v)}
             />
           ))}
           {temFiltroAtivo(params, filtrosIniciais) && (
@@ -605,7 +620,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         </div>
       )}
 
-      <div className={cn("min-h-0 flex-1 overflow-auto border-t border-borda", carregando && pagina && "opacity-60")} aria-busy={carregando}>
+      <div className={cn("min-h-0 flex-1 overflow-auto rounded-b-3xl px-2", carregando && pagina && "opacity-60")} aria-busy={carregando}>
         {erro ? (
           <EstadoErro
             erro={erro}
@@ -648,7 +663,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <EstadoVazio titulo={mensagemVazia} acao={acaoVazia?.(recarregar)} />
           )
         ) : (
-          <table className="border-collapse text-sm" style={{ tableLayout: "fixed", width: "100%", minWidth: larguraTotal }}>
+          <table className="tabela-de-consulta border-separate border-spacing-0 text-sm" style={{ tableLayout: "fixed", width: "100%", minWidth: larguraTotal }}>
             <caption className="sr-only">{titulo}</caption>
             <thead className="sticky top-0 z-10 bg-cartao text-left text-xs text-suave">
               <tr>
@@ -716,9 +731,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         setAlvoDoArrasto(null);
                       }}
                       className={cn(
-                        // Cada coluna termina numa linha vertical que vai do cabeçalho à última linha (border-r aqui e nas células).
-                        // A alça de redimensionar (no fim do título) usa essa linha: ao passar o mouse ela engrossa e ganha cor.
-                        "relative h-11 select-none overflow-hidden whitespace-nowrap border-r border-borda px-3 font-semibold",
+                        // Sem linhas entre as colunas: a alça de redimensionar, no fim do título, só aparece ao passar o mouse.
+                        "relative h-11 select-none overflow-hidden whitespace-nowrap px-3 font-semibold",
                         coluna.alinharDireita && "text-right",
                         colunaArrastada === coluna.id && "opacity-40",
                         alvoDoArrasto === coluna.id && "shadow-[inset_3px_0_0_var(--primaria)]",
@@ -886,7 +900,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                     </>
                   )}
                   {visiveis.map((coluna) => (
-                    <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap border-r border-borda px-3", coluna.alinharDireita && "text-right tabular-nums")}>
+                    <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {coluna.celula(linha, ramo)}
                     </td>
                   ))}
@@ -906,6 +920,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             </tbody>
           </table>
         )}
+      </div>
+
       </div>
 
       <RodapeDaGrid params={params} pagina={pagina} total={total} paginas={paginas} mudarParams={mudarParams} />

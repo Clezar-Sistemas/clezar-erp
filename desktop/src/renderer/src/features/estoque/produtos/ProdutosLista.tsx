@@ -26,10 +26,10 @@ const COLUNAS: ColunaGrid<ProdutoResumo>[] = [
   { id: "categoria", titulo: "Categoria", celula: (p) => p.categoria ?? "", larguraPadrao: 220 },
   { id: "colecao", titulo: "Coleção", celula: (p) => p.colecao ?? "", larguraPadrao: 160 },
   { id: "grade", titulo: "Grade", celula: (p) => p.grade, larguraPadrao: 140, ordenavel: true },
-  { id: "fechado", titulo: "Pijama", celula: (p) => (p.fechado ? "Fechado" : "Aberto"), larguraPadrao: 110, filtro: { tipo: "selecao", opcoes: ABERTO_FECHADO } },
+  { id: "fechado", titulo: "Pijama", celula: (p) => (p.fechado ? "Fechado" : "Aberto"), larguraPadrao: 110, filtro: { tipo: "selecao", opcoes: ABERTO_FECHADO, emPilulas: true } },
   { id: "precoVarejo", titulo: "Varejo", celula: (p) => dinheiro(p.precoVarejo), larguraPadrao: 120, ordenavel: true, alinharDireita: true },
   { id: "precoAtacado", titulo: "Atacado", celula: (p) => dinheiro(p.precoAtacado), larguraPadrao: 120, ordenavel: true, alinharDireita: true },
-  { id: "ativo", titulo: "Ativo", celula: (p) => (p.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (p) => (p.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 export function ProdutosLista() {

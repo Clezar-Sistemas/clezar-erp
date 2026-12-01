@@ -3,6 +3,7 @@ import { IconeBusca } from "@/shared/ui/icones";
 import { IconeDoItemDeModulo, IconeDoModulo } from "@/app/iconesDeModulo";
 import { entradasDeBusca, pesquisar, type EntradaDeBusca } from "@/app/busca";
 import type { Modulo } from "@/app/modulos";
+import { ehMac } from "@/app/atalhos";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
@@ -13,9 +14,8 @@ interface Props {
   aoEscolher: (entrada: EntradaDeBusca) => void;
 }
 
-/** Igual ao `duration-300` da largura da pílula. */
-const DURACAO_DA_PILULA_MS = 300;
-const LARGURA_MINIMA_PX = 320;
+/** Quanto a lista leva para sumir (o texto só é limpo depois, para ela não mudar no meio da saída). */
+const SAIDA_DA_LISTA_MS = 240;
 
 /**
  * Junta os resultados por módulo, na ordem em que cada módulo aparece primeiro: o módulo vem antes das telas dele, e as telas ficam
@@ -28,38 +28,18 @@ function agruparPorModulo(lista: EntradaDeBusca[]): EntradaDeBusca[] {
 }
 
 /**
- * Pesquisa de qualquer módulo ou tela do sistema, no menu do topo, logo depois dos módulos. Fechada é só a lupa; aberta
- * (clique ou Ctrl/⌘+K) vira uma pílula que cresce para a esquerda, sobre os módulos, com a lista logo abaixo, sem escurecer nada. Setas escolhem, Enter abre,
- * Esc ou clique fora fecham.
+ * Pesquisa de qualquer módulo ou tela do sistema, no meio do topo. Fechada é uma pílula com a lupa; aberta (clique ou
+ * Ctrl/⌘+K) vira o campo, com a lista logo abaixo, sem escurecer nada. Setas escolhem, Enter abre, Esc ou clique fora fecham.
  */
 export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: Props) {
   const raiz = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
   const [consulta, setConsulta] = useState("");
   const [ativo, setAtivo] = useState(0);
-  // A caixa de fora (área sem arrasto da barra de título) muda de largura de uma vez, só ao abrir e depois de fechar; quem anima
-  // a largura é a pílula de dentro. No Electron, animar a largura de algo dentro de uma área de arrasto (-webkit-app-region)
-  // faz o app recalcular essas áreas a cada quadro, e era isso que travava.
-  const [larga, setLarga] = useState(aberta);
   useEffect(() => {
-    // Tudo o que pesa (largura da caixa, texto digitado e, com ele, a lista) acontece de uma vez só, depois que a animação de
-    // fechar acabou: fazer isso no meio dela, ou em dois momentos, aparecia como trava.
-    const fim = setTimeout(
-      () => {
-        setLarga(aberta);
-        if (!aberta) setConsulta("");
-      },
-      aberta ? 0 : DURACAO_DA_PILULA_MS + 40,
-    );
+    if (aberta) return;
+    const fim = setTimeout(() => setConsulta(""), SAIDA_DA_LISTA_MS);
     return () => clearTimeout(fim);
-  }, [aberta]);
-  // Largura da pílula aberta: da lupa até o começo do menu (o grupo em que ela está), medida ao abrir, para a busca ficar no lugar
-  // dos módulos; nunca menor que o mínimo legível. Sem medida (testes), um tamanho fixo.
-  const [larguraAberta, setLarguraAberta] = useState<number | null>(null);
-  useEffect(() => {
-    if (!aberta) return;
-    const grupo = raiz.current?.parentElement?.getBoundingClientRect().width;
-    setLarguraAberta(grupo ? Math.max(LARGURA_MINIMA_PX, grupo) : null);
   }, [aberta]);
   const idLista = useId();
   const entradas = useMemo(() => entradasDeBusca(modulos), [modulos]);
@@ -121,50 +101,48 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
   const idOpcao = (rota: string) => `${idLista}-${rota.replace(/[^a-z0-9]/gi, "-")}`;
 
   return (
-    // As margens deixam a lupa com a mesma largura de um módulo: o menu fica com espaços iguais e o meio dele cai entre dois ícones.
-    <div ref={raiz} className="nao-arrastavel relative z-50 mx-[3px] size-9 shrink-0 xl:mx-[11px]">
-      {/* Fechada: só a lupa, na fila de botões da direita. */}
+    <div ref={raiz} className="nao-arrastavel relative z-50 h-10 w-full">
       <button
         type="button"
-        className="inline-flex size-9 items-center justify-center rounded-full text-suave hover:bg-realce hover:text-texto"
+        className="vidro absolute inset-0 flex cursor-pointer items-center gap-3 rounded-full border px-4 text-sm text-suave hover:text-texto"
         aria-label="Pesquisar módulos e operações"
         aria-expanded={aberta}
         title="Pesquisar (Ctrl/⌘+K)"
         onClick={() => (aberta ? campo.current?.focus() : aoAbrir())}
       >
-        <IconeBusca width={20} height={20} />
+        <IconeBusca width={18} height={18} />
+        <span className="truncate">Pesquisar</span>
+        <kbd aria-hidden="true" className="ml-auto shrink-0 rounded-md border border-borda px-1.5 font-sans text-xs">
+          {ehMac() ? "⌘K" : "Ctrl K"}
+        </kbd>
       </button>
 
-      {/* Aberta: a pílula nasce em cima da lupa e cresce para a esquerda, por cima dos módulos e da tela; quem anima a largura (300 ms,
-          ease-out, nos dois sentidos) leva junto a lista. */}
-      <div className={cn("absolute right-0 top-0", aberta ? "visible" : "invisible transition-[visibility] delay-300")}>
-        <div
-          style={aberta && larguraAberta != null ? { width: larguraAberta } : undefined}
-          className={cn("relative transition-[width] duration-300 ease-out", aberta ? (larguraAberta == null ? "w-[min(34rem,calc(100vw-2rem))]" : "") : "w-9")}
-        >
-          <div className={cn("flex h-9 items-center overflow-hidden rounded-full border transition-colors duration-300", aberta ? "border-borda bg-cartao shadow-sm" : "border-transparent")}>
-            <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center text-suave">
-              <IconeBusca width={20} height={20} />
-            </span>
-            <input
-              ref={campo}
-              value={consulta}
-              onChange={(e) => setConsulta(e.target.value)}
-              onKeyDown={aoTeclar}
-              role="combobox"
-              aria-label="Pesquisar menus"
-              aria-expanded={aberta}
-              aria-controls={idLista}
-              aria-activedescendant={ativa ? idOpcao(ativa.rota) : undefined}
-              aria-autocomplete="list"
-              aria-hidden={aberta ? undefined : true}
-              tabIndex={aberta ? 0 : -1}
-              className={cn(
-                "min-w-0 flex-1 bg-transparent pr-4 text-sm outline-none transition-opacity duration-200",
-                aberta ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
-              )}
-            />
-          </div>
+      {/* Aberta: o campo cobre a pílula e a lista desce dele. */}
+      <div
+        className={cn(
+          "absolute inset-0 flex items-center gap-3 rounded-full border border-borda-forte bg-cartao px-4 shadow-lg transition-[opacity,visibility,scale] duration-200",
+          aberta ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0",
+        )}
+      >
+        <span aria-hidden="true" className="inline-flex shrink-0 text-suave">
+          <IconeBusca width={18} height={18} />
+        </span>
+        <input
+          ref={campo}
+          value={consulta}
+          onChange={(e) => setConsulta(e.target.value)}
+          onKeyDown={aoTeclar}
+          role="combobox"
+          aria-label="Pesquisar menus"
+          aria-expanded={aberta}
+          aria-controls={idLista}
+          aria-activedescendant={ativa ? idOpcao(ativa.rota) : undefined}
+          aria-autocomplete="list"
+          aria-hidden={aberta ? undefined : true}
+          tabIndex={aberta ? 0 : -1}
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+        />
+      </div>
 
           <ul
             id={idLista}
@@ -173,9 +151,7 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
             aria-hidden={aberta ? undefined : true}
             className={cn(
               "absolute inset-x-0 top-full mt-2 max-h-[60vh] origin-top overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg transition-[opacity,transform,visibility] duration-200",
-              aberta ? "visible scale-100 opacity-100 delay-150" : "invisible scale-95 opacity-0",
-              // Fechada de vez, a lista fica fora do layout e da pintura: a caixa encolher não refaz o texto das 20 linhas.
-              !larga && !aberta && "[content-visibility:hidden]",
+              aberta ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0",
             )}
           >
             {resultados.length === 0 && <li className="px-3 py-6 text-center text-sm text-suave">Nada encontrado para “{consulta.trim()}”.</li>}
@@ -216,8 +192,6 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
               );
             })}
           </ul>
-        </div>
-      </div>
     </div>
   );
 }

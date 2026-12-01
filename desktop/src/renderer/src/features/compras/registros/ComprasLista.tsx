@@ -28,7 +28,7 @@ const COLUNAS: ColunaGrid<CompraResumo>[] = [
     celula: (c) => <Selo tom={TOM_DO_STATUS[c.status]}>{rotuloDoStatus(c.status)}</Selo>,
     larguraPadrao: 130,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_COMPRA },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_COMPRA, emPilulas: true },
   },
 ];
 

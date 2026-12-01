@@ -10,7 +10,7 @@ const COLUNAS: ColunaGrid<CondicaoDePagamentoResumo>[] = [
   { id: "nome", titulo: "Condição de pagamento", celula: (f) => f.nome, larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
   { id: "parcelas", titulo: "Parcelas", celula: (f) => `${f.numeroDeParcelas}x`, larguraPadrao: 100 },
   { id: "vencimentos", titulo: "Vencimentos", celula: (f) => resumoDaCondicao(f), larguraPadrao: 220 },
-  { id: "ativo", titulo: "Ativo", celula: (f) => (f.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (f) => (f.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 export function CondicoesDePagamentoLista() {
