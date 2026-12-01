@@ -118,8 +118,8 @@ const LARGURA_DO_MENU = 36;
 const LARGURA_DAS_ACOES = 56;
 const LARGURA_DA_SELECAO = 40;
 
-/** Célula presa à esquerda: fundo opaco, e o realce de hover/foco da linha desenhado por cima (ele é translúcido). */
-const CELULA_FIXA = "sticky bg-fundo-suave bg-no-repeat group-hover:bg-[linear-gradient(var(--realce),var(--realce))] group-focus-visible:bg-[linear-gradient(var(--realce),var(--realce))]";
+/** Célula presa à esquerda: fundo opaco. O realce da linha vem de global.css (.tabela-de-consulta), igual para todas as células. */
+const CELULA_FIXA = "sticky bg-fundo-suave";
 
 export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, recarregarRef, arvore, detalhe, selecao }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
@@ -854,7 +854,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         }
                       : undefined
                   }
-                  className="group h-12 border-t border-borda hover:bg-realce focus-visible:bg-realce"
+                  className="group h-12 border-t border-borda"
                 >
                   {selecao && (
                     <td className={cn(CELULA_FIXA, "left-0 px-3 shadow-[inset_-1px_0_0_var(--borda)]")}>

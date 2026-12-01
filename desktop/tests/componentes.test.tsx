@@ -896,7 +896,7 @@ describe("Layout", () => {
     deveTrocarSenha: false,
     administrador: false,
     empresaAtivaId: "e1",
-    empresas: [{ id: "e1", nome: "Empresa A" }, { id: "e2", nome: "Empresa B" }],
+    empresas: [{ id: "e1", nome: "Empresa A", logoUrl: null, cor: null }, { id: "e2", nome: "Empresa B", logoUrl: null, cor: null }],
   };
 
   function Montado({ aoTrocar = () => undefined }: { aoTrocar?: (empresaId: string) => void }) {
@@ -1427,7 +1427,7 @@ describe("Busca global (lupa do topo)", () => {
   it("a lupa do topo abre a busca e Ctrl+K também", async () => {
     render(
       <Provedores>
-        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, administrador: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A" }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
+        <Layout estado={{ servidor: "x", autenticado: true, usuarioNome: "Ana", usuarioLogin: "ana", deveTrocarSenha: false, administrador: false, empresaAtivaId: "e1", empresas: [{ id: "e1", nome: "Empresa A", logoUrl: null, cor: null }] }} aoTrocarEmpresa={() => undefined} aoSair={() => undefined} desenvolvimento>
           <p>conteúdo</p>
         </Layout>
       </Provedores>,

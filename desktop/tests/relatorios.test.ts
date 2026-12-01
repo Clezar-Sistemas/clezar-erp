@@ -1,20 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { MODULOS, moduloDaRota, rotaCanonica, tipoDaRota, tituloDaRota } from "@/app/modulos";
-import { RELATORIOS, rotaDoRelatorio, rotaDoRelatorioNoModulo } from "@/app/relatorios";
+import { MODULOS, moduloDaRota, tituloDaRota } from "@/app/modulos";
+import { RELATORIOS, rotaDoRelatorio } from "@/app/relatorios";
 import { listarRelatorios } from "@/features/relatorios/listagem";
 import { paramsIniciais } from "@/shared/grid/logica";
 
 describe("relatórios nos menus", () => {
-  it("cada relatório aparece no menu Relatórios e no do módulo dele, e é uma tela só", () => {
+  it("os relatórios ficam só no menu Relatórios", () => {
     for (const r of RELATORIOS) {
-      const noModulo = rotaDoRelatorioNoModulo(r);
-      expect(MODULOS.find((m) => m.id === r.moduloId)?.frentes?.relatorios?.map((i) => i.id)).toContain(noModulo);
-      expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.id)).toContain(rotaDoRelatorio(r));
-      expect(moduloDaRota(noModulo)?.id).toBe(r.moduloId);
-      expect(rotaCanonica(noModulo)).toBe(rotaDoRelatorio(r));
-      expect(tipoDaRota(noModulo)).toBe(tipoDaRota(rotaDoRelatorio(r)));
-      expect(tituloDaRota(noModulo)).toBe(r.nome);
+      const rota = rotaDoRelatorio(r);
+      expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.id)).toContain(rota);
+      expect(moduloDaRota(rota)?.id).toBe("relatorios");
+      expect(tituloDaRota(rota)).toBe(r.nome);
     }
+    expect(MODULOS.filter((m) => m.frentes?.relatorios).map((m) => m.id)).toEqual(["relatorios"]);
   });
 
   it("o menu Relatórios tem o cadastro de relatórios", () => {

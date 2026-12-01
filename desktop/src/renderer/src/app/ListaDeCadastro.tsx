@@ -16,7 +16,10 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   /** Os `id` das colunas são os nomes que o servidor publica para ordenar e filtrar. */
   colunas: ColunaGrid<T>[];
   carregar(params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<T>>;
-  alterarSituacao(id: string, ativo: boolean): Promise<boolean>;
+  /** Sem ela, o cadastro não inativa nem reativa (ex.: as empresas do próprio usuário). */
+  alterarSituacao?(id: string, ativo: boolean): Promise<boolean>;
+  /** Falso tira o botão de novo cadastro. */
+  criavel?: boolean;
   /** Ações só deste cadastro (ex.: "Nova subcategoria"), no menu de três pontos e do botão direito, antes de visualizar. */
   acoesExtras?: (registro: T) => AcaoDaGrid[];
   /** Ação oferecida quando a lista está vazia de verdade (ex.: "Criar os meios mais comuns"). `recarregar` atualiza a lista. */
@@ -28,7 +31,7 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true, criavel = true }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -44,7 +47,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
       });
       if (!sim) return;
     }
-    if (await alterarSituacao(r.id, !inativar)) {
+    if (await alterarSituacao?.(r.id, !inativar)) {
       avisarMudanca(raiz);
       notificar({ tipo: "sucesso", texto: inativar ? textos.inativado : textos.reativado });
       recarregar();
@@ -67,17 +70,21 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
         ...(acoesExtras?.(r).map((a) => ({ ...a, secundaria: true })) ?? []),
         { id: "ver", rotulo: `Visualizar ${r.nome}`, rotuloDoMenu: "Visualizar", icone: <IconeOlho />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}`) },
         ...(duplicavel ? [{ id: "duplicar", rotulo: "Duplicar", icone: <IconeCopiar />, secundaria: true, aoClicar: () => void abrir(`${raiz}/${r.id}/duplicar`) }] : []),
-        {
-          id: "situacao",
-          rotulo: r.ativo ? `Inativar ${r.nome}` : `Reativar ${r.nome}`,
-          rotuloDoMenu: r.ativo ? "Inativar" : "Reativar",
-          icone: r.ativo ? <IconeInativar /> : <IconeReativar />,
-          tom: r.ativo ? "perigo" : "sucesso",
-          secundaria: true,
-          aoClicar: () => void mudarSituacao(r, recarregar),
-        },
+        ...(alterarSituacao
+          ? [
+              {
+                id: "situacao",
+                rotulo: r.ativo ? `Inativar ${r.nome}` : `Reativar ${r.nome}`,
+                rotuloDoMenu: r.ativo ? "Inativar" : "Reativar",
+                icone: r.ativo ? <IconeInativar /> : <IconeReativar />,
+                tom: r.ativo ? ("perigo" as const) : ("sucesso" as const),
+                secundaria: true,
+                aoClicar: () => void mudarSituacao(r, recarregar),
+              },
+            ]
+          : []),
       ]}
-      novo={{ rotulo: textos.novo, rota: `${raiz}/novo` }}
+      novo={criavel ? { rotulo: textos.novo, rota: `${raiz}/novo` } : undefined}
       filtrosIniciais={{ ativo: "true" }}
       acaoVazia={acaoVazia}
       arvore={arvore}

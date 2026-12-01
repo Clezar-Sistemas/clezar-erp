@@ -1,5 +1,6 @@
 import { IconeDoItemDeModulo, IconeDoModulo } from "@/app/iconesDeModulo";
 import { FRENTES, type ItemDeModulo, type Modulo } from "@/app/modulos";
+import { useOrdemDasColunas } from "@/app/ordemDasColunas";
 import { useNavegacao } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
 
@@ -7,13 +8,15 @@ function IconeDoItem({ item }: { item: ItemDeModulo }) {
   return <IconeDoItemDeModulo icone={item.icone} />;
 }
 
-/** Tela inicial de um módulo: as telas dele nas quatro frentes (registros e consultas, operações, cadastros, relatórios). */
+/** Tela inicial de um módulo: as telas dele em três colunas (registros e consultas, operações e cadastros), na ordem que o usuário escolheu. */
 export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbrirDialogo?: (item: ItemDeModulo) => void }) {
   const { abrir } = useNavegacao();
   const abrirItem = (item: ItemDeModulo) => (item.dialogo && aoAbrirDialogo ? aoAbrirDialogo(item) : void abrir(item.id));
   const motivo = "Esta tela ainda não foi desenvolvida.";
-  // Módulo sem relatório não mostra a coluna vazia.
-  const frentes = FRENTES.filter((f) => f.id !== "relatorios" || (modulo.frentes?.relatorios ?? []).length > 0);
+  const ordem = useOrdemDasColunas();
+  // Só o menu Relatórios tem relatórios (e não tem registros): eles ocupam o lugar de Registros e consultas.
+  const relatorios = (modulo.frentes?.relatorios ?? []).length > 0 ? FRENTES.find((f) => f.id === "relatorios") : undefined;
+  const colunas = ordem.colunas.map((c) => (c.id === "registros" && relatorios ? relatorios : c));
 
   return (
     <div className="flex min-h-full flex-col overflow-x-hidden">
@@ -26,26 +29,25 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
         </div>
       </header>
 
-      <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch gap-3 p-3 pt-0">
-        {frentes.map((frente, posicao) => {
-          const doModulo = modulo.frentes?.[frente.id] ?? [];
-          // Todas as frentes seguem a ordem declarada em modulos.ts (nos cadastros, o principal vem primeiro).
-          const itens = doModulo;
-          const destaque = frente.id === "operacoes";
+      <div className="grid flex-1 grid-cols-3 items-stretch gap-3 p-3 pt-0">
+        {colunas.map((coluna, posicao) => {
+          // Cada frente segue a ordem declarada em modulos.ts (nos cadastros, o principal vem primeiro).
+          const itens = modulo.frentes?.[coluna.id] ?? [];
+          const destaque = coluna.id === "operacoes";
           return (
             <section
-              key={frente.id}
-              aria-labelledby={`frente-${frente.id}`}
+              key={coluna.id}
+              aria-labelledby={`frente-${coluna.id}`}
               // O fundo da tela é fixo; as colunas entram deslizando da esquerda, uma depois da outra.
               style={{ animationDelay: `${posicao * 25}ms` }}
               className={cn("revelar flex min-h-0 flex-col rounded-3xl border border-transparent", destaque && "vidro")}
             >
-              <h2 id={`frente-${frente.id}`} className="flex h-11 shrink-0 items-center px-5 text-xs font-bold uppercase tracking-wide text-tinta">
-                {frente.rotulo}
+              <h2 id={`frente-${coluna.id}`} className="flex h-11 shrink-0 items-center px-5 text-xs font-bold uppercase tracking-wide text-tinta">
+                {coluna.rotulo}
               </h2>
               <div className="flex-1 px-4 pb-5">
                 {itens.length === 0 ? (
-                  <p className="px-1 py-3 text-xs text-suave">{frente.id === "relatorios" ? "Em breve" : "Nenhuma opção disponível."}</p>
+                  <p className="px-1 py-3 text-xs text-suave">Nenhuma opção disponível.</p>
                 ) : destaque ? (
                   <ul className="cascata grid grid-cols-2 content-start gap-3">
                     {itens.map((item) => (
