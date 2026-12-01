@@ -17,6 +17,8 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`features/hub/ExemploPadro
 
 ## Vidro e animações
 
+- Diálogo, gaveta e avisos têm cantos largos; o fundo atrás de diálogo e gaveta é borrado. O foco de um diálogo começa num controle útil (na confirmação, em Cancelar; num formulário, no primeiro campo), com `data-foco-inicial`.
+
 - Telas de entrada (login, servidor, escolha de empresa): `CartaoDeEntrada`, de vidro e dividido, com o conteúdo à esquerda e a coruja da marca num quadro à direita, sobre `NuvensDeSonho`; ela acorda ao clicar ou digitar num campo. Não use arte abstrata: o desenho tem de ser da marca.
 
 - Superfície de cartão ou painel: classe `vidro` (translúcida, com borda e brilho). Não repita `bg-cartao` + sombra num cartão novo.

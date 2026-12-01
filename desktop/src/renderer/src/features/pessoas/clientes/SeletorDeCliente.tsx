@@ -298,7 +298,7 @@ export function CadastroRapido({ aberto, nomeInicial, telefoneInicial = "", titu
       >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="rapido-nome">Nome</Label>
-          <Input id="rapido-nome" value={nome} autoFocus onChange={(e) => setNome(e.target.value)} />
+          <Input id="rapido-nome" value={nome} data-foco-inicial onChange={(e) => setNome(e.target.value)} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="rapido-telefone">Telefone (opcional)</Label>
