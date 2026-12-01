@@ -45,7 +45,7 @@ export function ConfirmacaoProvider({ children }: { children: ReactNode }) {
       <Dialogo aberto={pedido !== null} aoFechar={() => responder(false)} titulo={pedido?.titulo ?? ""}>
         <p className="text-sm text-suave">{pedido?.mensagem}</p>
         <div className="mt-6 flex justify-end gap-2">
-          <Button variante="contorno" onClick={() => responder(false)}>
+          <Button variante="contorno" data-foco-inicial={pedido?.focoNaConfirmacao ? undefined : ""} onClick={() => responder(false)}>
             {pedido?.cancelar ?? "Cancelar"}
           </Button>
           <Button variante={pedido?.perigo ? "perigo" : "primaria"} data-foco-inicial={pedido?.focoNaConfirmacao ? "" : undefined} onClick={() => responder(true)}>

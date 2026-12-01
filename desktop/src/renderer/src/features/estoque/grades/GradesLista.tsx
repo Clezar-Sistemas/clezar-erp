@@ -9,7 +9,7 @@ const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "N�
 const COLUNAS: ColunaGrid<GradeResumo>[] = [
   { id: "nome", titulo: "Grade", celula: (g) => g.nome, larguraPadrao: 240, ordenavel: true, filtro: { tipo: "texto" } },
   { id: "tamanhos", titulo: "Tamanhos", celula: (g) => g.tamanhos.join(" · "), larguraPadrao: 360 },
-  { id: "ativo", titulo: "Ativo", celula: (g) => (g.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (g) => (g.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 export function GradesLista() {

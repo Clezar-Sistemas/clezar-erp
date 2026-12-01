@@ -162,7 +162,7 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
       {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
       {abas.map((aba) => (
         <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] bg-fundo-suave">
+          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
             <Conteudo rota={aba.rota} estado={estado} />
           </div>
         </PainelDaAba>
@@ -233,7 +233,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (modulo?.id === rota && modulo.frentes) return <HubDoModulo key={modulo.id} modulo={modulo} />;
   return (
     <div className="p-6">
-      {rota === "inicio" && <Inicio estado={estado} abas={abasDoInicio()} />}
+      {rota === "inicio" && <Inicio abas={abasDoInicio()} />}
       {rota === "exemplo" && DESENVOLVIMENTO && estado.administrador && <ExemploPadroes />}
       {rota !== "inicio" && rota !== "exemplo" && <ModuloEmBreve nome={modulo?.rotulo ?? rota} />}
     </div>

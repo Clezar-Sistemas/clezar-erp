@@ -49,30 +49,33 @@
   --tamanho-texto: oklch(0.5 0.12 65);
 
   --modulo-texto: oklch(0.99 0 0);
-  --raio: 0.75rem;
-  --sombra: 0 1px 2px oklch(0.22 0.015 255 / 0.06), 0 4px 14px -4px oklch(0.22 0.015 255 / 0.1);
+  /* Borda e brilho desenham a quina do vidro. */
+  --vidro-borda: oklch(0.22 0.015 255 / 0.12);
+  --vidro-brilho: oklch(1 0 0 / 0.6);
+  --raio: 1rem;
+  --sombra: 0 1px 2px oklch(0.22 0.015 255 / 0.06), 0 10px 28px -12px oklch(0.22 0.015 255 / 0.18);
 }
 
 :root[data-tema="escuro"] {
   --qr-fundo: oklch(1 0 0);
   --qr-tinta: oklch(0 0 0);
-  /* Cinza quente e suave, sem o preto quase puro e sem o branco puro: menos contraste bruto cansa menos a vista (como o tema escuro do Claude). */
-  --moldura: oklch(0.19 0.005 80);
-  --fundo: oklch(0.235 0.005 80);
-  --fundo-suave: oklch(0.27 0.005 80);
-  --cartao: oklch(0.26 0.005 80);
-  --texto: oklch(0.88 0.008 80);
-  --suave: oklch(0.72 0.01 80);
-  --borda: oklch(0.32 0.005 80);
-  --borda-forte: oklch(0.6 0.008 80);
+  /* Preto suave (escolhido entre amostras): quase preto, levemente frio, sem marrom nem cinza chapado. */
+  --moldura: oklch(0.182 0.004 286);
+  --fundo: oklch(0.182 0.004 286);
+  --fundo-suave: oklch(0.193 0.004 286);
+  --cartao: oklch(0.224 0.006 286);
+  --texto: oklch(0.953 0.005 286);
+  --suave: oklch(0.752 0.016 286);
+  --borda: oklch(0.31 0.007 286);
+  --borda-forte: oklch(0.6 0.012 286);
   /* No escuro o campo é um degrau mais claro que a tela. */
-  --campo: oklch(0.29 0.005 80);
-  --borda-campo: oklch(0.37 0.005 80);
-  --realce: oklch(0.88 0.008 80 / 0.08);
-  --foco: oklch(0.9 0.01 85);
+  --campo: oklch(0.274 0.007 286);
+  --borda-campo: oklch(0.33 0.008 286);
+  --realce: oklch(0.94 0.002 260 / 0.08);
+  --foco: oklch(0.92 0.003 260);
 
-  --primaria: oklch(0.9 0.01 85);
-  --primaria-texto: oklch(0.22 0.006 80);
+  --primaria: oklch(0.92 0.003 260);
+  --primaria-texto: oklch(0.2 0.005 286);
   --primaria-tinta: var(--primaria);
   --marca: oklch(0.7 0.16 18);
 
@@ -90,8 +93,10 @@
   --tamanho-fundo: oklch(0.3 0.03 65);
   --tamanho-borda: oklch(0.42 0.05 65);
   --tamanho-texto: oklch(0.82 0.1 70);
-  --modulo-texto: oklch(0.22 0.006 80);
-  --sombra: 0 8px 24px -8px oklch(0 0 0 / 0.4);
+  --modulo-texto: oklch(0.2 0.005 286);
+  --vidro-borda: oklch(1 0 0 / 0.1);
+  --vidro-brilho: oklch(1 0 0 / 0.08);
+  --sombra: 0 14px 34px -14px oklch(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -135,6 +140,11 @@ body,
   height: 100%;
 }
 
+/* Escala da interface: tudo que é medido em rem (quase tudo) encolhe junto. */
+html {
+  font-size: 14px;
+}
+
 /* O app é uma moldura de tamanho fixo: quem rola são as áreas de dentro (cada aba), nunca a página. Sem isto, qualquer elemento
    que passe da janela (um campo escondido para leitores de tela lá embaixo, uma dica) cria uma segunda barra de rolagem e dá para
    arrastar a tela toda para cima. */
@@ -172,7 +182,7 @@ body {
   background: var(--moldura);
   color: var(--texto);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
@@ -208,11 +218,6 @@ dialog::backdrop {
 }
 
 /* Topo do app = barra de título no macOS: arrastável, exceto os controles. */
-/* Busca abrindo ou fechando (Layout): a coruja do topo para um instante, para não disputar quadros com a pílula. */
-[data-busca="mexendo"] .mascote-host * {
-  animation-play-state: paused !important;
-}
-
 .arrastavel {
   -webkit-app-region: drag;
   user-select: none;
@@ -256,11 +261,14 @@ dialog::backdrop {
 }
 
 [data-modulo="inicio"] {
-  --modulo: oklch(0.26 0.01 70);
+  --modulo: oklch(0.52 0.21 265);
 }
 
 :root[data-tema="escuro"] [data-modulo="inicio"] {
-  --modulo: oklch(0.93 0.01 85);
+  --modulo: oklch(0.52 0.21 265);
+  --modulo-texto: oklch(0.99 0 0);
+  --modulo-tinta: oklch(0.8 0.1 265);
+  --modulo-icone: oklch(0.52 0.21 265);
 }
 
 [data-modulo="cadastros"] {
@@ -329,19 +337,19 @@ dialog::backdrop {
   --modulo-icone: oklch(0.53 0.19 255);
 }
 
-/* Compras é amarelo vivo. O texto sobre o botão é escuro. A "tinta" (rótulos, aba ativa, foco) é um âmbar vivo de
+/* Compras é amarelo vivo. O texto sobre o botão é branco por escolha (2026-11-30), mesmo com pouco contraste. A "tinta" (rótulos, aba ativa, foco) é um âmbar vivo de
    propósito: amarelo não alcança 4.5 de contraste sobre branco sem virar mostarda, então Compras tem exceção no teste
    (CONTRASTE_MINIMO_DA_TINTA em tests/tokens.test.ts). */
 [data-modulo="compras"] {
-  --modulo: oklch(0.88 0.2 98);
-  --modulo-texto: oklch(0.25 0.04 90);
+  --modulo: oklch(0.828 0.169 87.5);
+  --modulo-texto: oklch(0.99 0 0);
   --modulo-tinta: oklch(0.68 0.17 78);
   --modulo-icone: oklch(0.76 0.17 80);
 }
 
 :root[data-tema="escuro"] [data-modulo="compras"] {
-  --modulo: oklch(0.9 0.2 100);
-  --modulo-texto: oklch(0.22 0.04 85);
+  --modulo: oklch(0.828 0.169 87.5);
+  --modulo-texto: oklch(0.99 0 0);
   --modulo-tinta: oklch(0.88 0.18 95);
 }
 
@@ -491,20 +499,446 @@ dialog.gaveta[open] {
   animation: gaveta-entrar 200ms ease-out;
 }
 
-/* Menus que abrem logo abaixo de um botão do topo (empresa, conta, em andamento): descem de cima para baixo, saindo do botão. */
+/* Menus que abrem de um botão: brotam do canto do botão com um leve salto, os itens entram em sequência e, ao fechar,
+   voltam para o botão (useSaida segura o painel até acabar). */
 @keyframes menu-descer {
   from {
     opacity: 0;
-    transform: translateY(-0.5rem) scaleY(0.92);
+    translate: 0 -0.75rem;
+    scale: 0.8;
   }
+}
 
+@keyframes menu-subir {
   to {
-    opacity: 1;
-    transform: translateY(0) scaleY(1);
+    opacity: 0;
+    translate: 0 -0.5rem;
+    scale: 0.9;
+  }
+}
+
+@keyframes item-do-menu {
+  from {
+    opacity: 0;
+    translate: 0 -0.4rem;
   }
 }
 
 .menu-descendo {
   transform-origin: top;
-  animation: menu-descer 160ms ease-out;
+  animation: menu-descer 380ms cubic-bezier(0.2, 1.35, 0.35, 1) backwards;
+}
+
+.menu-da-direita {
+  transform-origin: top right;
+}
+
+.menu-da-esquerda {
+  transform-origin: top left;
+}
+
+.menu-descendo[data-saindo] {
+  pointer-events: none;
+  animation: menu-subir 160ms ease-in forwards;
+}
+
+.menu-descendo:not([data-saindo]) :is([role^="menuitem"], li) {
+  animation: item-do-menu 260ms ease-out backwards;
+}
+.menu-descendo :is([role^="menuitem"], li):nth-child(2) {
+  animation-delay: 60ms;
+}
+.menu-descendo :is([role^="menuitem"], li):nth-child(3) {
+  animation-delay: 100ms;
+}
+.menu-descendo :is([role^="menuitem"], li):nth-child(n + 4) {
+  animation-delay: 140ms;
+}
+
+
+/*
+ * Visual de vidro. Atrás de tudo fica o cenário (Cenario.tsx); os painéis o desfocam de verdade. O desfoque mora num
+ * ::before, nunca no próprio elemento: backdrop-filter num ancestral quebraria o position: fixed dos menus de ações.
+ * Pelo mesmo motivo o painel não vira contexto de empilhamento (menus e dicas de dentro passam por cima dos vizinhos).
+ */
+/* O registro deixa a cor da luz principal fazer a transição ao trocar de módulo. */
+@property --luz {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+.cenario {
+  --luz: color-mix(in oklab, var(--modulo, var(--primaria)) 22%, transparent);
+  transition: --luz 600ms ease-out;
+  background:
+    radial-gradient(70rem 52rem at 8% 0%, var(--luz), transparent 72%),
+    var(--fundo);
+}
+
+/* Véu leve sobre o cenário, para o texto solto entre os painéis continuar legível. */
+.vidro-janela {
+  background: color-mix(in oklab, var(--fundo) 50%, transparent);
+}
+
+/* Dentro dele, o fundo das telas deixa o cenário aparecer (Início e telas de módulo). */
+.vidro-janela :is(.area-da-aba, form.min-h-full) {
+  background-color: transparent;
+}
+
+/* Telas de trabalho (formulário, passos): uma superfície só, lisa. Barra, painel lateral e rodapé têm a mesma cor
+   do miolo e se separam apenas pela linha; sem cenário aqui, para não virar remendo. */
+.vidro-janela .area-da-aba:has([data-cabecalho-do-formulario], [data-rodape-do-formulario]) {
+  background-color: var(--fundo-suave);
+}
+
+.area-da-aba .superficie-de-trabalho {
+  background-color: var(--fundo-suave);
+}
+
+@layer base {
+  .vidro,
+  .vidro-faixa {
+    position: relative;
+  }
+}
+
+.vidro {
+  border-color: var(--vidro-borda);
+  box-shadow:
+    inset 0 1px 0 var(--vidro-brilho),
+    var(--sombra);
+}
+
+.vidro::before,
+.vidro-faixa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--cartao) 84%, transparent);
+  backdrop-filter: blur(24px) saturate(1.15);
+}
+
+.menu-descendo,
+[role="listbox"].bg-cartao {
+  background-color: color-mix(in oklab, var(--cartao) 94%, transparent);
+  backdrop-filter: blur(20px) saturate(1.15);
+}
+
+/*
+ * Animações. Usam as propriedades translate e scale (não transform, para não brigar com as classes) e fill "backwards":
+ * terminada a entrada, nada fica no elemento que mude o posicionamento dos filhos.
+ */
+@keyframes surgir {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+    scale: 0.98;
+  }
+}
+
+@keyframes janela-abrir {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+.janela-abrir {
+  animation: janela-abrir 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Roda de novo sempre que a tela volta a aparecer (a aba escondida fica com display: none). */
+.surgir,
+.area-da-aba,
+.cascata > * {
+  animation: surgir 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.cascata > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.cascata > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.cascata > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.cascata > :nth-child(5) {
+  animation-delay: 200ms;
+}
+.cascata > :nth-child(n + 6) {
+  animation-delay: 250ms;
+}
+
+/* Botão afunda de leve ao ser apertado; cartão clicável sobe ao passar o mouse. */
+@layer base {
+  button {
+    transition: scale 120ms ease-out;
+  }
+
+  button:active:not([aria-disabled="true"], :disabled) {
+    scale: 0.96;
+  }
+}
+
+.elevar {
+  transition:
+    translate 200ms ease-out,
+    scale 120ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+.elevar:not([aria-disabled="true"]):hover {
+  translate: 0 -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-delay: 0ms !important;
+  }
+}
+
+.avatar-0 {
+  background: linear-gradient(140deg, oklch(0.62 0.15 265), oklch(0.46 0.16 265));
+  color: oklch(0.99 0 0);
+}
+
+.avatar-1 {
+  background: linear-gradient(140deg, oklch(0.62 0.15 355), oklch(0.46 0.16 355));
+  color: oklch(0.99 0 0);
+}
+
+.avatar-2 {
+  background: linear-gradient(140deg, oklch(0.62 0.15 160), oklch(0.46 0.16 160));
+  color: oklch(0.99 0 0);
+}
+
+.avatar-3 {
+  background: linear-gradient(140deg, oklch(0.62 0.15 27), oklch(0.46 0.16 27));
+  color: oklch(0.99 0 0);
+}
+
+.avatar-4 {
+  background: linear-gradient(140deg, oklch(0.62 0.15 65), oklch(0.46 0.16 65));
+  color: oklch(0.99 0 0);
+}
+
+/*
+ * Consultas (DataGrid): a lista num painel só, sem linhas riscando a tabela. Cabeçalho discreto em caixa alta, linhas altas
+ * que se destacam arredondadas e entram em sequência. As células presas seguem opacas, para a rolagem não vazar por baixo.
+ */
+.painel-da-grade {
+  background: var(--cartao);
+  box-shadow:
+    inset 0 1px 0 var(--vidro-brilho),
+    var(--sombra);
+}
+
+.tabela-de-consulta :is(th, td) {
+  border-width: 0;
+  box-shadow: none;
+}
+
+.tabela-de-consulta thead th {
+  background: var(--cartao);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tabela-de-consulta tbody td {
+  height: 3.75rem;
+  transition: background-color 150ms ease-out;
+}
+
+.tabela-de-consulta tbody td.sticky {
+  background-color: var(--cartao);
+}
+
+.tabela-de-consulta tbody tr:is(:hover, :focus-visible) > td:not(.sticky) {
+  background-color: var(--realce);
+}
+
+.tabela-de-consulta tbody td:first-child {
+  border-radius: 1rem 0 0 1rem;
+}
+
+.tabela-de-consulta tbody td:last-child {
+  border-radius: 0 1rem 1rem 0;
+}
+
+@keyframes linha-entrar {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+
+.tabela-de-consulta tbody td:not(.sticky) {
+  animation: linha-entrar 300ms ease-out backwards;
+}
+.tabela-de-consulta tbody tr:nth-child(2) > td {
+  animation-delay: 28ms;
+}
+.tabela-de-consulta tbody tr:nth-child(3) > td {
+  animation-delay: 56ms;
+}
+.tabela-de-consulta tbody tr:nth-child(4) > td {
+  animation-delay: 84ms;
+}
+.tabela-de-consulta tbody tr:nth-child(5) > td {
+  animation-delay: 112ms;
+}
+.tabela-de-consulta tbody tr:nth-child(6) > td {
+  animation-delay: 140ms;
+}
+.tabela-de-consulta tbody tr:nth-child(7) > td {
+  animation-delay: 168ms;
+}
+.tabela-de-consulta tbody tr:nth-child(8) > td {
+  animation-delay: 196ms;
+}
+.tabela-de-consulta tbody tr:nth-child(9) > td {
+  animation-delay: 224ms;
+}
+.tabela-de-consulta tbody tr:nth-child(10) > td {
+  animation-delay: 252ms;
+}
+.tabela-de-consulta tbody tr:nth-child(11) > td {
+  animation-delay: 280ms;
+}
+.tabela-de-consulta tbody tr:nth-child(12) > td {
+  animation-delay: 308ms;
+}
+.tabela-de-consulta tbody tr:nth-child(n + 13) > td {
+  animation-delay: 336ms;
+}
+
+/* Os títulos ordenáveis são botões, que não herdam caixa alta nem espaçamento. */
+.tabela-de-consulta thead button {
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+
+/* O rodapé da lista não precisa de linha: o painel já tem a borda dele. */
+.painel-da-grade + * {
+  border-top-width: 0;
+}
+
+/* Caixa de entrada: cada coluna é um painel próprio, com respiro entre eles (o divisor mora no vão). */
+.painel-de-conversa {
+  border: 1px solid var(--borda);
+  border-radius: 1.5rem;
+  background: var(--cartao);
+}
+
+.area-da-aba [role="separator"]:has(~ .painel-de-conversa),
+.area-da-aba .painel-de-conversa ~ [role="separator"] {
+  margin: 1.5rem 0.4rem;
+}
+
+.area-da-aba .painel-de-conversa ~ [role="separator"]:not(:hover, :focus-visible) {
+  background: transparent;
+}
+
+/* Cartão de entrada: vidro de verdade sobre o cenário, mais transparente que os painéis de trabalho. */
+.cartao-de-entrada {
+  border: 1px solid var(--vidro-borda);
+  background: color-mix(in oklab, var(--cartao) 62%, transparent);
+  backdrop-filter: blur(30px) saturate(1.3);
+  box-shadow:
+    inset 0 1px 0 var(--vidro-brilho),
+    0 30px 70px -30px oklch(0 0 0 / 0.55);
+}
+
+.cartao-de-entrada :is(input, button[type="submit"]) {
+  border-radius: 999px;
+}
+
+.cartao-de-entrada input {
+  padding-left: 1.25rem;
+}
+
+/* O quadro da coruja: céu de nuvens de sonho (NuvensDeSonho), sem outros enfeites. */
+.quadro-da-coruja {
+  background: oklch(0.33 0.095 272);
+}
+.nuvem-longe {
+  fill: oklch(0.41 0.1 274);
+}
+.nuvem-perto {
+  fill: oklch(0.49 0.11 275);
+}
+
+:root:not([data-tema="escuro"]) .quadro-da-coruja {
+  background: oklch(0.86 0.065 265);
+}
+:root:not([data-tema="escuro"]) .nuvem-longe {
+  fill: oklch(0.93 0.035 265);
+}
+:root:not([data-tema="escuro"]) .nuvem-perto {
+  fill: oklch(0.98 0.012 265);
+}
+
+@keyframes nuvem-boiar {
+  to {
+    translate: 8px -3px;
+  }
+}
+
+.nuvem {
+  animation: nuvem-boiar 9s ease-in-out infinite alternate;
+}
+.nuvem:nth-of-type(2) {
+  animation-duration: 12s;
+  animation-direction: alternate-reverse;
+}
+.nuvem-perto {
+  animation-duration: 15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nuvem {
+    animation: none;
+  }
+}
+
+
+/* No claro, as telas de trabalho são brancas: os campos cinza precisam se destacar do fundo. */
+:root:not([data-tema="escuro"]) .vidro-janela .area-da-aba:has([data-cabecalho-do-formulario], [data-rodape-do-formulario]),
+:root:not([data-tema="escuro"]) .area-da-aba .superficie-de-trabalho {
+  background-color: var(--cartao);
+}
+
+/* A linha da lista pinta pelas células (que são arredondadas); o fundo da própria linha somaria um segundo tom. */
+.tabela-de-consulta tbody tr:is(:hover, :focus-visible) {
+  background-color: transparent;
+}
+
+/* Diálogo, gaveta e avisos no mesmo desenho dos painéis: cantos largos, fundo borrado e uma entrada suave. */
+dialog:not(.gaveta) {
+  border-radius: 1.75rem;
+  border-color: var(--vidro-borda);
+}
+
+dialog:not(.gaveta)[open] {
+  animation: surgir 280ms cubic-bezier(0.2, 1.2, 0.35, 1) backwards;
+}
+
+dialog::backdrop {
+  backdrop-filter: blur(6px);
+}
+
+dialog.gaveta {
+  height: calc(100dvh - 1.5rem);
+  margin: 0.75rem 0.75rem 0.75rem auto;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 1.75rem;
+}
+
+.aviso {
+  border-radius: 1.25rem;
 }

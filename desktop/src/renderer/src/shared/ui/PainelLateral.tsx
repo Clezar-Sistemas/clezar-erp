@@ -23,7 +23,7 @@ interface Props {
  */
 export function PainelLateral({ recolhida, aoAlternar, titulo, cabecalho, children }: Props) {
   return (
-    <aside aria-label={titulo} className={cn("border-t border-borda bg-cartao py-4 lg:border-l lg:border-t-0", recolhida ? "px-2" : "px-5")}>
+    <aside aria-label={titulo} className={cn("superficie-de-trabalho border-t border-borda bg-cartao py-4 lg:border-l lg:border-t-0", recolhida ? "px-2" : "px-5")}>
       <div className="flex flex-col gap-5 lg:sticky lg:top-20">
         <div className={cn("flex items-center", recolhida ? "justify-center" : "justify-between")}>
           {!recolhida && <span className="text-sm font-medium">{cabecalho ?? titulo}</span>}

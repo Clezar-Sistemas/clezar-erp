@@ -20,7 +20,7 @@ const COLUNAS: ColunaGrid<ContaRecorrenteResumo>[] = [
   { id: "inicio", titulo: "Começa em", celula: (c) => mes(c.inicio), larguraPadrao: 120 },
   { id: "fim", titulo: "Termina em", celula: (c) => (c.fim ? mes(c.fim) : ""), larguraPadrao: 120 },
   { id: "ultima", titulo: "Gerada até", celula: (c) => (c.ultimaCompetencia ? mes(c.ultimaCompetencia) : ""), larguraPadrao: 120 },
-  { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 export function ContasRecorrentesLista() {

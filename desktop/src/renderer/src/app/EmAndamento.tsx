@@ -34,7 +34,7 @@ export function EmAndamento({ abas, ativaId, ativar, fechar }: Props) {
           aria-expanded={aberto}
           aria-label={`Em andamento: ${pendentes.length}`}
           title={rotulo}
-          className="inline-flex size-9 items-center justify-center rounded-full font-medium hover:bg-realce"
+          className="vidro inline-flex size-10 items-center justify-center rounded-full border font-medium"
           onClick={() => setAberto((a) => !a)}
         >
           <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primaria text-xs text-primaria-texto">

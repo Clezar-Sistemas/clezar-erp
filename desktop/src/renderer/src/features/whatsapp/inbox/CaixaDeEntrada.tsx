@@ -44,25 +44,25 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
   const variosNumeros = new Set(conversas?.map((c) => c.numeroId)).size > 1;
 
   return (
-    <div className="flex h-full min-h-0">
-      <aside style={{ width: colunaDasConversas.largura }} className="flex min-w-[220px] flex-col">
-        <div className="flex items-center gap-2 border-b border-borda p-3">
+    <div data-modulo="whatsapp" className="flex h-full min-h-0 p-3">
+      <aside style={{ width: colunaDasConversas.largura }} className="painel-de-conversa surgir flex min-w-[220px] flex-col">
+        <div className="flex items-center gap-2 p-3 pb-2">
           <VoltarDoDesvio />
           <div className="relative min-w-0 flex-1">
-            <IconeBusca className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
+            <IconeBusca className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-suave" />
             <input
               type="search"
               aria-label="Buscar conversa"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              className="w-full rounded-padrao border border-borda bg-cartao py-1.5 pl-9 pr-3 text-sm"
+              className="h-11 w-full rounded-full border border-transparent bg-campo pl-11 pr-4 text-sm"
             />
           </div>
           <Button variante="fantasma" tamanho="pequeno" onClick={aoConfigurarNumeros}>
             Números
           </Button>
         </div>
-        <div role="group" aria-label="Filtrar conversas" className="flex gap-1.5 border-b border-borda px-3 py-2">
+        <div role="group" aria-label="Filtrar conversas" className="mx-3 mb-2 flex w-fit gap-1 rounded-full bg-campo p-1">
           {[
             { rotulo: "Todas", valor: false },
             { rotulo: "Não lidas", valor: true },
@@ -72,13 +72,13 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
               type="button"
               aria-pressed={soNaoLidas === f.valor}
               onClick={() => setSoNaoLidas(f.valor)}
-              className={cn("rounded-full border border-borda px-3 py-0.5 text-xs font-medium", soNaoLidas === f.valor ? "border-primaria bg-primaria text-primaria-texto" : "text-suave hover:bg-realce")}
+              className={cn("rounded-full px-3.5 py-1 text-xs font-medium transition-colors duration-300", soNaoLidas === f.valor ? "bg-texto text-fundo" : "text-suave hover:text-texto")}
             >
               {f.rotulo}
             </button>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {conversas === null && !falhou && <Carregando rotulo="Carregando as conversas" />}
           {conversas === null && falhou && (
             <EstadoVazio titulo="Não foi possível carregar" descricao="Verifique a conexão com o servidor." acao={<Button variante="contorno" onClick={() => void recarregar()}>Tentar de novo</Button>} />
@@ -101,12 +101,12 @@ export function CaixaDeEntrada({ visivel, painelDoContato, aoConfigurarNumeros }
         <>
           <Chat key={aberta.id} conversa={aberta} />
           <Divisor rotulo="Largura do painel do contato" coluna={colunaDoContato} lado="direita" className="hidden lg:block" />
-          <aside aria-label="Contato" style={{ width: colunaDoContato.largura }} className="hidden min-w-72 overflow-y-auto lg:block">
+          <aside aria-label="Contato" style={{ width: colunaDoContato.largura }} className="painel-de-conversa surgir hidden min-w-72 overflow-y-auto lg:block">
             {painelDoContato(aberta, () => void recarregar())}
           </aside>
         </>
       ) : (
-        <div className="flex flex-1 items-center justify-center">
+        <div className="painel-de-conversa surgir flex flex-1 items-center justify-center">
           <EstadoVazio titulo="Escolha uma conversa" descricao="As mensagens aparecem aqui." />
         </div>
       )}

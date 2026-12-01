@@ -35,9 +35,9 @@ interface Props<T extends FieldValues> {
   salvarSemAlteracoes?: boolean;
   /** O que o ícone de voltar faz (consulta: sai da tela e volta para a de origem). Sem ele, vale `aoCancelar`; sem os dois, vale o desvio. */
   voltar?: () => void;
-  /** Botões extras na barra do topo, antes de Cancelar e Salvar (na consulta: "Editar"). */
+  /** Botões extras no rodapé, antes de Cancelar e Salvar (na consulta: "Editar"). */
   acoes?: ReactNode;
-  /** O que a barra do topo mostra ao lado do voltar ("Novo produto"). */
+  /** O título mostrado ao lado do voltar ("Novo produto"). */
   tituloNaBarra?: string;
   /** Formulário com uma coluna extra ao lado (fotos): ocupa mais largura. */
   largo?: boolean;
@@ -148,49 +148,30 @@ export function FormularioPadrao<T extends FieldValues>({
         aria-label={titulo}
         aria-busy={salvando}
       >
-        {/* A barra do topo, presa: voltar e título à esquerda; o estado ("Não salvo") e as ações à direita. */}
-        <div data-barra-do-formulario="" className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borda bg-cartao px-6 py-2.5">
+        {/* No alto da própria tela, sem faixa: voltar, o título e o estado. Fica preso para o voltar estar sempre à mão. */}
+        <div data-cabecalho-do-formulario="" className="superficie-de-trabalho sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-3">
           {aoVoltar ? (
-            <Button type="button" variante="fantasma" tamanho="pequeno" className="-ml-3 shrink-0 [&_svg]:size-5" aria-label="Voltar" title="Voltar" onClick={() => void aoVoltar()}>
+            <Button type="button" variante="fantasma" className="-ml-2 size-10 shrink-0 rounded-full px-0 [&_svg]:size-[22px]" aria-label="Voltar" title="Voltar" onClick={() => void aoVoltar()}>
               <IconeEsquerda />
             </Button>
           ) : (
             <VoltarDoDesvio />
           )}
-          {tituloNaBarra && <span aria-hidden="true" className="min-w-0 truncate text-sm font-medium">{tituloNaBarra}</span>}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            {somenteLeitura ? (
-              <span className="rounded-full bg-fundo-suave px-2.5 py-0.5 text-xs text-suave">Somente leitura</span>
-            ) : (
-              isDirty && (
-                <span className="flex items-center gap-1.5 pr-1 text-xs text-alerta" aria-live="polite">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
-                  Não salvo
-                </span>
-              )
-            )}
-            {acoes}
-            {!somenteLeitura && (
-              <>
-                <Button
-                  type="button"
-                  variante="fantasma"
-                  tamanho="pequeno"
-                  className="gap-2 [&_svg]:size-4"
-                  dica="fim"
-                  motivoDesabilitado={aoCancelar || (isDirty && !salvando) ? undefined : "Não há alterações para descartar."}
-                  onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
-                >
-                  <IconeFechar />
-                  {aoCancelar ? "Cancelar" : "Descartar"}
-                </Button>
-                <Button type="submit" tamanho="pequeno" className="gap-2 [&_svg]:size-4" dica="fim" motivoDesabilitado={motivoSalvar}>
-                  <IconeSalvar />
-                  {salvando ? "Salvando..." : rotuloSalvar}
-                </Button>
-              </>
-            )}
-          </div>
+          {tituloNaBarra && (
+            <span aria-hidden="true" className="min-w-0 truncate text-lg font-semibold">
+              {tituloNaBarra}
+            </span>
+          )}
+          {somenteLeitura ? (
+            <span className="rounded-full bg-campo px-2.5 py-0.5 text-xs text-suave">Somente leitura</span>
+          ) : (
+            isDirty && (
+              <span className="flex items-center gap-1.5 text-xs text-alerta" aria-live="polite">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
+                Não salvo
+              </span>
+            )
+          )}
         </div>
 
         <div className={cn("flex-1", lateral ? colunasComPainel(lateralRecolhida) : "flex flex-col")}>
@@ -207,6 +188,31 @@ export function FormularioPadrao<T extends FieldValues>({
             </PainelLateral>
           )}
         </div>
+        {/* As ações ficam embaixo, presas ao pé da tela, como nas telas em passos. */}
+        {(!somenteLeitura || acoes) && (
+          <div data-rodape-do-formulario="" className="superficie-de-trabalho sticky bottom-0 z-10 flex flex-wrap items-center justify-center gap-3 border-t border-borda px-6 py-3">
+            {acoes}
+            {!somenteLeitura && (
+              <>
+                <Button
+                  type="button"
+                  variante="fantasma"
+                  className="gap-2 [&_svg]:size-4"
+                  lado="acima"
+                  motivoDesabilitado={aoCancelar || (isDirty && !salvando) ? undefined : "Não há alterações para descartar."}
+                  onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
+                >
+                  <IconeFechar />
+                  {aoCancelar ? "Cancelar" : "Descartar"}
+                </Button>
+                <Button type="submit" className="gap-2 [&_svg]:size-4" lado="acima" motivoDesabilitado={motivoSalvar}>
+                  <IconeSalvar />
+                  {salvando ? "Salvando..." : rotuloSalvar}
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       </form>
     </SomenteLeituraProvider>
   );

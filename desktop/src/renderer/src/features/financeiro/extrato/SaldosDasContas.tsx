@@ -54,7 +54,7 @@ export function SaldosDasContas() {
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
           {saldos.map((s) => (
-            <li key={s.contaBancariaId} className={cn("flex flex-col gap-2 rounded-padrao border border-borda bg-cartao p-4", !s.ativo && "opacity-60")}>
+            <li key={s.contaBancariaId} className={cn("flex flex-col gap-2 vidro rounded-padrao border p-4", !s.ativo && "opacity-60")}>
               <span className="text-sm font-medium">
                 {s.nome}
                 {!s.ativo && <span className="ml-2 text-xs font-normal text-suave">(inativa)</span>}

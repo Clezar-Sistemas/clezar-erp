@@ -24,9 +24,9 @@ export function Chat({ conversa }: { conversa: Conversa }) {
   }
 
   return (
-    <section aria-label={`Conversa com ${nomeDaConversa(conversa)}`} className="flex min-h-0 min-w-80 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-borda px-4 py-2.5">
-        <Avatar nome={nomeDaConversa(conversa)} foto={conversa.fotoDoPerfilUrl} className="size-10 text-sm" />
+    <section aria-label={`Conversa com ${nomeDaConversa(conversa)}`} className="painel-de-conversa surgir flex min-h-0 min-w-80 flex-1 flex-col">
+      <header className="flex items-center gap-3 border-b border-borda px-5 py-3">
+        <Avatar nome={nomeDaConversa(conversa)} foto={conversa.fotoDoPerfilUrl} className="size-12 text-sm" />
         <div className="min-w-0">
           <h2 className="truncate font-medium">{nomeDaConversa(conversa)}</h2>
           <p className="truncate text-xs text-suave">

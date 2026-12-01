@@ -188,8 +188,8 @@ function criarJanela(): void {
     title: "ClezarERP",
     ...(iconeDeDesenvolvimento ? { icon: iconeDeDesenvolvimento } : {}),
     backgroundColor: "#ffffff",
-    // No macOS o topo do app ocupa a linha da barra de título (os botões de janela ficam sobre ele).
-    ...(process.platform === "darwin" ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 16, y: 20 } } : {}),
+    // No macOS os botões de janela ficam no começo do topo do app (ver app/Layout.tsx no renderer).
+    ...(process.platform === "darwin" ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 18, y: 23 } } : {}),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,

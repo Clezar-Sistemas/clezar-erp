@@ -1,0 +1,37 @@
+import { useRealceDeslizante } from "@/shared/lib/useRealceDeslizante";
+import { cn } from "@/shared/lib/utils";
+
+interface Props {
+  rotulo: string;
+  opcoes: { valor: string; rotulo: string }[];
+  valor: string;
+  aoMudar: (valor: string) => void;
+}
+
+/** Escolha única entre poucas opções, em pílulas: o realce claro desliza até a escolhida. */
+export function Segmentado({ rotulo, opcoes, valor, aoMudar }: Props) {
+  const { registrar, estilo } = useRealceDeslizante(valor, opcoes.length);
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <span aria-hidden="true" className="text-suave">
+        {rotulo}
+      </span>
+      <div role="radiogroup" aria-label={rotulo} className="relative flex rounded-full bg-campo p-1">
+        <span aria-hidden="true" className="absolute left-0 top-0 rounded-full bg-texto transition-[translate,width] duration-300 ease-out" style={estilo} />
+        {opcoes.map((o) => (
+          <button
+            key={o.valor}
+            ref={registrar(o.valor)}
+            type="button"
+            role="radio"
+            aria-checked={o.valor === valor}
+            className={cn("relative h-8 cursor-pointer whitespace-nowrap rounded-full px-3.5 font-medium transition-colors duration-300", o.valor === valor ? "text-fundo" : "text-suave hover:text-texto")}
+            onClick={() => aoMudar(o.valor)}
+          >
+            {o.rotulo}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

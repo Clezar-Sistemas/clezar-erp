@@ -121,7 +121,7 @@ describe("conversão do formulário", () => {
 });
 
 describe("cadastro de categoria", () => {
-  it("mostra a seção sem abas, com Cancelar e Cadastrar na barra do topo", async () => {
+  it("mostra a seção sem abas, com Cancelar e Cadastrar no rodapé", async () => {
     render(
       <Provedores rota="estoque/categorias/novo">
         <CategoriaFormulario />
@@ -131,8 +131,8 @@ describe("cadastro de categoria", () => {
     expect(await screen.findByRole("region", { name: "Dados da categoria" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Seções do formulário" })).not.toBeInTheDocument();
 
-    const barra = screen.getByRole("button", { name: "Cadastrar categoria" }).closest("[data-barra-do-formulario]") as HTMLElement;
-    expect(barra).toHaveClass("top-0");
+    const barra = screen.getByRole("button", { name: "Cadastrar categoria" }).closest("[data-rodape-do-formulario]") as HTMLElement;
+    expect(barra).toHaveClass("bottom-0");
     expect(within(barra).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
   });
 

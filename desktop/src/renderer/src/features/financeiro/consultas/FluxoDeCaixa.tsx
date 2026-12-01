@@ -11,7 +11,7 @@ import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 function Resumo({ rotulo, valor, tom }: { rotulo: string; valor: number | string; tom?: "perigo" | "sucesso" }) {
   const negativo = Number(valor) < 0;
   return (
-    <div className="flex flex-col gap-0.5 rounded-padrao border border-borda bg-cartao px-4 py-3">
+    <div className="flex flex-col gap-0.5 vidro rounded-padrao border px-4 py-3">
       <dt className="text-xs text-suave">{rotulo}</dt>
       <dd className={cn("text-lg font-semibold tabular-nums", (negativo || (tom === "perigo" && Number(valor) > 0)) && "text-perigo", tom === "sucesso" && !negativo && "text-sucesso")}>{reais(valor)}</dd>
     </div>

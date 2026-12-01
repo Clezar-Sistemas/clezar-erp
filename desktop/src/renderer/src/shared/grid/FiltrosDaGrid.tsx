@@ -47,7 +47,7 @@ export function FiltroDaColuna<T>({ coluna, valor, filtros = {}, aoMudar }: { co
   if (!coluna.filtro) return null;
   // Filtro que depende de outro fica desabilitado até o outro ser escolhido.
   const bloqueado = coluna.filtro.tipo === "selecao" && !!coluna.filtro.dependeDe && !filtros[coluna.filtro.dependeDe];
-  const pilula = "h-8 rounded-full border-transparent bg-fundo-suave px-3 text-xs shadow-none";
+  const pilula = "h-8 rounded-full border-transparent bg-campo px-3 text-xs shadow-none";
 
   if (coluna.filtro.tipo === "alternancia") {
     return (

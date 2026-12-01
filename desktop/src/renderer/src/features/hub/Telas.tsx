@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/utils";
-import { Cartao } from "@/shared/ui/cartao";
+import { AbasEmPilula } from "@/shared/ui/AbasEmPilula";
+import { Cenario } from "@/shared/ui/Cenario";
+import { CartaoDeEntrada } from "@/shared/ui/CartaoDeEntrada";
 import { Formulario } from "@/app/Formulario";
-import { Marca, Mascote } from "@/shared/ui/Mascote";
+import { Marca } from "@/shared/ui/Mascote";
 import { useAbas } from "@/app/navegacao";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { IconeEsquerda } from "@/shared/ui/icones";
@@ -36,13 +37,13 @@ export function ConfigurarServidor({ servidorAtual, aoVoltar }: { servidorAtual:
 /** O app abriu antes do servidor (ou ele está reiniciando): espera sozinho e segue para o login quando ele responder. */
 export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor: string; aoTrocarServidor: () => void }) {
   return (
-    <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+    <main className="relative isolate flex h-full items-center justify-center p-6">
+      <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
-      <Cartao>
+      <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
-          <Mascote className="size-32" />
-          <Marca className="mt-1 text-3xl" />
+          <Marca className="text-3xl" />
           <h1 className="mt-4 text-base font-medium">Conectando ao servidor...</h1>
           <p role="status" className="mt-1 text-sm text-suave">
             Aguardando {servidor} responder. Assim que ele subir, você segue para o login.
@@ -51,7 +52,7 @@ export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor:
             Trocar servidor
           </button>
         </div>
-      </Cartao>
+      </CartaoDeEntrada>
     </main>
   );
 }
@@ -101,13 +102,13 @@ export function TrocarSenha() {
 
 export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
   return (
-    <main className="relative flex h-full items-center justify-center bg-moldura p-6">
+    <main className="relative isolate flex h-full items-center justify-center p-6">
+      <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
-      <Cartao>
+      <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
-          <Mascote className="size-24" />
-          <Marca className="mt-1 text-2xl" />
+          <Marca className="text-2xl" />
           <h1 className="mt-3 text-base font-medium">Escolha a empresa</h1>
           <p className="mt-1 text-sm text-suave">Você tem acesso a mais de uma empresa.</p>
         </div>
@@ -128,7 +129,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
         <Button variante="fantasma" tamanho="pequeno" className="mt-4" onClick={() => void ponte().sessao.sair()}>
           Sair
         </Button>
-      </Cartao>
+      </CartaoDeEntrada>
     </main>
   );
 }
@@ -149,48 +150,47 @@ const ATALHOS_DO_INICIO = [
   { rotulo: "Nova venda", modulo: "vendas", rota: "vendas/vendas/nova" },
 ];
 
-export function Inicio({ estado, abas = [] }: { estado: EstadoSessao; abas?: AbaDoInicio[] }) {
+export function Inicio({ abas = [] }: { abas?: AbaDoInicio[] }) {
   const [abaAtiva, setAbaAtiva] = useState(abas[0]?.id ?? "");
   const { abrir } = useAbas();
-  const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Olá, {estado.usuarioNome || estado.usuarioLogin}</h1>
-          <p className="text-suave">Você está em {empresa?.nome}.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {ATALHOS_DO_INICIO.map((a) => (
-            <Button key={a.rota} data-modulo={a.modulo} className="gap-2 [&_svg]:size-5" onClick={() => void abrir(a.rota)}>
+    <div className="flex flex-col gap-4">
+      <h1 className="sr-only">Início</h1>
+      <div className="cascata grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+        {ATALHOS_DO_INICIO.map((a) => (
+          <button
+            key={a.rota}
+            type="button"
+            data-modulo={a.modulo}
+            className="elevar flex min-h-16 items-center gap-3 rounded-3xl bg-primaria p-4 text-left font-medium text-primaria-texto shadow-md hover:shadow-xl"
+            onClick={() => void abrir(a.rota)}
+          >
+            <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-2xl bg-primaria-texto/20 [&_svg]:size-5">
               <IconeDoModulo id={a.modulo} />
-              {a.rotulo}
-            </Button>
-          ))}
-        </div>
+            </span>
+            {a.rotulo}
+          </button>
+        ))}
       </div>
       {abas.length > 1 && (
-        <div role="tablist" aria-label="Painéis do Início" className="flex flex-wrap gap-1 border-b border-borda">
-          {abas.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              role="tab"
-              data-modulo={a.modulo}
-              id={`inicio-aba-${a.id}`}
-              aria-selected={a.id === abaAtiva}
-              aria-controls={`inicio-painel-${a.id}`}
-              className={cn("-mb-px flex h-10 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors [&_svg]:size-4 [&_svg]:text-[var(--modulo-icone,var(--primaria))]", a.id === abaAtiva ? "border-primaria text-tinta" : "border-transparent text-suave hover:text-tinta")}
-              onClick={() => setAbaAtiva(a.id)}
-            >
-              {a.icone}
-              {a.rotulo}
-            </button>
-          ))}
-        </div>
+        <AbasEmPilula
+          rotulo="Painéis do Início"
+          abas={abas}
+          ativaId={abaAtiva}
+          aoAtivar={setAbaAtiva}
+          idDaAba={(id) => `inicio-aba-${id}`}
+          idDoPainel={(id) => `inicio-painel-${id}`}
+        />
       )}
       {abas.map((a) => (
-        <div key={a.id} role={abas.length > 1 ? "tabpanel" : undefined} id={`inicio-painel-${a.id}`} aria-labelledby={abas.length > 1 ? `inicio-aba-${a.id}` : undefined} hidden={a.id !== abaAtiva}>
+        <div
+          key={a.id}
+          role={abas.length > 1 ? "tabpanel" : undefined}
+          id={`inicio-painel-${a.id}`}
+          aria-labelledby={abas.length > 1 ? `inicio-aba-${a.id}` : undefined}
+          hidden={a.id !== abaAtiva}
+          className="surgir vidro rounded-3xl border p-4"
+        >
           {a.id === abaAtiva && a.conteudo}
         </div>
       ))}

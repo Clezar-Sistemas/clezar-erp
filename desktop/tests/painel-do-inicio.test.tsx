@@ -56,10 +56,8 @@ describe("leitura do período", () => {
 
 describe("abas do Início", () => {
   it("mostra a primeira e troca de painel ao clicar na aba", async () => {
-    const estado = { usuarioNome: "Ana", usuarioLogin: "ana", empresas: [{ id: "1", nome: "Empresa" }], empresaAtivaId: "1" } as never;
     render(
       <Inicio
-        estado={estado}
         abas={[
           { id: "a", rotulo: "Principal", conteudo: <p>Painel A</p> },
           { id: "b", rotulo: "Produção", conteudo: <p>Painel B</p> },

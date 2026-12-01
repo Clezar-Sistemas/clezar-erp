@@ -16,7 +16,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
   const frentes = FRENTES.filter((f) => f.id !== "relatorios" || (modulo.frentes?.relatorios ?? []).length > 0);
 
   return (
-    <div className="flex min-h-full flex-col overflow-x-hidden bg-[color-mix(in_oklab,var(--modulo)_9%,var(--fundo-suave))]">
+    <div className="flex min-h-full flex-col overflow-x-hidden">
       <header className="flex shrink-0 items-center gap-3 px-3 py-2">
         <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primaria text-primaria-texto shadow-sm [&_svg]:size-5">
           <IconeDoModulo id={modulo.id} />
@@ -26,7 +26,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
         </div>
       </header>
 
-      <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch">
+      <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch gap-3 p-3 pt-0">
         {frentes.map((frente, posicao) => {
           const doModulo = modulo.frentes?.[frente.id] ?? [];
           // Todas as frentes seguem a ordem declarada em modulos.ts (nos cadastros, o principal vem primeiro).
@@ -38,7 +38,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
               aria-labelledby={`frente-${frente.id}`}
               // O fundo da tela é fixo; as colunas entram deslizando da esquerda, uma depois da outra.
               style={{ animationDelay: `${posicao * 25}ms` }}
-              className={cn("revelar flex min-h-0 flex-col", destaque && "rounded-t-3xl bg-cartao")}
+              className={cn("revelar flex min-h-0 flex-col rounded-3xl border border-transparent", destaque && "vidro")}
             >
               <h2 id={`frente-${frente.id}`} className="flex h-11 shrink-0 items-center px-5 text-xs font-bold uppercase tracking-wide text-tinta">
                 {frente.rotulo}
@@ -47,7 +47,7 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
                 {itens.length === 0 ? (
                   <p className="px-1 py-3 text-xs text-suave">{frente.id === "relatorios" ? "Em breve" : "Nenhuma opção disponível."}</p>
                 ) : destaque ? (
-                  <ul className="grid grid-cols-2 content-start gap-3">
+                  <ul className="cascata grid grid-cols-2 content-start gap-3">
                     {itens.map((item) => (
                       <li key={item.id} className="contents">
                         <button
@@ -55,8 +55,8 @@ export function HubDoModulo({ modulo, aoAbrirDialogo }: { modulo: Modulo; aoAbri
                           aria-disabled={!item.disponivel}
                           title={item.disponivel ? undefined : motivo}
                           className={cn(
-                            "flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-primaria p-3 text-center text-sm font-medium text-primaria-texto shadow-sm hover:shadow-md",
-                            !item.disponivel && "cursor-not-allowed opacity-45 hover:shadow-sm",
+                            "elevar flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl bg-primaria p-3 text-center text-sm font-medium text-primaria-texto shadow-md hover:shadow-xl",
+                            !item.disponivel && "cursor-not-allowed opacity-45 hover:shadow-md",
                           )}
                           onClick={() => item.disponivel && abrirItem(item)}
                         >

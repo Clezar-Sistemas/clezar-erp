@@ -14,7 +14,7 @@ const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "N�
 // Os `id` são os nomes que o servidor publica para ordenar e filtrar (ver EmpresasAdminService).
 const COLUNAS: ColunaGrid<Empresa>[] = [
   { id: "nome", titulo: "Nome", celula: (e) => e.nome, larguraPadrao: 320, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "ativo", titulo: "Ativa", celula: (e) => (e.ativo ? "Sim" : "Não"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativa", celula: (e) => (e.ativo ? "Sim" : "Não"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
 const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(200, "Nome muito longo.") });

@@ -28,7 +28,7 @@ export function CategoriasEmArvoreLista<T extends ResumoDeCategoria>({ cadastro,
   const colunas: ColunaGrid<T>[] = [
     { id: "caminho", titulo: "Categoria", celula: (c, ramo) => <CategoriaNaArvore categoria={c} ramo={ramo} />, larguraPadrao: 420, ordenavel: true, filtro: { tipo: "texto" } },
     ...colunasExtras,
-    { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+    { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
   ];
 
   // Criar já dentro desta categoria: abre o cadastro novo com ela escolhida como a de cima. Sem sentido quando ela está
