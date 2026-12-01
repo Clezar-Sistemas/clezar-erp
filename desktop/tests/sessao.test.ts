@@ -171,6 +171,26 @@ describe("requisições da API", () => {
       expect(r.status, caminho).toBe(403);
     }
   });
+
+  it("aceita o período (de..ate) na query: os dois pontos só são travessia no caminho", async () => {
+    const t = montar((url) => (url.endsWith("/api/auth/login") ? json(sessaoApi("1")) : json({ ok: true })));
+    await t.sessao.login("ana", "senha");
+
+    for (const caminho of ["/api/encomendas?filtro=previsao%3A2026-11-22..2026-12-26", "/api/vendas?filtro=data:2026-11-30..2026-11-30&pagina=1"]) {
+      const r = await t.sessao.requisitar({ metodo: "GET", caminho, cabecalhos: {} });
+      expect(r.status, caminho).toBe(200);
+      expect(t.chamadas.at(-1)?.url).toBe(`https://erp.local${caminho}`);
+    }
+  });
+
+  it("bloqueia travessia no caminho mesmo codificada ou disfarçada", async () => {
+    const t = await logado();
+
+    for (const caminho of ["/api/%2e%2e/x", "/api/.%2E/x?a=1", "/api/x/%2e%2e%2fauth/login", "/api\\..\\x", "/api/.\t./x", "/api/%zz", "/api/x/..?a=1"]) {
+      const r = await t.sessao.requisitar({ metodo: "GET", caminho, cabecalhos: {} });
+      expect(r.status, caminho).toBe(403);
+    }
+  });
 });
 
 describe("restaurar e sair", () => {
