@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Infra.Data;
@@ -16,7 +17,8 @@ public sealed partial class AuthService(
     IOptions<JwtOptions> opcoes,
     IEmissorDeToken emissor,
     TimeProvider relogio,
-    ILogger<AuthService> log) : IAuthService
+    ILogger<AuthService> log,
+    IArmazenamentoDeImagens armazenamento) : IAuthService
 {
     /// <summary>
     /// Quanto tempo depois de trocado um refresh token ainda se aceita que ele seja reapresentado. Cobre a resposta que se perdeu na rede:
@@ -172,13 +174,14 @@ public sealed partial class AuthService(
     private async Task<SessaoAutenticada> CriarSessaoAsync(
         Usuario usuario, Guid? empresaPedida, Guid familiaId, CancellationToken ct, RefreshToken? anterior = null)
     {
-        var empresas = usuario.AdministradorGlobal
+        var vinculadas = usuario.AdministradorGlobal
             ? []
             : await db.UsuariosEmpresas
                 .Where(v => v.UsuarioId == usuario.Id && v.Empresa.Ativa)
                 .OrderBy(v => v.Empresa.Nome)
-                .Select(v => new EmpresaResumo(v.EmpresaId, v.Empresa.Nome))
+                .Select(v => new { v.EmpresaId, v.Empresa.Nome, v.Empresa.LogoChave, v.Empresa.Cor })
                 .ToListAsync(ct);
+        List<EmpresaResumo> empresas = [.. vinculadas.Select(v => new EmpresaResumo(v.EmpresaId, v.Nome, v.LogoChave is null ? null : armazenamento.UrlDe(v.LogoChave), v.Cor))];
 
         Guid? empresaAtiva = empresaPedida is { } pedida && empresas.Any(e => e.Id == pedida)
             ? pedida

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { IconeBusca } from "@/shared/ui/icones";
 import { IconeDoItemDeModulo, IconeDoModulo } from "@/app/iconesDeModulo";
 import { entradasDeBusca, pesquisar, type EntradaDeBusca } from "@/app/busca";
@@ -150,24 +150,28 @@ export function BuscaGlobal({ aberta, aoAbrir, aoFechar, modulos, aoEscolher }: 
             aria-label="Resultados"
             aria-hidden={aberta ? undefined : true}
             className={cn(
-              "absolute inset-x-0 top-full mt-2 max-h-[60vh] origin-top overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg transition-[opacity,transform,visibility] duration-200",
-              aberta ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0",
+              "lista-da-busca absolute inset-x-0 top-full mt-2 max-h-[60vh] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg",
+              // A entrada é animação; a saída, transição (por isso ela só existe fechada).
+              aberta ? "painel-entrando visible" : "invisible scale-95 opacity-0 transition-[opacity,scale,visibility] duration-200",
             )}
           >
             {resultados.length === 0 && <li className="px-3 py-6 text-center text-sm text-suave">Nada encontrado para “{consulta.trim()}”.</li>}
             {resultados.map((r, i) => {
               const selecionada = r === ativa;
+              // A vez de cada linha na cascata; passou do que cabe à vista, entram juntas.
+              const vez = { "--i": Math.min(i, 8) } as CSSProperties;
               // Telas de um módulo cujo próprio item não está nos resultados ganham o nome do módulo como título do grupo.
               const tituloDoGrupo = !r.ehModulo && resultados[i - 1]?.moduloId !== r.moduloId ? modulos.find((m) => m.id === r.moduloId)?.rotulo : undefined;
               return (
                 <Fragment key={r.rota}>
                   {tituloDoGrupo && (
-                    <li role="presentation" aria-hidden="true" className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-suave">
+                    <li role="presentation" aria-hidden="true" style={vez} className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-suave">
                       {tituloDoGrupo}
                     </li>
                   )}
                   <li
                     id={idOpcao(r.rota)}
+                    style={vez}
                     role="option"
                     aria-selected={selecionada}
                     aria-disabled={!r.disponivel}

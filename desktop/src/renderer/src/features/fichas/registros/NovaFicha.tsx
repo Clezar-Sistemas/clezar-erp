@@ -60,7 +60,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
 
   /** Troca o carrinho e, se alguma peça passou do saldo, avisa por toast (quando a empresa quer o aviso). */
   function trocarCarrinho(novo: LinhaDaFicha[]) {
-    if (configuracao?.avisarVendaSemEstoque ?? true) for (const texto of avisosDeSaldo(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false)) notificar({ tipo: "aviso", texto });
+    if (configuracao?.avisarVendaSemEstoque ?? true) for (const texto of avisosDeSaldo(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false, configuracao?.identificacaoNoAviso ?? undefined)) notificar({ tipo: "aviso", texto });
     setCarrinho(novo);
   }
 

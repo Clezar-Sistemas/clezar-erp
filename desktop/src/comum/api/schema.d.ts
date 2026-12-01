@@ -3882,6 +3882,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/empresas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfEmpresaDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfEmpresaDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfEmpresaDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/empresas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmpresaDto"];
+                        "application/json": components["schemas"]["EmpresaDto"];
+                        "text/json": components["schemas"]["EmpresaDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmpresaRequest"];
+                    "text/json": components["schemas"]["EmpresaRequest"];
+                    "application/*+json": components["schemas"]["EmpresaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EmpresaDto"];
+                        "application/json": components["schemas"]["EmpresaDto"];
+                        "text/json": components["schemas"]["EmpresaDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/encomendas": {
         parameters: {
             query?: never;
@@ -8165,6 +8276,7 @@ export interface components {
             diasDeAlertaDeEncomenda: number | string;
             mensagemDeEncomendaParcial: string;
             mensagemDeEncomendaConcluida: string;
+            identificacaoNoAviso: components["schemas"]["IdentificacaoNoAviso"];
         };
         ConfiguracaoDeVendasRequest: {
             permitirVendaSemEstoque: boolean;
@@ -8174,6 +8286,7 @@ export interface components {
             diasDeAlertaDeEncomenda: number | string;
             mensagemDeEncomendaParcial: null | string;
             mensagemDeEncomendaConcluida: null | string;
+            identificacaoNoAviso: components["schemas"]["IdentificacaoNoAviso"];
         };
         ContaBancariaDto: {
             /** Format: uuid */
@@ -8465,16 +8578,22 @@ export interface components {
             ativo: boolean;
             /** Format: uint32 */
             versao: number | string;
+            logoUrl: null | string;
+            cor: null | string;
         };
         EmpresaRequest: {
             nome: string;
             /** Format: uint32 */
             versao?: null | number | string;
+            logoBase64?: null | string;
+            cor?: null | string;
         };
         EmpresaResumo: {
             /** Format: uuid */
             id: string;
             nome: string;
+            logoUrl: null | string;
+            cor: null | string;
         };
         EncomendaDto: {
             /** Format: uuid */
@@ -8780,6 +8899,8 @@ export interface components {
             tamanhos: string[];
             ativo: boolean;
         };
+        /** @enum {unknown} */
+        IdentificacaoNoAviso: "Referencia" | "Descricao" | "Nenhuma";
         IgnorarRequest: {
             motivo: null | string;
         };

@@ -6,7 +6,7 @@ export interface Relatorio {
   /** Fim da rota: "relatorios/<chave>". */
   chave: string;
   nome: string;
-  /** Módulo em cujo menu o relatório também aparece. */
+  /** Módulo de que o relatório trata (filtro do cadastro de relatórios). */
   moduloId: "vendas" | "fichas" | "compras" | "financeiro";
   tipo: "padrao" | "personalizado";
 }
@@ -20,6 +20,3 @@ export const RELATORIOS: Relatorio[] = [
 
 /** A tela do relatório, no menu Relatórios. */
 export const rotaDoRelatorio = (r: Relatorio) => `relatorios/${r.chave}`;
-
-/** A mesma tela, aberta pelo menu do módulo dele (com a cor do módulo). */
-export const rotaDoRelatorioNoModulo = (r: Relatorio) => `${r.moduloId}/relatorios/${r.chave}`;

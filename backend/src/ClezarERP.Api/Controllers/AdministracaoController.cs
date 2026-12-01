@@ -7,8 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ClezarERP.Api.Controllers;
 
-/// <summary>`Versao` é obrigatória ao atualizar (concorrência otimista) e ignorada ao criar.</summary>
-public sealed record EmpresaRequest(string Nome, uint? Versao = null);
+/// <summary>
+/// `Versao` é obrigatória ao atualizar (concorrência otimista) e ignorada ao criar. `LogoBase64` nulo mantém a logo; vazio a remove. `Cor` ("#rrggbb") vazia volta à cor padrão.
+/// </summary>
+public sealed record EmpresaRequest(string Nome, uint? Versao = null, string? LogoBase64 = null, string? Cor = null);
 
 public sealed record CriarUsuarioRequest(
     string Nome,
@@ -38,12 +40,12 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
     [HttpPost("empresas")]
     [Idempotente]
     public async Task<ActionResult<EmpresaDto>> CriarEmpresa(EmpresaRequest request, CancellationToken ct) =>
-        Ok(await empresas.CriarAsync(request.Nome, ct));
+        Responder(await empresas.CriarAsync(request.Nome, request.Cor, request.LogoBase64, ct));
 
     [HttpPut("empresas/{id:guid}")]
     public async Task<ActionResult<EmpresaDto>> AtualizarEmpresa(Guid id, EmpresaRequest request, CancellationToken ct) =>
         request.Versao is { } versao
-            ? Responder(await empresas.AtualizarAsync(id, request.Nome, versao, ct))
+            ? Responder(await empresas.AtualizarAsync(id, request.Nome, request.Cor, request.LogoBase64, versao, ct))
             : VersaoObrigatoria<EmpresaDto>();
 
     [HttpPost("empresas/{id:guid}/desativar")]
@@ -92,6 +94,7 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
             : resultado.Falha switch
             {
                 FalhaAdmin.NaoEncontrado => NotFound(),
+                FalhaAdmin.LogoInvalida => Problem(title: "Logo inválida: use JPEG, PNG ou WebP de até 512 KB.", statusCode: StatusCodes.Status400BadRequest),
                 FalhaAdmin.LoginEmUso => Problem(title: "Login já em uso.", statusCode: StatusCodes.Status409Conflict),
                 FalhaAdmin.UsuarioAdministrador => Problem(title: "Conta de administrador não tem empresa e não pode ser desativada.", statusCode: StatusCodes.Status409Conflict),
                 FalhaAdmin.SenhaFraca => Problem(title: "Senha temporária fraca.", statusCode: StatusCodes.Status400BadRequest),

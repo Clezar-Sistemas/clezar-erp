@@ -1,4 +1,4 @@
-import { RELATORIOS, rotaDoRelatorio, rotaDoRelatorioNoModulo, type Relatorio } from "./relatorios";
+import { RELATORIOS, rotaDoRelatorio } from "./relatorios";
 
 export interface ItemDeModulo {
   /** Rota completa, por exemplo "cadastros/clientes". */
@@ -11,7 +11,7 @@ export interface ItemDeModulo {
   icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto" | "banco" | "cartao" | "receber" | "pagar" | "carteira" | "extrato" | "conciliacao" | "fluxo" | "agenda";
 }
 
-/** As quatro frentes de cada módulo, na ordem em que aparecem na tela do módulo. */
+/** As frentes de um módulo, na ordem padrão da tela. Relatórios é só do menu Relatórios. */
 export const FRENTES = [
   { id: "registros", rotulo: "Registros e consultas" },
   { id: "operacoes", rotulo: "Operações" },
@@ -24,7 +24,7 @@ export type IdDaFrente = (typeof FRENTES)[number]["id"];
 export interface Modulo {
   id: string;
   rotulo: string;
-  /** Telas do módulo, agrupadas nas quatro frentes. A tela do módulo (rota = id) lista todas. */
+  /** Telas do módulo, agrupadas por frente. A tela do módulo (rota = id) lista todas. */
   frentes?: Partial<Record<IdDaFrente, ItemDeModulo[]>>;
   /** Falso deixa o módulo no menu desabilitado, com o motivo. */
   disponivel: boolean;
@@ -32,22 +32,13 @@ export interface Modulo {
   somenteDesenvolvimento?: boolean;
   /** Módulo da administração da plataforma: só o administrador o vê, e ele não vê nenhum outro. */
   somenteAdministrador?: boolean;
-  /** Abre por outro caminho (a engrenagem do topo), não pelo menu lateral. */
+  /** Abre por outro caminho (a engrenagem no pé da barra lateral, um botão do topo), não pela lista de módulos. */
   foraDoMenu?: boolean;
 }
 
 /** Todo módulo abre, mesmo sem nenhuma tela dentro: a tela do módulo mostra só o que existe. */
 function modulo(id: string, rotulo: string, frentes: Modulo["frentes"]): Modulo {
   return { id, rotulo, frentes, disponivel: true };
-}
-
-function itemDeRelatorio(r: Relatorio, id: string): ItemDeModulo {
-  return { id, rotulo: r.nome, disponivel: true, icone: "fluxo" };
-}
-
-/** Os relatórios que aparecem também no menu do próprio módulo. */
-function relatoriosDe(moduloId: Relatorio["moduloId"]): ItemDeModulo[] {
-  return RELATORIOS.filter((r) => r.moduloId === moduloId).map((r) => itemDeRelatorio(r, rotaDoRelatorioNoModulo(r)));
 }
 
 export const MODULOS: Modulo[] = [
@@ -58,7 +49,6 @@ export const MODULOS: Modulo[] = [
     ],
     operacoes: [{ id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" }],
     registros: [{ id: "vendas/vendas", rotulo: "Vendas", disponivel: true, icone: "documento" }],
-    relatorios: relatoriosDe("vendas"),
   }),
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
@@ -71,7 +61,6 @@ export const MODULOS: Modulo[] = [
     cadastros: [{ id: "fichas/revendedores", rotulo: "Revendedores", disponivel: true, icone: "pessoas" }],
     operacoes: [{ id: "fichas/fichas/nova", rotulo: "Nova ficha", disponivel: true, icone: "mais" }],
     registros: [{ id: "fichas/fichas", rotulo: "Fichas", disponivel: true, icone: "documento" }],
-    relatorios: relatoriosDe("fichas"),
   }),
   modulo("compras", "Compras", {
     cadastros: [
@@ -80,7 +69,6 @@ export const MODULOS: Modulo[] = [
     ],
     operacoes: [{ id: "compras/compras/nova", rotulo: "Nova compra", disponivel: true, icone: "mais" }],
     registros: [{ id: "compras/compras", rotulo: "Compras", disponivel: true, icone: "documento" }],
-    relatorios: relatoriosDe("compras"),
   }),
   modulo("estoque", "Estoque", {
     cadastros: [
@@ -119,17 +107,16 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/fluxo-de-caixa", rotulo: "Fluxo de caixa", disponivel: true, icone: "fluxo" },
       { id: "financeiro/agenda-do-cartao", rotulo: "Agenda do cartão", disponivel: true, icone: "agenda" },
     ],
-    relatorios: relatoriosDe("financeiro"),
   }),
   modulo("fiscal", "Fiscal", {}),
-  // Todos os relatórios juntos (cada um também aparece no menu do próprio módulo) e o cadastro deles.
+  // Os relatórios do sistema ficam todos aqui (não nos menus dos módulos), com o cadastro deles.
   modulo("relatorios", "Relatórios", {
     cadastros: [{ id: "relatorios/cadastro", rotulo: "Cadastro de relatórios", disponivel: true, icone: "documento" }],
-    relatorios: RELATORIOS.map((r) => itemDeRelatorio(r, rotaDoRelatorio(r))),
+    relatorios: RELATORIOS.map((r) => ({ id: rotaDoRelatorio(r), rotulo: r.nome, disponivel: true, icone: "fluxo" })),
   }),
-  // A caixa de entrada (ADR 0019). Abre pelo botão do topo, ao lado da engrenagem.
+  // A caixa de entrada (ADR 0019). Abre pelo botão do topo.
   { id: "whatsapp", rotulo: "WhatsApp", disponivel: true, foraDoMenu: true },
-  // As configurações são da empresa; cada módulo contribui com a sua. Abre pela engrenagem do topo.
+  // As configurações são da empresa; cada módulo contribui com a sua. Abre pela engrenagem no pé da barra lateral.
   {
     ...modulo("empresa", "Configurações da empresa", {
       // Uma operação por módulo; as que ainda não têm parâmetros aparecem esmaecidas.
@@ -141,6 +128,7 @@ export const MODULOS: Modulo[] = [
         { id: "empresa/parametros-do-financeiro", rotulo: "Parametrizar financeiro", disponivel: false, icone: "prancheta" },
       ],
       registros: [{ id: "empresa/auditoria", rotulo: "Auditoria", disponivel: true, icone: "documento" }],
+      cadastros: [{ id: "empresa/empresas", rotulo: "Cadastro de empresa", disponivel: true, icone: "caixa" }],
     }),
     foraDoMenu: true,
   },
@@ -225,6 +213,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "administracao/integracoes": { plural: "Integrações", cadastro: "Configuração de integração" },
   "administracao/jobs": { plural: "Jobs", cadastro: "Jobs" },
   "empresa/auditoria": { plural: "Auditoria", cadastro: "Auditoria" },
+  "empresa/empresas": { plural: "Minhas empresas", cadastro: "Cadastro de empresa" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */
@@ -251,7 +240,6 @@ export function tituloDaRota(rota: string): string {
  */
 const MESMA_TELA: Record<string, string> = {
   "encomendas/clientes": "cadastros/clientes",
-  ...Object.fromEntries(RELATORIOS.map((r) => [rotaDoRelatorioNoModulo(r), rotaDoRelatorio(r)])),
 };
 
 /** A rota da tela de origem ("encomendas/clientes/c1" → "cadastros/clientes/c1"): duas rotas com a mesma canônica são a mesma tela. */

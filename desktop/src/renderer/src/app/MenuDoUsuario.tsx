@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/Avatar";
+import { OrdemDasColunasDialogo } from "@/app/OrdemDasColunasDialogo";
 import { useSaida } from "@/shared/lib/useSaida";
 import { useTema } from "@/shared/lib/tema";
-import { IconeLua, IconeSair, IconeSeta, IconeSol } from "@/shared/ui/icones";
+import { IconeGrade, IconeLua, IconeSair, IconeSeta, IconeSol } from "@/shared/ui/icones";
 
-/** A foto (iniciais) da conta e o menu que ela abre: nome e login, trocar o tema (claro/escuro) e Sair. Fecha com Esc ou clicando fora. */
+/** A foto (iniciais) da conta e o menu que ela abre: nome e login, trocar o tema (claro/escuro), ordenar as colunas dos módulos e Sair. Fecha com Esc ou clicando fora. */
 export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: string; aoSair: () => void }) {
   const [aberto, setAberto] = useState(false);
+  const [ordemAberta, setOrdemAberta] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const { preferencia, escolher } = useTema();
   const { montado, saindo, painel } = useSaida<HTMLDivElement>(aberto);
@@ -45,7 +47,7 @@ export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: st
         <IconeSeta className={aberto ? "rotate-180 transition-transform duration-300" : "transition-transform duration-300"} />
       </button>
       {montado && (
-        <div ref={painel} role="menu" data-saindo={saindo || undefined} className="menu-descendo menu-da-direita absolute right-0 top-full z-30 mt-3 w-64 rounded-3xl border border-borda bg-cartao p-2 shadow-cartao">
+        <div ref={painel} role="menu" data-saindo={saindo || undefined} className="painel-entrando menu-da-conta absolute right-0 top-full z-30 mt-3 w-64 rounded-3xl border border-borda bg-cartao p-2 shadow-cartao">
           <div className="flex items-center gap-3 border-b border-borda px-2 pb-3 pt-1.5">
             <Avatar nome={nome} className="size-11" />
             <div className="min-w-0">
@@ -71,6 +73,18 @@ export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: st
             className={item}
             onClick={() => {
               setAberto(false);
+              setOrdemAberta(true);
+            }}
+          >
+            <IconeGrade className="size-4 text-suave" />
+            Ordem das colunas
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              setAberto(false);
               aoSair();
             }}
           >
@@ -79,6 +93,7 @@ export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: st
           </button>
         </div>
       )}
+      {ordemAberta && <OrdemDasColunasDialogo aoFechar={() => setOrdemAberta(false)} />}
     </div>
   );
 }

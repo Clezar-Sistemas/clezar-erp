@@ -3,6 +3,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Carregando } from "@/shared/ui/Estados";
+import type { IdentificacaoNoAviso } from "@/shared/pdv/saldo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { obterConfiguracaoDeVendas, salvarConfiguracaoDeVendas, type ConfiguracaoDeVendas as Configuracao } from "../registros/api";
 
@@ -18,6 +19,12 @@ function Opcao({ rotulo, ajuda, marcada, aoMudar }: { rotulo: string; ajuda: str
   );
 }
 
+const IDENTIFICACOES: { valor: IdentificacaoNoAviso; rotulo: string }[] = [
+  { valor: "Referencia", rotulo: "Referência" },
+  { valor: "Descricao", rotulo: "Descrição" },
+  { valor: "Nenhuma", rotulo: "Nenhum (aparece “Produto”)" },
+];
+
 /** As escolhas da empresa para vender: o que fazer com venda sem saldo, o alerta de prazo das encomendas e as mensagens de WhatsApp. */
 export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {}) {
   const notificar = useNotificar();
@@ -25,6 +32,7 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
   const [permitir, setPermitir] = useState(false);
   const [avisar, setAvisar] = useState(true);
   const [destacar, setDestacar] = useState(true);
+  const [identificacao, setIdentificacao] = useState<IdentificacaoNoAviso>("Referencia");
   const [dias, setDias] = useState("3");
   const [parcial, setParcial] = useState("");
   const [concluida, setConcluida] = useState("");
@@ -35,6 +43,7 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
     setPermitir(c.permitirVendaSemEstoque);
     setAvisar(c.avisarVendaSemEstoque);
     setDestacar(c.destacarTamanhosSemEstoque);
+    setIdentificacao(c.identificacaoNoAviso ?? "Referencia");
     setDias(String(Number(c.diasDeAlertaDeEncomenda)));
     setParcial(c.mensagemDeEncomendaParcial);
     setConcluida(c.mensagemDeEncomendaConcluida);
@@ -63,6 +72,7 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
         permitirVendaSemEstoque: permitir,
         avisarVendaSemEstoque: avisar,
         destacarTamanhosSemEstoque: destacar,
+        identificacaoNoAviso: identificacao,
         diasDeAlertaDeEncomenda: diasNumero,
         mensagemDeEncomendaParcial: parcial.trim() || null,
         mensagemDeEncomendaConcluida: concluida.trim() || null,
@@ -97,6 +107,15 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
         <legend className="mb-1 text-sm font-medium">Venda sem estoque</legend>
         <Opcao rotulo="Permitir vender mais do que há em saldo" ajuda="O saldo fica negativo. Desligado, a venda sem saldo é recusada." marcada={permitir} aoMudar={setPermitir} />
         <Opcao rotulo="Avisar na venda quando faltar saldo" ajuda="Mostra um aviso no PDV quando o carrinho passa do saldo." marcada={avisar} aoMudar={setAvisar} />
+        <fieldset className="ml-7 flex flex-wrap gap-x-5 gap-y-1 text-sm" disabled={!avisar}>
+          <legend className="mb-1 text-suave">No aviso, identificar o produto por</legend>
+          {IDENTIFICACOES.map((i) => (
+            <label key={i.valor} className="flex items-center gap-2">
+              <input type="radio" name="identificacao-no-aviso" checked={identificacao === i.valor} onChange={() => setIdentificacao(i.valor)} />
+              {i.rotulo}
+            </label>
+          ))}
+        </fieldset>
         <Opcao rotulo="Destacar os tamanhos sem saldo" ajuda="Pinta de vermelho o tamanho sem saldo na escolha das quantidades." marcada={destacar} aoMudar={setDestacar} />
       </fieldset>
 

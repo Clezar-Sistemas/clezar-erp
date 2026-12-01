@@ -2,6 +2,9 @@ import { memo, useEffect, useState } from "react";
 import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { Layout } from "@/app/Layout";
+import { deveAbrirComAnimacao } from "@/app/entradaNoSistema";
+import { AberturaDoSistema } from "@/app/AberturaDoSistema";
+import { UsuarioDasPreferencias } from "@/app/ordemDasColunas";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
@@ -61,8 +64,8 @@ import { ResultadoPorCategoria } from "@/features/financeiro/consultas/Resultado
 import { ConciliacaoLista } from "@/features/financeiro/conciliacao/ConciliacaoLista";
 import { AgendaDoCartao } from "@/features/financeiro/consultas/AgendaDoCartao";
 import { FluxoDeCaixa } from "@/features/financeiro/consultas/FluxoDeCaixa";
-import { CADASTRO_DE_EMPRESAS } from "@/features/administracao/empresas/cadastro";
-import { EmpresasRotas } from "@/features/administracao/empresas/EmpresasRotas";
+import { CADASTRO_DE_EMPRESAS, CADASTRO_DE_MINHAS_EMPRESAS } from "@/features/administracao/empresas/cadastro";
+import { EmpresasRotas, MinhasEmpresasRotas } from "@/features/administracao/empresas/EmpresasRotas";
 import { CADASTRO_DE_USUARIOS } from "@/features/administracao/usuarios/cadastro";
 import { UsuariosRotas } from "@/features/administracao/usuarios/UsuariosRotas";
 import { CADASTRO_DE_INTEGRACOES } from "@/features/administracao/integracoes/cadastro";
@@ -113,13 +116,18 @@ export function App() {
 function Sessao() {
   const [estado, setEstado] = useState<EstadoSessao | null>(null);
   const [editandoServidor, setEditandoServidor] = useState(false);
+  const [abrindo, setAbrindo] = useState(false);
 
   useEffect(() => {
-    void window.clezar.sessao.estado().then(setEstado);
-    return window.clezar.sessao.aoMudar((novo) => {
+    let atual: EstadoSessao | null = null;
+    const receber = (novo: EstadoSessao) => {
+      if (deveAbrirComAnimacao(atual, novo)) setAbrindo(true);
+      atual = novo;
       setEstado(novo);
       setEditandoServidor(false);
-    });
+    };
+    void window.clezar.sessao.estado().then(receber);
+    return window.clezar.sessao.aoMudar(receber);
   }, []);
 
   const servidorNoAr = useServidorDisponivel(estado?.servidor ?? null, Boolean(estado && estado.servidor && !estado.autenticado && !editandoServidor));
@@ -150,6 +158,7 @@ function Sessao() {
     <div className="flex h-full flex-col">
       <AvisoDeAtualizacao />
       <div className="min-h-0 flex-1">{tela}</div>
+      {abrindo && <AberturaDoSistema aoTerminar={() => setAbrindo(false)} />}
     </div>
   );
 }
@@ -158,28 +167,31 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
   const { abas, ativaId } = useAbas();
 
   return (
-    <Layout estado={estado} aoTrocarEmpresa={aoTrocarEmpresa} aoSair={() => void window.clezar.sessao.sair()} desenvolvimento={DESENVOLVIMENTO}>
-      {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
-      {abas.map((aba) => (
-        <PainelDaAba key={aba.id} abaId={aba.id}>
-          <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
-            <Conteudo rota={aba.rota} estado={estado} />
-          </div>
-        </PainelDaAba>
-      ))}
-      {/* O administrador da plataforma não tem empresa, então não tem números nem mensagens. */}
-      {!estado.administrador && <AvisosDeWhatsapp />}
-    </Layout>
+    <UsuarioDasPreferencias.Provider value={estado.usuarioLogin}>
+      <Layout estado={estado} aoTrocarEmpresa={aoTrocarEmpresa} aoSair={() => void window.clezar.sessao.sair()} desenvolvimento={DESENVOLVIMENTO}>
+        {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
+        {abas.map((aba) => (
+          <PainelDaAba key={aba.id} abaId={aba.id}>
+            <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
+              <Conteudo rota={aba.rota} estado={estado} />
+            </div>
+          </PainelDaAba>
+        ))}
+        {/* O administrador da plataforma não tem empresa, então não tem números nem mensagens. */}
+        {!estado.administrador && <AvisosDeWhatsapp />}
+      </Layout>
+    </UsuarioDasPreferencias.Provider>
   );
 }
 
 const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado: EstadoSessao }) {
   const modulo = moduloDaRota(rota);
-  // O relatório aberto pelo menu de um módulo é a mesma tela do menu Relatórios.
   const relatorio = rotaCanonica(rota);
   if (rota === "whatsapp") return <WhatsappTela />;
   if (rota === "relatorios/cadastro") return <RelatoriosLista />;
   if (CADASTRO_DE_EMPRESAS.ehRota(rota)) return <EmpresasRotas />;
+  // Escolher a empresa ativa de novo traz a sessão atualizada (nome, logo e cor) sem mexer nas abas.
+  if (CADASTRO_DE_MINHAS_EMPRESAS.ehRota(rota)) return <MinhasEmpresasRotas aoSalvar={() => void (estado.empresaAtivaId && window.clezar.sessao.selecionarEmpresa(estado.empresaAtivaId))} />;
   if (CADASTRO_DE_USUARIOS.ehRota(rota)) return <UsuariosRotas />;
   if (CADASTRO_DE_INTEGRACOES.ehRota(rota)) return <IntegracoesRotas />;
   if (rota === "administracao/jobs") return <JobsTela />;

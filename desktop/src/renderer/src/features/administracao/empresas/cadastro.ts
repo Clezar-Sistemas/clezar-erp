@@ -16,3 +16,13 @@ export const CADASTRO_DE_EMPRESAS: TextosDoCadastro & RotasDoCadastro = {
   raiz: RAIZ_DE_EMPRESAS,
   ehRota: (rota) => rota === RAIZ_DE_EMPRESAS || rota.startsWith(`${RAIZ_DE_EMPRESAS}/`),
 };
+
+export const RAIZ_DE_MINHAS_EMPRESAS = "empresa/empresas";
+
+/** As empresas do próprio usuário (Configurações): ele edita, mas não cria nem inativa. */
+export const CADASTRO_DE_MINHAS_EMPRESAS: TextosDoCadastro & RotasDoCadastro = {
+  ...CADASTRO_DE_EMPRESAS,
+  plural: "Minhas empresas",
+  raiz: RAIZ_DE_MINHAS_EMPRESAS,
+  ehRota: (rota) => rota === RAIZ_DE_MINHAS_EMPRESAS || rota.startsWith(`${RAIZ_DE_MINHAS_EMPRESAS}/`),
+};

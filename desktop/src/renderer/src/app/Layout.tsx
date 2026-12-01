@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { EmAndamento } from "@/app/EmAndamento";
 import { BuscaGlobal } from "@/app/BuscaGlobal";
 import { BarraDeModulos } from "@/app/BarraDeModulos";
 import { BotaoDoWhatsapp } from "@/app/BotaoDoWhatsapp";
 import { Cenario } from "@/shared/ui/Cenario";
-import { IconeEngrenagem } from "@/shared/ui/icones";
 import { Marca, Mascote } from "@/shared/ui/Mascote";
+import { useBarraExpandida } from "@/app/useBarraExpandida";
 import { ehMac, useAtalho } from "@/app/atalhos";
 import { moduloAtivo, modulosVisiveis, rotaDoModulo, rotaInicial, type Modulo } from "@/app/modulos";
 import { useAbas } from "@/app/navegacao";
@@ -32,6 +32,8 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
   const moduloAberto = modulos.find((m) => moduloAtivo(m, rota))?.id;
   const nomeDoUsuario = estado.usuarioNome || estado.usuarioLogin;
   const mac = ehMac();
+  const barra = useBarraExpandida();
+  const empresa = estado.empresas.find((e) => e.id === estado.empresaAtivaId);
 
   // O único atalho de teclado do app, por enquanto: a busca.
   useAtalho({ teclas: "mod+k", descricao: "Pesquisar módulos e operações", acao: () => setBuscaAberta(true), emCampos: true });
@@ -46,7 +48,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
 
   return (
     <div className="relative isolate flex h-full">
-      <Cenario modulo={rota === "whatsapp" ? "whatsapp" : moduloAberto} />
+      <Cenario modulo={rota === "whatsapp" ? "whatsapp" : moduloAberto} cor={moduloAberto === "inicio" && rota !== "whatsapp" ? (empresa?.cor ?? undefined) : undefined} />
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-padrao focus:bg-primaria focus:px-3 focus:py-2 focus:text-primaria-texto"
@@ -58,14 +60,23 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         Pular para o conteúdo
       </a>
 
-      <div className="janela-abrir vidro-janela flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* A largura da barra lateral: o topo a usa para pôr a pesquisa sobre a coluna do meio (global.css). */}
+      <div className="janela-abrir vidro-janela flex min-h-0 min-w-0 flex-1 flex-col" style={{ "--barra": barra.expandida ? "220px" : "64px" } as CSSProperties}>
         {/* No macOS os botões da janela ficam aqui dentro, no começo do topo. A altura (60px) e o recuo casam com
             trafficLightPosition em main/index.ts. */}
-        <header className="arrastavel vidro-faixa relative z-20 grid h-[60px] shrink-0 grid-cols-[1fr_minmax(10rem,28rem)_1fr] items-center gap-3 pr-4">
+        <header className="topo arrastavel vidro-faixa relative z-20 grid h-[60px] shrink-0 items-center gap-3 pr-4">
           <div className={cn("flex min-w-0 items-center gap-2", mac ? "pl-[84px]" : "pl-4")}>
-            <div className="logo-pulo vidro flex size-10 shrink-0 items-center justify-center rounded-xl border">
+            {/* A coruja expande e recolhe a barra lateral. */}
+            <button
+              type="button"
+              className="logo-pulo vidro flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border"
+              aria-label={barra.expandida ? "Recolher barra lateral" : "Expandir barra lateral"}
+              title={barra.expandida ? "Recolher barra lateral" : "Expandir barra lateral"}
+              aria-expanded={barra.expandida}
+              onClick={barra.alternar}
+            >
               <Mascote estado="acordada" className="size-8" />
-            </div>
+            </button>
             <div className="flex min-w-0 flex-col items-start leading-tight">
               <Marca className="whitespace-nowrap text-base" />
               {estado.administrador ? (
@@ -87,23 +98,12 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           <div className="flex items-center gap-2 justify-self-end">
             <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} />
             {!estado.administrador && <BotaoDoWhatsapp key={estado.empresaAtivaId} ativo={rota === "whatsapp"} aoAbrir={() => void abrir("whatsapp")} />}
-            {!estado.administrador && (
-              <button
-                type="button"
-                className="vidro inline-flex size-10 cursor-pointer items-center justify-center rounded-full border text-suave hover:text-texto"
-                aria-label="Configurações da empresa"
-                title="Configurações da empresa"
-                onClick={() => void abrir("empresa")}
-              >
-                <IconeEngrenagem />
-              </button>
-            )}
             <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} aoSair={aoSair} />
           </div>
         </header>
 
         <div className="flex min-h-0 flex-1 border-t border-borda">
-          <BarraDeModulos modulos={modulos} rota={rota} aoEscolher={irParaModulo} />
+          <BarraDeModulos modulos={modulos} logoDaEmpresa={empresa?.logoUrl} rota={rota} aoEscolher={irParaModulo} expandida={barra.expandida} aoConfigurar={estado.administrador ? undefined : () => void abrir("empresa")} />
           <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none">
             {children}
           </main>

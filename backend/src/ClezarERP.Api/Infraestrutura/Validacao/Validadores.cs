@@ -57,7 +57,11 @@ internal sealed class TrocarEmpresaRequestValidator : AbstractValidator<TrocarEm
 
 internal sealed class EmpresaRequestValidator : AbstractValidator<EmpresaRequest>
 {
-    public EmpresaRequestValidator() => RuleFor(x => x.Nome).NotEmpty().Length(2, 200);
+    public EmpresaRequestValidator()
+    {
+        RuleFor(x => x.Nome).NotEmpty().Length(2, 200);
+        RuleFor(x => x.Cor).Matches("^#[0-9a-fA-F]{6}$").When(x => !string.IsNullOrEmpty(x.Cor)).WithMessage("Cor inválida: use o formato #rrggbb.");
+    }
 }
 
 internal sealed class CriarUsuarioRequestValidator : AbstractValidator<CriarUsuarioRequest>
