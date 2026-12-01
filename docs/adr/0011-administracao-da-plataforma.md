@@ -17,6 +17,8 @@ Até aqui o administrador global era um usuário comum com uma marca (`Administr
 - **A lista de bancos passa a vir desse JSON** (a tabela `bancos` foi removida; ADR 0010): sem o job ter rodado, vale a lista embutida na aplicação. O id do banco é derivado do código COMPE (fixo). A conta bancária guarda `banco_id` (sem chave estrangeira) e `banco_nome` (cópia do nome na hora de salvar). Resposta curta demais da API (menos de 100 bancos) não substitui a lista atual.
 - O primeiro administrador continua vindo do bootstrap (`Bootstrap__Login`/`Senha`); não há tela para criar outro.
 
+- **Exceção para o próprio usuário (2026-12-01):** em Configurações → Cadastro de empresa, o usuário comum vê e edita (nome, logo, cor) **só as empresas a que está vinculado**, por `/api/empresas`. Não cria, não desativa nem mexe em vínculos. A tabela `empresas` é global (sem RLS): quem separa é o filtro por vínculo em `EmpresasAdminService`; empresa alheia responde 404.
+
 ## Consequências
 - Testar o sistema exige um usuário comum (o administrador não serve mais): o seeder de desenvolvimento precisa de um usuário de cada tipo.
 - A edição de empresa e de usuário usa concorrência otimista (`versao`); a situação muda por `desativar`/`reativar`.

@@ -2632,9 +2632,19 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("atualizado_em");
 
+                    b.Property<string>("Cor")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("cor");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
+
+                    b.Property<string>("LogoChave")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("logo_chave");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -3322,6 +3332,12 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
+
+                    b.Property<string>("IdentificacaoNoAviso")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("identificacao_no_aviso");
 
                     b.Property<string>("MensagemDeEncomendaConcluida")
                         .HasMaxLength(500)

@@ -15,7 +15,7 @@ public sealed class JwtOptions
     public int RefreshDias { get; set; } = 30;
 }
 
-public sealed record EmpresaResumo(Guid Id, string Nome);
+public sealed record EmpresaResumo(Guid Id, string Nome, string? LogoUrl, string? Cor);
 
 public sealed record SessaoAutenticada(
     string AccessToken,

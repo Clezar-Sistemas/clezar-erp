@@ -29,7 +29,7 @@ function Tela({ children }: { children: React.ReactNode }) {
   return <ToastProvider>{children}</ToastProvider>;
 }
 
-const config = { permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "Parcial {cliente}", mensagemDeEncomendaConcluida: "Pronta {referencia}" };
+const config = { permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "Parcial {cliente}", mensagemDeEncomendaConcluida: "Pronta {referencia}" };
 
 function umaVenda(sobre: Partial<Venda> = {}): Venda {
   return {
@@ -159,7 +159,7 @@ describe("nova venda (PDV)", () => {
     await escolherEPor("11");
 
     // Aviso por toast, em português claro: o produto, o saldo, o que foi pedido e o que fazer.
-    expect(await screen.findByText(/R1, tamanho P: restam só 10 em estoque e você pediu 11\. Reduza para 10 ou menos/)).toBeInTheDocument();
+    expect(await screen.findByText(/R1 com só 10 em estoque no tamanho P\. Reduza para 10 ou menos/)).toBeInTheDocument();
   });
 
   it("só pergunta parcelas e bandeira quando o meio pede", async () => {
@@ -303,6 +303,7 @@ describe("configurações de venda", () => {
     await waitFor(() => expect(api.salvarConfiguracaoDeVendas).toHaveBeenCalledOnce());
     expect(api.salvarConfiguracaoDeVendas).toHaveBeenCalledWith({
       permitirVendaSemEstoque: true,
+      identificacaoNoAviso: "Referencia",
       avisarVendaSemEstoque: true,
       destacarTamanhosSemEstoque: true,
       diasDeAlertaDeEncomenda: 5,

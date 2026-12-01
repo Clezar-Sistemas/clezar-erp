@@ -157,6 +157,7 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IConsultasFinanceirasService, ConsultasFinanceirasService>();
         services.AddScoped<IConciliacaoService, ConciliacaoService>();
         services.AddScoped<IEmpresasAdminService, EmpresasAdminService>();
+        services.AddScoped<IMinhasEmpresasService, EmpresasAdminService>();
         services.AddScoped<IUsuariosAdminService, UsuariosAdminService>();
 
         return services;

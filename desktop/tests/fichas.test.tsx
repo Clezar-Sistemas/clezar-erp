@@ -47,7 +47,7 @@ function umaFicha(sobre: Partial<Ficha> = {}): Ficha {
 
 beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
-  api.obterConfiguracaoParaFicha.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
+  api.obterConfiguracaoParaFicha.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarRevendedoresParaFicha.mockResolvedValue({ itens: [{ id: "r1", nome: "Maria Revendedora", ativo: true }], total: 1 });
   api.obterComissaoPadraoDoRevendedor.mockResolvedValue(null);
   api.carregarMeiosParaFicha.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });

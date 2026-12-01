@@ -83,6 +83,83 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Logo_da_empresa_e_gravada_mantida_chega_na_sessao_e_pode_ser_removida()
+    {
+        var admin = await AdminAsync();
+        var png = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00]);
+
+        var criada = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Com logo", logoBase64 = png });
+        criada.EnsureSuccessStatusCode();
+        var empresa = (await criada.Content.ReadFromJsonAsync<EmpresaDto>())!;
+        Assert.Contains($"{empresa.Id}/logo-", empresa.LogoUrl);
+
+        var sessao = await LoginOkAsync(await CriarUsuarioAsync(admin, empresa.Id), "Temporaria-789");
+        Assert.Equal(empresa.LogoUrl, Assert.Single(sessao.Empresas).LogoUrl);
+
+        // Sem `logoBase64`, a logo fica; vazio, sai.
+        async Task<EmpresaDto> AtualizarAsync(object pedido)
+        {
+            var resposta = await admin.PutAsJsonAsync(U($"/api/admin/empresas/{empresa.Id}"), pedido);
+            resposta.EnsureSuccessStatusCode();
+            return (await resposta.Content.ReadFromJsonAsync<EmpresaDto>())!;
+        }
+
+        var renomeada = await AtualizarAsync(new { nome = "Outro nome", versao = empresa.Versao });
+        Assert.Equal(empresa.LogoUrl, renomeada.LogoUrl);
+        var semLogo = await AtualizarAsync(new { nome = "Outro nome", versao = renomeada.Versao, logoBase64 = "" });
+        Assert.Null(semLogo.LogoUrl);
+
+        var invalida = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Ruim", logoBase64 = Convert.ToBase64String("<svg/>"u8) });
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cor_da_empresa_chega_na_sessao_e_so_aceita_o_formato_rrggbb()
+    {
+        var admin = await AdminAsync();
+        var criada = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Colorida", cor = "#E6A23C" });
+        criada.EnsureSuccessStatusCode();
+        var empresa = (await criada.Content.ReadFromJsonAsync<EmpresaDto>())!;
+        Assert.Equal("#e6a23c", empresa.Cor);
+
+        var sessao = await LoginOkAsync(await CriarUsuarioAsync(admin, empresa.Id), "Temporaria-789");
+        Assert.Equal("#e6a23c", Assert.Single(sessao.Empresas).Cor);
+
+        var semCor = await admin.PutAsJsonAsync(U($"/api/admin/empresas/{empresa.Id}"), new { nome = "Colorida", versao = empresa.Versao, cor = "" });
+        semCor.EnsureSuccessStatusCode();
+        Assert.Null((await semCor.Content.ReadFromJsonAsync<EmpresaDto>())!.Cor);
+
+        var invalida = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Ruim", cor = "red; x" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+    }
+
+    [Fact]
+    public async Task Usuario_ve_e_edita_so_as_proprias_empresas_e_nao_cria()
+    {
+        var admin = await AdminAsync();
+        var dele = await CriarEmpresaAsync(admin, "Dele");
+        var alheia = await CriarEmpresaAsync(admin, "Alheia");
+        var login = await CriarUsuarioAsync(admin, dele.Id);
+        var temporaria = await LoginOkAsync(login, "Temporaria-789");
+        var troca = await Como(temporaria.AccessToken).PostAsJsonAsync(U("/api/auth/trocar-senha"), new { senhaAtual = "Temporaria-789", novaSenha = Senha });
+        troca.EnsureSuccessStatusCode();
+        var usuario = Como((await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!.AccessToken);
+
+        var lista = await usuario.GetFromJsonAsync<System.Text.Json.JsonElement>(U("/api/empresas"));
+        Assert.Equal(dele.Id, Assert.Single(lista.GetProperty("itens").EnumerateArray()).GetProperty("id").GetGuid());
+
+        var editada = await usuario.PutAsJsonAsync(U($"/api/empresas/{dele.Id}"), new { nome = "Dele, editada", versao = dele.Versao, cor = "#112233" });
+        editada.EnsureSuccessStatusCode();
+        Assert.Equal("Dele, editada", (await editada.Content.ReadFromJsonAsync<EmpresaDto>())!.Nome);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await usuario.GetAsync(U($"/api/empresas/{alheia.Id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await usuario.PutAsJsonAsync(U($"/api/empresas/{alheia.Id}"), new { nome = "Tomada", versao = alheia.Versao })).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await usuario.PostAsJsonAsync(U("/api/empresas"), new { nome = "Nova" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await usuario.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Nova" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(U("/api/empresas"))).StatusCode);
+    }
+
+    [Fact]
     public async Task Login_invalido_responde_401_igual_para_usuario_inexistente_e_senha_errada()
     {
         var inexistente = await _http.PostAsJsonAsync(U("/api/auth/login"), new { login = "ninguem", senha = "qualquer-coisa-1" });

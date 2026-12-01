@@ -20,6 +20,9 @@ public sealed class ConfiguracaoDeVendas : EntidadeTenant
     /// <summary>Avisa, na venda, que o tamanho não tem saldo (só faz sentido com a venda sem estoque permitida).</summary>
     public bool AvisarVendaSemEstoque { get; set; } = true;
 
+    /// <summary>Como o produto é chamado no aviso de falta de saldo.</summary>
+    public IdentificacaoNoAviso IdentificacaoNoAviso { get; set; }
+
     /// <summary>Destaca, na escolha dos tamanhos, os que estão sem saldo.</summary>
     public bool DestacarTamanhosSemEstoque { get; set; } = true;
 
@@ -30,4 +33,12 @@ public sealed class ConfiguracaoDeVendas : EntidadeTenant
     public string? MensagemDeEncomendaParcial { get; set; }
 
     public string? MensagemDeEncomendaConcluida { get; set; }
+}
+
+/// <summary>Como o aviso de falta de saldo chama o produto: pela referência, pela descrição ou só "Produto".</summary>
+public enum IdentificacaoNoAviso
+{
+    Referencia,
+    Descricao,
+    Nenhuma,
 }

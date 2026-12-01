@@ -53,6 +53,7 @@ public sealed class ConfiguracaoDeVendasTests(PostgresFixture postgres) : IAsync
         Assert.False(configuracao.GetProperty("permitirVendaSemEstoque").GetBoolean());
         Assert.True(configuracao.GetProperty("avisarVendaSemEstoque").GetBoolean());
         Assert.True(configuracao.GetProperty("destacarTamanhosSemEstoque").GetBoolean());
+        Assert.Equal("Referencia", configuracao.GetProperty("identificacaoNoAviso").GetString());
         Assert.Equal(3, configuracao.GetProperty("diasDeAlertaDeEncomenda").GetInt32());
         Assert.Contains("{referencia}", configuracao.GetProperty("mensagemDeEncomendaParcial").GetString(), StringComparison.Ordinal);
         Assert.Contains("{referencia}", configuracao.GetProperty("mensagemDeEncomendaConcluida").GetString(), StringComparison.Ordinal);
@@ -82,6 +83,17 @@ public sealed class ConfiguracaoDeVendasTests(PostgresFixture postgres) : IAsync
 
         var configuracao = await CorpoAsync(await _ana.GetAsync(U("/api/vendas/configuracao")));
         Assert.Contains("encomenda {referencia}", configuracao.GetProperty("mensagemDeEncomendaParcial").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Grava_como_o_produto_aparece_no_aviso_de_falta()
+    {
+        var resposta = await _ana.PutAsJsonAsync(U("/api/vendas/configuracao"), new { diasDeAlertaDeEncomenda = 3, identificacaoNoAviso = "Descricao" });
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+
+        var configuracao = await CorpoAsync(await _ana.GetAsync(U("/api/vendas/configuracao")));
+
+        Assert.Equal("Descricao", configuracao.GetProperty("identificacaoNoAviso").GetString());
     }
 
     [Theory]

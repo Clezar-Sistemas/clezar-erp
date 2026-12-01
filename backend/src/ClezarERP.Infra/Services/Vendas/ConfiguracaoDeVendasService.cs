@@ -29,6 +29,11 @@ public sealed class ConfiguracaoDeVendasService(ClezarDbContext db) : IConfigura
             return new ResultadoDeConfiguracao(null, "mensagemDeEncomendaParcial", $"A mensagem tem no máximo {MaximoDoTexto} letras.");
         }
 
+        if (!Enum.IsDefined(dados.IdentificacaoNoAviso))
+        {
+            return new ResultadoDeConfiguracao(null, "identificacaoNoAviso", "Escolha como o produto aparece no aviso.");
+        }
+
         var configuracao = await db.ConfiguracoesDeVendas.FirstOrDefaultAsync(ct);
         if (configuracao is null)
         {
@@ -40,6 +45,7 @@ public sealed class ConfiguracaoDeVendasService(ClezarDbContext db) : IConfigura
         configuracao.AvisarVendaSemEstoque = dados.AvisarVendaSemEstoque;
         configuracao.DestacarTamanhosSemEstoque = dados.DestacarTamanhosSemEstoque;
         configuracao.DiasDeAlertaDeEncomenda = dados.DiasDeAlertaDeEncomenda;
+        configuracao.IdentificacaoNoAviso = dados.IdentificacaoNoAviso;
         configuracao.MensagemDeEncomendaParcial = Texto(dados.MensagemDeEncomendaParcial);
         configuracao.MensagemDeEncomendaConcluida = Texto(dados.MensagemDeEncomendaConcluida);
 
@@ -68,5 +74,6 @@ public sealed class ConfiguracaoDeVendasService(ClezarDbContext db) : IConfigura
         c.DestacarTamanhosSemEstoque,
         c.DiasDeAlertaDeEncomenda,
         c.MensagemDeEncomendaParcial ?? ConfiguracaoDeVendas.MensagemDeEncomendaParcialPadrao,
-        c.MensagemDeEncomendaConcluida ?? ConfiguracaoDeVendas.MensagemDeEncomendaConcluidaPadrao);
+        c.MensagemDeEncomendaConcluida ?? ConfiguracaoDeVendas.MensagemDeEncomendaConcluidaPadrao,
+        c.IdentificacaoNoAviso);
 }
