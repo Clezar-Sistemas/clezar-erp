@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { AbasEmPilula } from "@/shared/ui/AbasEmPilula";
 import { Cenario } from "@/shared/ui/Cenario";
-import { Cartao } from "@/shared/ui/cartao";
+import { CartaoDeEntrada } from "@/shared/ui/CartaoDeEntrada";
 import { Formulario } from "@/app/Formulario";
-import { Marca, Mascote } from "@/shared/ui/Mascote";
+import { Marca } from "@/shared/ui/Mascote";
 import { useAbas } from "@/app/navegacao";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { IconeEsquerda } from "@/shared/ui/icones";
@@ -41,10 +41,9 @@ export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor:
       <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
-      <Cartao>
+      <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
-          <Mascote className="size-32" />
-          <Marca className="mt-1 text-3xl" />
+          <Marca className="text-3xl" />
           <h1 className="mt-4 text-base font-medium">Conectando ao servidor...</h1>
           <p role="status" className="mt-1 text-sm text-suave">
             Aguardando {servidor} responder. Assim que ele subir, você segue para o login.
@@ -53,7 +52,7 @@ export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor:
             Trocar servidor
           </button>
         </div>
-      </Cartao>
+      </CartaoDeEntrada>
     </main>
   );
 }
@@ -107,10 +106,9 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
       <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
-      <Cartao>
+      <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
-          <Mascote className="size-24" />
-          <Marca className="mt-1 text-2xl" />
+          <Marca className="text-2xl" />
           <h1 className="mt-3 text-base font-medium">Escolha a empresa</h1>
           <p className="mt-1 text-sm text-suave">Você tem acesso a mais de uma empresa.</p>
         </div>
@@ -131,7 +129,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
         <Button variante="fantasma" tamanho="pequeno" className="mt-4" onClick={() => void ponte().sessao.sair()}>
           Sair
         </Button>
-      </Cartao>
+      </CartaoDeEntrada>
     </main>
   );
 }

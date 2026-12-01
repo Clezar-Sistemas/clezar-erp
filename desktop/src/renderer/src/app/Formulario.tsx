@@ -2,9 +2,9 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Cenario } from "@/shared/ui/Cenario";
-import { Cartao } from "@/shared/ui/cartao";
+import { CartaoDeEntrada } from "@/shared/ui/CartaoDeEntrada";
 import { CampoSenha, Input, Label } from "@/shared/ui/campos";
-import { Marca, Mascote } from "@/shared/ui/Mascote";
+import { Marca } from "@/shared/ui/Mascote";
 import { ToggleTema } from "@/app/ToggleTema";
 import type { ResultadoAcao } from "@comum/tipos";
 
@@ -49,10 +49,9 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
       <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
       <ToggleTema className="absolute right-4 top-4" />
-      <Cartao>
+      <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
-          <Mascote className="size-32" />
-          <Marca className="mt-1 text-3xl" />
+          <Marca className="text-3xl" />
           <h1 className="mt-4 text-base font-medium">{titulo}</h1>
           {descricao && <p className="mt-1 text-sm text-suave">{descricao}</p>}
         </div>
@@ -89,7 +88,7 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
           </Button>
         </form>
         {rodape && <div className="mt-4 text-center text-sm">{rodape}</div>}
-      </Cartao>
+      </CartaoDeEntrada>
     </main>
   );
 }

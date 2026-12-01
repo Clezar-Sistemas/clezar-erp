@@ -17,6 +17,8 @@ Código em `desktop/src/renderer/src`. A tela-modelo (`features/hub/ExemploPadro
 
 ## Vidro e animações
 
+- Telas de entrada (login, servidor, escolha de empresa): `CartaoDeEntrada`, de vidro e dividido, com o conteúdo à esquerda e a coruja da marca num quadro à direita, sobre `NuvensDeSonho`; ela acorda ao clicar ou digitar num campo. Não use arte abstrata: o desenho tem de ser da marca.
+
 - Superfície de cartão ou painel: classe `vidro` (translúcida, com borda e brilho). Não repita `bg-cartao` + sombra num cartão novo.
 - O desfoque é real e mora no `::before` de `.vidro` (painéis) e `.vidro-faixa` (topo e barra lateral). Nunca ponha `backdrop-filter` no próprio elemento nem em ancestral de conteúdo: quebraria o `position: fixed` dos menus de ações. Telas de trabalho (formulário, passos) são lisas e opacas, numa cor só; barra, painel lateral e rodapé delas levam `superficie-de-trabalho`.
 - Abas internas no formato de pílula: `AbasEmPilula` (o realce desliza até a aba escolhida).
