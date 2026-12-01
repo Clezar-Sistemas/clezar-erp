@@ -15,7 +15,16 @@ export function medidasReduzidas(largura: number, altura: number, maximo = LADO_
  * Reduz a foto e a converte em JPEG antes de enviar. PNG com transparência ganha fundo branco (JPEG não tem transparência).
  * Falha com `Error` se o arquivo não for uma imagem que o navegador consiga abrir.
  */
-export async function reduzirFoto(arquivo: Blob, maximo = LADO_MAXIMO_DA_FOTO): Promise<Blob> {
+export function reduzirFoto(arquivo: Blob, maximo = LADO_MAXIMO_DA_FOTO): Promise<Blob> {
+  return reduzir(arquivo, maximo, "image/jpeg");
+}
+
+/** A logo é pequena e vai em PNG, que mantém o fundo transparente. */
+export function reduzirLogo(arquivo: Blob): Promise<Blob> {
+  return reduzir(arquivo, 256, "image/png");
+}
+
+async function reduzir(arquivo: Blob, maximo: number, tipo: "image/jpeg" | "image/png"): Promise<Blob> {
   const bitmap = await createImageBitmap(arquivo);
   try {
     const { largura, altura } = medidasReduzidas(bitmap.width, bitmap.height, maximo);
@@ -24,10 +33,12 @@ export async function reduzirFoto(arquivo: Blob, maximo = LADO_MAXIMO_DA_FOTO): 
     tela.height = altura;
     const contexto = tela.getContext("2d");
     if (!contexto) throw new Error("Não foi possível preparar a foto.");
-    contexto.fillStyle = "white";
-    contexto.fillRect(0, 0, largura, altura);
+    if (tipo === "image/jpeg") {
+      contexto.fillStyle = "white";
+      contexto.fillRect(0, 0, largura, altura);
+    }
     contexto.drawImage(bitmap, 0, 0, largura, altura);
-    return await new Promise<Blob>((resolver, rejeitar) => tela.toBlob((b) => (b ? resolver(b) : rejeitar(new Error("Não foi possível preparar a foto."))), "image/jpeg", QUALIDADE_DO_JPEG));
+    return await new Promise<Blob>((resolver, rejeitar) => tela.toBlob((b) => (b ? resolver(b) : rejeitar(new Error("Não foi possível preparar a foto."))), tipo, QUALIDADE_DO_JPEG));
   } finally {
     bitmap.close();
   }

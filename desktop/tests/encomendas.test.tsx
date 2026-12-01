@@ -55,7 +55,7 @@ function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
 
 beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
-  api.obterConfiguracaoParaEncomenda.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
+  api.obterConfiguracaoParaEncomenda.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarMeiosParaEncomenda.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
   api.carregarOutrasDoCliente.mockResolvedValue([]);
   api.carregarProntasDeOutrosClientes.mockResolvedValue([]);

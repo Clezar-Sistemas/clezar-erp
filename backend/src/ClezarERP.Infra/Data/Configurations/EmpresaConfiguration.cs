@@ -10,5 +10,7 @@ internal sealed class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
     {
         builder.ToTable("empresas");
         builder.Property(e => e.Nome).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.LogoChave).HasMaxLength(200);
+        builder.Property(e => e.Cor).HasMaxLength(7);
     }
 }

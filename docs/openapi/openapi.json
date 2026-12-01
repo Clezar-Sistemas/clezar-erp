@@ -5305,6 +5305,183 @@
         }
       }
     },
+    "/api/empresas": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEmpresaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEmpresaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEmpresaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/empresas/{id}": {
+      "get": {
+        "tags": [
+          "Empresas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Empresas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EmpresaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/encomendas": {
       "get": {
         "tags": [
@@ -12559,7 +12736,8 @@
           "destacarTamanhosSemEstoque",
           "diasDeAlertaDeEncomenda",
           "mensagemDeEncomendaParcial",
-          "mensagemDeEncomendaConcluida"
+          "mensagemDeEncomendaConcluida",
+          "identificacaoNoAviso"
         ],
         "type": "object",
         "properties": {
@@ -12585,6 +12763,9 @@
           },
           "mensagemDeEncomendaConcluida": {
             "type": "string"
+          },
+          "identificacaoNoAviso": {
+            "$ref": "#/components/schemas/IdentificacaoNoAviso"
           }
         }
       },
@@ -12595,7 +12776,8 @@
           "destacarTamanhosSemEstoque",
           "diasDeAlertaDeEncomenda",
           "mensagemDeEncomendaParcial",
-          "mensagemDeEncomendaConcluida"
+          "mensagemDeEncomendaConcluida",
+          "identificacaoNoAviso"
         ],
         "type": "object",
         "properties": {
@@ -12627,6 +12809,9 @@
               "null",
               "string"
             ]
+          },
+          "identificacaoNoAviso": {
+            "$ref": "#/components/schemas/IdentificacaoNoAviso"
           }
         }
       },
@@ -13833,7 +14018,9 @@
           "id",
           "nome",
           "ativo",
-          "versao"
+          "versao",
+          "logoUrl",
+          "cor"
         ],
         "type": "object",
         "properties": {
@@ -13854,6 +14041,18 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13874,13 +14073,27 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "logoBase64": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
       "EmpresaResumo": {
         "required": [
           "id",
-          "nome"
+          "nome",
+          "logoUrl",
+          "cor"
         ],
         "type": "object",
         "properties": {
@@ -13890,6 +14103,18 @@
           },
           "nome": {
             "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15179,6 +15404,13 @@
             "type": "boolean"
           }
         }
+      },
+      "IdentificacaoNoAviso": {
+        "enum": [
+          "Referencia",
+          "Descricao",
+          "Nenhuma"
+        ]
       },
       "IgnorarRequest": {
         "required": [
@@ -20110,6 +20342,9 @@
     },
     {
       "name": "ConversasDeWhatsapp"
+    },
+    {
+      "name": "Empresas"
     },
     {
       "name": "Encomendas"
