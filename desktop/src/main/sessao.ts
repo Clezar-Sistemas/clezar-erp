@@ -27,6 +27,22 @@ const SEM_SESSAO: Omit<EstadoSessao, "servidor"> = {
 };
 
 /**
+ * O que o renderer pode pedir: só /api/, sem os endpoints de autenticação e sem travessia. A regra vale para o caminho,
+ * não para a query (o filtro de período vai como `de..ate`). O caminho é decodificado antes, porque o `fetch` trata
+ * `%2e%2e` como `..`; barra invertida e caracteres de controle também são recusados, porque ele os reescreve ou descarta.
+ */
+function caminhoPermitido(caminho: string): boolean {
+  if (/[\u0000-\u001f]/.test(caminho)) return false;
+  let rota: string;
+  try {
+    rota = decodeURIComponent(caminho.split(/[?#]/, 1)[0]!);
+  } catch {
+    return false;
+  }
+  return rota.startsWith("/api/") && !rota.startsWith("/api/auth/") && !rota.includes("..") && !rota.includes("\\");
+}
+
+/**
  * Sessão do usuário, mantida só no processo principal. O renderer nunca vê access nem refresh token:
  * ele pede ações (login, trocar senha...) e requisições, e o processo principal anexa a credencial.
  */
@@ -87,7 +103,7 @@ export class GerenteDeSessao {
   async requisitar(req: RequisicaoApi): Promise<RespostaApi> {
     const base = this.dep.servidor();
     if (!base) return erro(503, "Servidor não configurado.");
-    if (!req.caminho.startsWith("/api/") || req.caminho.startsWith("/api/auth/") || req.caminho.includes("..")) {
+    if (!caminhoPermitido(req.caminho)) {
       return erro(403, "Caminho não permitido.");
     }
 
@@ -108,7 +124,7 @@ export class GerenteDeSessao {
    */
   async abrirFluxo(caminho: string, sinal: AbortSignal): Promise<Response | null> {
     const base = this.dep.servidor();
-    if (!base || !caminho.startsWith("/api/") || caminho.startsWith("/api/auth/") || caminho.includes("..")) return null;
+    if (!base || !caminhoPermitido(caminho)) return null;
 
     if (this.accessToken && this.dep.agora() >= this.expiraEm - MARGEM_EXPIRACAO_MS) {
       await this.renovar();
