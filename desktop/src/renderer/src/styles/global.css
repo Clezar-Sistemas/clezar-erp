@@ -337,19 +337,19 @@ dialog::backdrop {
   --modulo-icone: oklch(0.53 0.19 255);
 }
 
-/* Compras é amarelo vivo. O texto sobre o botão é escuro. A "tinta" (rótulos, aba ativa, foco) é um âmbar vivo de
+/* Compras é amarelo vivo. O texto sobre o botão é branco por escolha (2026-11-30), mesmo com pouco contraste. A "tinta" (rótulos, aba ativa, foco) é um âmbar vivo de
    propósito: amarelo não alcança 4.5 de contraste sobre branco sem virar mostarda, então Compras tem exceção no teste
    (CONTRASTE_MINIMO_DA_TINTA em tests/tokens.test.ts). */
 [data-modulo="compras"] {
-  --modulo: oklch(0.88 0.2 98);
-  --modulo-texto: oklch(0.25 0.04 90);
+  --modulo: oklch(0.828 0.169 87.5);
+  --modulo-texto: oklch(0.99 0 0);
   --modulo-tinta: oklch(0.68 0.17 78);
   --modulo-icone: oklch(0.76 0.17 80);
 }
 
 :root[data-tema="escuro"] [data-modulo="compras"] {
-  --modulo: oklch(0.9 0.2 100);
-  --modulo-texto: oklch(0.22 0.04 85);
+  --modulo: oklch(0.828 0.169 87.5);
+  --modulo-texto: oklch(0.99 0 0);
   --modulo-tinta: oklch(0.88 0.18 95);
 }
 
@@ -905,3 +905,4 @@ dialog.gaveta[open] {
     animation: none;
   }
 }
+
