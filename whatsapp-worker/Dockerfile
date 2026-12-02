@@ -16,6 +16,8 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
+# O contêiner só roda `node dist/index.js`: o npm da imagem base não é usado e só traz dependências a vigiar (o Trivy reprova pelas dele).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 ENV NODE_ENV=production \
     PUPPETEER_SKIP_DOWNLOAD=1 \
     CHROMIUM_PATH=/usr/bin/chromium \
