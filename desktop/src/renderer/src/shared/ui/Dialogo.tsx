@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/shared/lib/utils";
 import { IconeFechar } from "@/shared/ui/icones";
 
@@ -30,7 +31,8 @@ export function Dialogo({ aberto, aoFechar, titulo, largura, children }: Props) 
     if (!aberto && dialogo.open) dialogo.close();
   }, [aberto]);
 
-  return (
+  // Fora da tela que o abriu: telas de lançamento são um <form>, e um <form> dentro de outro não envia (o clique em "Cadastrar" se perdia).
+  return createPortal(
     <dialog
       ref={ref}
       aria-labelledby={idTitulo}
@@ -64,6 +66,7 @@ export function Dialogo({ aberto, aoFechar, titulo, largura, children }: Props) 
         </button>
       </div>
       <div className="mt-3">{children}</div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SeletorDeCliente } from "@/features/pessoas/clientes/SeletorDeCliente";
+import { IconeUsuario } from "@/shared/ui/icones";
 import { obterCliente, type ClienteResumo } from "@/features/pessoas/clientes/api";
 
 /**
@@ -28,6 +29,7 @@ export function SeletorDeClienteDaVenda({ aoEscolher, clienteInicial }: { aoEsco
   return (
     <SeletorDeCliente
       rotulo="Cliente"
+      icone={<IconeUsuario />}
       ajuda="Vazio é consumidor final."
       valor={cliente}
       aoEscolher={(c) => {

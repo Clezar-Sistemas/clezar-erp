@@ -17,9 +17,10 @@ import {
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { CarrinhoDaVenda } from "./CarrinhoDaVenda";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
+import { IconeCalendario, IconeCartao, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
-import { avisosDeSaldo } from "@/shared/pdv/saldo";
+import { avisosDeSaldoPorLinha } from "@/shared/pdv/saldo";
 import { adicionarAoCarrinho, montarPedido, pagamentoEmBranco, restanteDosPagamentos, totaisDaVenda, totalDaLinha, type LinhaDoCarrinho, type PagamentoEmEdicao } from "./valores";
 
 interface Props {
@@ -89,7 +90,7 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
 
   /** Troca o carrinho e, se alguma peça passou do saldo, avisa por toast (quando a empresa quer o aviso). */
   function trocarCarrinho(novo: LinhaDoCarrinho[]) {
-    if (configuracao?.avisarVendaSemEstoque ?? true) for (const texto of avisosDeSaldo(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false, configuracao?.identificacaoNoAviso ?? undefined)) notificar({ tipo: "aviso", texto });
+    if (configuracao?.avisarVendaSemEstoque ?? true) for (const { chave, texto } of avisosDeSaldoPorLinha(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false, configuracao?.identificacaoNoAviso ?? undefined)) notificar({ tipo: "aviso", texto, chave });
     setCarrinho(novo);
   }
 
@@ -127,10 +128,10 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
 
   const principal = (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_10rem_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_12rem_minmax(0,2fr)]">
         {seletorDeCliente(setClienteId)}
-        <Campo rotulo="Data">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        <Campo rotulo="Data" icone={<IconeCalendario />}>{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+        <Campo rotulo="Observação (opcional)" icone={<IconeNota />}>{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       </div>
 
       <BuscaDeProdutos tipoDePreco={tipoDePreco} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaVenda} aoAdicionar={aoAdicionarProduto} />
@@ -154,7 +155,7 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
 
   const lateral = (
     <>
-      <BlocoLateral titulo="Resumo">
+      <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
         <dl className="flex flex-col gap-1.5">
           <LinhaDoResumo rotulo="Subtotal" valor={formatarCentavos(Math.max(subtotal, 0))} />
           <LinhaDoResumo rotulo="Peças" valor={pecas} />
@@ -167,7 +168,7 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
           <LinhaDoResumo rotulo="Total" valor={formatarCentavos(Math.max(total, 0))} forte />
         </dl>
       </BlocoLateral>
-      <BlocoLateral titulo="Pagamento">
+      <BlocoLateral titulo="Pagamento" icone={<IconeCartao />}>
         {pagamentos.length === 0 ? (
           <p className="text-sm text-suave">Nenhum pagamento informado.</p>
         ) : (
@@ -186,9 +187,9 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
     <TelaEmPassos
       titulo="Nova venda"
       passos={[
-        { id: "principal", rotulo: "Principal", conteudo: principal },
-        { id: "pagamento", rotulo: "Pagamento", conteudo: pagamento },
-        { id: "resumo", rotulo: "Resumo", conteudo: resumo },
+        { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
+        { id: "pagamento", rotulo: "Pagamento", icone: <IconeCartao />, conteudo: pagamento },
+        { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
       ]}
       lateral={lateral}
       rotuloDoRegistrar="Registrar venda"

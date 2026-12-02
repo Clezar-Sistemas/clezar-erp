@@ -9,6 +9,7 @@ import { IconeBusca, IconeColunas, IconeFiltro, IconeMais, IconeOlho, IconeTresP
 import { Carregando, EstadoErro, EstadoVazio } from "@/shared/ui/Estados";
 import { useAbaAtiva } from "@/app/navegacao";
 import { cn } from "@/shared/lib/utils";
+import { useBuscaPedida } from "@/shared/lib/buscaPedida";
 import {
   alterarBusca,
   alternarColuna,
@@ -145,6 +146,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     const espera = setTimeout(() => setParams((p) => alterarBusca(p, buscaDigitada)), atrasoDaBuscaMs);
     return () => clearTimeout(espera);
   }, [buscaDigitada, atrasoDaBuscaMs]);
+
+  // Busca vinda de fora (um vínculo clicado em outra tela): vale na hora, sem os filtros que estavam, para o registro aparecer.
+  const buscarPorPedido = useCallback((texto: string) => {
+    setBuscaDigitada(texto);
+    setParams((p) => ({ ...p, busca: texto, filtros: {}, pagina: 1 }));
+  }, []);
+  useBuscaPedida(chave, buscarPorPedido);
 
   const { pagina, carregando, erro, recarregar } = useCargaDaGrid(carregar, params, config.agrupar ?? null);
   useEffect(() => {

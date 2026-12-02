@@ -9,7 +9,9 @@ import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
+import { CampoDoItem, ItemDoCarrinho } from "@/shared/pdv/ItemDoCarrinho";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
+import { IconeAgenda, IconeCalendario, IconeCartao, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
 import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, registrarEncomenda, type ConfiguracaoDeVendas } from "./api";
@@ -98,58 +100,44 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
 
   const principal = (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         {seletorDeCliente(setClienteId)}
-        <Campo rotulo="Data do pedido">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Previsão de entrega">{(id) => <Input id={id} type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
+        <Campo rotulo="Data do pedido" icone={<IconeCalendario />}>{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+        <Campo rotulo="Previsão de entrega" icone={<IconeAgenda />}>{(id) => <Input id={id} type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
       </div>
 
       <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => setLinhas((c) => adicionarAoPedido(c, produto, quantidades))} />
 
       {linhas.length === 0 ? (
-        <p className="rounded-padrao border border-dashed border-borda px-3 py-5 text-center text-sm text-suave">Nenhuma peça ainda. Busque um produto acima.</p>
+        <p className="rounded-2xl border border-dashed border-borda px-3 py-8 text-center text-sm text-suave">Nenhuma peça ainda. Busque um produto acima.</p>
       ) : (
-        <div className="overflow-auto rounded-padrao border border-borda bg-cartao">
-          <table className="w-full border-collapse text-sm">
-            <caption className="sr-only">Peças da encomenda</caption>
-            <thead className="bg-fundo text-left text-xs text-suave">
-              <tr>
-                <th scope="col" className="px-2 py-1.5 font-normal">Produto</th>
-                <th scope="col" className="w-24 px-2 py-1.5 text-right font-normal">Qtd.</th>
-                <th scope="col" className="w-32 px-2 py-1.5 text-right font-normal">Preço</th>
-                <th scope="col" className="w-28 px-2 py-1.5 text-right font-normal">Valor</th>
-                <th scope="col" className="w-10 px-2 py-1.5"><span className="sr-only">Remover</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => {
-                const nome = `${l.referencia} ${l.tamanho}`;
-                return (
-                  <tr key={l.chave} className="border-t border-borda">
-                    <td className="px-2 py-1">
-                      <span className="font-medium">{l.referencia}</span> · {l.nome} · <span className="font-medium">{l.tamanho}</span>
-                    </td>
-                    <td className="px-1.5 py-1">
-                      <Input aria-label={`Quantidade de ${nome}`} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={String(l.quantidade)} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, quantidade: Math.min(99_999, Number.parseInt(e.target.value.replace(/\D/g, ""), 10) || 0) } : x)))} />
-                    </td>
-                    <td className="px-1.5 py-1">
-                      <CampoMoeda aria-label={`Preço de ${nome}`} valor={l.preco} aoMudar={(preco) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, preco } : x)))} />
-                    </td>
-                    <td className="px-2 py-1 text-right tabular-nums">{formatarCentavos(valorDaLinha(l))}</td>
-                    <td className="px-1 py-1 text-center">
-                      <Button type="button" variante="fantasma" tamanho="pequeno" aria-label={`Remover ${nome}`} onClick={() => setLinhas((c) => c.filter((x) => x.chave !== l.chave))}>
-                        <IconeFechar className="size-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul aria-label="Peças da encomenda" className="flex flex-col gap-2">
+          {linhas.map((l) => {
+            const nome = `${l.referencia} ${l.tamanho}`;
+            return (
+              <ItemDoCarrinho
+                key={l.chave}
+                imagemUrl={l.imagemUrl}
+                produtoId={l.produtoId}
+                nome={l.nome}
+                referencia={l.referencia}
+                tamanho={l.tamanho}
+                rotuloAcessivel={nome}
+                quantidade={l.quantidade}
+                aoMudarQuantidade={(quantidade) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, quantidade } : x)))}
+                total={formatarCentavos(valorDaLinha(l))}
+                aoRemover={() => setLinhas((c) => c.filter((x) => x.chave !== l.chave))}
+              >
+                <CampoDoItem rotulo="Preço">
+                  <CampoMoeda aria-label={`Preço de ${nome}`} valor={l.preco} aoMudar={(preco) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, preco } : x)))} />
+                </CampoDoItem>
+              </ItemDoCarrinho>
+            );
+          })}
+        </ul>
       )}
 
-      <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+      <Campo rotulo="Observação (opcional)" icone={<IconeNota />}>{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
     </>
   );
 
@@ -159,7 +147,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
         <h2 className="text-sm font-medium">Sinal (opcional)</h2>
         <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
         {restante > 0 && (
-          <Campo rotulo="O restante vence em" ajuda="Vazio: vence na previsão de entrega." className="flex max-w-xs flex-col gap-1.5">
+          <Campo rotulo="O restante vence em" icone={<IconeCalendario />} ajuda="Vazio: vence na previsão de entrega." className="flex max-w-xs flex-col gap-1.5">
             {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
           </Campo>
         )}
@@ -182,13 +170,13 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
 
   const lateral = (
     <>
-      <BlocoLateral titulo="Resumo">
+      <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
         <dl className="flex flex-col gap-1.5">
           <LinhaDoResumo rotulo="Peças" valor={pecas} />
           <LinhaDoResumo rotulo="Total da encomenda" valor={formatarCentavos(total)} forte />
         </dl>
       </BlocoLateral>
-      <BlocoLateral titulo="Sinal">
+      <BlocoLateral titulo="Sinal" icone={<IconeCartao />}>
         {pagamentos.length === 0 ? (
           <p className="text-sm text-suave">Nenhum sinal informado.</p>
         ) : (
@@ -207,9 +195,9 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
     <TelaEmPassos
       titulo="Nova encomenda"
       passos={[
-        { id: "principal", rotulo: "Principal", conteudo: principal },
-        { id: "pagamento", rotulo: "Sinal", conteudo: pagamento },
-        { id: "resumo", rotulo: "Resumo", conteudo: resumo },
+        { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
+        { id: "pagamento", rotulo: "Sinal", icone: <IconeCartao />, conteudo: pagamento },
+        { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
       ]}
       lateral={lateral}
       rotuloDoRegistrar="Registrar encomenda"

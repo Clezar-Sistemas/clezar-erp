@@ -429,3 +429,16 @@ export const IconeSair = (p: Props) => (
     <path d="M21 12H9" />
   </Icone>
 );
+
+export const IconeUsuario = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20.5c.9-3.6 3.8-5.5 7.5-5.5s6.6 1.9 7.5 5.5" />
+  </Icone>
+);
+export const IconeCalendario = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Icone>
+);

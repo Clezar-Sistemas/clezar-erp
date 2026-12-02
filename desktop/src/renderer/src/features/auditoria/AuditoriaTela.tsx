@@ -17,7 +17,7 @@ const ACOES = [
 const TOM: Record<string, TomDoSelo> = { Criado: "sucesso", Alterado: "alerta", Excluido: "perigo" };
 const FILTRO_VAZIO: FiltroDaAuditoria = { entidade: "", entidadeId: "", acao: "", de: "", ate: "", pagina: 1 };
 const classeDoSelect =
-  "h-10 w-full rounded-lg border border-borda-campo bg-campo px-3 text-sm text-texto focus-visible:border-foco focus-visible:outline-none";
+  "h-[2.875rem] w-full rounded-[0.875rem] border border-borda-campo bg-campo px-3 text-sm text-texto focus-visible:border-foco focus-visible:outline-none";
 const quando = (data: string) => new Date(data).toLocaleString("pt-BR");
 
 /**

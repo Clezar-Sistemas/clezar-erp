@@ -378,6 +378,21 @@ public sealed class TitulosTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_busca_pela_referencia_acha_so_aquele_titulo_na_lista_e_nos_totais()
+    {
+        var cliente = await ClienteAsync(_ana);
+        var titulos = await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 30m, 2, "2026-11-02")));
+        var referencia = titulos[1].GetProperty("referencia").GetString()!;
+
+        var lista = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?busca={referencia}")));
+        Assert.Equal(1, lista.GetProperty("total").GetInt32());
+        Assert.Equal(referencia, lista.GetProperty("itens")[0].GetProperty("referencia").GetString());
+
+        var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?busca={referencia}")));
+        Assert.Equal(1, totais.GetProperty("quantidade").GetInt32());
+    }
+
+    [Fact]
     public async Task O_filtro_de_periodo_da_grade_aceita_as_duas_pontas_ou_so_uma()
     {
         var cliente = await ClienteAsync(_ana);
