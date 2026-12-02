@@ -363,7 +363,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <IconeMais width={18} height={18} />
           </button>
         )}
-        <div className={cn("relative flex-1 overflow-hidden rounded-full transition-[min-width,max-width] duration-300 ease-out motion-reduce:transition-none", buscaRecolhida ? "min-w-10 max-w-10" : "min-w-48 max-w-2xl")}>
+        <div className={cn("relative max-w-full shrink-0 overflow-hidden rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", buscaRecolhida ? "w-10" : "w-60")}>
           <Input
             id={idBusca}
             ref={campoDeBusca}
