@@ -6,9 +6,10 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
+import { IconeAgenda, IconeCalendario, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
-import { avisosDeSaldo } from "@/shared/pdv/saldo";
+import { avisosDeSaldoPorLinha } from "@/shared/pdv/saldo";
 import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterComissaoPadraoDoRevendedor, obterConfiguracaoParaFicha, registrarFicha, type ConfiguracaoDeVendas } from "./api";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
 import { adicionarAFicha, comissaoDoTexto, montarPedidoDeFicha, totalDaFicha, type LinhaDaFicha } from "./valores";
@@ -60,7 +61,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
 
   /** Troca o carrinho e, se alguma peça passou do saldo, avisa por toast (quando a empresa quer o aviso). */
   function trocarCarrinho(novo: LinhaDaFicha[]) {
-    if (configuracao?.avisarVendaSemEstoque ?? true) for (const texto of avisosDeSaldo(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false, configuracao?.identificacaoNoAviso ?? undefined)) notificar({ tipo: "aviso", texto });
+    if (configuracao?.avisarVendaSemEstoque ?? true) for (const { chave, texto } of avisosDeSaldoPorLinha(carrinho, novo, configuracao?.permitirVendaSemEstoque ?? false, configuracao?.identificacaoNoAviso ?? undefined)) notificar({ tipo: "aviso", texto, chave });
     setCarrinho(novo);
   }
 
@@ -91,12 +92,12 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
 
   const principal = (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
-        <Campo rotulo="Revendedor">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+        <Campo rotulo="Revendedor" icone={<IconeUsuario />}>
           {(id) => <Combobox id={id} valor={revendedorId} aoMudar={setRevendedorId} opcoes={revendedores.opcoes} digitavel somenteDaLista vazioSemTexto />}
         </Campo>
-        <Campo rotulo="Data de envio">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Prazo de acerto (opcional)">{(id) => <Input id={id} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />}</Campo>
+        <Campo rotulo="Data de envio" icone={<IconeCalendario />}>{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+        <Campo rotulo="Prazo de acerto (opcional)" icone={<IconeAgenda />}>{(id) => <Input id={id} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />}</Campo>
       </div>
 
       <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => trocarCarrinho(adicionarAFicha(carrinho, produto, quantidades))} />
@@ -107,7 +108,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
         <Campo rotulo="Comissão do revendedor (%)">
           {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissao} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setComissao(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
         </Campo>
-        <Campo rotulo="Observação (opcional)" className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        <Campo rotulo="Observação (opcional)" icone={<IconeNota />} className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       </div>
     </>
   );
@@ -126,7 +127,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
   );
 
   const lateral = (
-    <BlocoLateral titulo="Resumo">
+    <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
       <dl className="flex flex-col gap-1.5">
         <LinhaDoResumo rotulo="Peças" valor={pecas} />
         <LinhaDoResumo rotulo="Valor no atacado" valor={formatarCentavos(valor)} forte />
@@ -138,8 +139,8 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
     <TelaEmPassos
       titulo="Nova ficha"
       passos={[
-        { id: "principal", rotulo: "Principal", conteudo: principal },
-        { id: "resumo", rotulo: "Resumo", conteudo: resumo },
+        { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
+        { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
       ]}
       lateral={lateral}
       rotuloDoRegistrar="Enviar ficha"

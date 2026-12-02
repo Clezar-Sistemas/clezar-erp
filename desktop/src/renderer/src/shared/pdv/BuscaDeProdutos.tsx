@@ -5,6 +5,7 @@ import { Input, Label } from "@/shared/ui/campos";
 import { IconeBusca, IconeMais } from "@/shared/ui/icones";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { cn } from "@/shared/lib/utils";
+import { MiniaturaDoProduto } from "./MiniaturaDoProduto";
 import type { ProdutoParaPdv } from "./tipos";
 
 interface Props {
@@ -30,6 +31,7 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
   const [produtos, setProdutos] = useState<ProdutoParaPdv[] | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [aberta, setAberta] = useState(false);
+  const [ativo, setAtivo] = useState(0);
   const [escolhido, setEscolhido] = useState<ProdutoParaPdv | null>(null);
   const [tamanho, setTamanho] = useState("");
   const [quantidade, setQuantidade] = useState("1");
@@ -43,7 +45,11 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
     setFalhou(false);
     const espera = setTimeout(() => {
       buscar(busca, controle.signal)
-        .then((p) => !controle.signal.aborted && setProdutos(p))
+        .then((p) => {
+          if (controle.signal.aborted) return;
+          setProdutos(p);
+          setAtivo(0);
+        })
         .catch(() => !controle.signal.aborted && (setProdutos([]), setFalhou(true)));
     }, busca === "" ? 0 : 250);
     return () => {
@@ -78,9 +84,16 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
 
   function aoApertar(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Escape") setAberta(false);
-    if (e.key === "Enter" && aberta && produtos?.[0]) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      escolher(produtos[0]);
+      // Com a lista fechada, a seta abre e mostra os produtos (sem texto, os primeiros).
+      if (!aberta) return setAberta(true);
+      const total = produtos?.length ?? 0;
+      if (total > 0) setAtivo((i) => (e.key === "ArrowDown" ? (i + 1) % total : (i - 1 + total) % total));
+    }
+    if (e.key === "Enter" && aberta && produtos?.[ativo]) {
+      e.preventDefault();
+      escolher(produtos[ativo]);
     }
   }
 
@@ -105,7 +118,11 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
         <div className="relative flex flex-col gap-1.5 max-sm:col-span-2">
           <Label htmlFor={`${idDoTamanho}-produto`} className="text-xs font-bold uppercase tracking-wide text-suave">Produto</Label>
           <div className="relative">
-            <IconeBusca className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
+            {escolhido ? (
+              <MiniaturaDoProduto url={escolhido.imagemUrl} className="pointer-events-none absolute left-2 top-1/2 z-[1] size-8 -translate-y-1/2 rounded-lg" />
+            ) : (
+              <IconeBusca className="pointer-events-none absolute left-3.5 top-1/2 z-[1] size-[1.125rem] -translate-y-1/2 text-suave" />
+            )}
             <Input
               id={`${idDoTamanho}-produto`}
               ref={entrada}
@@ -113,7 +130,7 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
               aria-label="Buscar produto"
               aria-expanded={aberta}
               autoComplete="off"
-              className="pl-9"
+              className={escolhido ? "pl-12 pr-36" : "pl-11"}
               value={busca}
               // Clicar no campo não lista nada: a lista abre quando a pessoa começa a digitar.
               onFocus={(e) => {
@@ -128,9 +145,15 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
               }}
               onKeyDown={aoApertar}
             />
+            {escolhido && (
+              <span className="pointer-events-none absolute right-3 top-1/2 z-[1] flex -translate-y-1/2 items-baseline gap-1 rounded-full bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-tinta">
+                {emReais(tipoDePreco === "Atacado" ? escolhido.precoAtacado : escolhido.precoVarejo)}
+                <span className="font-normal text-suave">a peça</span>
+              </span>
+            )}
           </div>
-          {aberta && busca.trim() !== "" && (
-            <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded-padrao border border-borda bg-cartao p-1 shadow-cartao" onMouseDown={(e) => e.preventDefault()}>
+          {aberta && (
+            <div className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-80 overflow-auto rounded-2xl border border-borda bg-cartao p-1.5 shadow-cartao" onMouseDown={(e) => e.preventDefault()}>
               {produtos === null ? (
                 <p className="px-3 py-2 text-sm text-suave">Buscando produtos...</p>
               ) : falhou ? (
@@ -139,15 +162,23 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
                 <p className="px-3 py-2 text-sm text-suave">Nenhum produto encontrado.</p>
               ) : (
                 <ul>
-                  {produtos.map((p) => {
+                  {produtos.map((p, indice) => {
                     const total = p.tamanhos.reduce((soma, t) => soma + Number(t.saldo), 0);
+                    const preco = emReais(tipoDePreco === "Atacado" ? p.precoAtacado : p.precoVarejo);
                     return (
                       <li key={p.produtoId}>
-                        <button type="button" onClick={() => escolher(p)} className="flex w-full items-center justify-between gap-2 rounded-padrao px-3 py-2 text-left text-sm hover:bg-realce">
-                          <span className="min-w-0 truncate">
-                            <span className="font-medium">{p.referencia}</span> · {p.nome}
+                        <button type="button" aria-label={`${p.referencia} · ${p.nome}, ${preco}, ${total <= 0 ? "sem saldo" : `${total} peças`}`} onClick={() => escolher(p)} onMouseEnter={() => setAtivo(indice)} ref={indice === ativo ? (el) => el?.scrollIntoView?.({ block: "nearest" }) : undefined} className={cn("flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm transition-colors", indice === ativo && "bg-realce")}>
+                          <MiniaturaDoProduto url={p.imagemUrl} className="size-12" />
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="truncate font-medium">{p.nome}</span>
+                            <span className="truncate text-xs text-suave">
+                              {p.referencia} · {p.tamanhos.map((t) => t.tamanho).join(" ")}
+                            </span>
                           </span>
-                          <span className={cn("shrink-0 text-xs tabular-nums", total <= 0 ? "text-perigo" : "text-suave")}>{total <= 0 ? "sem saldo" : `${total} pç`}</span>
+                          <span className="flex shrink-0 flex-col items-end">
+                            <span className="font-medium tabular-nums">{preco}</span>
+                            <span className={cn("text-xs tabular-nums", total <= 0 ? "text-perigo" : "text-suave")}>{total <= 0 ? "sem saldo" : `${total} pç`}</span>
+                          </span>
                         </button>
                       </li>
                     );
@@ -194,12 +225,11 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
           />
         </div>
 
-        <Button type="button" className="size-10 px-0" aria-label="Adicionar item" lado="acima" motivoDesabilitado={motivoDeNaoAdicionar} onClick={adicionar}>
+        <Button type="button" className="size-[2.875rem] rounded-xl px-0" aria-label="Adicionar item" lado="acima" motivoDesabilitado={motivoDeNaoAdicionar} onClick={adicionar}>
           <IconeMais />
         </Button>
       </div>
 
-      {escolhido && <p className="text-xs text-suave">{escolhido.referencia} · {escolhido.nome} — {emReais(tipoDePreco === "Atacado" ? escolhido.precoAtacado : escolhido.precoVarejo)} a peça.</p>}
     </section>
   );
 }

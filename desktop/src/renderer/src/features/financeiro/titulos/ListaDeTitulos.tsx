@@ -4,6 +4,7 @@ import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { IconeAbrir, IconeConfirmar, IconeLixeira } from "@/shared/ui/icones";
 import { useNavegacao } from "@/app/navegacao";
+import { TextoComVinculos } from "@/app/TextoComVinculos";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarData } from "@/shared/lib/formatos";
@@ -50,7 +51,7 @@ function colunasDeTitulo(lado: LadoDoTitulo, categorias: { valor: string; rotulo
   return [
     { id: "numero", titulo: "Número", celula: (t) => t.referencia, larguraPadrao: 110, ordenavel: true },
     colunaDaPessoa(lado),
-    { id: "descricao", titulo: "Descrição", celula: (t) => t.descricao, larguraPadrao: 240, ordenavel: true },
+    { id: "descricao", titulo: "Descrição", celula: (t) => <TextoComVinculos texto={t.descricao} />, larguraPadrao: 240, ordenavel: true },
     { id: "parcela", titulo: "Parcela", celula: (t) => textoDaParcela(t), larguraPadrao: 90, alinharDireita: true },
     { id: "vencimento", titulo: "Vencimento", celula: (t) => formatarData(t.vencimento), larguraPadrao: 130, ordenavel: true, filtro: { tipo: "periodo" } },
     { id: "valor", titulo: "Valor", celula: (t) => reais(t.valor), larguraPadrao: 130, ordenavel: true, alinharDireita: true },

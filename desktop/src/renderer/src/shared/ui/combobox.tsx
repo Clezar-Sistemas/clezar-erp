@@ -140,7 +140,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
         onKeyDown={aoTeclar}
         className={cn(
           "w-full border text-texto focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
-          compacto ? "h-8 truncate rounded-full border-transparent bg-campo pl-3 pr-8 text-xs" : cn("h-10 rounded-lg border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
+          compacto ? "h-8 truncate rounded-full border-transparent bg-campo pl-3 pr-8 text-xs" : cn("h-[2.875rem] rounded-[0.875rem] border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
           !digitavel && "cursor-pointer disabled:cursor-not-allowed",
         )}
         {...aria}
@@ -155,7 +155,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
           id={idLista}
           role="listbox"
           className={cn(
-            "absolute left-0 z-30 max-h-60 overflow-auto rounded-padrao border border-borda bg-cartao p-1 shadow-lg",
+            "absolute left-0 z-30 max-h-60 overflow-auto rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg",
             // Compacta: a lista pode ser mais larga que o campo (nomes longos), sem passar de 20rem.
             compacto ? "w-max min-w-full max-w-80" : "right-0",
             abrirParaCima ? "bottom-full mb-1" : "top-full mt-1",
@@ -172,7 +172,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
                 escolher(o);
               }}
               onMouseEnter={() => setAtiva(i)}
-              className={cn("cursor-pointer rounded-padrao px-3 text-sm", compacto ? "py-1.5 text-xs" : "py-2", i === ativa && "bg-realce", o.esmaecida && "text-suave", o.valor === valor && "font-medium text-tinta")}
+              className={cn("cursor-pointer rounded-xl px-3 text-sm transition-colors", compacto ? "py-1.5 text-xs" : "py-2", i === ativa && "bg-realce", o.esmaecida && "text-suave", o.valor === valor && "bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] font-medium text-tinta")}
             >
               {o.conteudo ?? o.rotulo}
             </li>

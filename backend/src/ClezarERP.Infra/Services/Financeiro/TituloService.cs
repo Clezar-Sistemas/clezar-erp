@@ -56,14 +56,16 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
     public async Task<PaginaDeResultado<TDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
         var hoje = Hoje;
-        var pagina = await ParaLeitura.ListarAsync(CriarMapa(hoje), parametros, t => t, ct);
+        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(ParaLeitura, parametros, TipoDeNumeracao, ct);
+        var pagina = await origem.ListarAsync(CriarMapa(hoje), ajustados, t => t, ct);
         return new PaginaDeResultado<TDto>([.. pagina.Itens.Select(t => Mapear(t, hoje))], pagina.Total);
     }
 
     public async Task<TotaisDeTitulosDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
         var hoje = Hoje;
-        var filtrados = db.Set<TTitulo>().AsNoTracking().Filtrar(CriarMapa(hoje), parametros);
+        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Set<TTitulo>().AsNoTracking(), parametros, TipoDeNumeracao, ct);
+        var filtrados = origem.Filtrar(CriarMapa(hoje), ajustados);
         var abertos = filtrados.Where(t => t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial);
 
         // Uma consulta por total: cada uma é uma soma simples no banco.

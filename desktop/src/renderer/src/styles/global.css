@@ -1044,3 +1044,49 @@ dialog.gaveta {
 .aviso {
   border-radius: 1.25rem;
 }
+
+/* Telas de lançamento (venda, encomenda, ficha): entrada em cascata cada vez que o passo aparece; campo com ícone dentro. */
+/* Campos do app todo (Input, Combobox): 46 px e cantos largos (no componente); na tabela voltam a ser compactos, e ao passar o mouse a
+   borda ganha a cor do módulo. */
+table :is(input, textarea):not([data-compacto]) {
+  height: 2.5rem;
+  border-radius: 0.5rem;
+}
+
+input:not([type="checkbox"], [type="radio"], [data-compacto]) {
+  transition: border-color 100ms ease-out;
+}
+
+input:not([type="checkbox"], [type="radio"], [data-compacto], [aria-invalid="true"]):hover:not(:disabled, :focus-visible) {
+  border-color: color-mix(in oklab, var(--primaria) 55%, var(--borda-campo));
+}
+
+.campo-com-icone input {
+  padding-left: 2.75rem;
+}
+
+.icone-do-campo {
+  color: var(--suave);
+  transition: color 100ms ease-out;
+}
+
+.campo-com-icone:is(:hover, :focus-within) .icone-do-campo {
+  color: var(--primaria-tinta);
+}
+
+.passo-de-lancamento {
+  animation: surgir 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.passo-de-lancamento > * {
+  animation: surgir 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.passo-de-lancamento > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.passo-de-lancamento > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.passo-de-lancamento > :nth-child(n + 4) {
+  animation-delay: 180ms;
+}

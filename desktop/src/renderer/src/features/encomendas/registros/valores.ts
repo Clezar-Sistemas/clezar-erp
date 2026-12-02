@@ -23,6 +23,8 @@ export interface LinhaDaEncomenda {
   skuId: string;
   referencia: string;
   nome: string;
+  imagemUrl?: string | null;
+  produtoId?: string;
   tamanho: string;
   quantidade: number;
   preco: number;
@@ -39,7 +41,7 @@ export function adicionarAoPedido(linhas: LinhaDaEncomenda[], produto: ProdutoPa
       resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade };
       continue;
     }
-    resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, tamanho: t.tamanho, quantidade, preco: emCentavos(produto.precoVarejo) });
+    resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, quantidade, preco: emCentavos(produto.precoVarejo) });
   }
   return resultado;
 }

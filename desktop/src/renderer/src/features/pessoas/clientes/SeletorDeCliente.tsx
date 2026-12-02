@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/campos";
@@ -31,6 +31,8 @@ interface Props {
   rotulo?: string;
   /** Explicação que vira um "i" ao lado do rótulo. */
   ajuda?: string;
+  /** Ícone dentro do campo, à esquerda (telas de lançamento). */
+  icone?: ReactNode;
   /** Como se chama quem é procurado, nos textos da lista ("cliente", "revendedor"). */
   nome?: string;
   valor: ClienteResumo | null;
@@ -48,7 +50,7 @@ interface Props {
  * Escolha rápida de cliente para venda, ficha e encomenda: digite nome, telefone ou documento (com ou sem máscara),
  * setas escolhem, Enter confirma, Esc fecha. Se não existir, cadastra na hora e já fica selecionado.
  */
-export function SeletorDeCliente({ rotulo = "Cliente", ajuda, nome = "cliente", valor, aoEscolher, permitirCadastro = false, autoFoco, atrasoMs = 200, buscar = buscarNaApi, criar = criarCliente }: Props) {
+export function SeletorDeCliente({ rotulo = "Cliente", ajuda, icone, nome = "cliente", valor, aoEscolher, permitirCadastro = false, autoFoco, atrasoMs = 200, buscar = buscarNaApi, criar = criarCliente }: Props) {
   const idBase = useId();
   const idLista = `${idBase}-lista`;
   const [termo, setTermo] = useState("");
@@ -131,8 +133,13 @@ export function SeletorDeCliente({ rotulo = "Cliente", ajuda, nome = "cliente", 
           <span className="text-sm font-medium">{rotulo}</span>
           {ajuda && <DicaDeAjuda texto={ajuda} />}
         </div>
-        <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-borda-campo bg-campo pl-3 pr-1">
-          <p className="truncate text-sm">{valor.nome}</p>
+        <div className="flex h-[2.875rem] items-center justify-between gap-2 rounded-[0.875rem] border border-borda-campo bg-campo pl-3 pr-1">
+          {icone && (
+            <span aria-hidden="true" className="-mr-0.5 flex shrink-0 text-suave [&_svg]:size-[1.125rem]">
+              {icone}
+            </span>
+          )}
+          <p className="min-w-0 flex-1 truncate text-sm">{valor.nome}</p>
           <button
             type="button"
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-padrao text-suave hover:bg-realce hover:text-texto"
@@ -153,6 +160,12 @@ export function SeletorDeCliente({ rotulo = "Cliente", ajuda, nome = "cliente", 
         <Label htmlFor={`${idBase}-entrada`}>{rotulo}</Label>
         {ajuda && <DicaDeAjuda texto={ajuda} />}
       </div>
+      <div className={icone ? "campo-com-icone relative" : undefined}>
+      {icone && (
+        <span aria-hidden="true" className="icone-do-campo pointer-events-none absolute inset-y-0 left-3.5 z-[1] flex items-center [&_svg]:size-[1.125rem]">
+          {icone}
+        </span>
+      )}
       <Input
         id={`${idBase}-entrada`}
         ref={entrada}
@@ -172,6 +185,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", ajuda, nome = "cliente", 
         }}
         onKeyDown={aoTeclar}
       />
+      </div>
       {aberto && (
         <div id={idLista} role="listbox" aria-label={`Sugestões de ${rotulo.toLowerCase()}`} className="absolute top-full left-0 z-30 mt-1 flex w-full flex-col overflow-hidden rounded-padrao border border-borda bg-cartao shadow-md">
         {/* Só os resultados rolam; "Cadastrar" fica fixa embaixo, sempre à vista. */}
@@ -266,6 +280,7 @@ export function CadastroRapido({ aberto, nomeInicial, telefoneInicial = "", titu
   const [telefone, setTelefone] = useState(mascararTelefone(telefoneInicial));
   const [email, setEmail] = useState("");
   const notificar = useNotificar();
+  const idBase = useId();
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
@@ -293,20 +308,22 @@ export function CadastroRapido({ aberto, nomeInicial, telefoneInicial = "", titu
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
+          // O envio não sobe para o formulário da tela de trás (a venda, por exemplo): o evento do React atravessa o portal.
+          e.stopPropagation();
           void salvar();
         }}
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rapido-nome">Nome</Label>
-          <Input id="rapido-nome" value={nome} data-foco-inicial onChange={(e) => setNome(e.target.value)} />
+          <Label htmlFor={`${idBase}-nome`}>Nome</Label>
+          <Input id={`${idBase}-nome`} value={nome} data-foco-inicial onChange={(e) => setNome(e.target.value)} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rapido-telefone">Telefone (opcional)</Label>
-          <Input id="rapido-telefone" inputMode="numeric" value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} />
+          <Label htmlFor={`${idBase}-telefone`}>Telefone (opcional)</Label>
+          <Input id={`${idBase}-telefone`} inputMode="numeric" value={telefone} onChange={(e) => setTelefone(mascararTelefone(e.target.value))} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="rapido-email">E-mail (opcional)</Label>
-          <Input id="rapido-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Label htmlFor={`${idBase}-email`}>E-mail (opcional)</Label>
+          <Input id={`${idBase}-email`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="mt-2 flex justify-end gap-2">
           <Button type="button" variante="contorno" onClick={aoFechar}>

@@ -22,6 +22,8 @@ export interface LinhaDaFicha {
   skuId: string;
   referencia: string;
   nome: string;
+  imagemUrl?: string | null;
+  produtoId?: string;
   tamanho: string;
   saldo: number;
   quantidade: number;
@@ -42,7 +44,7 @@ export function adicionarAFicha(carrinho: LinhaDaFicha[], produto: ProdutoParaPd
       resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade, saldo: Number(t.saldo) };
       continue;
     }
-    resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, tamanho: t.tamanho, saldo: Number(t.saldo), quantidade, preco: emCentavos(produto.precoAtacado) });
+    resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, saldo: Number(t.saldo), quantidade, preco: emCentavos(produto.precoAtacado) });
   }
   return resultado;
 }

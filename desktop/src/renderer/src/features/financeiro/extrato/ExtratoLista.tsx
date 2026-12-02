@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { TelaDeListagem } from "@/app/TelaDeListagem";
+import { TextoComVinculos } from "@/app/TextoComVinculos";
 import type { ColunaGrid } from "@/shared/grid/logica";
 import { formatarData } from "@/shared/lib/formatos";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
@@ -16,7 +17,7 @@ function colunas(contas: { valor: string; rotulo: string }[]): ColunaGrid<Lancam
     { id: "data", titulo: "Data", celula: (l) => formatarData(l.data), larguraPadrao: 120, ordenavel: true, filtro: { tipo: "periodo" } },
     { id: "conta", titulo: "Conta", celula: (l) => l.conta, larguraPadrao: 200, ordenavel: true, filtro: { tipo: "selecao", opcoes: contas } },
     { id: "tipo", titulo: "Tipo", celula: (l) => ROTULOS[l.tipo], larguraPadrao: 150, filtro: { tipo: "selecao", opcoes: TIPOS } },
-    { id: "descricao", titulo: "Descrição", celula: (l) => l.descricao, larguraPadrao: 340 },
+    { id: "descricao", titulo: "Descrição", celula: (l) => <TextoComVinculos texto={l.descricao} />, larguraPadrao: 340 },
     {
       id: "valor",
       titulo: "Valor",

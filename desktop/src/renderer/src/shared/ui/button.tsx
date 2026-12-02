@@ -3,7 +3,7 @@ import { useId, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const variantes = cva(
-  "inline-flex items-center justify-center rounded-xl text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+  "inline-flex items-center justify-center rounded-full text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   {
     variants: {
       variante: {
@@ -13,7 +13,7 @@ const variantes = cva(
         fundo: "bg-fundo-suave text-texto",
         perigo: "bg-perigo text-fundo hover:opacity-90",
       },
-      tamanho: { padrao: "h-10 px-4", pequeno: "h-8 px-3" },
+      tamanho: { padrao: "h-11 px-5", pequeno: "h-8 px-3.5" },
     },
     defaultVariants: { variante: "primaria", tamanho: "padrao" },
   },

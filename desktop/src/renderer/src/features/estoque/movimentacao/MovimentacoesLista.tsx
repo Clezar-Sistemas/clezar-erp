@@ -1,4 +1,5 @@
 import { TelaDeListagem } from "@/app/TelaDeListagem";
+import { TextoComVinculos } from "@/app/TextoComVinculos";
 import type { ColunaGrid } from "@/shared/grid/logica";
 import { carregarMovimentacoes, type MovimentacaoResumo, type TipoDeMovimentacao } from "./api";
 
@@ -17,7 +18,7 @@ const COLUNAS: ColunaGrid<MovimentacaoResumo>[] = [
   // O servidor guarda o saldo depois e a variação (com sinal): o de antes é a diferença.
   { id: "saldoAntes", titulo: "Saldo antes", celula: (m) => Number(m.saldoApos) - Number(m.quantidade), larguraPadrao: 110, alinharDireita: true },
   { id: "saldoApos", titulo: "Saldo depois", celula: (m) => m.saldoApos, larguraPadrao: 120, alinharDireita: true },
-  { id: "observacao", titulo: "Justificativa", celula: (m) => m.observacao ?? "", larguraPadrao: 260 },
+  { id: "observacao", titulo: "Justificativa", celula: (m) => <TextoComVinculos texto={m.observacao ?? ""} />, larguraPadrao: 260 },
 ];
 
 /** O histórico do estoque, do lançamento mais novo para o mais antigo. Só consulta: o que foi lançado não se edita. */

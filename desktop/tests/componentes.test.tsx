@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
@@ -865,6 +865,25 @@ describe("Toasts", () => {
 
     await userEvent.click(screen.getAllByRole("button", { name: "Fechar aviso" })[0]!);
     await waitFor(() => expect(screen.queryByText("Falhou.")).not.toBeInTheDocument()); // some depois da animação de saída
+  });
+
+  it("aviso com a mesma chave não empilha: troca o texto no lugar", async () => {
+    function Contador() {
+      const notificar = useNotificar();
+      const n = useRef(0);
+      return <button onClick={() => notificar({ tipo: "aviso", texto: `Estoque em -${++n.current}`, chave: "linha1" })}>mais</button>;
+    }
+    render(
+      <ToastProvider>
+        <Contador />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByText("mais"));
+    await userEvent.click(screen.getByText("mais"));
+    await userEvent.click(screen.getByText("mais"));
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Estoque em -3");
   });
 
   it("some sozinho depois do tempo e tem a barra de tempo restante", async () => {

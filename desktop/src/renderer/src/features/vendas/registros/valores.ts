@@ -29,6 +29,7 @@ export interface LinhaDoCarrinho {
   produtoId: string;
   referencia: string;
   nome: string;
+  imagemUrl?: string | null;
   tamanho: string;
   /** O saldo que o servidor mostrou ao buscar (pode ter mudado depois: o servidor é quem decide). */
   saldo: number;
@@ -82,6 +83,7 @@ export function adicionarAoCarrinho(carrinho: LinhaDoCarrinho[], produto: Produt
       produtoId: produto.produtoId,
       referencia: produto.referencia,
       nome: produto.nome,
+      imagemUrl: produto.imagemUrl,
       tamanho: t.tamanho,
       saldo: Number(t.saldo),
       quantidade,
