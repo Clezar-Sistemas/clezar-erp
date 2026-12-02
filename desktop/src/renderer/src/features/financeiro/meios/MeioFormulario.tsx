@@ -7,6 +7,8 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { carregarContasBancarias } from "../contas/api";
 import { CADASTRO_DE_CONTAS_BANCARIAS } from "../contas/cadastro";
+import { carregarOperadoras } from "../operadoras/api";
+import { CADASTRO_DE_OPERADORAS } from "../operadoras/cadastro";
 import { atualizarMeio, criarMeio, obterMeio, type MeioCompleto } from "./api";
 import { CADASTRO_DE_MEIOS } from "./cadastro";
 import { TabelaDeTaxas } from "./TabelaDeTaxas";
@@ -54,6 +56,8 @@ function CamposDoMeio({ form, registro, meioNovo }: { form: UseFormReturn<Valore
   const aceitaParcelas = form.watch("aceitaParcelas");
   const contaId = form.watch("contaBancariaId");
   const contas = useOpcoesDoCadastro(carregarContasBancarias, contaId, registro?.contaBancaria, CADASTRO_DE_CONTAS_BANCARIAS.raiz, "as contas");
+  const operadoraId = form.watch("operadoraId");
+  const operadoras = useOpcoesDoCadastro(carregarOperadoras, operadoraId, registro?.operadora, CADASTRO_DE_OPERADORAS.raiz, "as operadoras");
 
   // Trocar o tipo ajusta o resto: num meio novo, vale o padrão do tipo; em qualquer um, sai o que o tipo novo não pode ter.
   const tipoAnterior = useRef(tipo);
@@ -91,6 +95,18 @@ function CamposDoMeio({ form, registro, meioNovo }: { form: UseFormReturn<Valore
           digitavel
           somenteDaLista
         />
+        {temTabelaDeTaxas(tipo) && (
+          <CampoSelecao
+            controle={form.control}
+            nome="operadoraId"
+            rotulo="Operadora"
+            vazio="Nenhuma"
+            opcoes={operadoras.opcoes}
+            digitavel
+            somenteDaLista
+            ajuda="Quem paga você pelo cartão (Stone, Cielo...). Com ela, a venda no crédito parcelado deixa as parcelas do cliente e as substitui por um título devido pela operadora. Sem ela, vira um título só."
+          />
+        )}
         <CampoMascarado
           controle={form.control}
           nome="prazoEmDiasUteis"

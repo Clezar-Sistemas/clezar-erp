@@ -15,8 +15,8 @@ import { rotuloDaOrigem, rotuloDoStatus } from "./valores";
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
 const TOM_DO_STATUS: Record<StatusDaVenda, TomDoSelo> = { Gerada: "sucesso", Cancelada: "neutro" };
-const ROTULO_DO_TITULO = { Aberto: "A receber", Parcial: "Parcial", Quitado: "Recebido", Cancelado: "Cancelado" } as const;
-const TOM_DO_TITULO = { Aberto: "neutro", Parcial: "alerta", Quitado: "sucesso", Cancelado: "neutro" } as const;
+const ROTULO_DO_TITULO = { Aberto: "A receber", Parcial: "Parcial", Quitado: "Recebido", Cancelado: "Cancelado", Substituido: "Substituído" } as const;
+const TOM_DO_TITULO = { Aberto: "neutro", Parcial: "alerta", Quitado: "sucesso", Cancelado: "neutro", Substituido: "neutro" } as const;
 
 interface Props {
   /** A venda a mostrar; nulo mantém o diálogo fechado. */

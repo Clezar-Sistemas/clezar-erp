@@ -24,6 +24,7 @@ import { CadastroComNomeRotas } from "@/features/estoque/CadastroComNomeRotas";
 import { CADASTRO_DE_COLECOES } from "@/features/estoque/colecoes/cadastro";
 import { CADASTRO_DE_COMPOSICOES } from "@/features/estoque/composicoes/cadastro";
 import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
+import { CADASTRO_DE_OPERADORAS } from "@/features/financeiro/operadoras/cadastro";
 import { CADASTRO_DE_CLIENTES } from "@/features/pessoas/clientes/cadastro";
 import { CADASTRO_DE_FORNECEDORES } from "@/features/pessoas/fornecedores/cadastro";
 import { PessoasRotas } from "@/features/pessoas/PessoasRotas";
@@ -88,7 +89,7 @@ const DESENVOLVIMENTO = import.meta.env.DEV;
 const CADASTROS_DE_PESSOA = [CADASTRO_DE_CLIENTES, CADASTRO_DE_REVENDEDORES, CADASTRO_DE_FORNECEDORES];
 
 /** Telas de cadastro com nome (a mesma tela, com os textos e a API de cada cadastro). */
-const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES, CADASTRO_DE_COMPOSICOES];
+const CADASTROS_COM_NOME = [CADASTRO_DE_MARCAS, CADASTRO_DE_COLECOES, CADASTRO_DE_COMPOSICOES, CADASTRO_DE_OPERADORAS];
 
 /** Os painéis do Início, montados aqui porque uma feature não importa de outra. */
 function abasDoInicio() {

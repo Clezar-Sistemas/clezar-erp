@@ -18,7 +18,7 @@ import { rotuloDoStatus } from "./valores";
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
 const TOM_DO_STATUS: Record<StatusDaEncomenda, TomDoSelo> = { Aberta: "neutro", EmProducao: "alerta", Pronta: "sucesso", Entregue: "sucesso", Cancelada: "neutro" };
-const ROTULO_DO_RECEBIVEL: Record<string, string> = { Aberto: "A receber", Parcial: "Parcial", Quitado: "Recebido", Cancelado: "Cancelado" };
+const ROTULO_DO_RECEBIVEL: Record<string, string> = { Aberto: "A receber", Parcial: "Parcial", Quitado: "Recebido", Cancelado: "Cancelado", Substituido: "Substituído" };
 
 interface Props {
   /** A encomenda a mostrar; nulo mantém o diálogo fechado. */

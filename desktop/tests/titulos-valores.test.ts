@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decimalDoAjuste } from "@/features/financeiro/extrato/AjustarConta";
-import { centavosDoValor, hojeEmTexto, podeBaixar, podeCancelar, reais, taxaPeloPercentual, textoDaParcela, valorMovimentado } from "@/features/financeiro/titulos/valores";
+import { centavosDoValor, devedorDoTitulo, dividirEmParcelas, hojeEmTexto, podeBaixar, podeCancelar, reais, somarMeses, taxaPeloPercentual, textoDaParcela, valorMovimentado } from "@/features/financeiro/titulos/valores";
 
 describe("valores do financeiro", () => {
   it("mostra dinheiro em reais, com o sinal na frente do R$", () => {
@@ -48,5 +48,29 @@ describe("valores do financeiro", () => {
   it("o ajuste que tira do saldo vai negativo", () => {
     expect(decimalDoAjuste(550, "saida")).toBe("-5.50");
     expect(decimalDoAjuste(550, "entrada")).toBe("5.50");
+  });
+});
+
+describe("substituição de títulos", () => {
+  it("divide o total em partes iguais, com o resto de centavos na última, mês a mês", () => {
+    expect(dividirEmParcelas(30000, 3, "2026-12-10")).toEqual([
+      { valor: 10000, vencimento: "2026-12-10" },
+      { valor: 10000, vencimento: "2027-01-10" },
+      { valor: 10000, vencimento: "2027-02-10" },
+    ]);
+    expect(dividirEmParcelas(10001, 3, "2026-12-10").map((p) => p.valor)).toEqual([3333, 3333, 3335]);
+    expect(dividirEmParcelas(5000, 1, "2026-12-10")).toEqual([{ valor: 5000, vencimento: "2026-12-10" }]);
+    expect(dividirEmParcelas(5000, 0, "2026-12-10")).toHaveLength(1);
+  });
+
+  it("o dia 31 vira o último dia do mês curto", () => {
+    expect(somarMeses("2026-01-31", 1)).toBe("2026-02-28");
+    expect(somarMeses("2026-11-30", 3)).toBe("2027-02-28");
+    expect(somarMeses("2026-12-15", 1)).toBe("2027-01-15");
+  });
+
+  it("o devedor junta cliente, revendedor e operadora", () => {
+    expect(devedorDoTitulo({ clienteId: "c1" })).toBe(devedorDoTitulo({ clienteId: "c1", revendedorId: null }));
+    expect(devedorDoTitulo({ clienteId: "c1" })).not.toBe(devedorDoTitulo({ operadoraId: "o1" }));
   });
 });
