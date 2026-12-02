@@ -76,7 +76,7 @@ internal static class RecebimentoDoDocumento
             return null;
         }
 
-        foreach (var titulo in titulos.Valor!)
+        foreach (var titulo in titulos.Valor!.Where(t => t.Status != StatusDoTitulo.Substituido))
         {
             var baixa = await receber.BaixarDaOrigemAsync(titulo.Id, new BaixaRequest(data, titulo.Valor, 0m, 0m, 0m, null, meio.ContaBancariaId!.Value, meio.Id, null), ct);
             if (!baixa.Sucesso)

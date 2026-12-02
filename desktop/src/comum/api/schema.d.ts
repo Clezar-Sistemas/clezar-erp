@@ -6039,6 +6039,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operadoras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfOperadoraResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfOperadoraResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfOperadoraResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OperadoraRequest"];
+                    "text/json": components["schemas"]["OperadoraRequest"];
+                    "application/*+json": components["schemas"]["OperadoraRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperadoraDto"];
+                        "application/json": components["schemas"]["OperadoraDto"];
+                        "text/json": components["schemas"]["OperadoraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operadoras/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperadoraDto"];
+                        "application/json": components["schemas"]["OperadoraDto"];
+                        "text/json": components["schemas"]["OperadoraDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OperadoraRequest"];
+                    "text/json": components["schemas"]["OperadoraRequest"];
+                    "application/*+json": components["schemas"]["OperadoraRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperadoraDto"];
+                        "application/json": components["schemas"]["OperadoraDto"];
+                        "text/json": components["schemas"]["OperadoraDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operadoras/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperadoraDto"];
+                        "application/json": components["schemas"]["OperadoraDto"];
+                        "text/json": components["schemas"]["OperadoraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operadoras/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperadoraDto"];
+                        "application/json": components["schemas"]["OperadoraDto"];
+                        "text/json": components["schemas"]["OperadoraDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/produtos": {
         parameters: {
             query?: never;
@@ -6586,6 +6802,49 @@ export interface paths {
                         "text/plain": components["schemas"]["RevendedorDto"];
                         "application/json": components["schemas"]["RevendedorDto"];
                         "text/json": components["schemas"]["RevendedorDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contas-a-receber/substituicoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubstituicaoRequest"];
+                    "text/json": components["schemas"]["SubstituicaoRequest"];
+                    "application/*+json": components["schemas"]["SubstituicaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SubstituicaoDto"];
+                        "application/json": components["schemas"]["SubstituicaoDto"];
+                        "text/json": components["schemas"]["SubstituicaoDto"];
                     };
                 };
             };
@@ -8401,6 +8660,8 @@ export interface components {
             clienteId: null | string;
             /** Format: uuid */
             revendedorId: null | string;
+            /** Format: uuid */
+            operadoraId: null | string;
             pessoa: string;
             /** Format: uuid */
             categoriaFinanceiraId: null | string;
@@ -8419,6 +8680,12 @@ export interface components {
             /** Format: uuid */
             origemId: null | string;
             observacao: null | string;
+            /** Format: uuid */
+            substituicaoId: null | string;
+            substituicaoReferencia: null | string;
+            /** Format: uuid */
+            substituicaoDeOrigemId: null | string;
+            substituicaoDeOrigemReferencia: null | string;
         };
         ContaReceberRequest: {
             /** Format: uuid */
@@ -9183,6 +9450,9 @@ export interface components {
             /** Format: int32 */
             prazoEmDiasUteis: number | string;
             modo: components["schemas"]["ModoDeRecebimento"];
+            /** Format: uuid */
+            operadoraId: null | string;
+            operadora: null | string;
             taxas: components["schemas"]["TaxaDeCartaoDto"][];
             ativo: boolean;
             /** Format: uint32 */
@@ -9199,6 +9469,8 @@ export interface components {
             /** Format: int32 */
             prazoEmDiasUteis: number | string;
             modo: components["schemas"]["ModoDeRecebimento"];
+            /** Format: uuid */
+            operadoraId: null | string;
             taxas: components["schemas"]["TaxaDeCartaoDto"][];
             /** Format: uint32 */
             versao: null | number | string;
@@ -9275,6 +9547,13 @@ export interface components {
             comissaoPercentual: null | number | string;
             itens: components["schemas"]["ItemDeFichaRequest"][];
         };
+        NovoTituloDaSubstituicao: {
+            /** Format: double */
+            valor: number | string;
+            /** Format: date */
+            vencimento: string;
+            descricao: null | string;
+        };
         NumeroDeWhatsappDto: {
             /** Format: uuid */
             id: string;
@@ -9284,6 +9563,25 @@ export interface components {
         };
         NumeroDeWhatsappRequest: {
             apelido: string;
+        };
+        OperadoraDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        OperadoraRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        OperadoraResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
         };
         /** @enum {unknown} */
         OrigemDaVenda: "Balcao" | "WhatsApp" | "Ficha" | "Encomenda";
@@ -9432,6 +9730,11 @@ export interface components {
         };
         PaginaDeResultadoOfMovimentacaoResumoDto: {
             itens: components["schemas"]["MovimentacaoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfOperadoraResumoDto: {
+            itens: components["schemas"]["OperadoraResumoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -9858,7 +10161,35 @@ export interface components {
         /** @enum {unknown} */
         StatusDaVenda: "Gerada" | "Cancelada";
         /** @enum {unknown} */
-        StatusDoTitulo: "Aberto" | "Parcial" | "Quitado" | "Cancelado";
+        StatusDoTitulo: "Aberto" | "Parcial" | "Quitado" | "Cancelado" | "Substituido";
+        SubstituicaoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            referencia: string;
+            /** Format: date */
+            data: string;
+            automatica: boolean;
+            /** Format: double */
+            valorSubstituido: number | string;
+            /** Format: double */
+            valorNovo: number | string;
+            /** Format: double */
+            diferenca: number | string;
+            observacao: null | string;
+            substituidos: components["schemas"]["ContaReceberDto"][];
+            novos: components["schemas"]["ContaReceberDto"][];
+        };
+        SubstituicaoRequest: {
+            /** Format: date */
+            data: string;
+            titulosIds: string[];
+            novos: components["schemas"]["NovoTituloDaSubstituicao"][];
+            /** Format: uuid */
+            operadoraId: null | string;
+            observacao: null | string;
+        };
         SugestaoDeConciliacaoDto: {
             descricao: string;
             tituloIds: string[];

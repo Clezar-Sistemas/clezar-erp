@@ -41,6 +41,7 @@ internal sealed class MeioDePagamentoConfiguration : CadastroComNomeConfiguratio
         builder.Property(m => m.QuemPagaATaxa).HasConversion<string>().HasMaxLength(20);
         builder.Property(m => m.Modo).HasConversion<string>().HasMaxLength(20);
         builder.HasOne(m => m.ContaBancaria).WithMany().HasForeignKey(m => m.ContaBancariaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(m => m.Operadora).WithMany().HasForeignKey(m => m.OperadoraId).OnDelete(DeleteBehavior.Restrict);
 
         // As taxas são parte do meio: nunca existem soltas.
         builder.HasMany(m => m.Taxas).WithOne().HasForeignKey(t => t.MeioDePagamentoId).OnDelete(DeleteBehavior.Cascade);
@@ -79,5 +80,22 @@ internal sealed class ContaRecorrenteConfiguration : CadastroComNomeConfiguratio
         builder.Property(c => c.Observacao).HasMaxLength(1000);
         builder.HasOne(c => c.Fornecedor).WithMany().HasForeignKey(c => c.FornecedorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(c => c.CategoriaFinanceira).WithMany().HasForeignKey(c => c.CategoriaFinanceiraId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class OperadoraConfiguration() : CadastroComNomeConfiguration<Operadora>("operadoras");
+
+internal sealed class SubstituicaoConfiguration : IEntityTypeConfiguration<Substituicao>
+{
+    public void Configure(EntityTypeBuilder<Substituicao> builder)
+    {
+        builder.ToTable("substituicoes", t =>
+        {
+            t.HasCheckConstraint("ck_substituicoes_valores", "valor_substituido > 0 AND valor_novo > 0");
+        });
+        builder.Property(s => s.ValorSubstituido).HasPrecision(14, 2);
+        builder.Property(s => s.ValorNovo).HasPrecision(14, 2);
+        builder.Property(s => s.Observacao).HasMaxLength(500);
+        builder.Ignore(s => s.Diferenca);
     }
 }

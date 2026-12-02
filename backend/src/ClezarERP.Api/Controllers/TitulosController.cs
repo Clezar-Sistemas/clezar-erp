@@ -52,7 +52,7 @@ public abstract class TitulosController<TDto, TRequest>(ITituloService<TDto, TRe
     [HttpPost("{id:guid}/cancelar")]
     public async Task<ActionResult<TDto>> Cancelar(Guid id, CancellationToken ct) => Responder(await servico.CancelarAsync(id, ct));
 
-    private ActionResult Responder<T>(ResultadoDeTitulo<T> resultado) => resultado.Falha switch
+    protected ActionResult Responder<T>(ResultadoDeTitulo<T> resultado) => resultado.Falha switch
     {
         null => Ok(resultado.Valor),
         FalhaDeTitulo.NaoEncontrado => NotFound(),
@@ -70,7 +70,20 @@ public abstract class TitulosController<TDto, TRequest>(ITituloService<TDto, TRe
 }
 
 [Route("api/contas-a-receber")]
-public sealed class ContasAReceberController(IContaReceberService contas) : TitulosController<ContaReceberDto, ContaReceberRequest>(contas);
+public sealed class ContasAReceberController(IContaReceberService contas) : TitulosController<ContaReceberDto, ContaReceberRequest>(contas)
+{
+    /// <summary>
+    /// Troca títulos a receber por outros: o cliente com 5 títulos passa a ter 1 ou 2, ou as parcelas dele passam a ser devidas por uma operadora.
+    /// Os trocados ficam como Substituído, sem baixa e sem lançamento no extrato. A diferença de valor fica registrada como juros ou desconto.
+    /// </summary>
+    [HttpPost("substituicoes")]
+    [Idempotente]
+    public async Task<ActionResult<SubstituicaoDto>> Substituir(SubstituicaoRequest dados, CancellationToken ct)
+    {
+        var resultado = await contas.SubstituirAsync(dados, ct);
+        return resultado.Sucesso ? StatusCode(StatusCodes.Status201Created, resultado.Valor) : Responder(resultado);
+    }
+}
 
 [Route("api/contas-a-pagar")]
 public sealed class ContasAPagarController(IContaPagarService contas) : TitulosController<ContaPagarDto, ContaPagarRequest>(contas);

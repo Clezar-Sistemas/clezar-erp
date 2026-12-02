@@ -8338,6 +8338,310 @@
         }
       }
     },
+    "/api/operadoras": {
+      "get": {
+        "tags": [
+          "Operadoras"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfOperadoraResumoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfOperadoraResumoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfOperadoraResumoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operadoras"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperadoraRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperadoraRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/OperadoraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operadoras/{id}": {
+      "get": {
+        "tags": [
+          "Operadoras"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Operadoras"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperadoraRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperadoraRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/OperadoraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operadoras/{id}/desativar": {
+      "post": {
+        "tags": [
+          "Operadoras"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operadoras/{id}/reativar": {
+      "post": {
+        "tags": [
+          "Operadoras"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperadoraDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/produtos": {
       "get": {
         "tags": [
@@ -9097,6 +9401,55 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RevendedorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contas-a-receber/substituicoes": {
+      "post": {
+        "tags": [
+          "ContasAReceber"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstituicaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstituicaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstituicaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstituicaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstituicaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstituicaoDto"
                 }
               }
             }
@@ -13213,6 +13566,7 @@
           "atrasado",
           "clienteId",
           "revendedorId",
+          "operadoraId",
           "pessoa",
           "categoriaFinanceiraId",
           "categoria",
@@ -13224,7 +13578,11 @@
           "valorLiquidoPrevisto",
           "origemTipo",
           "origemId",
-          "observacao"
+          "observacao",
+          "substituicaoId",
+          "substituicaoReferencia",
+          "substituicaoDeOrigemId",
+          "substituicaoDeOrigemReferencia"
         ],
         "type": "object",
         "properties": {
@@ -13304,6 +13662,13 @@
             "format": "uuid"
           },
           "revendedorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "operadoraId": {
             "type": [
               "null",
               "string"
@@ -13390,6 +13755,32 @@
             "format": "uuid"
           },
           "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "substituicaoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "substituicaoReferencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "substituicaoDeOrigemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "substituicaoDeOrigemReferencia": {
             "type": [
               "null",
               "string"
@@ -16455,6 +16846,8 @@
           "contaBancaria",
           "prazoEmDiasUteis",
           "modo",
+          "operadoraId",
+          "operadora",
           "taxas",
           "ativo",
           "versao"
@@ -16504,6 +16897,19 @@
           "modo": {
             "$ref": "#/components/schemas/ModoDeRecebimento"
           },
+          "operadoraId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "operadora": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "taxas": {
             "type": "array",
             "items": {
@@ -16533,6 +16939,7 @@
           "contaBancariaId",
           "prazoEmDiasUteis",
           "modo",
+          "operadoraId",
           "taxas",
           "versao"
         ],
@@ -16570,6 +16977,13 @@
           },
           "modo": {
             "$ref": "#/components/schemas/ModoDeRecebimento"
+          },
+          "operadoraId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "taxas": {
             "type": "array",
@@ -16871,6 +17285,34 @@
           }
         }
       },
+      "NovoTituloDaSubstituicao": {
+        "required": [
+          "valor",
+          "vencimento",
+          "descricao"
+        ],
+        "type": "object",
+        "properties": {
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "NumeroDeWhatsappDto": {
         "required": [
           "id",
@@ -16906,6 +17348,76 @@
         "properties": {
           "apelido": {
             "type": "string"
+          }
+        }
+      },
+      "OperadoraDto": {
+        "required": [
+          "id",
+          "nome",
+          "ativo",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
+      "OperadoraRequest": {
+        "required": [
+          "nome",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
+      "OperadoraResumoDto": {
+        "required": [
+          "id",
+          "nome",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
           }
         }
       },
@@ -17565,6 +18077,29 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MovimentacaoResumoDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PaginaDeResultadoOfOperadoraResumoDto": {
+        "required": [
+          "itens",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperadoraResumoDto"
             }
           },
           "total": {
@@ -19385,8 +19920,133 @@
           "Aberto",
           "Parcial",
           "Quitado",
-          "Cancelado"
+          "Cancelado",
+          "Substituido"
         ]
+      },
+      "SubstituicaoDto": {
+        "required": [
+          "id",
+          "numero",
+          "referencia",
+          "data",
+          "automatica",
+          "valorSubstituido",
+          "valorNovo",
+          "diferenca",
+          "observacao",
+          "substituidos",
+          "novos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "automatica": {
+            "type": "boolean"
+          },
+          "valorSubstituido": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorNovo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "diferenca": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "substituidos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContaReceberDto"
+            }
+          },
+          "novos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContaReceberDto"
+            }
+          }
+        }
+      },
+      "SubstituicaoRequest": {
+        "required": [
+          "data",
+          "titulosIds",
+          "novos",
+          "operadoraId",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "titulosIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "novos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NovoTituloDaSubstituicao"
+            }
+          },
+          "operadoraId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "SugestaoDeConciliacaoDto": {
         "required": [
@@ -20378,6 +21038,9 @@
     },
     {
       "name": "MeiosDePagamento"
+    },
+    {
+      "name": "Operadoras"
     },
     {
       "name": "Produtos"

@@ -51,6 +51,14 @@ public sealed class MeioDePagamento : CadastroComNome
     /// <summary>Só vale quando o meio aceita parcelas.</summary>
     public ModoDeRecebimento Modo { get; set; } = ModoDeRecebimento.TudoJunto;
 
+    /// <summary>
+    /// Quem paga o cartão (Stone, Cielo...). Com ela, o crédito que a operadora antecipa gera as parcelas do cliente e as substitui por um
+    /// título devido por ela. Sem ela, vira um título só, como antes.
+    /// </summary>
+    public Guid? OperadoraId { get; set; }
+
+    public Operadora? Operadora { get; set; }
+
     /// <summary>Só o cartão tem taxas.</summary>
     public List<TaxaDeCartao> Taxas { get; set; } = [];
 }
