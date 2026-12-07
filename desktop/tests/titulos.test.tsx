@@ -328,10 +328,12 @@ describe("substituição de títulos", () => {
       </Tela>,
     );
 
-    expect(screen.getByRole("region", { name: "Títulos atuais" })).toHaveTextContent("Ana");
-    // Começa com um título só, com o saldo todo e o vencimento do mais antigo; "2x" divide em duas partes.
+    expect(screen.getByRole("region", { name: "Antes" })).toHaveTextContent("CR-0001");
+    expect(screen.getByRole("region", { name: "Antes" })).toHaveTextContent("R$ 300,00");
+    // Começa com um título só, com o saldo todo e o vencimento do mais antigo; digitar 2 em Parcelas divide em duas partes.
     expect(screen.getByLabelText("Valor do título novo 1")).toHaveValue("R$ 300,00");
-    await userEvent.click(screen.getByRole("button", { name: "2x" }));
+    await userEvent.clear(screen.getByLabelText("Parcelas"));
+    await userEvent.type(screen.getByLabelText("Parcelas"), "2");
     expect(screen.getByLabelText("Valor do título novo 2")).toHaveValue("R$ 150,00");
     expect(screen.queryByText(/Juros|Desconto/)).toBeNull();
 

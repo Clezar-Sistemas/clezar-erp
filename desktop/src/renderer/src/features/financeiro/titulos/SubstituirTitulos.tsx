@@ -44,6 +44,8 @@ function FormularioDaSubstituicao({ titulos, aoFechar, aoSubstituido }: Props & 
   const saldo = titulos.reduce((soma, t) => soma + centavosDoValor(t.saldo), 0);
   const primeiroVencimento = useMemo(() => [...titulos].map((t) => t.vencimento).sort()[0]!, [titulos]);
   const [linhas, setLinhas] = useState<LinhaNova[]>(() => [nova({ valor: saldo, vencimento: primeiroVencimento })]);
+  // O que a pessoa está digitando em "Parcelas"; nulo, o campo mostra quantos títulos há.
+  const [quantidade, setQuantidade] = useState<string | null>(null);
   const [operadoraId, setOperadoraId] = useState("");
   const [observacao, setObservacao] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -88,100 +90,134 @@ function FormularioDaSubstituicao({ titulos, aoFechar, aoSubstituido }: Props & 
     }
   }
 
+  // Altura fixa nas duas listas: a janela não muda de tamanho com a quantidade de títulos (a lista rola).
+  const coluna = "flex min-w-0 flex-col rounded-2xl border border-borda";
+  const cabecalho = "flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borda px-4";
+  const rodapeDaColuna = "flex h-12 shrink-0 items-center justify-between border-t border-borda px-4 text-sm";
+
   return (
-    <Dialogo aberto aoFechar={aoFechar} titulo="Substituir títulos" largura="max-w-2xl">
+    <Dialogo aberto aoFechar={aoFechar} titulo="Substituir títulos" largura="max-w-4xl">
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void substituir();
         }}
       >
-        <section aria-label="Títulos atuais" className="flex flex-col gap-2 rounded-2xl bg-fundo-suave p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="truncate font-medium">{mesmaPessoa ? pessoa : "Pessoas diferentes"}</span>
-            <strong className="text-xl tabular-nums">{reais(saldo / 100)}</strong>
-          </div>
-          <ul className="flex max-h-28 flex-wrap gap-1.5 overflow-auto text-xs">
-            {titulos.map((t) => (
-              <li key={t.id} className="inline-flex items-center gap-1.5 rounded-full border border-borda bg-cartao px-2.5 py-1" title={`Vence em ${formatarData(t.vencimento)}`}>
-                <span className="text-suave">{t.referencia}</span>
-                <span className="tabular-nums">{reais(t.saldo)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <p className="truncate text-sm text-suave">{mesmaPessoa ? pessoa : "Pessoas diferentes"}</p>
 
-        <section aria-label="Novos títulos" className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-medium">Novos títulos</h3>
-            <div role="group" aria-label="Dividir em" className="flex gap-1">
-              {[1, 2, 3, 4, 6, 12].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={linhas.length === n}
-                  className="h-8 min-w-10 cursor-pointer rounded-full px-2.5 text-sm tabular-nums text-suave transition-colors hover:bg-realce hover:text-texto aria-pressed:bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] aria-pressed:font-medium aria-pressed:text-tinta"
-                  onClick={() => dividir(n)}
-                >
-                  {n}x
-                </button>
-              ))}
+        <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <section aria-label="Antes" className={cn(coluna, "bg-fundo-suave")}>
+            <div className={cabecalho}>
+              <h3 className="text-sm font-medium">Antes</h3>
+              <span className="text-xs text-suave">{titulos.length} título(s)</span>
             </div>
-          </div>
-          <div aria-hidden="true" className="grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-2 text-xs text-suave">
-            <span />
-            <span>Valor</span>
-            <span>Vencimento</span>
-          </div>
-          <ul className="flex max-h-64 flex-col gap-2 overflow-auto">
-            {linhas.map((l, i) => (
-              <li key={l.chave} className="surgir grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-center gap-2">
-                <span className="text-sm tabular-nums text-suave">{i + 1}</span>
-                <CampoMoeda aria-label={`Valor do título novo ${i + 1}`} valor={l.valor} aoMudar={(valor) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, valor } : x)))} />
-                <Input type="date" aria-label={`Vencimento do título novo ${i + 1}`} value={l.vencimento} onChange={(e) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, vencimento: e.target.value } : x)))} />
-                {linhas.length > 1 ? (
-                  <Button type="button" variante="fantasma" className="size-10 px-0 text-suave" aria-label={`Remover o título novo ${i + 1}`} title="Remover" onClick={() => setLinhas((c) => c.filter((x) => x.chave !== l.chave))}>
+            <ul className="h-72 overflow-auto p-2 text-sm">
+              {titulos.map((t) => (
+                <li key={t.id} className="flex h-11 items-center justify-between gap-3 px-2">
+                  <span className="min-w-0 truncate">
+                    {t.referencia} <span className="text-suave">· {formatarData(t.vencimento)}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">{reais(t.saldo)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className={rodapeDaColuna}>
+              <span className="text-suave">Total</span>
+              <strong className="tabular-nums">{reais(saldo / 100)}</strong>
+            </p>
+          </section>
+
+          <section aria-label="Depois" className={coluna}>
+            <div className={cabecalho}>
+              <h3 className="text-sm font-medium">Depois</h3>
+              <div className="flex items-center gap-2">
+                <label className="flex items-center gap-2 text-xs text-suave">
+                  Parcelas
+                  <Input
+                    data-compacto=""
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="h-9 w-16 rounded-xl text-center tabular-nums"
+                    value={quantidade ?? String(linhas.length)}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onBlur={() => setQuantidade(null)}
+                    onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                    onChange={(e) => {
+                      const texto = e.target.value.replace(/\D/g, "").slice(0, 2);
+                      setQuantidade(texto);
+                      const n = Number(texto);
+                      if (n >= 1 && n <= 60) dividir(n);
+                    }}
+                  />
+                </label>
+                <Button
+                  type="button"
+                  variante="contorno"
+                  tamanho="pequeno"
+                  className="gap-1.5"
+                  onClick={() => {
+                    setQuantidade(null);
+                    setLinhas((c) => [...c, nova({ valor: 0, vencimento: c[c.length - 1]?.vencimento ?? primeiroVencimento })]);
+                  }}
+                >
+                  <IconeMais className="size-4" />
+                  Adicionar título
+                </Button>
+              </div>
+            </div>
+            <ul className="h-72 overflow-auto p-2">
+              {linhas.map((l, i) => (
+                <li key={l.chave} className="grid h-14 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 px-1">
+                  <span className="text-sm tabular-nums text-suave">{i + 1}</span>
+                  <CampoMoeda aria-label={`Valor do título novo ${i + 1}`} valor={l.valor} aoMudar={(valor) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, valor } : x)))} />
+                  <Input type="date" aria-label={`Vencimento do título novo ${i + 1}`} value={l.vencimento} onChange={(e) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, vencimento: e.target.value } : x)))} />
+                  <Button
+                    type="button"
+                    variante="fantasma"
+                    className="size-9 px-0 text-suave"
+                    aria-label={`Remover o título novo ${i + 1}`}
+                    title="Remover"
+                    disabled={linhas.length === 1}
+                    onClick={() => {
+                      setQuantidade(null);
+                      setLinhas((c) => c.filter((x) => x.chave !== l.chave));
+                    }}
+                  >
                     <IconeFechar className="size-4" />
                   </Button>
-                ) : (
-                  <span />
+                </li>
+              ))}
+            </ul>
+            <p className={rodapeDaColuna} aria-live="polite">
+              <span className="text-suave">Total</span>
+              <span className="flex items-center gap-2">
+                {diferenca !== 0 && (
+                  <span className={cn("rounded-full bg-fundo-suave px-2.5 py-0.5 text-xs font-medium tabular-nums", diferenca > 0 ? "text-alerta" : "text-sucesso")}>
+                    {diferenca > 0 ? `Juros ${reais(diferenca / 100)}` : `Desconto ${reais(-diferenca / 100)}`}
+                  </span>
                 )}
-              </li>
-            ))}
-          </ul>
-          <Button type="button" variante="fantasma" tamanho="pequeno" className="gap-1.5 self-start text-tinta" onClick={() => setLinhas((c) => [...c, nova({ valor: 0, vencimento: c[c.length - 1]?.vencimento ?? primeiroVencimento })])}>
-            <IconeMais className="size-4" />
-            Adicionar
-          </Button>
-        </section>
+                <strong className="tabular-nums">{reais(totalNovo / 100)}</strong>
+              </span>
+            </p>
+          </section>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo rotulo="Cobrar de" ajuda="Com uma operadora, ela passa a dever os novos títulos no lugar do cliente.">
-            {(id) => <Combobox id={id} valor={operadoraId} aoMudar={setOperadoraId} opcoes={[{ valor: "", rotulo: pessoa }, ...operadoras.opcoes]} somenteDaLista vazioSemTexto={false} />}
+            {(id) => <Combobox id={id} valor={operadoraId} aoMudar={setOperadoraId} opcoes={[{ valor: "", rotulo: pessoa }, ...operadoras.opcoes]} somenteDaLista vazioSemTexto={false} abrirParaCima />}
           </Campo>
           <Campo rotulo="Observação">{(id) => <Input id={id} maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borda pt-4">
-          <p className="flex items-baseline gap-2 text-sm" aria-live="polite">
-            <span className="text-suave">Total</span>
-            <strong className="text-lg tabular-nums">{reais(totalNovo / 100)}</strong>
-            {diferenca !== 0 && (
-              <span className={cn("rounded-full bg-fundo-suave px-2.5 py-0.5 text-xs font-medium tabular-nums", diferenca > 0 ? "text-alerta" : "text-sucesso")}>
-                {diferenca > 0 ? `Juros ${reais(diferenca / 100)}` : `Desconto ${reais(-diferenca / 100)}`}
-              </span>
-            )}
-          </p>
-          <div className="flex gap-3">
-            <Button type="button" variante="fantasma" onClick={aoFechar}>
-              Cancelar
-            </Button>
-            <Button type="submit" lado="acima" dica="fim" motivoDesabilitado={salvando ? "Substituindo..." : motivoDeNaoSubstituir}>
-              {salvando ? "Substituindo..." : "Substituir"}
-            </Button>
-          </div>
+        <div className="flex justify-end gap-3">
+          <Button type="button" variante="fantasma" onClick={aoFechar}>
+            Cancelar
+          </Button>
+          <Button type="submit" lado="acima" dica="fim" motivoDesabilitado={salvando ? "Substituindo..." : motivoDeNaoSubstituir}>
+            {salvando ? "Substituindo..." : "Substituir"}
+          </Button>
         </div>
       </form>
     </Dialogo>
