@@ -219,6 +219,12 @@ export const IconeComposicao = (p: Props) => (
     <path d="M3 18c3-2.5 6 2.5 9 0s6 2.5 9 0" />
   </Icone>
 );
+export const IconeSelo = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="12" cy="9" r="6" />
+    <path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7" />
+  </Icone>
+);
 export const IconeProduto = (p: Props) => (
   <Icone {...p}>
     <path d="M8 3 3 6v4l3 1v10h12V11l3-1V6l-5-3-2.5 2a2.5 2.5 0 0 1-5 0L8 3z" />

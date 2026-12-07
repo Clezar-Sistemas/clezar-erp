@@ -58,6 +58,10 @@ public class ClezarDbContext : DbContext
 
     public DbSet<Composicao> Composicoes => Set<Composicao>();
 
+    public DbSet<Selo> Selos => Set<Selo>();
+
+    public DbSet<ProdutoSelo> ProdutoSelos => Set<ProdutoSelo>();
+
     public DbSet<Categoria> Categorias => Set<Categoria>();
 
     public DbSet<Grade> Grades => Set<Grade>();

@@ -61,6 +61,10 @@ internal sealed class EmpresaRequestValidator : AbstractValidator<EmpresaRequest
     {
         RuleFor(x => x.Nome).NotEmpty().Length(2, 200);
         RuleFor(x => x.Cor).Matches("^#[0-9a-fA-F]{6}$").When(x => !string.IsNullOrEmpty(x.Cor)).WithMessage("Cor inválida: use o formato #rrggbb.");
+        RuleFor(x => x.Whatsapp).Must(w => w!.Count(char.IsAsciiDigit) is >= 10 and <= 13 && w!.All(c => char.IsAsciiDigit(c) || " ()+-".Contains(c)))
+            .When(x => !string.IsNullOrWhiteSpace(x.Whatsapp)).WithMessage("Informe o WhatsApp com DDD.");
+        RuleFor(x => x.Instagram).Matches("^\\s*@?[A-Za-z0-9._]{1,30}\\s*$").When(x => !string.IsNullOrWhiteSpace(x.Instagram)).WithMessage("Informe só o usuário do Instagram.");
+        RuleFor(x => x.Endereco).MaximumLength(200).WithMessage("Máximo de 200 caracteres.");
     }
 }
 
@@ -199,6 +203,7 @@ internal sealed class ProdutoRequestValidator : AbstractValidator<ProdutoRequest
         RuleFor(x => x.PrecoVarejo).InclusiveBetween(0, ValorMaximo).WithMessage("Informe um valor de zero em diante.");
         RuleFor(x => x.PrecoAtacado).InclusiveBetween(0, ValorMaximo).WithMessage("Informe um valor de zero em diante.");
         RuleFor(x => x.Custo).InclusiveBetween(0, ValorMaximo).When(x => x.Custo is not null).WithMessage("Informe um valor de zero em diante.");
+        RuleFor(x => x.SeloIds).Must(s => s!.Count <= 10).When(x => x.SeloIds is not null).WithMessage("Escolha no máximo 10 selos.");
         RuleFor(x => x.EstoqueInicial).Must(e => e!.Count <= 60).When(x => x.EstoqueInicial is not null).WithMessage("Informe no máximo 60 tamanhos.");
         RuleForEach(x => x.EstoqueInicial).NotNull().ChildRules(e =>
         {
@@ -242,6 +247,8 @@ internal sealed class OperadoraRequestValidator : CadastroComNomeRequestValidato
 internal sealed class ColecaoRequestValidator : CadastroComNomeRequestValidator<ColecaoRequest>;
 
 internal sealed class ComposicaoRequestValidator : CadastroComNomeRequestValidator<ComposicaoRequest>;
+
+internal sealed class SeloRequestValidator : CadastroComNomeRequestValidator<ClezarERP.Application.Estoque.Selos.SeloRequest>;
 
 internal sealed class ClienteRequestValidator : PessoaRequestValidator<ClienteRequest>;
 

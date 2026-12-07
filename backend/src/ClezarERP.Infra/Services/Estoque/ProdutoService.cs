@@ -122,6 +122,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
 
         db.Produtos.Add(produto);
         db.Skus.AddRange(skus);
+        db.ProdutoSelos.AddRange((dados.SeloIds ?? []).Distinct().Select(s => new ProdutoSelo { ProdutoId = produto.Id, SeloId = s }));
         foreach (var linha in inicial.Where(e => e.Quantidade > 0))
         {
             var tamanho = tamanhos.Single(t => t.Nome.Equals(linha.Tamanho.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -164,6 +165,10 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         }
 
         Preencher(produto, dados, referencia);
+        if (dados.SeloIds is not null)
+        {
+            await TrocarSelosAsync(produto, dados.SeloIds, ct);
+        }
 
         // Quem editou partiu de uma versão: se outra pessoa salvou no meio, o banco recusa (409), sem sobrescrever.
         db.Entry(produto).Property(p => p.Version).OriginalValue = dados.Versao!.Value;
@@ -180,6 +185,23 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
 
         produto.Ativo = ativo;
         return await SalvarAsync(id, ct);
+    }
+
+    private async Task TrocarSelosAsync(Produto produto, IReadOnlyList<Guid> escolhidos, CancellationToken ct)
+    {
+        var atuais = await db.ProdutoSelos.Where(s => s.ProdutoId == produto.Id).ToListAsync(ct);
+        var sairam = atuais.Where(a => !escolhidos.Contains(a.SeloId)).ToList();
+        var entraram = escolhidos.Distinct().Where(id => atuais.All(a => a.SeloId != id)).ToList();
+        if (sairam.Count == 0 && entraram.Count == 0)
+        {
+            return;
+        }
+
+        db.ProdutoSelos.RemoveRange(sairam);
+        db.ProdutoSelos.AddRange(entraram.Select(s => new ProdutoSelo { ProdutoId = produto.Id, SeloId = s }));
+
+        // Trocar só os selos também é editar o produto: muda a versão e vale o controle de edição concorrente.
+        db.Entry(produto).Property(p => p.Nome).IsModified = true;
     }
 
     private static void Preencher(Produto produto, ProdutoRequest dados, string referencia)
@@ -220,6 +242,18 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         if (dados.ComposicaoId is { } composicao && !await db.Composicoes.AnyAsync(c => c.Id == composicao && (c.Ativo || c.Id == composicaoAtual), ct))
         {
             return FalhaDeProduto.ComposicaoInvalida;
+        }
+
+        if (dados.SeloIds is { Count: > 0 })
+        {
+            // Os que o produto já tem podem continuar, mesmo desativados.
+            var produtoAtual = atual?.Id;
+            var pedidos = dados.SeloIds.Distinct().ToList();
+            var aceitos = await db.Selos.CountAsync(s => pedidos.Contains(s.Id) && (s.Ativo || db.ProdutoSelos.Any(v => v.ProdutoId == produtoAtual && v.SeloId == s.Id)), ct);
+            if (aceitos != pedidos.Count)
+            {
+                return FalhaDeProduto.SeloInvalido;
+            }
         }
 
         // A grade só se escolhe na criação (na atualização já é a do produto).
@@ -274,7 +308,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
     }
 
     private static IQueryable<Produto> Completos(IQueryable<Produto> consulta) =>
-        consulta.Include(p => p.Marca).Include(p => p.Categoria).Include(p => p.Colecao).Include(p => p.Composicao).Include(p => p.Grade).Include(p => p.Skus).ThenInclude(s => s.Tamanho).Include(p => p.Skus).ThenInclude(s => s.Saldo).Include(p => p.Imagens);
+        consulta.Include(p => p.Marca).Include(p => p.Categoria).Include(p => p.Colecao).Include(p => p.Composicao).Include(p => p.Grade).Include(p => p.Skus).ThenInclude(s => s.Tamanho).Include(p => p.Skus).ThenInclude(s => s.Saldo).Include(p => p.Imagens).Include(p => p.Selos).ThenInclude(s => s.Selo);
 
     private async Task<ArvoreDeCategorias<Categoria>> CarregarArvoreAsync(CancellationToken ct) => new(await db.Categorias.AsNoTracking().ToListAsync(ct));
 
@@ -302,6 +336,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
             p.Ativo,
             [.. p.Skus.OrderBy(s => s.Tamanho.Ordem).Select(s => new SkuDto(s.Id, s.TamanhoId, s.Tamanho.Nome, s.Saldo?.Quantidade ?? 0))],
             [.. p.Imagens.OrderBy(i => i.Ordem).Select((i, posicao) => new ImagemDto(i.Id, armazenamento.UrlDe(i.Chave), posicao == 0))],
+            [.. p.Selos.OrderBy(s => s.Selo.Nome).Select(s => new SeloDoProdutoDto(s.SeloId, s.Selo.Nome, s.Selo.ImagemChave is null ? null : armazenamento.UrlDe(s.Selo.ImagemChave)))],
             p.Version);
 
     internal sealed record LinhaDeProduto(

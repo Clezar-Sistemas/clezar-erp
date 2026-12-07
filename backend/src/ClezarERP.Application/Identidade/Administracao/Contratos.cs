@@ -2,7 +2,13 @@ using ClezarERP.Application.Comum.Listagem;
 
 namespace ClezarERP.Application.Identidade.Administracao;
 
-public sealed record EmpresaDto(Guid Id, string Nome, bool Ativo, uint Versao, string? LogoUrl, string? Cor);
+public sealed record EmpresaDto(Guid Id, string Nome, bool Ativo, uint Versao, string? LogoUrl, string? Cor, string? Whatsapp, string? Instagram, string? Endereco);
+
+/// <summary>
+/// O que se edita numa empresa. <c>LogoBase64</c> (JPEG, PNG ou WebP, até 512 KB) nulo mantém a logo atual e vazio a remove; os
+/// outros opcionais, vazios, ficam sem valor.
+/// </summary>
+public sealed record DadosDaEmpresa(string Nome, string? Cor = null, string? LogoBase64 = null, string? Whatsapp = null, string? Instagram = null, string? Endereco = null);
 
 public sealed record UsuarioDto(Guid Id, string Nome, string Login, bool Ativo, bool Administrador, IReadOnlyList<Guid> EmpresaIds, uint Versao);
 
@@ -37,10 +43,9 @@ public interface IEmpresasAdminService
 
     Task<ResultadoAdmin<EmpresaDto>> ObterAsync(Guid id, CancellationToken ct);
 
-    /// <param name="logoBase64">Arquivo da logo (JPEG, PNG ou WebP, até 512 KB). Nulo mantém a atual; vazio a remove.</param>
-    Task<ResultadoAdmin<EmpresaDto>> CriarAsync(string nome, string? cor, string? logoBase64, CancellationToken ct);
+    Task<ResultadoAdmin<EmpresaDto>> CriarAsync(DadosDaEmpresa dados, CancellationToken ct);
 
-    Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, string nome, string? cor, string? logoBase64, uint versao, CancellationToken ct);
+    Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, DadosDaEmpresa dados, uint versao, CancellationToken ct);
 
     Task<ResultadoAdmin<EmpresaDto>> AlterarSituacaoAsync(Guid id, bool ativo, CancellationToken ct);
 }
@@ -55,7 +60,7 @@ public interface IMinhasEmpresasService
 
     Task<ResultadoAdmin<EmpresaDto>> ObterMinhaAsync(Guid usuarioId, Guid id, CancellationToken ct);
 
-    Task<ResultadoAdmin<EmpresaDto>> AtualizarMinhaAsync(Guid usuarioId, Guid id, string nome, string? cor, string? logoBase64, uint versao, CancellationToken ct);
+    Task<ResultadoAdmin<EmpresaDto>> AtualizarMinhaAsync(Guid usuarioId, Guid id, DadosDaEmpresa dados, uint versao, CancellationToken ct);
 }
 
 /// <summary>Usuários e acessos, geridos pelo administrador global.</summary>

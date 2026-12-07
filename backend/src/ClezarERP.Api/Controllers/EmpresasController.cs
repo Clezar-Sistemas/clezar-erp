@@ -30,7 +30,7 @@ public sealed class EmpresasController(IMinhasEmpresasService empresas, ITenantC
         }
 
         return request.Versao is { } versao
-            ? Responder(await empresas.AtualizarMinhaAsync(usuario, id, request.Nome, request.Cor, request.LogoBase64, versao, ct))
+            ? Responder(await empresas.AtualizarMinhaAsync(usuario, id, request.ParaDados(), versao, ct))
             : Problem(title: "Informe a versão do registro (concorrência otimista).", statusCode: StatusCodes.Status400BadRequest);
     }
 

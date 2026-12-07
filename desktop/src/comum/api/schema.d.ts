@@ -6812,6 +6812,290 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/selos/{id}/imagem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImagemRequest"];
+                    "text/json": components["schemas"]["ImagemRequest"];
+                    "application/*+json": components["schemas"]["ImagemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/selos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfSeloResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfSeloResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfSeloResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SeloRequest"];
+                    "text/json": components["schemas"]["SeloRequest"];
+                    "application/*+json": components["schemas"]["SeloRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/selos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SeloRequest"];
+                    "text/json": components["schemas"]["SeloRequest"];
+                    "application/*+json": components["schemas"]["SeloRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/selos/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/selos/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SeloDto"];
+                        "application/json": components["schemas"]["SeloDto"];
+                        "text/json": components["schemas"]["SeloDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contas-a-receber/substituicoes": {
         parameters: {
             query?: never;
@@ -8847,6 +9131,9 @@ export interface components {
             versao: number | string;
             logoUrl: null | string;
             cor: null | string;
+            whatsapp: null | string;
+            instagram: null | string;
+            endereco: null | string;
         };
         EmpresaRequest: {
             nome: string;
@@ -8854,6 +9141,9 @@ export interface components {
             versao?: null | number | string;
             logoBase64?: null | string;
             cor?: null | string;
+            whatsapp?: null | string;
+            instagram?: null | string;
+            endereco?: null | string;
         };
         EmpresaResumo: {
             /** Format: uuid */
@@ -9758,6 +10048,11 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfSeloResumoDto: {
+            itens: components["schemas"]["SeloResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfTransacaoBancariaDto: {
             itens: components["schemas"]["TransacaoBancariaDto"][];
             /** Format: int32 */
@@ -9836,6 +10131,7 @@ export interface components {
             ativo: boolean;
             skus: components["schemas"]["SkuDto"][];
             imagens: components["schemas"]["ImagemDto"][];
+            selos: components["schemas"]["SeloDoProdutoDto"][];
             /** Format: uint32 */
             versao: number | string;
         };
@@ -9874,6 +10170,7 @@ export interface components {
             estoqueInicial: null | components["schemas"]["EstoqueInicialRequest"][];
             /** Format: uint32 */
             versao: null | number | string;
+            seloIds?: null | string[];
         };
         ProdutoResumoDto: {
             /** Format: uuid */
@@ -10125,6 +10422,33 @@ export interface components {
             };
             /** Format: uint32 */
             versao?: null | number | string;
+        };
+        SeloDoProdutoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            imagemUrl: null | string;
+        };
+        SeloDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+            imagemUrl: null | string;
+        };
+        SeloRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+        };
+        SeloResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            imagemUrl: null | string;
         };
         SessaoAutenticada: {
             accessToken: string;

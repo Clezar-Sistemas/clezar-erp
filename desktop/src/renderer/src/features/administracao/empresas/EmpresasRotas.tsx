@@ -9,7 +9,7 @@ import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import type { ColunaGrid } from "@/shared/grid/logica";
 import { alterarSituacaoDaEmpresa, atualizarEmpresa, atualizarMinhaEmpresa, carregarEmpresas, carregarMinhasEmpresas, criarEmpresa, obterEmpresa, obterMinhaEmpresa, type Empresa, type PedidoDeEmpresa, type ResultadoDaEmpresa } from "./api";
 import { CADASTRO_DE_EMPRESAS, CADASTRO_DE_MINHAS_EMPRESAS } from "./cadastro";
-import { CampoDeLogo } from "./CampoDeLogo";
+import { CampoDeImagem, imagemDoPedido } from "@/shared/form/CampoDeImagem";
 import { CampoDeCor } from "./CampoDeCor";
 
 const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
@@ -20,32 +20,35 @@ const COLUNAS: ColunaGrid<Empresa>[] = [
   { id: "ativo", titulo: "Ativa", celula: (e) => (e.ativo ? "Sim" : "Não"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
 ];
 
-const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(200, "Nome muito longo."), logo: z.string(), cor: z.string() });
-
-/** O que vai para o servidor: o arquivo novo, vazio para remover, ou nulo para manter a que está. */
-export function logoDoPedido(logo: string): string | null {
-  if (logo === "") return "";
-  return logo.startsWith("data:") ? logo.slice(logo.indexOf(",") + 1) : null;
-}
+const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(200, "Nome muito longo."), logo: z.string(), cor: z.string(),
+  whatsapp: z.string().trim().refine((v) => v === "" || (/^[\d ()+-]+$/.test(v) && /^(\D*\d){10,13}\D*$/.test(v)), "Informe o WhatsApp com DDD."),
+  instagram: z.string().trim().regex(/^@?[A-Za-z0-9._]{0,30}$/, "Informe só o usuário do Instagram."),
+  endereco: z.string().trim().max(200, "Máximo de 200 caracteres."),
+});
 
 type Formulario = typeof FormularioDeCadastro<z.infer<typeof esquema>, Empresa, PedidoDeEmpresa>;
 
 /** O que o formulário de empresa tem de igual nos dois cadastros (o da administração e o do próprio usuário). */
 const FORMULARIO: Pick<ComponentProps<Formulario>, "schema" | "valoresEmBranco" | "deRegistro" | "paraPedido" | "campos"> = {
   schema: esquema,
-  valoresEmBranco: { nome: "", logo: "", cor: "" },
-  deRegistro: (e) => ({ nome: e.nome, logo: e.logoUrl ?? "", cor: e.cor ?? "" }),
-  paraPedido: (v, versao) => ({ nome: v.nome.trim(), versao, logoBase64: logoDoPedido(v.logo), cor: v.cor }),
+  valoresEmBranco: { nome: "", logo: "", cor: "", whatsapp: "", instagram: "", endereco: "" },
+  deRegistro: (e) => ({ nome: e.nome, logo: e.logoUrl ?? "", cor: e.cor ?? "", whatsapp: e.whatsapp ?? "", instagram: e.instagram ?? "", endereco: e.endereco ?? "" }),
+  paraPedido: (v, versao) => ({ nome: v.nome.trim(), versao, logoBase64: imagemDoPedido(v.logo), cor: v.cor, whatsapp: v.whatsapp.trim(), instagram: v.instagram.trim(), endereco: v.endereco.trim() }),
   campos: (form) => (
     <SecaoDoFormulario icone={<IconeCadastros />} titulo={CADASTRO_DE_EMPRESAS.dados}>
       <div className="sm:col-span-2">
         <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
       </div>
       <div className="sm:col-span-2">
-        <CampoDeLogo controle={form.control} />
+        <CampoDeImagem controle={form.control} nome="logo" coisa="logo" alt="Logo da empresa" descricao="Logo: aparece no Início da barra lateral. Prefira uma imagem quadrada." />
       </div>
       <div className="sm:col-span-2">
         <CampoDeCor controle={form.control} />
+      </div>
+      <CampoTexto controle={form.control} nome="whatsapp" rotulo="WhatsApp" ajuda="Com DDD. Sai no catálogo." />
+      <CampoTexto controle={form.control} nome="instagram" rotulo="Instagram" />
+      <div className="sm:col-span-2">
+        <CampoTexto controle={form.control} nome="endereco" rotulo="Endereço" />
       </div>
     </SecaoDoFormulario>
   ),

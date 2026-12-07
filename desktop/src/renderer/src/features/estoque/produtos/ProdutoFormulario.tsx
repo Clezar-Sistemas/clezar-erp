@@ -1,4 +1,4 @@
-import { IconeProduto, IconeCarteira, IconeGrade } from "@/shared/ui/icones";
+import { IconeProduto, IconeCarteira, IconeGrade, IconeSelo } from "@/shared/ui/icones";
 import { useCallback, useRef, type RefObject } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -17,6 +17,7 @@ import { CADASTRO_DE_GRADES } from "@/features/estoque/grades/cadastro";
 import { CampoDeCategoria } from "@/features/estoque/categorias/CampoDeCategoria";
 import { adicionarImagem, atualizarProduto, criarProduto, obterProduto, type PedidoDeProduto, type ProdutoCompleto } from "./api";
 import { CADASTRO_DE_PRODUTOS } from "./cadastro";
+import { CampoDeSelos } from "./CampoDeSelos";
 import { EstoqueInicial } from "./EstoqueInicial";
 import { ImagensDoProduto, useFotosDoProduto } from "./ImagensDoProduto";
 import { SkusDoProduto } from "./SkusDoProduto";
@@ -120,6 +121,12 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
           </div>
           <div className="sm:col-span-8">
             {registro && atualizando ? <SkusDoProduto produtoId={registro.id} skus={registro.skus} /> : <EstoqueInicial form={form} tamanhos={tamanhosDaGrade} />}
+          </div>
+        </SecaoDoFormulario>
+
+        <SecaoDoFormulario icone={<IconeSelo />} titulo="Selos">
+          <div className="sm:col-span-2">
+            <CampoDeSelos controle={form.control} atuais={registro?.selos ?? []} />
           </div>
         </SecaoDoFormulario>
       </div>

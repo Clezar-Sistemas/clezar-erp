@@ -5,7 +5,7 @@ import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { components } from "@comum/api/schema";
 
 export type Empresa = components["schemas"]["EmpresaDto"];
-export type PedidoDeEmpresa = { nome: string; versao: number | string | null; logoBase64: string | null; cor: string };
+export type PedidoDeEmpresa = { nome: string; versao: number | string | null; logoBase64: string | null; cor: string; whatsapp: string; instagram: string; endereco: string };
 export type ResultadoDaEmpresa = ResultadoDoSalvar & { registro?: Empresa };
 
 type CorpoDeErro = { title?: string; errors?: Record<string, string[]>; traceId?: string } | undefined;
@@ -19,7 +19,7 @@ export async function obterEmpresa(id: string) {
 
 export async function criarEmpresa(pedido: PedidoDeEmpresa): Promise<ResultadoDaEmpresa> {
   // A chave de idempotência evita empresa duplicada se a resposta se perder e a pessoa tentar de novo.
-  const { data, error, response } = await clienteApi().POST("/api/admin/empresas", { body: { nome: pedido.nome, logoBase64: pedido.logoBase64, cor: pedido.cor }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+  const { data, error, response } = await clienteApi().POST("/api/admin/empresas", { body: { nome: pedido.nome, logoBase64: pedido.logoBase64, cor: pedido.cor, whatsapp: pedido.whatsapp, instagram: pedido.instagram, endereco: pedido.endereco }, headers: { "Idempotency-Key": crypto.randomUUID() } });
   return data ? { ok: true, registro: data } : paraResultadoDoSalvar(response.status, error as CorpoDeErro);
 }
 

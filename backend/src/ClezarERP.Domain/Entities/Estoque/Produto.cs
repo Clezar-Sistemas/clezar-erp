@@ -47,6 +47,8 @@ public sealed class Produto : EntidadeTenant
 
     public List<Sku> Skus { get; set; } = [];
 
+    public List<ProdutoSelo> Selos { get; set; } = [];
+
     /// <summary>Fotos do produto; a de ordem 0 é a principal.</summary>
     public List<ProdutoImagem> Imagens { get; set; } = [];
 }

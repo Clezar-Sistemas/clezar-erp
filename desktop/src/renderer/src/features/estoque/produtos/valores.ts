@@ -20,6 +20,8 @@ export const esquemaDeProduto = z.object({
   /** Pijama fechado (marcado) ou aberto (desmarcado): só descreve o produto. */
   fechado: z.boolean(),
   gradeId: z.string().min(1, "Escolha a grade."),
+  /** Os selos marcados (ADR 0020). */
+  seloIds: z.array(z.string()).max(10, "Escolha no máximo 10 selos."),
   precoVarejo: preco,
   precoAtacado: preco,
   /** Zero é sem custo informado. */
@@ -39,6 +41,7 @@ export const VALORES_EM_BRANCO: ValoresDeProduto = {
   composicaoId: "",
   fechado: false,
   gradeId: "",
+  seloIds: [],
   precoVarejo: 0,
   precoAtacado: 0,
   custo: 0,
@@ -55,6 +58,7 @@ export function deProdutoParaValores(p: ProdutoCompleto): ValoresDeProduto {
     composicaoId: p.composicaoId ?? "",
     fechado: p.fechado,
     gradeId: p.gradeId,
+    seloIds: p.selos.map((s) => s.id),
     precoVarejo: emCentavos(p.precoVarejo),
     precoAtacado: emCentavos(p.precoAtacado),
     custo: emCentavos(p.custo),
@@ -74,6 +78,7 @@ export function paraPedido(v: ValoresDeProduto, versao: number | string | null):
     composicaoId: v.composicaoId === "" ? null : v.composicaoId,
     fechado: v.fechado,
     gradeId: v.gradeId,
+    seloIds: v.seloIds,
     precoVarejo: v.precoVarejo / 100,
     precoAtacado: v.precoAtacado / 100,
     custo: v.custo > 0 ? v.custo / 100 : null,

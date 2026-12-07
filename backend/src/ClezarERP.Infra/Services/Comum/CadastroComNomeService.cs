@@ -60,7 +60,7 @@ public abstract class CadastroComNomeService<TEntidade, TDto, TResumo, TRequest>
 
     private static (bool Ok, bool Valor) Booleano(string texto) => bool.TryParse(texto, out var valor) ? (true, valor) : (false, false);
 
-    public Task<PaginaDeResultado<TResumo>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
+    public virtual Task<PaginaDeResultado<TResumo>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
         db.Set<TEntidade>().AsNoTracking().ListarAsync(Mapa, parametros, Resumir, ct);
 
     public async Task<ResultadoDeCadastro<TDto>> ObterAsync(Guid id, CancellationToken ct)

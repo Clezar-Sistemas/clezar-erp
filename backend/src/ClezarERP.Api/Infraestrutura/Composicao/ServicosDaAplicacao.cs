@@ -119,6 +119,8 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IOperadoraService, OperadoraService>();
         services.AddScoped<IColecaoService, ColecaoService>();
         services.AddScoped<IComposicaoService, ComposicaoService>();
+        services.AddScoped<ClezarERP.Application.Estoque.Selos.ISeloService, SeloService>();
+        services.AddScoped<ClezarERP.Application.Estoque.Selos.IImagemDoSeloService, ImagemDoSeloService>();
         services.AddScoped<ICategoriaService, CategoriaService>();
         services.AddScoped<IGradeService, GradeService>();
         services.AddScoped<IProdutoService, ProdutoService>();

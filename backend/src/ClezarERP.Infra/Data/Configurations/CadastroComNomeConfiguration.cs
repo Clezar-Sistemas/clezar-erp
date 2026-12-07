@@ -30,3 +30,8 @@ internal sealed class MarcaConfiguration() : CadastroComNomeConfiguration<Marca>
 internal sealed class ColecaoConfiguration() : CadastroComNomeConfiguration<Colecao>("colecoes");
 
 internal sealed class ComposicaoConfiguration() : CadastroComNomeConfiguration<Composicao>("composicoes");
+
+internal sealed class SeloConfiguration() : CadastroComNomeConfiguration<Selo>("selos")
+{
+    protected override void ConfigurarCampos(EntityTypeBuilder<Selo> builder) => builder.Property(s => s.ImagemChave).HasMaxLength(200);
+}

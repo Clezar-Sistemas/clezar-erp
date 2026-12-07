@@ -22,6 +22,7 @@ const apoio = vi.hoisted(() => ({
   carregarColecoes: vi.fn(),
   carregarComposicoes: vi.fn(),
   carregarGrades: vi.fn(),
+  carregarSelos: vi.fn(),
   obterArvoreDeCategorias: vi.fn(),
 }));
 
@@ -29,6 +30,7 @@ vi.mock("@/features/estoque/produtos/api", () => api);
 vi.mock("@/features/estoque/marcas/api", async (original) => ({ ...(await original<object>()), carregarMarcas: apoio.carregarMarcas }));
 vi.mock("@/features/estoque/colecoes/api", async (original) => ({ ...(await original<object>()), carregarColecoes: apoio.carregarColecoes }));
 vi.mock("@/features/estoque/composicoes/api", async (original) => ({ ...(await original<object>()), carregarComposicoes: apoio.carregarComposicoes }));
+vi.mock("@/features/estoque/selos/api", async (original) => ({ ...(await original<object>()), carregarSelos: apoio.carregarSelos }));
 vi.mock("@/features/estoque/grades/api", async (original) => ({ ...(await original<object>()), carregarGrades: apoio.carregarGrades }));
 vi.mock("@/features/estoque/categorias/api", async (original) => ({ ...(await original<object>()), obterArvoreDeCategorias: apoio.obterArvoreDeCategorias }));
 
@@ -60,6 +62,7 @@ function completo(extra: Partial<ProdutoCompleto> = {}): ProdutoCompleto {
       { id: "s2", tamanhoId: "t2", tamanho: "M", saldo: 0 },
     ],
     imagens: [],
+    selos: [],
     versao: 4,
     ...extra,
   };
@@ -85,6 +88,7 @@ beforeEach(() => {
   apoio.carregarColecoes.mockImplementation(() => pagina([]));
   apoio.carregarComposicoes.mockImplementation(() => pagina([{ id: "c1", nome: "100% algodão", ativo: true }]));
   apoio.carregarGrades.mockImplementation(() => pagina([{ id: "g1", nome: "Adulto", ativo: true }]));
+  apoio.carregarSelos.mockImplementation(() => pagina([{ id: "b1", nome: "Brilha no escuro", ativo: true }]));
   apoio.obterArvoreDeCategorias.mockResolvedValue([]);
   (window as unknown as { clezar?: unknown }).clezar = undefined;
 });
@@ -106,6 +110,7 @@ describe("valores do produto", () => {
       precoAtacado: 8,
       custo: null,
       estoqueInicial: [],
+      seloIds: [],
       versao: null,
     });
     // Os valores do formulário são centavos; o pedido vai em reais.
@@ -181,6 +186,24 @@ describe("cadastro de produto", () => {
     await waitFor(() => expect(api.atualizarProduto).toHaveBeenCalledOnce());
     expect(api.atualizarProduto.mock.calls[0]?.[0]).toBe("p1");
     expect(api.atualizarProduto.mock.calls[0]?.[1]).toMatchObject({ nome: "Pijama novo", marcaId: "m1", gradeId: "g1", versao: 4 });
+  });
+
+  it("marca um selo no produto e ele vai no pedido", async () => {
+    api.obterProduto.mockResolvedValue({ registro: completo(), status: 200 });
+    api.atualizarProduto.mockResolvedValue({ ok: true, registro: completo({ versao: 5 }) });
+    render(
+      <Provedores rota="estoque/produtos/p1/editar">
+        <ProdutoFormulario id="p1" editar />
+      </Provedores>,
+    );
+
+    const selo = await screen.findByRole("button", { name: "Brilha no escuro" });
+    expect(selo).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(selo);
+    await userEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => expect(api.atualizarProduto).toHaveBeenCalledOnce());
+    expect(api.atualizarProduto.mock.calls[0]?.[1]).toMatchObject({ seloIds: ["b1"] });
   });
 
   it("cada tamanho aparece com o saldo, em células iguais, e sem botão para inativar um tamanho", async () => {

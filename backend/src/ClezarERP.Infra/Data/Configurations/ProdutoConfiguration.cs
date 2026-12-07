@@ -30,6 +30,7 @@ internal sealed class ProdutoConfiguration : IEntityTypeConfiguration<Produto>
         builder.HasOne(p => p.Composicao).WithMany().HasForeignKey(p => p.ComposicaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(p => p.Grade).WithMany().HasForeignKey(p => p.GradeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(p => p.Imagens).WithOne().HasForeignKey(i => i.ProdutoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(p => p.Selos).WithOne().HasForeignKey(s => s.ProdutoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(p => p.Skus).WithOne(s => s.Produto).HasForeignKey(s => s.ProdutoId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -42,6 +43,16 @@ internal sealed class ProdutoImagemConfiguration : IEntityTypeConfiguration<Prod
         builder.Property(i => i.Chave).HasMaxLength(200).IsRequired();
         builder.Property(i => i.TipoDoArquivo).HasMaxLength(30).IsRequired();
         builder.HasIndex(i => new { i.ProdutoId, i.Ordem });
+    }
+}
+
+internal sealed class ProdutoSeloConfiguration : IEntityTypeConfiguration<ProdutoSelo>
+{
+    public void Configure(EntityTypeBuilder<ProdutoSelo> builder)
+    {
+        builder.ToTable("produto_selos");
+        builder.HasOne(s => s.Selo).WithMany().HasForeignKey(s => s.SeloId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(s => new { s.ProdutoId, s.SeloId }).IsUnique();
     }
 }
 

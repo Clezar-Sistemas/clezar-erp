@@ -10,7 +10,10 @@ namespace ClezarERP.Api.Controllers;
 /// <summary>
 /// `Versao` é obrigatória ao atualizar (concorrência otimista) e ignorada ao criar. `LogoBase64` nulo mantém a logo; vazio a remove. `Cor` ("#rrggbb") vazia volta à cor padrão.
 /// </summary>
-public sealed record EmpresaRequest(string Nome, uint? Versao = null, string? LogoBase64 = null, string? Cor = null);
+public sealed record EmpresaRequest(string Nome, uint? Versao = null, string? LogoBase64 = null, string? Cor = null, string? Whatsapp = null, string? Instagram = null, string? Endereco = null)
+{
+    public DadosDaEmpresa ParaDados() => new(Nome, Cor, LogoBase64, Whatsapp, Instagram, Endereco);
+}
 
 public sealed record CriarUsuarioRequest(
     string Nome,
@@ -40,12 +43,12 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
     [HttpPost("empresas")]
     [Idempotente]
     public async Task<ActionResult<EmpresaDto>> CriarEmpresa(EmpresaRequest request, CancellationToken ct) =>
-        Responder(await empresas.CriarAsync(request.Nome, request.Cor, request.LogoBase64, ct));
+        Responder(await empresas.CriarAsync(request.ParaDados(), ct));
 
     [HttpPut("empresas/{id:guid}")]
     public async Task<ActionResult<EmpresaDto>> AtualizarEmpresa(Guid id, EmpresaRequest request, CancellationToken ct) =>
         request.Versao is { } versao
-            ? Responder(await empresas.AtualizarAsync(id, request.Nome, request.Cor, request.LogoBase64, versao, ct))
+            ? Responder(await empresas.AtualizarAsync(id, request.ParaDados(), versao, ct))
             : VersaoObrigatoria<EmpresaDto>();
 
     [HttpPost("empresas/{id:guid}/desativar")]
