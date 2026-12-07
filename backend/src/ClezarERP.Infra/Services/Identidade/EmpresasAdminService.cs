@@ -32,9 +32,9 @@ public sealed class EmpresasAdminService(ClezarDbContext db, IArmazenamentoDeIma
             ? await ObterAsync(id, ct)
             : ResultadoAdmin.Erro<EmpresaDto>(FalhaAdmin.NaoEncontrado);
 
-    public async Task<ResultadoAdmin<EmpresaDto>> AtualizarMinhaAsync(Guid usuarioId, Guid id, string nome, string? cor, string? logoBase64, uint versao, CancellationToken ct) =>
+    public async Task<ResultadoAdmin<EmpresaDto>> AtualizarMinhaAsync(Guid usuarioId, Guid id, DadosDaEmpresa dados, uint versao, CancellationToken ct) =>
         await DoUsuario(usuarioId).AnyAsync(e => e.Id == id, ct)
-            ? await AtualizarAsync(id, nome, cor, logoBase64, versao, ct)
+            ? await AtualizarAsync(id, dados, versao, ct)
             : ResultadoAdmin.Erro<EmpresaDto>(FalhaAdmin.NaoEncontrado);
 
     /// <summary>A tabela de empresas é global (sem RLS): é este filtro que separa as de cada usuário.</summary>
@@ -43,7 +43,7 @@ public sealed class EmpresasAdminService(ClezarDbContext db, IArmazenamentoDeIma
     private async Task<PaginaDeResultado<EmpresaDto>> ListarAsync(IQueryable<Empresa> empresas, ParametrosDeListagem parametros, CancellationToken ct)
     {
         // O banco devolve a chave do arquivo; o endereço é montado depois, fora da consulta.
-        var pagina = await empresas.AsNoTracking().ListarAsync(Mapa, parametros, e => new EmpresaDto(e.Id, e.Nome, e.Ativa, e.Version, e.LogoChave, e.Cor), ct);
+        var pagina = await empresas.AsNoTracking().ListarAsync(Mapa, parametros, e => new EmpresaDto(e.Id, e.Nome, e.Ativa, e.Version, e.LogoChave, e.Cor, e.Whatsapp, e.Instagram, e.Endereco), ct);
         return new PaginaDeResultado<EmpresaDto>([.. pagina.Itens.Select(e => e with { LogoUrl = Url(e.LogoUrl) })], pagina.Total);
     }
 
@@ -53,15 +53,18 @@ public sealed class EmpresasAdminService(ClezarDbContext db, IArmazenamentoDeIma
         return empresa is null ? ResultadoAdmin.Erro<EmpresaDto>(FalhaAdmin.NaoEncontrado) : ResultadoAdmin.Ok(Mapear(empresa));
     }
 
-    public async Task<ResultadoAdmin<EmpresaDto>> CriarAsync(string nome, string? cor, string? logoBase64, CancellationToken ct)
+    public async Task<ResultadoAdmin<EmpresaDto>> CriarAsync(DadosDaEmpresa dados, CancellationToken ct)
     {
-        var empresa = new Empresa { Nome = nome.Trim(), Cor = Normalizar(cor) };
+        ArgumentNullException.ThrowIfNull(dados);
+        var empresa = new Empresa();
+        Preencher(empresa, dados);
         db.Empresas.Add(empresa);
-        return await SalvarAsync(empresa, logoBase64, ct);
+        return await SalvarAsync(empresa, dados.LogoBase64, ct);
     }
 
-    public async Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, string nome, string? cor, string? logoBase64, uint versao, CancellationToken ct)
+    public async Task<ResultadoAdmin<EmpresaDto>> AtualizarAsync(Guid id, DadosDaEmpresa dados, uint versao, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(dados);
         var empresa = await db.Empresas.SingleOrDefaultAsync(e => e.Id == id, ct);
         if (empresa is null)
         {
@@ -69,9 +72,8 @@ public sealed class EmpresasAdminService(ClezarDbContext db, IArmazenamentoDeIma
         }
 
         db.Entry(empresa).Property(e => e.Version).OriginalValue = versao;
-        empresa.Nome = nome.Trim();
-        empresa.Cor = Normalizar(cor);
-        return await SalvarAsync(empresa, logoBase64, ct);
+        Preencher(empresa, dados);
+        return await SalvarAsync(empresa, dados.LogoBase64, ct);
     }
 
     /// <summary>
@@ -136,9 +138,18 @@ public sealed class EmpresasAdminService(ClezarDbContext db, IArmazenamentoDeIma
         return ResultadoAdmin.Ok(Mapear(empresa));
     }
 
-    private static string? Normalizar(string? cor) => string.IsNullOrWhiteSpace(cor) ? null : cor.ToLowerInvariant();
+    private static void Preencher(Empresa empresa, DadosDaEmpresa dados)
+    {
+        empresa.Nome = dados.Nome.Trim();
+        empresa.Cor = Opcional(dados.Cor)?.ToLowerInvariant();
+        empresa.Whatsapp = Opcional(new string([.. (dados.Whatsapp ?? "").Where(char.IsAsciiDigit)]));
+        empresa.Instagram = Opcional(dados.Instagram?.Trim().TrimStart('@'));
+        empresa.Endereco = Opcional(dados.Endereco);
+    }
+
+    private static string? Opcional(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
     private string? Url(string? chave) => chave is null ? null : armazenamento.UrlDe(chave);
 
-    private EmpresaDto Mapear(Empresa e) => new(e.Id, e.Nome, e.Ativa, e.Version, Url(e.LogoChave), e.Cor);
+    private EmpresaDto Mapear(Empresa e) => new(e.Id, e.Nome, e.Ativa, e.Version, Url(e.LogoChave), e.Cor, e.Whatsapp, e.Instagram, e.Endereco);
 }

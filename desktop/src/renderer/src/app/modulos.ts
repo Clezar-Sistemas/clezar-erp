@@ -8,7 +8,7 @@ export interface ItemDeModulo {
   disponivel: boolean;
   /** Em vez de abrir uma aba, abre um diálogo sobre a tela atual (ex.: parametrizar um módulo). */
   dialogo?: boolean;
-  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "produto" | "banco" | "cartao" | "receber" | "pagar" | "carteira" | "extrato" | "conciliacao" | "fluxo" | "agenda";
+  icone?: "mais" | "caixa" | "prancheta" | "documento" | "pessoas" | "grade" | "categoria" | "marca" | "colecao" | "composicao" | "selo" | "produto" | "banco" | "cartao" | "receber" | "pagar" | "carteira" | "extrato" | "conciliacao" | "fluxo" | "agenda";
 }
 
 /** As frentes de um módulo, na ordem padrão da tela. Relatórios é só do menu Relatórios. */
@@ -77,6 +77,7 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
       { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "colecao" },
       { id: "estoque/composicoes", rotulo: "Composições", disponivel: true, icone: "composicao" },
+      { id: "estoque/selos", rotulo: "Selos", disponivel: true, icone: "selo" },
       { id: "estoque/grades", rotulo: "Grades", disponivel: true, icone: "grade" },
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
     ],
@@ -204,6 +205,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "estoque/marcas": { plural: "Marcas", cadastro: "Cadastro de marca" },
   "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
   "estoque/composicoes": { plural: "Composições", cadastro: "Cadastro de composição" },
+  "estoque/selos": { plural: "Selos", cadastro: "Cadastro de selo" },
   "financeiro/categorias": { plural: "Categorias", cadastro: "Cadastro de categoria" },
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },

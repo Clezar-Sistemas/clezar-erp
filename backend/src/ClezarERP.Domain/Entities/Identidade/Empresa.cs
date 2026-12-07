@@ -14,5 +14,13 @@ public class Empresa : EntidadeBase
     /// <summary>Cor da empresa ("#rrggbb"), a luz atrás da tela de Início; nula, vale a cor padrão.</summary>
     public string? Cor { get; set; }
 
+    /// <summary>Só os dígitos, com DDD (e o país, se informado). Usado no catálogo (ADR 0020).</summary>
+    public string? Whatsapp { get; set; }
+
+    /// <summary>Usuário do Instagram, sem o "@".</summary>
+    public string? Instagram { get; set; }
+
+    public string? Endereco { get; set; }
+
     public ICollection<UsuarioEmpresa> Usuarios { get; } = [];
 }

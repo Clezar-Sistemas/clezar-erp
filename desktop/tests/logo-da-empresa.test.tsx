@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BarraDeModulos } from "@/app/BarraDeModulos";
 import { modulosVisiveis } from "@/app/modulos";
-import { logoDoPedido } from "@/features/administracao/empresas/EmpresasRotas";
+import { imagemDoPedido as logoDoPedido } from "@/shared/form/CampoDeImagem";
 
 const barra = (logoDaEmpresa?: string | null) =>
   render(<BarraDeModulos modulos={modulosVisiveis(false)} rota="inicio" aoEscolher={() => {}} expandida={false} logoDaEmpresa={logoDaEmpresa} />);

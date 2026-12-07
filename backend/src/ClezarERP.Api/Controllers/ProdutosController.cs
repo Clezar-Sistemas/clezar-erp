@@ -81,6 +81,7 @@ public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdut
                     FalhaDeProduto.CategoriaInvalida => ("categoriaId", "Escolha uma categoria ativa."),
                     FalhaDeProduto.ColecaoInvalida => ("colecaoId", "Escolha uma coleção ativa."),
                     FalhaDeProduto.ComposicaoInvalida => ("composicaoId", "Escolha uma composição ativa."),
+                    FalhaDeProduto.SeloInvalido => ("seloIds", "Escolha selos ativos."),
                     FalhaDeProduto.GradeInvalida => ("gradeId", "Escolha uma grade ativa."),
                     FalhaDeProduto.ImagemInvalida => ("dadosBase64", "Envie uma foto JPEG, PNG ou WebP de até 3 MB."),
                     FalhaDeProduto.LimiteDeImagens => ("imagens", "O produto já tem 5 fotos: uma principal e 4 extras."),

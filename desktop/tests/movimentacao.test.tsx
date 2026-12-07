@@ -33,6 +33,7 @@ function produto(): ProdutoCompleto {
     precoAtacado: 8,
     custo: null,
     ativo: true,
+    selos: [],
     skus: [
       { id: "s1", tamanhoId: "t1", tamanho: "P", saldo: 5 },
       { id: "s2", tamanhoId: "t2", tamanho: "M", saldo: 0 },
