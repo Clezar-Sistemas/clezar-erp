@@ -91,6 +91,7 @@ export const MODULOS: Modulo[] = [
       { id: "financeiro/categorias", rotulo: "Categorias", disponivel: true, icone: "categoria" },
       { id: "financeiro/contas", rotulo: "Contas bancárias", disponivel: true, icone: "banco" },
       { id: "financeiro/meios-de-pagamento", rotulo: "Meios de pagamento", disponivel: true, icone: "cartao" },
+      { id: "financeiro/operadoras", rotulo: "Operadoras", disponivel: true, icone: "banco" },
       { id: "financeiro/contas-recorrentes", rotulo: "Contas recorrentes", disponivel: true, icone: "agenda" },
     ],
     operacoes: [
@@ -207,6 +208,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },
   "financeiro/meios-de-pagamento": { plural: "Meios de pagamento", cadastro: "Cadastro de meio de pagamento" },
+  "financeiro/operadoras": { plural: "Operadoras", cadastro: "Cadastro de operadora" },
   "financeiro/contas-recorrentes": { plural: "Contas recorrentes", cadastro: "Cadastro de conta recorrente" },
   "administracao/empresas": { plural: "Empresas", cadastro: "Cadastro de empresa" },
   "administracao/usuarios": { plural: "Usuários", cadastro: "Cadastro de usuário" },

@@ -50,6 +50,8 @@ export const esquemaDeMeio = z.object({
   contaBancariaId: z.string(),
   prazoEmDiasUteis: z.string().refine((t) => inteiroDoTexto(t) >= 0 && inteiroDoTexto(t) <= 365, "O prazo vai de 0 a 365 dias úteis."),
   modo: z.enum(["TudoJunto", "ParcelaAParcela"]),
+  /** Vazio é "sem operadora": a venda parcelada vira um título só, como antes. */
+  operadoraId: z.string(),
   /** As células da tabela de taxas (só cartão). */
   taxas: z.record(z.string(), z.string().optional()).superRefine((celulas, contexto) => {
     for (const [chave, texto] of Object.entries(celulas)) {
@@ -67,6 +69,7 @@ export const VALORES_EM_BRANCO: ValoresDeMeio = {
   quemPagaATaxa: "Empresa",
   contaBancariaId: "",
   modo: "TudoJunto",
+  operadoraId: "",
   taxas: {},
 };
 
@@ -80,6 +83,7 @@ export function deMeioParaValores(m: MeioCompleto): ValoresDeMeio {
     contaBancariaId: m.contaBancariaId ?? "",
     prazoEmDiasUteis: String(m.prazoEmDiasUteis),
     modo: m.modo,
+    operadoraId: m.operadoraId ?? "",
     taxas: celulasDasTaxas(m.taxas),
   };
 }
@@ -110,6 +114,7 @@ export function paraPedido(v: ValoresDeMeio, versao: number | string | null): Pe
     contaBancariaId: v.contaBancariaId === "" ? null : v.contaBancariaId,
     prazoEmDiasUteis: inteiroDoTexto(v.prazoEmDiasUteis),
     modo: v.modo,
+    operadoraId: temTabelaDeTaxas(v.tipo) && v.operadoraId !== "" ? v.operadoraId : null,
     taxas: temTabelaDeTaxas(v.tipo) ? taxasDasCelulas(v.taxas as Celulas, ehCredito(v.tipo)) : [],
     versao,
   };

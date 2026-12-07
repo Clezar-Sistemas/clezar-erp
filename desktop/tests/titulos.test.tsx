@@ -13,6 +13,7 @@ const titulos = vi.hoisted(() => ({
   lancarContaAPagar: vi.fn(),
   lancarContaAReceber: vi.fn(),
   cancelarTitulo: vi.fn(),
+  substituirTitulos: vi.fn(),
   carregarContasAReceber: vi.fn(),
   carregarContasAPagar: vi.fn(),
   carregarClientesParaTitulo: vi.fn(),
@@ -22,26 +23,30 @@ const titulos = vi.hoisted(() => ({
 }));
 const contas = vi.hoisted(() => ({ carregarContasBancarias: vi.fn() }));
 const meios = vi.hoisted(() => ({ carregarMeios: vi.fn() }));
+const operadoras = vi.hoisted(() => ({ carregarOperadoras: vi.fn() }));
 const categorias = vi.hoisted(() => ({ obterArvoreDeCategoriasFinanceiras: vi.fn() }));
 const extrato = vi.hoisted(() => ({ carregarSaldos: vi.fn(), transferirEntreContas: vi.fn(), ajustarConta: vi.fn(), carregarExtrato: vi.fn() }));
 
 vi.mock("@/features/financeiro/titulos/api", () => titulos);
 vi.mock("@/features/financeiro/contas/api", () => contas);
 vi.mock("@/features/financeiro/meios/api", () => meios);
+vi.mock("@/features/financeiro/operadoras/api", () => operadoras);
 vi.mock("@/features/financeiro/categorias/api", () => categorias);
 vi.mock("@/features/financeiro/extrato/api", () => extrato);
 
 const { BaixarTitulo } = await import("@/features/financeiro/titulos/BaixarTitulo");
 const { NovoTitulo } = await import("@/features/financeiro/titulos/NovoTitulo");
 const { SaldosDasContas } = await import("@/features/financeiro/extrato/SaldosDasContas");
+const { SubstituirTitulos } = await import("@/features/financeiro/titulos/SubstituirTitulos");
 
 const vazia = { itens: [], total: 0 };
 
 function aReceber(): ContaAReceber {
   return {
     id: "t1", numero: 1, referencia: "CR-0001", descricao: "Venda 12", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-20", valor: 100, valorBaixado: 0, saldo: 100,
-    status: "Aberto", atrasado: false, clienteId: "cl1", revendedorId: null, pessoa: "Ana", categoriaFinanceiraId: null, categoria: null, meioDePagamentoId: "m1", meioDePagamento: "Crédito Stone",
+    status: "Aberto", atrasado: false, clienteId: "cl1", revendedorId: null, operadoraId: null, pessoa: "Ana", categoriaFinanceiraId: null, categoria: null, meioDePagamentoId: "m1", meioDePagamento: "Crédito Stone",
     bandeira: "Visa", parcelasNoCartao: 3, taxaPercentual: 2, valorLiquidoPrevisto: 98, origemTipo: null, origemId: null, observacao: null,
+    substituicaoId: null, substituicaoReferencia: null, substituicaoDeOrigemId: null, substituicaoDeOrigemReferencia: null,
   };
 }
 
@@ -57,9 +62,10 @@ function Tela({ children }: { children: React.ReactNode }) {
 }
 
 beforeEach(() => {
-  for (const f of [...Object.values(titulos), ...Object.values(contas), ...Object.values(meios), ...Object.values(categorias), ...Object.values(extrato)]) f.mockReset();
+  for (const f of [...Object.values(titulos), ...Object.values(contas), ...Object.values(meios), ...Object.values(operadoras), ...Object.values(categorias), ...Object.values(extrato)]) f.mockReset();
   for (const f of [titulos.carregarClientesParaTitulo, titulos.carregarRevendedoresParaTitulo, titulos.carregarFornecedoresParaTitulo, titulos.carregarCondicoesParaTitulo]) f.mockResolvedValue(vazia);
   titulos.carregarBaixas.mockResolvedValue([]);
+  operadoras.carregarOperadoras.mockResolvedValue({ itens: [{ id: "o1", nome: "Stone", ativo: true }], total: 1 });
   contas.carregarContasBancarias.mockResolvedValue({ itens: [{ id: "c1", nome: "Itaú PJ", tipo: "ContaCorrente", ativo: true }], total: 1 });
   meios.carregarMeios.mockResolvedValue({
     itens: [
@@ -307,5 +313,59 @@ describe("saldo das contas", () => {
 
     await waitFor(() => expect(extrato.ajustarConta).toHaveBeenCalledOnce());
     expect(extrato.ajustarConta.mock.calls[0]?.[0]).toMatchObject({ contaBancariaId: "c1", valor: "-5.50", motivo: "Diferença na contagem" });
+  });
+});
+
+describe("substituição de títulos", () => {
+  const parcela = (id: string, numero: number, valor: number, vencimento: string): ContaAReceber => ({ ...aReceber(), id, numero, referencia: `CR-000${numero}`, valor, saldo: valor, vencimento });
+
+  it("troca três títulos do cliente por dois e manda a diferença como juros", async () => {
+    titulos.substituirTitulos.mockResolvedValue({ ok: true, registro: { referencia: "SUB-000001" } });
+    const aoSubstituido = vi.fn();
+    render(
+      <Tela>
+        <SubstituirTitulos titulos={[parcela("a", 1, 100, "2026-12-01"), parcela("b", 2, 100, "2026-12-10"), parcela("c", 3, 100, "2026-12-20")]} aoFechar={vi.fn()} aoSubstituido={aoSubstituido} />
+      </Tela>,
+    );
+
+    expect(screen.getByRole("region", { name: "Antes" })).toHaveTextContent("CR-0001");
+    expect(screen.getByRole("region", { name: "Antes" })).toHaveTextContent("R$ 300,00");
+    // Começa com um título só, com o saldo todo e o vencimento do mais antigo; digitar 2 em Parcelas divide em duas partes.
+    expect(screen.getByLabelText("Valor do título novo 1")).toHaveValue("R$ 300,00");
+    await userEvent.clear(screen.getByLabelText("Parcelas"));
+    await userEvent.type(screen.getByLabelText("Parcelas"), "2");
+    expect(screen.getByLabelText("Valor do título novo 2")).toHaveValue("R$ 150,00");
+    expect(screen.queryByText(/Juros|Desconto/)).toBeNull();
+
+    await userEvent.click(screen.getByLabelText("Valor do título novo 2"));
+    await userEvent.keyboard("{Control>}a{/Control}160");
+    expect(screen.getByText("Juros R$ 10,00")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Substituir" }));
+
+    await waitFor(() => expect(titulos.substituirTitulos).toHaveBeenCalledOnce());
+    expect(titulos.substituirTitulos.mock.calls[0]?.[0]).toMatchObject({
+      titulosIds: ["a", "b", "c"],
+      novos: [
+        { valor: "150.00", vencimento: "2026-12-01" },
+        { valor: "160.00", vencimento: "2027-01-01" },
+      ],
+      operadoraId: null,
+    });
+    expect(aoSubstituido).toHaveBeenCalledOnce();
+  });
+
+  it("não deixa substituir títulos de pessoas diferentes nem título novo sem valor", async () => {
+    const outro = { ...parcela("b", 2, 50, "2026-12-10"), clienteId: "cl2", pessoa: "Bia" };
+    render(
+      <Tela>
+        <SubstituirTitulos titulos={[parcela("a", 1, 100, "2026-12-01"), outro]} aoFechar={vi.fn()} aoSubstituido={vi.fn()} />
+      </Tela>,
+    );
+
+    const botao = screen.getByRole("button", { name: "Substituir" });
+    expect(botao).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(botao);
+    expect(titulos.substituirTitulos).not.toHaveBeenCalled();
   });
 });

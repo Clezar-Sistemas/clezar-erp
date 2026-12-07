@@ -282,6 +282,30 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Cancelado", (await CorpoAsync(cancelada)).GetProperty("pagamentos")[0].GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task Venda_no_credito_em_2x_com_operadora_mostra_um_pagamento_e_cancelar_cancela_tambem_as_parcelas_substituidas()
+    {
+        var l = await LojaAsync(_ana);
+        var operadora = await CriarAsync(_ana, "/api/operadoras", new { nome = Nome("Stone") });
+        var stone = await CriarAsync(_ana, "/api/meios-de-pagamento", new { nome = Nome("Crédito Stone"), tipo = "CartaoDeCredito", aceitaParcelas = true, quemPagaATaxa = "Empresa", aguardaConciliacao = true, contaBancariaId = l.Conta, prazoEmDiasUteis = 1, modo = "TudoJunto", operadoraId = operadora, taxas = new[] { new { bandeira = "Qualquer", parcelas = 2, taxaPercentual = 4m } } });
+
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 2)], [Pago(stone, 100m, parcelas: 2)], l.Cliente));
+
+        // A venda mostra o que vai cair (o título da operadora); as duas parcelas do cliente ficam no financeiro, substituídas.
+        var pagamento = Assert.Single(venda.GetProperty("pagamentos").EnumerateArray());
+        Assert.Equal("Aberto", pagamento.GetProperty("status").GetString());
+        Assert.Equal(96m, pagamento.GetProperty("valorLiquido").GetDecimal());
+        var substituidas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{l.Cliente}&filtro=status:Substituido")));
+        Assert.Equal(2, substituidas.GetProperty("total").GetInt32());
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{venda.GetProperty("id").GetGuid()}/cancelar"), new { motivo = "Desistência do cliente", data = (string?)null });
+
+        Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
+        Assert.Equal("Cancelado", (await CorpoAsync(cancelada)).GetProperty("pagamentos")[0].GetProperty("status").GetString());
+        var canceladas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{l.Cliente}&filtro=status:Cancelado")));
+        Assert.Equal(2, canceladas.GetProperty("total").GetInt32());
+    }
+
     [Theory]
     [InlineData("semItens")]
     [InlineData("quantidadeZero")]

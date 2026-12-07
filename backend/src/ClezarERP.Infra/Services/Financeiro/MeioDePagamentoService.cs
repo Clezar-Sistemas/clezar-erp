@@ -46,11 +46,13 @@ public sealed class MeioDePagamentoService(ClezarDbContext db)
         m.ContaBancaria?.Nome,
         m.PrazoEmDiasUteis,
         m.Modo,
+        m.OperadoraId,
+        m.Operadora?.Nome,
         [.. m.Taxas.OrderBy(t => t.Parcelas).ThenBy(t => t.Bandeira).Select(t => new TaxaDeCartaoDto(t.Bandeira, t.Parcelas, t.TaxaPercentual))],
         m.Ativo,
         m.Version);
 
-    protected override IQueryable<MeioDePagamento> ComDetalhes(IQueryable<MeioDePagamento> consulta) => consulta.Include(m => m.ContaBancaria).Include(m => m.Taxas);
+    protected override IQueryable<MeioDePagamento> ComDetalhes(IQueryable<MeioDePagamento> consulta) => consulta.Include(m => m.ContaBancaria).Include(m => m.Operadora).Include(m => m.Taxas);
 
     protected override void Aplicar(MeioDePagamento registro, MeioDePagamentoRequest dados)
     {
@@ -61,6 +63,7 @@ public sealed class MeioDePagamentoService(ClezarDbContext db)
         registro.ContaBancariaId = dados.ContaBancariaId;
         registro.PrazoEmDiasUteis = dados.PrazoEmDiasUteis;
         registro.Modo = dados.Modo;
+        registro.OperadoraId = dados.Tipo.EhCartao() ? dados.OperadoraId : null;
 
         var existentes = registro.Taxas.ToDictionary(t => (t.Bandeira, t.Parcelas));
         var enviadas = dados.Taxas.ToDictionary(t => (t.Bandeira, t.Parcelas));
@@ -95,7 +98,8 @@ public sealed class MeioDePagamentoService(ClezarDbContext db)
 
     protected override async Task<bool> ReferenciasValidasAsync(MeioDePagamentoRequest dados, CancellationToken ct) =>
         // Carrega rastreado de propósito: o EF liga a conta ao meio, e a resposta já sai com o nome dela.
-        dados.ContaBancariaId is null || await Contexto.ContasBancarias.SingleOrDefaultAsync(c => c.Id == dados.ContaBancariaId, ct) is not null;
+        (dados.ContaBancariaId is null || await Contexto.ContasBancarias.SingleOrDefaultAsync(c => c.Id == dados.ContaBancariaId, ct) is not null)
+        && (dados.OperadoraId is null || await Contexto.Operadoras.SingleOrDefaultAsync(o => o.Id == dados.OperadoraId && o.Ativo, ct) is not null);
 
     public async Task<IReadOnlyList<MeioDePagamentoResumoDto>> CriarMeiosComunsAsync(CancellationToken ct)
     {

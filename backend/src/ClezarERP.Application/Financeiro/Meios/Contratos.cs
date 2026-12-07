@@ -20,6 +20,8 @@ public sealed record MeioDePagamentoDto(
     string? ContaBancaria,
     int PrazoEmDiasUteis,
     ModoDeRecebimento Modo,
+    Guid? OperadoraId,
+    string? Operadora,
     IReadOnlyList<TaxaDeCartaoDto> Taxas,
     bool Ativo,
     uint Versao) : ICadastroComNomeDto;
@@ -37,6 +39,7 @@ public sealed record MeioDePagamentoRequest(
     Guid? ContaBancariaId,
     int PrazoEmDiasUteis,
     ModoDeRecebimento Modo,
+    Guid? OperadoraId,
     IReadOnlyList<TaxaDeCartaoDto> Taxas,
     uint? Versao) : ICadastroComNomeRequest;
 

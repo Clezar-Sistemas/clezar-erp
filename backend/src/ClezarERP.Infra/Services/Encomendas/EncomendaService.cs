@@ -166,7 +166,7 @@ public sealed class EncomendaService(
             encomenda.Total,
             titulos.Where(t => t.Status != StatusDoTitulo.Cancelado).Sum(t => t.ValorBaixado),
             [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total))],
-            [.. titulos.Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
+            [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
             [.. entregas.OrderBy(v => v.Data).ThenBy(v => v.Numero).Select(v => new EntregaDaEncomendaDto(v.VendaId, Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), v.Numero), v.Data, v.Pecas, v.Status == StatusDaVenda.Cancelada))],
             (modelo ?? "").Replace("{cliente}", encomenda.Cliente.Nome, StringComparison.Ordinal).Replace("{referencia}", referencia, StringComparison.Ordinal)));
     }
@@ -384,7 +384,8 @@ public sealed class EncomendaService(
         foreach (var encomendaId in encomendaIds.OrderBy(id => itens.Values.First(i => i.EncomendaId == id).Encomenda.DataDoPedido).ThenBy(id => itens.Values.First(i => i.EncomendaId == id).Encomenda.Numero))
         {
             var daEncomenda = titulos.Where(t => t.OrigemId == encomendaId).ToList();
-            var soma = daEncomenda.Sum(t => t.Valor);
+            // O título trocado pela operadora não soma de novo: vale o que o substituiu.
+            var soma = daEncomenda.Where(t => t.Status != StatusDoTitulo.Substituido).Sum(t => t.Valor);
             if (daEncomenda.Count > 0 && jaCoberto + soma <= total)
             {
                 aTransferir.Add((encomendaId, [.. daEncomenda.Select(t => t.Id)]));

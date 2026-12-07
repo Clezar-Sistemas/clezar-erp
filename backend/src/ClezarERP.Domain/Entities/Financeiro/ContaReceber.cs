@@ -16,6 +16,24 @@ public sealed class ContaReceber : Titulo
 
     public Revendedor? Revendedor { get; set; }
 
+    /// <summary>
+    /// A operadora que deve, quando o título é o que substitui as parcelas do cliente numa venda no cartão antecipada (ou foi lançado para ela
+    /// numa substituição). Quem deve é um só: cliente, revendedor ou operadora.
+    /// </summary>
+    public Guid? OperadoraId { get; set; }
+
+    public Operadora? Operadora { get; set; }
+
+    /// <summary>A substituição que trocou este título por outros (preenchida só quando ele está <see cref="StatusDoTitulo.Substituido"/>).</summary>
+    public Guid? SubstituicaoId { get; set; }
+
+    public Substituicao? Substituicao { get; set; }
+
+    /// <summary>A substituição que gerou este título.</summary>
+    public Guid? SubstituicaoDeOrigemId { get; set; }
+
+    public Substituicao? SubstituicaoDeOrigem { get; set; }
+
     public Guid? MeioDePagamentoId { get; set; }
 
     public MeioDePagamento? MeioDePagamento { get; set; }

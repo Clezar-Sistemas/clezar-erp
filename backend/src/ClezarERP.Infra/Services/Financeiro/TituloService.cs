@@ -26,6 +26,8 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
 {
     protected ClezarDbContext Contexto => db;
 
+    protected INumeracao Numeracao => numeracao;
+
     protected abstract TipoDeNumeracao TipoDeNumeracao { get; }
 
     /// <summary>O título com tudo que o DTO mostra (pessoa, categoria...), para leitura.</summary>
@@ -106,9 +108,14 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
             return ResultadoDeTitulo.NaoEncontrado<TDto>();
         }
 
-        if (titulo.Status is StatusDoTitulo.Quitado or StatusDoTitulo.Cancelado)
+        if (titulo.Status is StatusDoTitulo.Quitado or StatusDoTitulo.Cancelado or StatusDoTitulo.Substituido)
         {
-            return ResultadoDeTitulo.NaoPermitido<TDto>(titulo.Status == StatusDoTitulo.Quitado ? "O título já está quitado." : "O título está cancelado.");
+            return ResultadoDeTitulo.NaoPermitido<TDto>(titulo.Status switch
+            {
+                StatusDoTitulo.Quitado => "O título já está quitado.",
+                StatusDoTitulo.Substituido => "O título foi substituído por outro: receba o título novo.",
+                _ => "O título está cancelado.",
+            });
         }
 
         if (dados.Valor > titulo.Saldo)
@@ -182,9 +189,9 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
             return ResultadoDeTitulo.Invalido<TDto>("motivo", "Explique o motivo do estorno.");
         }
 
-        if (titulo.Status == StatusDoTitulo.Cancelado)
+        if (titulo.Status is StatusDoTitulo.Cancelado or StatusDoTitulo.Substituido)
         {
-            return ResultadoDeTitulo.NaoPermitido<TDto>("O título está cancelado.");
+            return ResultadoDeTitulo.NaoPermitido<TDto>(titulo.Status == StatusDoTitulo.Cancelado ? "O título está cancelado." : "O título foi substituído por outro: estorne a baixa antes de substituir, não depois.");
         }
 
         // O lançamento que a baixa fez no extrato: o estorno devolve exatamente o contrário, na mesma conta.

@@ -440,6 +440,8 @@ public sealed class VendaService(
 
     private static VendaDto Mapear(Venda v, IReadOnlyList<ContaReceber> titulos)
     {
+        // As parcelas do cliente trocadas pela operadora (venda no cartão antecipada) são um assunto do financeiro: a venda mostra o que vai cair.
+        titulos = [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido)];
         var vigentes = titulos.Where(t => t.Status != StatusDoTitulo.Cancelado).ToList();
         var bruto = vigentes.Sum(t => t.Valor);
         var liquido = vigentes.Sum(t => t.ValorLiquidoPrevisto ?? t.Valor);

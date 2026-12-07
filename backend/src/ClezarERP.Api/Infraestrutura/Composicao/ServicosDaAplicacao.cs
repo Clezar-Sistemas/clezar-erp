@@ -41,6 +41,7 @@ using ClezarERP.Application.Financeiro.Consultas;
 using ClezarERP.Application.Financeiro.ContasRecorrentes;
 using ClezarERP.Application.Financeiro.Extrato;
 using ClezarERP.Application.Financeiro.Meios;
+using ClezarERP.Application.Financeiro.Operadoras;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Plataforma.Integracoes;
 using ClezarERP.Application.Plataforma.Jobs;
@@ -115,6 +116,7 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IRevendedorService, RevendedorService>();
         services.AddScoped<IFornecedorService, FornecedorService>();
         services.AddScoped<IMarcaService, MarcaService>();
+        services.AddScoped<IOperadoraService, OperadoraService>();
         services.AddScoped<IColecaoService, ColecaoService>();
         services.AddScoped<IComposicaoService, ComposicaoService>();
         services.AddScoped<ICategoriaService, CategoriaService>();

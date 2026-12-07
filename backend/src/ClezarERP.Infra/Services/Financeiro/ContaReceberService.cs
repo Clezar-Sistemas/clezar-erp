@@ -22,7 +22,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
     protected override int SentidoNaConta => 1;
 
     protected override IQueryable<ContaReceber> ParaLeitura => Contexto.ContasAReceber.AsNoTracking()
-        .Include(t => t.Cliente).Include(t => t.Revendedor).Include(t => t.CategoriaFinanceira).Include(t => t.MeioDePagamento);
+        .Include(t => t.Cliente).Include(t => t.Revendedor).Include(t => t.Operadora).Include(t => t.CategoriaFinanceira).Include(t => t.MeioDePagamento)
+        .Include(t => t.Substituicao).Include(t => t.SubstituicaoDeOrigem);
 
     protected override IQueryable<BaixaDeReceber> BaixasDo(Guid tituloId) =>
         Contexto.BaixasDeReceber.AsNoTracking().Include(b => b.ContaBancaria).Include(b => b.MeioDePagamento).Where(b => b.ContaReceberId == tituloId);
@@ -30,8 +31,9 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
     protected override Guid TituloDaBaixa(BaixaDeReceber baixa) => baixa.ContaReceberId;
 
     protected override MapaDeListagem<ContaReceber> CriarMapa(DateOnly hoje) =>
-        ComFiltrosDeTitulo(new MapaDeListagem<ContaReceber>(t => t.Id).Busca(t => t.Descricao, t => t.Cliente!.Nome, t => t.Revendedor!.Nome), hoje)
-            .Ordenavel("pessoa", t => t.Cliente != null ? t.Cliente.Nome : t.Revendedor!.Nome)
+        ComFiltrosDeTitulo(new MapaDeListagem<ContaReceber>(t => t.Id).Busca(t => t.Descricao, t => t.Cliente!.Nome, t => t.Revendedor!.Nome, t => t.Operadora!.Nome), hoje)
+            .Ordenavel("pessoa", t => t.Cliente != null ? t.Cliente.Nome : t.Revendedor != null ? t.Revendedor.Nome : t.Operadora != null ? t.Operadora.Nome : "")
+            .FiltroIgual("operadoraId", t => t.OperadoraId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
             .FiltroIgual("clienteId", t => t.ClienteId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
             .FiltroIgual("revendedorId", t => t.RevendedorId, texto => (Guid.TryParse(texto, out var id), (Guid?)id));
 
@@ -50,7 +52,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         t.EstaAtrasado(hoje),
         t.ClienteId,
         t.RevendedorId,
-        t.Cliente?.Nome ?? t.Revendedor?.Nome ?? "Consumidor final",
+        t.OperadoraId,
+        t.Cliente?.Nome ?? t.Revendedor?.Nome ?? t.Operadora?.Nome ?? "Consumidor final",
         t.CategoriaFinanceiraId,
         t.CategoriaFinanceira?.Nome,
         t.MeioDePagamentoId,
@@ -61,7 +64,13 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         t.ValorLiquidoPrevisto,
         t.OrigemTipo,
         t.OrigemId,
-        t.Observacao);
+        t.Observacao,
+        t.SubstituicaoId,
+        t.Substituicao is null ? null : ReferenciaDaSubstituicao(t.Substituicao.Numero),
+        t.SubstituicaoDeOrigemId,
+        t.SubstituicaoDeOrigem is null ? null : ReferenciaDaSubstituicao(t.SubstituicaoDeOrigem.Numero));
+
+    private static string ReferenciaDaSubstituicao(long numero) => Referencia.Formatar(Domain.Numeracao.TipoDeNumeracao.Substituicao.PrefixoPadrao(), numero);
 
     protected override BaixaDto Mapear(BaixaDeReceber b) => new(
         b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, b.Taxa, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao, b.EstornadaEm, b.MotivoDoEstorno);
@@ -112,7 +121,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
             return ResultadoDeTitulo.NaoPermitido<int>("Há parcela já recebida depois do lançamento. Estorne essas baixas antes de cancelar.");
         }
 
-        foreach (var titulo in titulos)
+        foreach (var titulo in titulos.Where(t => t.Status != StatusDoTitulo.Substituido))
         {
             foreach (var baixa in titulo.Baixas.Where(b => !b.Estornada))
             {
@@ -128,7 +137,19 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
 
         var ids = titulos.Select(t => t.Id).ToList();
         var paraCancelar = await Contexto.ContasAReceber.Where(t => ids.Contains(t.Id)).ToListAsync(ct);
-        paraCancelar.ForEach(t => t.Cancelar());
+        foreach (var titulo in paraCancelar)
+        {
+            // O título trocado por outro (as parcelas do cliente na venda no cartão) acompanha o documento: sai junto com o que o substituiu.
+            if (titulo.Status == StatusDoTitulo.Substituido)
+            {
+                titulo.CancelarSubstituido();
+            }
+            else
+            {
+                titulo.Cancelar();
+            }
+        }
+
         return await SalvarAsync(ct) ? ResultadoDeTitulo.Ok(paraCancelar.Count) : ResultadoDeTitulo.Conflito<int>();
     }
 
@@ -208,6 +229,13 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         var valorDoTitulo = repassar ? Arredondar(dados.Valor / (1m - taxa!.Value / 100m)) : dados.Valor;
 
         var umSoTitulo = ehCartao && meio!.Tipo == MetodoDePagamento.CartaoDeCredito && meio.Modo == ModoDeRecebimento.TudoJunto;
+
+        // Com operadora cadastrada, o cliente continua devendo as parcelas que combinou, e elas são substituídas por um título só, devido pela operadora.
+        if (umSoTitulo && meio!.OperadoraId is not null && dados.Parcelas > 1)
+        {
+            return await GravarSubstituidoPelaOperadoraAsync(dados, meio, vencimento, bandeira!.Value, taxa, valorDoTitulo, repassar, origemTipo, origemId, ct);
+        }
+
         var parcelas = umSoTitulo ? [new ParcelaCalculada(1, vencimento, valorDoTitulo)] : Parcelamento.Mensais(valorDoTitulo, dados.Parcelas, vencimento);
 
         var titulos = parcelas.Select(p => new ContaReceber
@@ -232,6 +260,196 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         }).ToList();
 
         return await GravarAsync(titulos, ct);
+    }
+
+    /// <summary>
+    /// A venda no cartão antecipada pela operadora: o cliente fica com as parcelas que combinou (já substituídas) e a operadora com um título só,
+    /// com a taxa e o líquido. A substituição é automática e nasce junto, na mesma transação.
+    /// </summary>
+    private async Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> GravarSubstituidoPelaOperadoraAsync(
+        ContaReceberRequest dados, MeioDePagamento meio, DateOnly vencimento, BandeiraDeCartao bandeira, decimal? taxa, decimal valorDoTitulo, bool repassar, string? origemTipo, Guid? origemId, CancellationToken ct)
+    {
+        await using var propria = Contexto.Database.CurrentTransaction is null ? await Contexto.Database.BeginTransactionAsync(ct) : null;
+
+        var substituicao = new Substituicao
+        {
+            Numero = await Numeracao.ProximoNumeroAsync(Domain.Numeracao.TipoDeNumeracao.Substituicao, ct),
+            Data = dados.Emissao,
+            Automatica = true,
+            ValorSubstituido = valorDoTitulo,
+            ValorNovo = valorDoTitulo,
+            Observacao = $"{meio.Nome} em {dados.Parcelas}x",
+        };
+        Contexto.Add(substituicao);
+
+        var titulos = new List<ContaReceber>();
+        foreach (var p in Parcelamento.Mensais(valorDoTitulo, dados.Parcelas, vencimento))
+        {
+            var doCliente = NovoTitulo(dados, origemTipo, origemId);
+            doCliente.ClienteId = dados.ClienteId;
+            doCliente.RevendedorId = dados.RevendedorId;
+            doCliente.Parcela = p.Numero;
+            doCliente.TotalDeParcelas = dados.Parcelas;
+            doCliente.Vencimento = p.Vencimento;
+            doCliente.Valor = p.Valor;
+            doCliente.MeioDePagamentoId = meio.Id;
+            doCliente.Bandeira = bandeira;
+            doCliente.ParcelasNoCartao = dados.Parcelas;
+            doCliente.Substituir();
+            doCliente.SubstituicaoId = substituicao.Id;
+            titulos.Add(doCliente);
+        }
+
+        var daOperadora = NovoTitulo(dados, origemTipo, origemId);
+        daOperadora.OperadoraId = meio.OperadoraId;
+        daOperadora.Vencimento = vencimento;
+        daOperadora.Valor = valorDoTitulo;
+        daOperadora.MeioDePagamentoId = meio.Id;
+        daOperadora.Bandeira = bandeira;
+        daOperadora.ParcelasNoCartao = dados.Parcelas;
+        daOperadora.TaxaPercentual = taxa;
+        daOperadora.TaxaRepassadaAoCliente = repassar;
+        daOperadora.ValorLiquidoPrevisto = taxa is { } t ? valorDoTitulo - Arredondar(valorDoTitulo * t / 100m) : null;
+        daOperadora.SubstituicaoDeOrigemId = substituicao.Id;
+        titulos.Add(daOperadora);
+
+        var gravados = await GravarAsync(titulos, ct);
+        if (propria is not null)
+        {
+            await propria.CommitAsync(ct);
+        }
+
+        return gravados;
+    }
+
+    private static ContaReceber NovoTitulo(ContaReceberRequest dados, string? origemTipo, Guid? origemId) => new()
+    {
+        Descricao = dados.Descricao.Trim(),
+        CategoriaFinanceiraId = dados.CategoriaFinanceiraId,
+        OrigemTipo = origemTipo,
+        OrigemId = origemId,
+        Observacao = dados.Observacao,
+    };
+
+    /// <inheritdoc />
+    public async Task<ResultadoDeTitulo<SubstituicaoDto>> SubstituirAsync(SubstituicaoRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+        static ResultadoDeTitulo<SubstituicaoDto> Falha(string campo, string erro) => ResultadoDeTitulo.Invalido<SubstituicaoDto>(campo, erro);
+
+        var ids = dados.TitulosIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return Falha("titulosIds", "Escolha os títulos que serão substituídos.");
+        }
+
+        if (dados.Novos.Count == 0)
+        {
+            return Falha("novos", "Informe os títulos que entram no lugar.");
+        }
+
+        if (dados.Novos.Any(n => n.Valor <= 0 || n.Valor != Arredondar(n.Valor)))
+        {
+            return Falha("novos", "Todo título novo precisa de valor maior que zero, em reais e centavos.");
+        }
+
+        var antigos = await Contexto.ContasAReceber.Where(t => ids.Contains(t.Id)).ToListAsync(ct);
+        if (antigos.Count != ids.Count)
+        {
+            return Falha("titulosIds", "Algum título não foi encontrado.");
+        }
+
+        if (antigos.Any(t => !t.PodeSubstituir))
+        {
+            return ResultadoDeTitulo.NaoPermitido<SubstituicaoDto>("Só se substitui título aberto ou parcial.");
+        }
+
+        if (antigos.Select(t => (t.ClienteId, t.RevendedorId, t.OperadoraId)).Distinct().Count() > 1)
+        {
+            return ResultadoDeTitulo.NaoPermitido<SubstituicaoDto>("Os títulos substituídos precisam ser da mesma pessoa.");
+        }
+
+        Guid? operadoraNova = null;
+        if (dados.OperadoraId is { } operadoraId)
+        {
+            if (!await Contexto.Operadoras.AnyAsync(o => o.Id == operadoraId && o.Ativo, ct))
+            {
+                return Falha("operadoraId", "A operadora não foi encontrada ou está desativada.");
+            }
+
+            operadoraNova = operadoraId;
+        }
+
+        var saldo = antigos.Sum(t => t.Saldo);
+        var valorNovo = dados.Novos.Sum(n => n.Valor);
+        var primeiro = antigos[0];
+        var mesmaOrigem = antigos.Select(t => (t.OrigemTipo, t.OrigemId)).Distinct().Count() == 1;
+        var mesmaCategoria = antigos.Select(t => t.CategoriaFinanceiraId).Distinct().Count() == 1;
+
+        await using var transacao = Contexto.Database.CurrentTransaction is null ? await Contexto.Database.BeginTransactionAsync(ct) : null;
+        var substituicao = new Substituicao
+        {
+            Numero = await Numeracao.ProximoNumeroAsync(Domain.Numeracao.TipoDeNumeracao.Substituicao, ct),
+            Data = dados.Data,
+            Automatica = false,
+            ValorSubstituido = saldo,
+            ValorNovo = valorNovo,
+            Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim(),
+        };
+        Contexto.Add(substituicao);
+        foreach (var titulo in antigos)
+        {
+            titulo.Substituir();
+            titulo.SubstituicaoId = substituicao.Id;
+        }
+
+        if (!await SalvarAsync(ct))
+        {
+            return ResultadoDeTitulo.Conflito<SubstituicaoDto>();
+        }
+
+        var referencia = ReferenciaDaSubstituicao(substituicao.Numero);
+        var novos = dados.Novos.Select((n, i) => new ContaReceber
+        {
+            ClienteId = operadoraNova is null ? primeiro.ClienteId : null,
+            RevendedorId = operadoraNova is null ? primeiro.RevendedorId : null,
+            OperadoraId = operadoraNova ?? primeiro.OperadoraId,
+            Descricao = string.IsNullOrWhiteSpace(n.Descricao) ? $"Substituição {referencia}" : n.Descricao.Trim(),
+            Parcela = i + 1,
+            TotalDeParcelas = dados.Novos.Count,
+            Vencimento = n.Vencimento,
+            Valor = n.Valor,
+            CategoriaFinanceiraId = mesmaCategoria ? primeiro.CategoriaFinanceiraId : null,
+            OrigemTipo = mesmaOrigem ? primeiro.OrigemTipo : null,
+            OrigemId = mesmaOrigem ? primeiro.OrigemId : null,
+            SubstituicaoDeOrigemId = substituicao.Id,
+        }).ToList();
+
+        var gravados = await GravarAsync(novos, ct);
+        if (!gravados.Sucesso)
+        {
+            return ResultadoDeTitulo.Conflito<SubstituicaoDto>();
+        }
+
+        if (transacao is not null)
+        {
+            await transacao.CommitAsync(ct);
+        }
+
+        var hoje = Hoje;
+        var trocados = await ParaLeitura.Where(t => ids.Contains(t.Id)).OrderBy(t => t.Numero).ToListAsync(ct);
+        return ResultadoDeTitulo.Ok(new SubstituicaoDto(
+            substituicao.Id,
+            substituicao.Numero,
+            referencia,
+            substituicao.Data,
+            substituicao.Automatica,
+            substituicao.ValorSubstituido,
+            substituicao.ValorNovo,
+            substituicao.Diferenca,
+            substituicao.Observacao,
+            [.. trocados.Select(t => Mapear(t, hoje))],
+            gravados.Valor!));
     }
 
     /// <summary>A taxa da bandeira para as parcelas; sem ela, a da bandeira "Qualquer"; sem nenhuma, não há taxa cadastrada.</summary>

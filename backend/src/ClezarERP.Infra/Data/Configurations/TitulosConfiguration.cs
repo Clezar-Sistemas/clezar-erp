@@ -18,7 +18,7 @@ internal abstract class TituloConfiguration<TTitulo>(string tabela) : IEntityTyp
             t.HasCheckConstraint($"ck_{tabela}_valor", "valor > 0");
             t.HasCheckConstraint($"ck_{tabela}_baixado", "valor_baixado >= 0 AND valor_baixado <= valor");
             t.HasCheckConstraint($"ck_{tabela}_parcela", "total_de_parcelas >= 1 AND parcela BETWEEN 1 AND total_de_parcelas");
-            t.HasCheckConstraint($"ck_{tabela}_status", "status IN ('Aberto', 'Parcial', 'Quitado', 'Cancelado')");
+            t.HasCheckConstraint($"ck_{tabela}_status", "status IN ('Aberto', 'Parcial', 'Quitado', 'Cancelado', 'Substituido')");
             ConfigurarTabela(t);
         });
 
@@ -54,8 +54,10 @@ internal sealed class ContaReceberConfiguration() : TituloConfiguration<ContaRec
 {
     protected override void ConfigurarTabela(TableBuilder<ContaReceber> tabela)
     {
-        // Um cliente ou um revendedor, nunca os dois. Sem nenhum só o que nasce de um documento (a venda de consumidor final).
-        tabela.HasCheckConstraint("ck_contas_a_receber_pessoa", "NOT (cliente_id IS NOT NULL AND revendedor_id IS NOT NULL)");
+        // Quem deve é um só: cliente, revendedor ou operadora. Sem nenhum só o que nasce de um documento (a venda de consumidor final).
+        tabela.HasCheckConstraint("ck_contas_a_receber_pessoa", "num_nonnulls(cliente_id, revendedor_id, operadora_id) <= 1");
+        // O título trocado aponta para a substituição que o trocou, e só ele.
+        tabela.HasCheckConstraint("ck_contas_a_receber_substituicao", "(status = 'Substituido') = (substituicao_id IS NOT NULL) OR status = 'Cancelado'");
         tabela.HasCheckConstraint("ck_contas_a_receber_taxa", "taxa_percentual IS NULL OR taxa_percentual BETWEEN 0 AND 100");
     }
 
@@ -67,6 +69,9 @@ internal sealed class ContaReceberConfiguration() : TituloConfiguration<ContaRec
         builder.Property(c => c.TaxaRepassadaAoCliente).HasDefaultValue(false);
         builder.HasOne(c => c.Cliente).WithMany().HasForeignKey(c => c.ClienteId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(c => c.Revendedor).WithMany().HasForeignKey(c => c.RevendedorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(c => c.Operadora).WithMany().HasForeignKey(c => c.OperadoraId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(c => c.Substituicao).WithMany().HasForeignKey(c => c.SubstituicaoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(c => c.SubstituicaoDeOrigem).WithMany().HasForeignKey(c => c.SubstituicaoDeOrigemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(c => c.MeioDePagamento).WithMany().HasForeignKey(c => c.MeioDePagamentoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(c => c.Baixas).WithOne(b => b.ContaReceber).HasForeignKey(b => b.ContaReceberId).OnDelete(DeleteBehavior.Restrict);
     }

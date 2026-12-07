@@ -19,6 +19,7 @@ public sealed record ContaReceberDto(
     bool Atrasado,
     Guid? ClienteId,
     Guid? RevendedorId,
+    Guid? OperadoraId,
     string Pessoa,
     Guid? CategoriaFinanceiraId,
     string? Categoria,
@@ -30,7 +31,11 @@ public sealed record ContaReceberDto(
     decimal? ValorLiquidoPrevisto,
     string? OrigemTipo,
     Guid? OrigemId,
-    string? Observacao);
+    string? Observacao,
+    Guid? SubstituicaoId,
+    string? SubstituicaoReferencia,
+    Guid? SubstituicaoDeOrigemId,
+    string? SubstituicaoDeOrigemReferencia);
 
 public sealed record ContaPagarDto(
     Guid Id,
@@ -72,6 +77,35 @@ public sealed record ContaReceberRequest(
     Guid? CategoriaFinanceiraId,
     string? Observacao,
     bool RepassarTaxaAoCliente = false);
+
+/// <summary>Um dos títulos que entram numa substituição: quanto vale, quando vence e, se quiser, a descrição (sem ela, "Substituição SUB-…").</summary>
+public sealed record NovoTituloDaSubstituicao(decimal Valor, DateOnly Vencimento, string? Descricao);
+
+/// <summary>
+/// Troca títulos a receber por outros. Os <c>TitulosIds</c> precisam estar abertos ou parciais e ser todos da mesma pessoa (cliente, revendedor
+/// ou operadora); o saldo deles passa para os <c>Novos</c>. Os novos são da mesma pessoa, ou da <c>OperadoraId</c> quando informada (o cliente
+/// deixa de dever e a operadora passa a dever). A diferença entre a soma dos novos e a dos saldos é juros (se sobra) ou desconto (se falta)
+/// e fica registrada. Os trocados viram Substituído, sem baixa nem lançamento no extrato.
+/// </summary>
+public sealed record SubstituicaoRequest(
+    DateOnly Data,
+    IReadOnlyList<Guid> TitulosIds,
+    IReadOnlyList<NovoTituloDaSubstituicao> Novos,
+    Guid? OperadoraId,
+    string? Observacao);
+
+public sealed record SubstituicaoDto(
+    Guid Id,
+    long Numero,
+    string Referencia,
+    DateOnly Data,
+    bool Automatica,
+    decimal ValorSubstituido,
+    decimal ValorNovo,
+    decimal Diferenca,
+    string? Observacao,
+    IReadOnlyList<ContaReceberDto> Substituidos,
+    IReadOnlyList<ContaReceberDto> Novos);
 
 /// <summary>
 /// Lança uma conta a pagar. Com <c>CondicaoDePagamentoId</c> (30/60/90), as parcelas e os vencimentos vêm dela a partir da
@@ -209,6 +243,9 @@ public interface IContaReceberService : ITituloService<ContaReceberDto, ContaRec
     /// só esses; sem, todos os que não estão cancelados. Devolve quantos foram passados.
     /// </summary>
     Task<ResultadoDeTitulo<int>> TransferirOrigemAsync(string deTipo, Guid deId, string paraTipo, Guid paraId, IReadOnlyCollection<Guid>? soOsTitulos, CancellationToken ct);
+
+    /// <summary>Troca os títulos por outros (ver <see cref="SubstituicaoRequest"/>) e devolve a substituição com os dois lados.</summary>
+    Task<ResultadoDeTitulo<SubstituicaoDto>> SubstituirAsync(SubstituicaoRequest dados, CancellationToken ct);
 }
 
 public interface IContaPagarService : ITituloService<ContaPagarDto, ContaPagarRequest>

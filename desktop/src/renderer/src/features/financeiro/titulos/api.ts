@@ -14,6 +14,8 @@ export type PedidoDeContaAPagar = components["schemas"]["ContaPagarRequest"];
 export type PedidoDeBaixa = components["schemas"]["BaixaRequest"];
 export type Baixa = components["schemas"]["BaixaDto"];
 export type TotaisDeTitulos = components["schemas"]["TotaisDeTitulosDto"];
+export type PedidoDeSubstituicao = components["schemas"]["SubstituicaoRequest"];
+export type Substituicao = components["schemas"]["SubstituicaoDto"];
 
 /** Os dois lados do financeiro: o que se recebe e o que se paga. */
 export type LadoDoTitulo = "receber" | "pagar";
@@ -96,3 +98,9 @@ export const carregarClientesParaTitulo = carregarDoServidor<OpcaoDePessoa>((que
 export const carregarRevendedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/revendedores", { params: { query } }));
 export const carregarFornecedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/fornecedores", { params: { query } }));
 export const carregarCondicoesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/condicoes-de-pagamento", { params: { query } }));
+
+/** Troca títulos a receber por outros (ver a substituição financeira no ADR 0010). */
+export async function substituirTitulos(pedido: PedidoDeSubstituicao): Promise<ResultadoDoTitulo<Substituicao>> {
+  const { data, error, response } = await clienteApi().POST("/api/contas-a-receber/substituicoes", { body: pedido, headers: chaveDeIdempotencia() });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}

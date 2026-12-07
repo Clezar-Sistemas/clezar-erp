@@ -237,6 +237,8 @@ internal sealed class MovimentarRequestValidator : AbstractValidator<MovimentarR
 
 internal sealed class MarcaRequestValidator : CadastroComNomeRequestValidator<MarcaRequest>;
 
+internal sealed class OperadoraRequestValidator : CadastroComNomeRequestValidator<ClezarERP.Application.Financeiro.Operadoras.OperadoraRequest>;
+
 internal sealed class ColecaoRequestValidator : CadastroComNomeRequestValidator<ColecaoRequest>;
 
 internal sealed class ComposicaoRequestValidator : CadastroComNomeRequestValidator<ComposicaoRequest>;
@@ -330,5 +332,22 @@ internal sealed class TaxaDeCartaoValidator : AbstractValidator<TaxaDeCartaoDto>
         RuleFor(x => x.Bandeira).IsInEnum();
         RuleFor(x => x.Parcelas).InclusiveBetween(1, 24).WithMessage("O número de parcelas vai de 1 a 24.");
         RuleFor(x => x.TaxaPercentual).InclusiveBetween(0m, 100m).WithMessage("O percentual vai de 0 a 100.");
+    }
+}
+
+internal sealed class SubstituicaoRequestValidator : AbstractValidator<ClezarERP.Application.Financeiro.Titulos.SubstituicaoRequest>
+{
+    public SubstituicaoRequestValidator()
+    {
+        RuleFor(x => x.Data).NotEmpty().WithMessage("Informe a data da substituição.");
+        RuleFor(x => x.TitulosIds).NotNull().Must(i => i is { Count: > 0 and <= 200 }).WithMessage("Escolha de 1 a 200 títulos para substituir.");
+        RuleFor(x => x.Novos).NotNull().Must(n => n is { Count: > 0 and <= 60 }).WithMessage("Informe de 1 a 60 títulos novos.");
+        RuleForEach(x => x.Novos).ChildRules(n =>
+        {
+            n.RuleFor(v => v.Valor).GreaterThan(0).WithMessage("O valor do título novo precisa ser maior que zero.");
+            n.RuleFor(v => v.Vencimento).NotEmpty().WithMessage("Informe o vencimento do título novo.");
+            n.RuleFor(v => v.Descricao).MaximumLength(200).WithMessage("A descrição vai até 200 caracteres.");
+        });
+        RuleFor(x => x.Observacao).MaximumLength(500).WithMessage("A observação vai até 500 caracteres.");
     }
 }

@@ -14,7 +14,7 @@ import { rotuloDoStatus } from "./valores";
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
 const TOM_DO_STATUS: Record<StatusDaCompra, TomDoSelo> = { Registrada: "sucesso", Cancelada: "neutro" };
-const TOM_DA_PARCELA = { Aberto: "neutro", Parcial: "alerta", Quitado: "sucesso", Cancelado: "neutro" } as const;
+const TOM_DA_PARCELA = { Aberto: "neutro", Parcial: "alerta", Quitado: "sucesso", Cancelado: "neutro", Substituido: "neutro" } as const;
 
 interface Props {
   /** A compra a mostrar; nulo mantém o diálogo fechado. */
@@ -154,7 +154,7 @@ function ConteudoDaCompra({ compraId, aoFechar, aoCancelada }: { compraId: strin
               </span>
               <span className="flex items-center gap-3 tabular-nums">
                 {emReais(p.valor)}
-                <Selo tom={TOM_DA_PARCELA[p.status]}>{p.status === "Aberto" ? "Aberta" : p.status === "Parcial" ? "Parcial" : p.status === "Quitado" ? "Paga" : "Cancelada"}</Selo>
+                <Selo tom={TOM_DA_PARCELA[p.status]}>{p.status === "Aberto" ? "Aberta" : p.status === "Parcial" ? "Parcial" : p.status === "Quitado" ? "Paga" : p.status === "Substituido" ? "Substituída" : "Cancelada"}</Selo>
               </span>
             </li>
           ))}

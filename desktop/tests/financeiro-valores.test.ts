@@ -195,6 +195,8 @@ describe("meio de pagamento", () => {
     contaBancaria: "Itaú PJ",
     prazoEmDiasUteis: 1,
     modo: "TudoJunto",
+    operadoraId: null,
+    operadora: null,
     taxas: [{ bandeira: "Visa", parcelas: 3, taxaPercentual: 4.5 }],
     ativo: true,
     versao: 4,
@@ -228,6 +230,7 @@ describe("meio de pagamento", () => {
       contaBancariaId: "c1",
       prazoEmDiasUteis: "1",
       modo: "TudoJunto",
+      operadoraId: "",
       taxas: { P3_Visa: "4,5" },
     });
     expect(deMeioParaValores(registro({ contaBancariaId: null, contaBancaria: null, taxas: [] }))).toMatchObject({ contaBancariaId: "", taxas: {} });
@@ -271,6 +274,7 @@ describe("meio de pagamento", () => {
       contaBancariaId: "c1",
       prazoEmDiasUteis: 1,
       modo: "TudoJunto",
+      operadoraId: null,
       taxas: [{ bandeira: "Visa", parcelas: 3, taxaPercentual: 4.5 }],
       versao: 4,
     });

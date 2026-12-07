@@ -139,6 +139,9 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const [filtrosAbertos, setFiltrosAbertos] = useState(true);
   const [menuDaLinha, setMenuDaLinha] = useState<{ x: number; y: number; itens: ItemDoMenu[]; origem: string; aoLado: boolean } | null>(null);
   const idBusca = useId();
+  // Com linhas marcadas a busca perde a vez: recolhe para a lupa (a pessoa pode reabri-la, e digitar desmarca o que estava marcado).
+  const [buscaReaberta, setBuscaReaberta] = useState(false);
+  const campoDeBusca = useRef<HTMLInputElement>(null);
   const corpo = useRef<HTMLTableSectionElement>(null);
 
   // Busca digitada → params, depois de uma pausa (uma consulta por pausa, não por tecla).
@@ -153,6 +156,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     setParams((p) => ({ ...p, busca: texto, filtros: {}, pagina: 1 }));
   }, []);
   useBuscaPedida(chave, buscarPorPedido);
+
+  const buscaRecolhida = selecao !== undefined && marcadas.size > 0 && !buscaReaberta;
+  useEffect(() => {
+    if (marcadas.size === 0) setBuscaReaberta(false);
+  }, [marcadas.size]);
+  useEffect(() => {
+    if (buscaReaberta) campoDeBusca.current?.focus();
+  }, [buscaReaberta]);
 
   const { pagina, carregando, erro, recarregar } = useCargaDaGrid(carregar, params, config.agrupar ?? null);
   useEffect(() => {
@@ -352,16 +363,28 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <IconeMais width={18} height={18} />
           </button>
         )}
-        <div className="relative min-w-48 max-w-2xl flex-1">
+        <div className={cn("relative max-w-full shrink-0 overflow-hidden rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", buscaRecolhida ? "w-10" : "w-60")}>
           <Input
             id={idBusca}
+            ref={campoDeBusca}
             type="search"
             aria-label="Buscar"
             value={buscaDigitada}
-            className="h-10 rounded-full border-transparent bg-campo pl-11 shadow-none focus-visible:bg-cartao"
-            onChange={(e) => setBuscaDigitada(e.target.value)}
+            tabIndex={buscaRecolhida ? -1 : undefined}
+            className={cn("h-10 rounded-full border-transparent bg-campo pl-11 shadow-none transition-opacity duration-200 focus-visible:bg-cartao", buscaRecolhida && "pointer-events-none opacity-0")}
+            onChange={(e) => {
+              setBuscaDigitada(e.target.value);
+              // Quem volta a pesquisar deixou de escolher linhas: a marcação sai.
+              if (marcadas.size > 0) limparMarcas();
+            }}
           />
-          <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
+          {buscaRecolhida ? (
+            <button type="button" className="absolute inset-0 inline-flex cursor-pointer items-center justify-center rounded-full bg-campo text-suave hover:text-texto active:scale-95" aria-label="Abrir a busca" title="Buscar" onClick={() => setBuscaReaberta(true)}>
+              <IconeBusca width={18} height={18} />
+            </button>
+          ) : (
+            <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
+          )}
         </div>
         {segmentados.map(({ coluna, opcoes }) => (
           <Segmentado key={coluna.id} rotulo={coluna.titulo} opcoes={opcoes} valor={params.filtros[coluna.id] ?? ""} aoMudar={(v) => filtrar(coluna.id, v)} />

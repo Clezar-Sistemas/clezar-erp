@@ -118,6 +118,10 @@ public class ClezarDbContext : DbContext
 
     public DbSet<TaxaDeCartao> TaxasDeCartao => Set<TaxaDeCartao>();
 
+    public DbSet<Operadora> Operadoras => Set<Operadora>();
+
+    public DbSet<Substituicao> Substituicoes => Set<Substituicao>();
+
     public DbSet<ContaReceber> ContasAReceber => Set<ContaReceber>();
 
     public DbSet<ContaPagar> ContasAPagar => Set<ContaPagar>();

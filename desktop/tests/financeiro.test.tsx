@@ -157,6 +157,8 @@ describe("meio de pagamento", () => {
     contaBancaria: "Itaú PJ",
     prazoEmDiasUteis: 1,
     modo: "TudoJunto",
+    operadoraId: null,
+    operadora: null,
     taxas: [
       { bandeira: "Visa", parcelas: 1, taxaPercentual: 3.2 },
       { bandeira: "Qualquer", parcelas: 1, taxaPercentual: 3.1 },

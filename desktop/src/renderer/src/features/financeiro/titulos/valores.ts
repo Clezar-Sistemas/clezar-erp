@@ -21,6 +21,7 @@ export const STATUS_DO_TITULO: { valor: StatusDoTitulo; rotulo: string }[] = [
   { valor: "Parcial", rotulo: "Parcial" },
   { valor: "Quitado", rotulo: "Quitado" },
   { valor: "Cancelado", rotulo: "Cancelado" },
+  { valor: "Substituido", rotulo: "Substituído" },
 ];
 
 export const rotuloDoStatus = (status: StatusDoTitulo) => STATUS_DO_TITULO.find((s) => s.valor === status)?.rotulo ?? status;
@@ -91,3 +92,31 @@ export function taxaPeloPercentual(valorEmCentavos: number, percentual: number |
 
 /** A rota de cada lista de títulos: é a "chave" que avisa as telas abertas de que os títulos mudaram. */
 export const RAIZ_DO_TITULO = { receber: "financeiro/contas-a-receber", pagar: "financeiro/contas-a-pagar" } as const;
+
+/** Soma meses a "aaaa-mm-dd" mantendo o dia (31 num mês de 30 dias vira o último dia do mês). */
+export function somarMeses(data: string, meses: number): string {
+  const [ano, mes, dia] = data.split("-").map(Number) as [number, number, number];
+  const alvo = new Date(ano, mes - 1 + meses, 1);
+  const ultimo = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return `${alvo.getFullYear()}-${dois(alvo.getMonth() + 1)}-${dois(Math.min(dia, ultimo))}`;
+}
+
+/** Um título novo da substituição: valor em centavos e vencimento "aaaa-mm-dd". */
+export interface NovoDaSubstituicao {
+  valor: number;
+  vencimento: string;
+}
+
+/** Divide o total em partes iguais (o resto de centavos vai na última), a primeira no vencimento dado e as outras mês a mês. */
+export function dividirEmParcelas(totalEmCentavos: number, quantidade: number, primeiroVencimento: string): NovoDaSubstituicao[] {
+  const partes = Math.max(1, Math.floor(quantidade));
+  const base = Math.floor(totalEmCentavos / partes);
+  return Array.from({ length: partes }, (_, i) => ({
+    valor: i === partes - 1 ? totalEmCentavos - base * (partes - 1) : base,
+    vencimento: somarMeses(primeiroVencimento, i),
+  }));
+}
+
+/** Quem deve o título, para conferir que os escolhidos para substituir são todos da mesma pessoa. */
+export const devedorDoTitulo = (t: { clienteId?: string | null; revendedorId?: string | null; operadoraId?: string | null }) => `${t.clienteId ?? ""}|${t.revendedorId ?? ""}|${t.operadoraId ?? ""}`;

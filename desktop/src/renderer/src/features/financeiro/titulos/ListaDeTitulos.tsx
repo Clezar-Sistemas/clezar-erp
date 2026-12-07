@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir, IconeConfirmar, IconeLixeira } from "@/shared/ui/icones";
+import { IconeAbrir, IconeConfirmar, IconeLixeira, IconeReceber } from "@/shared/ui/icones";
 import { useNavegacao } from "@/app/navegacao";
 import { TextoComVinculos } from "@/app/TextoComVinculos";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
@@ -22,13 +22,14 @@ import {
 } from "./api";
 import { TotaisDosTitulos } from "./TotaisDosTitulos";
 import { BaixarTitulo } from "./BaixarTitulo";
+import { SubstituirTitulos } from "./SubstituirTitulos";
 import { NovoTitulo } from "./NovoTitulo";
 import { useCategoriasDaNatureza } from "./useCategoriasDaNatureza";
 import { podeBaixar, podeCancelar, RAIZ_DO_TITULO, reais, rotuloDoStatus, STATUS_DO_TITULO, textoDaParcela, type TituloNaTela } from "./valores";
 
 type Titulo = ContaAReceber | ContaAPagar;
 
-const TOM_DO_STATUS: Record<StatusDoTitulo, TomDoSelo> = { Aberto: "neutro", Parcial: "alerta", Quitado: "sucesso", Cancelado: "neutro" };
+const TOM_DO_STATUS: Record<StatusDoTitulo, TomDoSelo> = { Aberto: "neutro", Parcial: "alerta", Quitado: "sucesso", Cancelado: "neutro", Substituido: "neutro" };
 
 const SITUACOES = [
   { valor: "atrasado", rotulo: "Atrasados", tom: "perigo" as const },
@@ -43,7 +44,7 @@ const TEXTOS = {
 
 /** A coluna da pessoa: no receber, o cliente ou revendedor; no pagar, o fornecedor (pode não ter). */
 function colunaDaPessoa(lado: LadoDoTitulo): ColunaGrid<Titulo> {
-  if (lado === "receber") return { id: "pessoa", titulo: TEXTOS.receber.pessoa, celula: (t) => (t as ContaAReceber).pessoa, larguraPadrao: 220, ordenavel: true };
+  if (lado === "receber") return { id: "pessoa", titulo: "Cliente, revendedor ou operadora", celula: (t) => (t as ContaAReceber).pessoa, larguraPadrao: 220, ordenavel: true };
   return { id: "fornecedor", titulo: TEXTOS.pagar.pessoa, celula: (t) => (t as ContaAPagar).fornecedor ?? "—", larguraPadrao: 220, ordenavel: true };
 }
 
@@ -65,6 +66,20 @@ function colunasDeTitulo(lado: LadoDoTitulo, categorias: { valor: string; rotulo
       ordenavel: true,
       filtro: { tipo: "selecao", opcoes: STATUS_DO_TITULO, emPilulas: true },
     },
+    // A troca por outros títulos (a venda no cartão antecipada, a renegociação): de onde o título saiu e para onde foi.
+    ...(lado === "receber"
+      ? [
+          {
+            id: "substituicao",
+            titulo: "Substituição",
+            celula: (t: Titulo) => {
+              const r = t as ContaAReceber;
+              return r.substituicaoReferencia ? `Trocado em ${r.substituicaoReferencia}` : r.substituicaoDeOrigemReferencia ? `Veio de ${r.substituicaoDeOrigemReferencia}` : "—";
+            },
+            larguraPadrao: 190,
+          } satisfies ColunaGrid<Titulo>,
+        ]
+      : []),
     // Só filtra: "atrasado" já aparece na coluna acima. O servidor calcula pelo vencimento.
     { id: "situacao", titulo: "Prazo", celula: (t) => (t.atrasado ? "Vencido" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: SITUACOES } },
     { id: "categoriaId", titulo: "Categoria", celula: (t) => t.categoria ?? "—", larguraPadrao: 200, visivelPadrao: false, filtro: { tipo: "selecao", opcoes: categorias } },
@@ -83,6 +98,8 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   const recarregar = useRef<(() => void) | null>(null);
   const [lancando, setLancando] = useState(false);
   const [baixando, setBaixando] = useState<Titulo | null>(null);
+  const [substituindo, setSubstituindo] = useState<ContaAReceber[] | null>(null);
+  const limparSelecao = useRef<(() => void) | null>(null);
   const aoMudarOsTitulos = useCallback(() => recarregar.current?.(), []);
   // Lançar numa aba "Novo ..." (ou em outra tela) atualiza esta lista.
   useAoMudar(RAIZ_DO_TITULO[lado], aoMudarOsTitulos);
@@ -161,12 +178,39 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
         idDaLinha={(t) => t.id}
         acoes={(t) => acoes(t)}
         novo={{ rotulo: textos.novo, aoClicar: () => setLancando(true) }}
+        selecao={
+          lado === "receber"
+            ? {
+                rotulo: (t) => t.referencia,
+                acoes: [
+                  {
+                    id: "substituir",
+                    rotulo: "Substituir por outros",
+                    icone: <IconeReceber />,
+                    aoClicar: (linhas, limpar) => {
+                      const invalidos = linhas.filter((t) => !podeBaixar(t as TituloNaTela));
+                      if (invalidos.length > 0) {
+                        notificar({ tipo: "aviso", texto: "Só se substitui título aberto ou parcial.\nDesmarque os quitados, cancelados e já substituídos." });
+                        return;
+                      }
+                      limparSelecao.current = limpar;
+                      setSubstituindo(linhas as ContaAReceber[]);
+                    },
+                  },
+                ],
+              }
+            : undefined
+        }
         recarregarRef={recarregar}
         mensagemVazia={textos.vazio}
       />
       </div>
       </div>
       <NovoTitulo lado={lado} aberto={lancando} aoFechar={() => setLancando(false)} aoLancado={() => recarregar.current?.()} />
+      <SubstituirTitulos titulos={substituindo} aoFechar={() => setSubstituindo(null)} aoSubstituido={() => {
+          recarregar.current?.();
+          limparSelecao.current?.();
+        }} />
       <BaixarTitulo lado={lado} titulo={baixando} aoFechar={() => setBaixando(null)} aoBaixado={() => recarregar.current?.()} />
     </>
   );

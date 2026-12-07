@@ -8,6 +8,9 @@ public enum StatusDoTitulo
     Parcial,
     Quitado,
     Cancelado,
+
+    /// <summary>Trocado por outros títulos (ver <see cref="Substituicao"/>): não é devido nem mexe no caixa; o que vale é o título novo.</summary>
+    Substituido,
 }
 
 /// <summary>
@@ -83,6 +86,31 @@ public abstract class Titulo : EntidadeTenant, IEntidadeNumerada
 
         ValorBaixado -= valor;
         Status = ValorBaixado == 0 ? StatusDoTitulo.Aberto : StatusDoTitulo.Parcial;
+    }
+
+    /// <summary>Título aberto ou parcial que pode ser trocado por outros: o saldo passa para os novos.</summary>
+    public bool PodeSubstituir => Status is StatusDoTitulo.Aberto or StatusDoTitulo.Parcial;
+
+    /// <summary>Marca o título como trocado por outros. O que já foi baixado continua baixado; o saldo é que passa para os novos.</summary>
+    public void Substituir()
+    {
+        if (!PodeSubstituir)
+        {
+            throw new InvalidOperationException("Só se substitui título aberto ou parcial.");
+        }
+
+        Status = StatusDoTitulo.Substituido;
+    }
+
+    /// <summary>O título trocado segue o documento que o gerou: cancelar a venda cancela também o que foi substituído.</summary>
+    public void CancelarSubstituido()
+    {
+        if (Status != StatusDoTitulo.Substituido)
+        {
+            throw new InvalidOperationException("Só se cancela por aqui o título substituído.");
+        }
+
+        Status = StatusDoTitulo.Cancelado;
     }
 
     public void Cancelar()
