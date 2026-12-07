@@ -328,18 +328,16 @@ describe("substituição de títulos", () => {
       </Tela>,
     );
 
-    expect(screen.getByText(/Saem 3 título\(s\) de Ana/)).toBeInTheDocument();
-    // Começa com um título só, com o saldo todo e o vencimento do mais antigo; dividir em dois gera as duas partes.
+    expect(screen.getByRole("region", { name: "Títulos atuais" })).toHaveTextContent("Ana");
+    // Começa com um título só, com o saldo todo e o vencimento do mais antigo; "2x" divide em duas partes.
     expect(screen.getByLabelText("Valor do título novo 1")).toHaveValue("R$ 300,00");
-    await userEvent.clear(screen.getByLabelText("Dividir em"));
-    await userEvent.type(screen.getByLabelText("Dividir em"), "2");
-    await userEvent.click(screen.getByRole("button", { name: "Dividir igualmente" }));
+    await userEvent.click(screen.getByRole("button", { name: "2x" }));
     expect(screen.getByLabelText("Valor do título novo 2")).toHaveValue("R$ 150,00");
-    expect(screen.getByText("Sem diferença")).toBeInTheDocument();
+    expect(screen.queryByText(/Juros|Desconto/)).toBeNull();
 
     await userEvent.click(screen.getByLabelText("Valor do título novo 2"));
     await userEvent.keyboard("{Control>}a{/Control}160");
-    expect(screen.getByText("Juros de R$ 10,00")).toBeInTheDocument();
+    expect(screen.getByText("Juros R$ 10,00")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Substituir" }));
 
