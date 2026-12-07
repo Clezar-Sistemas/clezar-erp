@@ -16,6 +16,7 @@ export interface EstadoSessao {
 }
 
 export type ResultadoAcao = { ok: true } | { ok: false; erro: string };
+export type ResultadoDoPdf = { ok: true } | { ok: false; cancelado?: boolean; erro?: string };
 
 export interface RequisicaoApi {
   metodo: string;
@@ -49,6 +50,10 @@ export interface ClezarBridge {
   };
   api: {
     requisitar(requisicao: RequisicaoApi): Promise<RespostaApi>;
+  };
+  catalogo: {
+    /** Pergunta onde salvar e grava em PDF o que a janela mostra na impressão. */
+    salvarPdf(nomeSugerido: string): Promise<ResultadoDoPdf>;
   };
   /** Consulta de endereço (ViaCEP e OpenStreetMap), feita pelo processo principal. */
   endereco: {

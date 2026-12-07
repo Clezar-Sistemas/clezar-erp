@@ -5,7 +5,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
 import { avisarMudanca } from "@/shared/lib/mudancas";
 import { TelaDeListagem } from "@/app/TelaDeListagem";
-import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
+import type { AcaoDaGrid, AcaoEmLote } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import type { TextosDoCadastro } from "@/app/cadastro";
 
@@ -28,10 +28,12 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   arvore?: { nivel: (registro: T) => number };
   /** Falso tira "Duplicar" do menu: cadastros de identidade única (usuário) não se copiam. */
   duplicavel?: boolean;
+  /** Caixas de marcar e ações sobre as marcadas: ver `DataGrid`. */
+  selecao?: { rotulo: (registro: T) => string; acoes: AcaoEmLote<T>[] };
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true, criavel = true }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true, criavel = true, selecao }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -58,6 +60,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
 
   return (
     <TelaDeListagem
+      selecao={selecao}
       nome={textos.plural}
       colunas={colunas}
       carregar={carregar}

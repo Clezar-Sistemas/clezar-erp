@@ -1,0 +1,24 @@
+using ClezarERP.Application.Catalogo;
+using ClezarERP.Application.Estoque.Imagens;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ClezarERP.Api.Controllers;
+
+[Route("api/modelos-de-catalogo")]
+public sealed class ModelosDeCatalogoController(IModeloDeCatalogoService modelos, IImagemDoModeloService imagens)
+    : CadastrosComNomeController<ModeloDeCatalogoDto, ModeloDeCatalogoResumoDto, ModeloDeCatalogoRequest>(modelos)
+{
+    protected override string MensagemDeNomeEmUso => "Já existe um modelo com este nome.";
+
+    [HttpPost("imagens")]
+    public async Task<ActionResult<ImagemDoModeloDto>> EnviarImagem(ImagemRequest dados, CancellationToken ct)
+    {
+        if (await imagens.EnviarAsync(dados, ct) is { } imagem)
+        {
+            return imagem;
+        }
+
+        ModelState.AddModelError("dadosBase64", "Envie uma imagem JPEG, PNG ou WebP de até 3 MB.");
+        return ValidationProblem(ModelState);
+    }
+}

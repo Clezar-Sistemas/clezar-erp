@@ -28,6 +28,9 @@ const bridge: ClezarBridge = {
   api: {
     requisitar: (req) => ipcRenderer.invoke("api:requisitar", req),
   },
+  catalogo: {
+    salvarPdf: (nome) => ipcRenderer.invoke("catalogo:salvar-pdf", nome),
+  },
   endereco: {
     consultarCep: (cep) => ipcRenderer.invoke("endereco:cep", cep),
     localizar: (endereco) => ipcRenderer.invoke("endereco:localizar", endereco),

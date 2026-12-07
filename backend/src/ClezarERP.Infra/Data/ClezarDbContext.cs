@@ -62,6 +62,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<ProdutoSelo> ProdutoSelos => Set<ProdutoSelo>();
 
+    public DbSet<ClezarERP.Domain.Entities.Catalogo.ModeloDeCatalogo> ModelosDeCatalogo => Set<ClezarERP.Domain.Entities.Catalogo.ModeloDeCatalogo>();
+
     public DbSet<Categoria> Categorias => Set<Categoria>();
 
     public DbSet<Grade> Grades => Set<Grade>();
