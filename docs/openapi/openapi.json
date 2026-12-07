@@ -1163,6 +1163,55 @@
         }
       }
     },
+    "/api/catalogo/dados": {
+      "post": {
+        "tags": [
+          "Catalogo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelecaoDoCatalogoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelecaoDoCatalogoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SelecaoDoCatalogoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DadosDoCatalogoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DadosDoCatalogoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DadosDoCatalogoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/categorias": {
       "get": {
         "tags": [
@@ -8338,6 +8387,359 @@
         }
       }
     },
+    "/api/modelos-de-catalogo/imagens": {
+      "post": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagemRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagemRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagemDoModeloDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagemDoModeloDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagemDoModeloDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-de-catalogo": {
+      "get": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfModeloDeCatalogoResumoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfModeloDeCatalogoResumoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfModeloDeCatalogoResumoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeloDeCatalogoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeloDeCatalogoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeloDeCatalogoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-de-catalogo/{id}": {
+      "get": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeloDeCatalogoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeloDeCatalogoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeloDeCatalogoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-de-catalogo/{id}/desativar": {
+      "post": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/modelos-de-catalogo/{id}/reativar": {
+      "post": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDeCatalogoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/operadoras": {
       "get": {
         "tags": [
@@ -14684,6 +15086,24 @@
           }
         }
       },
+      "DadosDoCatalogoDto": {
+        "required": [
+          "empresa",
+          "secoes"
+        ],
+        "type": "object",
+        "properties": {
+          "empresa": {
+            "$ref": "#/components/schemas/EmpresaDoCatalogoDto"
+          },
+          "secoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecaoDoCatalogoDto"
+            }
+          }
+        }
+      },
       "DesfazerRequest": {
         "required": [
           "motivo"
@@ -14803,6 +15223,52 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "EmpresaDoCatalogoDto": {
+        "required": [
+          "nome",
+          "logoUrl",
+          "cor",
+          "whatsapp",
+          "instagram",
+          "endereco"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsapp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instagram": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endereco": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16258,6 +16724,21 @@
           }
         }
       },
+      "ImagemDoModeloDto": {
+        "required": [
+          "chave",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "ImagemDto": {
         "required": [
           "id",
@@ -16959,6 +17440,7 @@
           }
         }
       },
+      "JsonElement": {},
       "LancamentoDto": {
         "required": [
           "id",
@@ -17588,6 +18070,91 @@
           "Transferencia",
           "Outros"
         ]
+      },
+      "ModeloDeCatalogoDto": {
+        "required": [
+          "id",
+          "nome",
+          "ativo",
+          "versao",
+          "documento",
+          "imagens"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "documento": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "imagens": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ModeloDeCatalogoRequest": {
+        "required": [
+          "nome",
+          "versao",
+          "documento"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "documento": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
+      "ModeloDeCatalogoResumoDto": {
+        "required": [
+          "id",
+          "nome",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
       },
       "ModoDeRecebimento": {
         "enum": [
@@ -18507,6 +19074,29 @@
           }
         }
       },
+      "PaginaDeResultadoOfModeloDeCatalogoResumoDto": {
+        "required": [
+          "itens",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeloDeCatalogoResumoDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PaginaDeResultadoOfMovimentacaoResumoDto": {
         "required": [
           "itens",
@@ -18865,6 +19455,86 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemDaProducaoRequest"
+            }
+          }
+        }
+      },
+      "ProdutoDoCatalogoDto": {
+        "required": [
+          "id",
+          "referencia",
+          "nome",
+          "precoVarejo",
+          "precoAtacado",
+          "colecao",
+          "composicao",
+          "imagemUrl",
+          "tamanhos",
+          "tamanhosComEstoque",
+          "selos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "precoVarejo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precoAtacado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "colecao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "composicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tamanhos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tamanhosComEstoque": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeloDoCatalogoDto"
             }
           }
         }
@@ -20268,6 +20938,81 @@
           }
         }
       },
+      "SecaoDoCatalogoDto": {
+        "required": [
+          "nome",
+          "produtos"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProdutoDoCatalogoDto"
+            }
+          }
+        }
+      },
+      "SelecaoDoCatalogoRequest": {
+        "type": "object",
+        "properties": {
+          "categoriaIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "colecaoIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "produtoIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "somenteComEstoque": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "SeloDoCatalogoDto": {
+        "required": [
+          "nome",
+          "imagemUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SeloDoProdutoDto": {
         "required": [
           "id",
@@ -21550,6 +22295,9 @@
       "name": "Bancos"
     },
     {
+      "name": "Catalogo"
+    },
+    {
       "name": "Categorias"
     },
     {
@@ -21626,6 +22374,9 @@
     },
     {
       "name": "MeiosDePagamento"
+    },
+    {
+      "name": "ModelosDeCatalogo"
     },
     {
       "name": "Operadoras"

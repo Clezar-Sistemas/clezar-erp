@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { ColunaGrid } from "@/shared/grid/logica";
-import { IconeCaixa } from "@/shared/ui/icones";
+import { IconeCaixa, IconeDocumento } from "@/shared/ui/icones";
+import { useNavegacao } from "@/app/navegacao";
+import { ROTA_DE_GERAR_CATALOGO } from "@/features/estoque/catalogo/cadastro";
 import { MovimentarEstoque } from "@/features/estoque/movimentacao/MovimentarEstoque";
 import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 import { FotoDoProduto } from "./FotoDoProduto";
@@ -34,6 +36,7 @@ const COLUNAS: ColunaGrid<ProdutoResumo>[] = [
 
 export function ProdutosLista() {
   const [movimentando, setMovimentando] = useState<string | null>(null);
+  const { abrir } = useNavegacao();
 
   return (
     <>
@@ -43,6 +46,20 @@ export function ProdutosLista() {
         colunas={COLUNAS}
         carregar={carregarProdutos}
         alterarSituacao={alterarSituacaoDoProduto}
+        selecao={{
+          rotulo: (p) => `Marcar ${p.referencia}`,
+          acoes: [
+            {
+              id: "catalogo",
+              rotulo: "Gerar catálogo",
+              icone: <IconeDocumento />,
+              aoClicar: (linhas, limpar) => {
+                abrir(`${ROTA_DE_GERAR_CATALOGO}/${linhas.map((p) => p.id).join(",")}`);
+                limpar();
+              },
+            },
+          ],
+        }}
         acoesExtras={(p) => [{ id: "movimentar", rotulo: `Movimentar estoque de ${p.referencia}`, rotuloDoMenu: "Movimentar estoque", icone: <IconeCaixa />, aoClicar: () => setMovimentando(p.id) }]}
       />
       <MovimentarEstoque produtoId={movimentando} aoFechar={() => setMovimentando(null)} />

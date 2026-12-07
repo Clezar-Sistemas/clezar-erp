@@ -78,10 +78,14 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "colecao" },
       { id: "estoque/composicoes", rotulo: "Composições", disponivel: true, icone: "composicao" },
       { id: "estoque/selos", rotulo: "Selos", disponivel: true, icone: "selo" },
+      { id: "estoque/modelos-de-catalogo", rotulo: "Modelos de catálogo", disponivel: true, icone: "documento" },
       { id: "estoque/grades", rotulo: "Grades", disponivel: true, icone: "grade" },
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
     ],
-    operacoes: [{ id: "estoque/importar-produtos", rotulo: "Importar produtos", disponivel: true, icone: "documento" }],
+    operacoes: [
+      { id: "estoque/gerar-catalogo", rotulo: "Gerar catálogo", disponivel: true, icone: "documento" },
+      { id: "estoque/importar-produtos", rotulo: "Importar produtos", disponivel: true, icone: "documento" },
+    ],
     registros: [
       { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },
       { id: "estoque/movimentacoes", rotulo: "Movimentações de estoque", disponivel: true, icone: "documento" },
@@ -206,6 +210,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
   "estoque/composicoes": { plural: "Composições", cadastro: "Cadastro de composição" },
   "estoque/selos": { plural: "Selos", cadastro: "Cadastro de selo" },
+  "estoque/modelos-de-catalogo": { plural: "Modelos de catálogo", cadastro: "Modelo de catálogo" },
   "financeiro/categorias": { plural: "Categorias", cadastro: "Cadastro de categoria" },
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },

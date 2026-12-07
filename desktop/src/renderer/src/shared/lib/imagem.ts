@@ -20,8 +20,8 @@ export function reduzirFoto(arquivo: Blob, maximo = LADO_MAXIMO_DA_FOTO): Promis
 }
 
 /** A logo é pequena e vai em PNG, que mantém o fundo transparente. */
-export function reduzirLogo(arquivo: Blob): Promise<Blob> {
-  return reduzir(arquivo, 256, "image/png");
+export function reduzirLogo(arquivo: Blob, maximo = 256): Promise<Blob> {
+  return reduzir(arquivo, maximo, "image/png");
 }
 
 async function reduzir(arquivo: Blob, maximo: number, tipo: "image/jpeg" | "image/png"): Promise<Blob> {

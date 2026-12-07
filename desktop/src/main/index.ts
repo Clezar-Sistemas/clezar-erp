@@ -1,12 +1,14 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { BrowserWindow, app, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
+import { BrowserWindow, app, dialog, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
 import type { RequisicaoApi, ResultadoAcao } from "@comum/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
+import { writeFile } from "node:fs/promises";
+import { salvarPdf } from "./pdf";
 import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor } from "./servidor";
@@ -145,6 +147,18 @@ function registrarCanais(): void {
   canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
   canal("sessao:sair", () => sessao.sair());
   canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
+  canal("catalogo:salvar-pdf", (nome: unknown) =>
+    salvarPdf(String(nome), {
+      escolherDestino: async (sugerido) => {
+        if (!janela) return null;
+        const escolha = await dialog.showSaveDialog(janela, { defaultPath: join(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+        return escolha.canceled ? null : (escolha.filePath ?? null);
+      },
+      imprimir: () => janela!.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true }),
+      gravar: (caminho, conteudo) => writeFile(caminho, conteudo),
+      mostrar: (caminho) => shell.showItemInFolder(caminho),
+    }),
+  );
   canal("endereco:cep", (cep: unknown) => consultarCep(cep));
   canal("endereco:localizar", (endereco: unknown) => localizador.localizar((endereco ?? {}) as Record<string, unknown>));
   canal("endereco:cidades", (uf: unknown) => listarCidades(uf));

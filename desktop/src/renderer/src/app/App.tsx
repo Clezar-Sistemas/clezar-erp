@@ -25,6 +25,9 @@ import { CADASTRO_DE_COLECOES } from "@/features/estoque/colecoes/cadastro";
 import { CADASTRO_DE_COMPOSICOES } from "@/features/estoque/composicoes/cadastro";
 import { CADASTRO_DE_SELOS } from "@/features/estoque/selos/cadastro";
 import { SelosRotas } from "@/features/estoque/selos/SelosRotas";
+import { GerarCatalogo } from "@/features/estoque/catalogo/GerarCatalogo";
+import { ModelosRotas } from "@/features/estoque/catalogo/ModelosRotas";
+import { CADASTRO_DE_MODELOS, ROTA_DE_GERAR_CATALOGO } from "@/features/estoque/catalogo/cadastro";
 import { CADASTRO_DE_MARCAS } from "@/features/estoque/marcas/cadastro";
 import { CADASTRO_DE_OPERADORAS } from "@/features/financeiro/operadoras/cadastro";
 import { CADASTRO_DE_CLIENTES } from "@/features/pessoas/clientes/cadastro";
@@ -203,6 +206,11 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (cadastro) return <PessoasRotas cadastro={cadastro} />;
   if (CADASTRO_DE_GRADES.ehRota(rota)) return <GradesRotas />;
   if (CADASTRO_DE_SELOS.ehRota(rota)) return <SelosRotas />;
+  if (CADASTRO_DE_MODELOS.ehRota(rota)) return <ModelosRotas />;
+  // A rota pode trazer os produtos marcados na lista; a `key` recomeça a tela quando mudam.
+  if (rota === ROTA_DE_GERAR_CATALOGO || rota.startsWith(`${ROTA_DE_GERAR_CATALOGO}/`)) {
+    return <GerarCatalogo key={rota} produtosIniciais={rota.slice(ROTA_DE_GERAR_CATALOGO.length + 1).split(",").filter(Boolean)} />;
+  }
   if (CADASTRO_DE_PRODUTOS.ehRota(rota)) return <ProdutosRotas />;
   if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
   if (rota === "estoque/saldos") return <SaldosLista />;

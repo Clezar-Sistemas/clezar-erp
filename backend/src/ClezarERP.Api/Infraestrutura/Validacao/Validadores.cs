@@ -248,6 +248,25 @@ internal sealed class ColecaoRequestValidator : CadastroComNomeRequestValidator<
 
 internal sealed class ComposicaoRequestValidator : CadastroComNomeRequestValidator<ComposicaoRequest>;
 
+internal sealed class ModeloDeCatalogoRequestValidator : CadastroComNomeRequestValidator<ClezarERP.Application.Catalogo.ModeloDeCatalogoRequest>
+{
+    private const int TamanhoMaximo = 512 * 1024;
+
+    public ModeloDeCatalogoRequestValidator() => RuleFor(x => x.Documento)
+        .Must(d => d.ValueKind == System.Text.Json.JsonValueKind.Object && d.GetRawText().Length <= TamanhoMaximo)
+        .WithMessage("O desenho do modelo é inválido ou grande demais.");
+}
+
+internal sealed class SelecaoDoCatalogoRequestValidator : AbstractValidator<ClezarERP.Application.Catalogo.SelecaoDoCatalogoRequest>
+{
+    public SelecaoDoCatalogoRequestValidator()
+    {
+        RuleFor(x => x.CategoriaIds).Must(i => i!.Count <= 500).When(x => x.CategoriaIds is not null).WithMessage("Categorias demais.");
+        RuleFor(x => x.ColecaoIds).Must(i => i!.Count <= 500).When(x => x.ColecaoIds is not null).WithMessage("Coleções demais.");
+        RuleFor(x => x.ProdutoIds).Must(i => i!.Count <= 2000).When(x => x.ProdutoIds is not null).WithMessage("Escolha no máximo 2000 produtos.");
+    }
+}
+
 internal sealed class SeloRequestValidator : CadastroComNomeRequestValidator<ClezarERP.Application.Estoque.Selos.SeloRequest>;
 
 internal sealed class ClienteRequestValidator : PessoaRequestValidator<ClienteRequest>;

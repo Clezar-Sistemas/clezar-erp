@@ -68,7 +68,7 @@ describe("valores da importação", () => {
 
   it("aparece no menu do Estoque, nas operações", () => {
     const estoque = MODULOS.find((m) => m.id === "estoque")!;
-    expect(estoque.frentes?.operacoes?.map((i) => i.id)).toEqual(["estoque/importar-produtos"]);
+    expect(estoque.frentes?.operacoes?.map((i) => i.id)).toContain("estoque/importar-produtos");
     expect(tituloDaRota("estoque/importar-produtos")).toBe("Importar produtos");
   });
 });

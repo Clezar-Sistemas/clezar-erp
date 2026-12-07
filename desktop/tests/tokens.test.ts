@@ -75,7 +75,9 @@ describe("sem cores soltas nos componentes", () => {
     new RegExp(`\\b(bg|text|border|ring|outline|fill|stroke|from|to|via|divide|shadow|decoration|accent|caret)-(${PALETA})(-\\d+)?(/\\d+)?\\b`),
   ];
 
-  it.each(arquivos(RAIZ).filter((f) => !f.endsWith("styles/global.css")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
+  it.each(arquivos(RAIZ)
+    // O catálogo em PDF tem as cores do documento (escolhidas por empresa no editor), que não seguem o tema do aplicativo.
+    .filter((f) => !f.endsWith("styles/global.css") && !f.includes("/features/estoque/catalogo/")).map((f) => [f.replace(RAIZ + "/", ""), f]))("%s", (_nome, arquivo) => {
     const conteudo = readFileSync(arquivo as string, "utf8");
     for (const regra of proibidos) expect(conteudo).not.toMatch(regra);
   });

@@ -857,6 +857,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalogo/dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SelecaoDoCatalogoRequest"];
+                    "text/json": components["schemas"]["SelecaoDoCatalogoRequest"];
+                    "application/*+json": components["schemas"]["SelecaoDoCatalogoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DadosDoCatalogoDto"];
+                        "application/json": components["schemas"]["DadosDoCatalogoDto"];
+                        "text/json": components["schemas"]["DadosDoCatalogoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categorias": {
         parameters: {
             query?: never;
@@ -6039,6 +6082,265 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/modelos-de-catalogo/imagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImagemRequest"];
+                    "text/json": components["schemas"]["ImagemRequest"];
+                    "application/*+json": components["schemas"]["ImagemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ImagemDoModeloDto"];
+                        "application/json": components["schemas"]["ImagemDoModeloDto"];
+                        "text/json": components["schemas"]["ImagemDoModeloDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modelos-de-catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfModeloDeCatalogoResumoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfModeloDeCatalogoResumoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfModeloDeCatalogoResumoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ModeloDeCatalogoRequest"];
+                    "text/json": components["schemas"]["ModeloDeCatalogoRequest"];
+                    "application/*+json": components["schemas"]["ModeloDeCatalogoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ModeloDeCatalogoDto"];
+                        "application/json": components["schemas"]["ModeloDeCatalogoDto"];
+                        "text/json": components["schemas"]["ModeloDeCatalogoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modelos-de-catalogo/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ModeloDeCatalogoDto"];
+                        "application/json": components["schemas"]["ModeloDeCatalogoDto"];
+                        "text/json": components["schemas"]["ModeloDeCatalogoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ModeloDeCatalogoRequest"];
+                    "text/json": components["schemas"]["ModeloDeCatalogoRequest"];
+                    "application/*+json": components["schemas"]["ModeloDeCatalogoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ModeloDeCatalogoDto"];
+                        "application/json": components["schemas"]["ModeloDeCatalogoDto"];
+                        "text/json": components["schemas"]["ModeloDeCatalogoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modelos-de-catalogo/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ModeloDeCatalogoDto"];
+                        "application/json": components["schemas"]["ModeloDeCatalogoDto"];
+                        "text/json": components["schemas"]["ModeloDeCatalogoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/modelos-de-catalogo/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ModeloDeCatalogoDto"];
+                        "application/json": components["schemas"]["ModeloDeCatalogoDto"];
+                        "text/json": components["schemas"]["ModeloDeCatalogoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operadoras": {
         parameters: {
             query?: never;
@@ -9092,6 +9394,10 @@ export interface components {
             senhaTemporaria: string;
             empresaIds: string[];
         };
+        DadosDoCatalogoDto: {
+            empresa: components["schemas"]["EmpresaDoCatalogoDto"];
+            secoes: components["schemas"]["SecaoDoCatalogoDto"][];
+        };
         DesfazerRequest: {
             motivo: null | string;
         };
@@ -9121,6 +9427,14 @@ export interface components {
             saldo: number | string;
             /** Format: double */
             saldoAcumulado: number | string;
+        };
+        EmpresaDoCatalogoDto: {
+            nome: string;
+            logoUrl: null | string;
+            cor: null | string;
+            whatsapp: null | string;
+            instagram: null | string;
+            endereco: null | string;
         };
         EmpresaDto: {
             /** Format: uuid */
@@ -9461,6 +9775,10 @@ export interface components {
         IgnorarRequest: {
             motivo: null | string;
         };
+        ImagemDoModeloDto: {
+            chave: string;
+            url: string;
+        };
         ImagemDto: {
             /** Format: uuid */
             id: string;
@@ -9642,6 +9960,7 @@ export interface components {
             descricao: string;
             ultimaExecucao: null | components["schemas"]["ExecucaoDeJobDto"];
         };
+        JsonElement: unknown;
         LancamentoDto: {
             /** Format: uuid */
             id: string;
@@ -9802,6 +10121,30 @@ export interface components {
         };
         /** @enum {unknown} */
         MetodoDePagamento: "Dinheiro" | "CartaoDeCredito" | "CartaoDeDebito" | "Boleto" | "Pix" | "Transferencia" | "Outros";
+        ModeloDeCatalogoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+            documento: components["schemas"]["JsonElement"];
+            imagens: {
+                [key: string]: string;
+            };
+        };
+        ModeloDeCatalogoRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+            documento: components["schemas"]["JsonElement"];
+        };
+        ModeloDeCatalogoResumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+        };
         /** @enum {unknown} */
         ModoDeRecebimento: "TudoJunto" | "ParcelaAParcela";
         MovimentacaoResumoDto: {
@@ -10018,6 +10361,11 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        PaginaDeResultadoOfModeloDeCatalogoResumoDto: {
+            itens: components["schemas"]["ModeloDeCatalogoResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
         PaginaDeResultadoOfMovimentacaoResumoDto: {
             itens: components["schemas"]["MovimentacaoResumoDto"][];
             /** Format: int32 */
@@ -10100,6 +10448,22 @@ export interface components {
         };
         ProducaoRequest: {
             itens: components["schemas"]["ItemDaProducaoRequest"][];
+        };
+        ProdutoDoCatalogoDto: {
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+            nome: string;
+            /** Format: double */
+            precoVarejo: number | string;
+            /** Format: double */
+            precoAtacado: number | string;
+            colecao: null | string;
+            composicao: null | string;
+            imagemUrl: null | string;
+            tamanhos: string[];
+            tamanhosComEstoque: string[];
+            selos: components["schemas"]["SeloDoCatalogoDto"][];
         };
         ProdutoDto: {
             /** Format: uuid */
@@ -10422,6 +10786,21 @@ export interface components {
             };
             /** Format: uint32 */
             versao?: null | number | string;
+        };
+        SecaoDoCatalogoDto: {
+            nome: string;
+            produtos: components["schemas"]["ProdutoDoCatalogoDto"][];
+        };
+        SelecaoDoCatalogoRequest: {
+            categoriaIds?: null | string[];
+            colecaoIds?: null | string[];
+            produtoIds?: null | string[];
+            /** @default false */
+            somenteComEstoque: boolean;
+        };
+        SeloDoCatalogoDto: {
+            nome: string;
+            imagemUrl: null | string;
         };
         SeloDoProdutoDto: {
             /** Format: uuid */
