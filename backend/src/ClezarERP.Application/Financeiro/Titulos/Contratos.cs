@@ -226,6 +226,12 @@ public interface IContaReceberService : ITituloService<ContaReceberDto, ContaRec
     Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarDeOrigemAsync(ContaReceberRequest dados, string origemTipo, Guid origemId, CancellationToken ct);
 
     /// <summary>
+    /// Abate até <c>valor</c> do que a origem ainda tem a receber, do vencimento mais distante para o mais próximo, e devolve quanto abateu
+    /// (zero se não havia nada em aberto). Participa da transação de quem chama.
+    /// </summary>
+    Task<ResultadoDeTitulo<decimal>> AbaterDaOrigemAsync(string origemTipo, Guid origemId, decimal valor, CancellationToken ct);
+
+    /// <summary>
     /// Recebe o título na hora, como parte do documento de origem (dinheiro e PIX da venda). A baixa nasce <b>automática</b>: cancelar o
     /// documento a estorna sozinho.
     /// </summary>

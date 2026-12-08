@@ -114,6 +114,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<Venda> Vendas => Set<Venda>();
 
+    public DbSet<DevolucaoDeVenda> DevolucoesDeVenda => Set<DevolucaoDeVenda>();
+
     public DbSet<ItemDeVenda> ItensDeVenda => Set<ItemDeVenda>();
 
     public DbSet<Compra> Compras => Set<Compra>();

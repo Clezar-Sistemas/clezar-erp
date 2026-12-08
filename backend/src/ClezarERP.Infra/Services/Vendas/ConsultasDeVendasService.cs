@@ -32,7 +32,16 @@ public sealed class ConsultasDeVendasService(ClezarDbContext db, TimeProvider re
             .GroupBy(i => new { i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome })
             .Select(g => new { g.Key.ProdutoId, g.Key.Referencia, g.Key.Nome, Pecas = g.Sum(i => i.Quantidade), Total = g.Sum(i => i.Total) })
             .ToListAsync(ct);
+        // O que voltou sai das peças vendidas daquele produto.
+        var voltaram = await db.DevolucoesDeVenda.AsNoTracking()
+            .Where(d => d.Venda.Status == StatusDaVenda.Gerada && d.Venda.Data >= inicio && d.Venda.Data <= fim)
+            .SelectMany(d => d.Itens)
+            .GroupBy(i => i.ItemDeVenda.Sku.ProdutoId)
+            .Select(g => new { ProdutoId = g.Key, Pecas = g.Sum(i => i.Quantidade), Total = g.Sum(i => i.Valor) })
+            .ToDictionaryAsync(v => v.ProdutoId, ct);
         var linhas = agrupados
+            .Select(l => voltaram.TryGetValue(l.ProdutoId, out var v) ? l with { Pecas = l.Pecas - v.Pecas, Total = l.Total - v.Total } : l)
+            .Where(l => l.Pecas > 0)
             .OrderByDescending(l => l.Total)
             .ThenBy(l => l.Referencia, StringComparer.CurrentCultureIgnoreCase)
             .Select(l => new LinhaDeProdutoVendidoDto(l.ProdutoId, l.Referencia, l.Nome, l.Pecas, l.Total))
@@ -50,6 +59,7 @@ public sealed class ConsultasDeVendasService(ClezarDbContext db, TimeProvider re
             return new ResumoDoClienteDto(0, 0m, null);
         }
 
-        return new ResumoDoClienteDto(quantidade, await vendas.SumAsync(v => v.Total, ct), await vendas.MaxAsync(v => (DateOnly?)v.Data, ct));
+        var devolvido = await db.DevolucoesDeVenda.Where(d => vendas.Any(v => v.Id == d.VendaId)).SumAsync(d => (decimal?)d.ValorDasPecas, ct) ?? 0m;
+        return new ResumoDoClienteDto(quantidade, await vendas.SumAsync(v => v.Total, ct) - devolvido, await vendas.MaxAsync(v => (DateOnly?)v.Data, ct));
     }
 }

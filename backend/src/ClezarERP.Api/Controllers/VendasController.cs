@@ -12,7 +12,7 @@ namespace ClezarERP.Api.Controllers;
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 [Route("api/vendas")]
-public sealed class VendasController(IVendaService vendas, IConsultasDeVendasService consultas) : ControllerBase
+public sealed class VendasController(IVendaService vendas, IConsultasDeVendasService consultas, IDevolucaoDeVendaService devolucoes) : ControllerBase
 {
     [HttpGet]
     public async Task<PaginaDeResultado<VendaResumoDto>> Listar([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
@@ -54,6 +54,12 @@ public sealed class VendasController(IVendaService vendas, IConsultasDeVendasSer
     [Idempotente]
     public async Task<ActionResult<VendaDto>> Cancelar(Guid id, CancelamentoDeVendaRequest dados, CancellationToken ct) =>
         Responder(await vendas.CancelarAsync(id, dados, ct));
+
+    /// <summary>Devolve peças da venda, com ou sem troca: o valor paga o que se leva, abate o a receber e o resto sai de uma conta.</summary>
+    [HttpPost("{id:guid}/devolucoes")]
+    [Idempotente]
+    public async Task<ActionResult<VendaDto>> Devolver(Guid id, DevolucaoRequest dados, CancellationToken ct) =>
+        Responder(await devolucoes.RegistrarAsync(id, dados, ct));
 
     private ActionResult<T> Responder<T>(ResultadoDeVenda<T> resultado) => resultado.Falha switch
     {

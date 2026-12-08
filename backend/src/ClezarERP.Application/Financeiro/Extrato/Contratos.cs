@@ -27,6 +27,9 @@ public sealed record AjusteRequest(Guid ContaBancariaId, DateOnly Data, decimal 
 
 public interface IExtratoService
 {
+    /// <summary>Tira da conta o dinheiro devolvido ao cliente. Participa da transação de quem chama.</summary>
+    Task<ResultadoDeTitulo<bool>> LancarDevolucaoAsync(Guid contaBancariaId, DateOnly data, decimal valor, string descricao, Guid devolucaoId, CancellationToken ct);
+
     /// <summary>
     /// Os lançamentos, do mais novo para o mais antigo. Filtros: <c>conta</c> (id), <c>tipo</c>, <c>de</c> e <c>ate</c>
     /// (<c>aaaa-mm-dd</c>).

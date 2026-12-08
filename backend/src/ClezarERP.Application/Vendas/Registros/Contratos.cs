@@ -57,7 +57,9 @@ public sealed record ItemDeVendaDto(
     decimal PrecoUnitario,
     decimal Desconto,
     decimal Total,
-    OrigemDoItem Origem);
+    OrigemDoItem Origem,
+    int Devolvida,
+    decimal ValorNaVenda);
 
 /// <summary>Uma parcela a receber (ou já recebida) que a venda gerou, com a taxa e o líquido previsto.</summary>
 public sealed record PagamentoDaVendaDto(
@@ -97,7 +99,44 @@ public sealed record VendaDto(
     string? MotivoDoCancelamento,
     IReadOnlyList<ItemDeVendaDto> Itens,
     IReadOnlyList<PagamentoDaVendaDto> Pagamentos,
-    ResumoDoRecebimentoDto Recebimento);
+    ResumoDoRecebimentoDto Recebimento,
+    decimal SaldoAReceber,
+    IReadOnlyList<DevolucaoDto> Devolucoes);
+
+/// <summary>Uma devolução da venda: o que voltou, o que saiu do a receber, o que se devolveu em dinheiro e a venda de troca.</summary>
+public sealed record DevolucaoDto(
+    Guid Id,
+    string Referencia,
+    DateOnly Data,
+    string Motivo,
+    int Pecas,
+    decimal ValorDasPecas,
+    decimal ValorAbatido,
+    decimal ValorEstornado,
+    Guid? VendaDeTrocaId,
+    string? VendaDeTrocaReferencia);
+
+public sealed record ItemDevolvidoRequest(Guid ItemDeVendaId, int Quantidade);
+
+/// <summary>
+/// Devolução de peças de uma venda. Com <c>Troca</c>, o valor devolvido paga o que se leva e os <c>Pagamentos</c> fecham a diferença; o que
+/// sobrar do valor devolvido abate o a receber e o resto sai de <c>ContaBancariaId</c>. <c>VoltarParaEncomenda</c> faz a peça de encomenda
+/// voltar a constar como pronta e não entregue, em vez de entrar no estoque.
+/// </summary>
+public sealed record DevolucaoRequest(
+    DateOnly? Data,
+    string Motivo,
+    IReadOnlyList<ItemDevolvidoRequest> Itens,
+    bool VoltarParaEncomenda,
+    IReadOnlyList<ItemDeVendaRequest> Troca,
+    IReadOnlyList<PagamentoDaVendaRequest> Pagamentos,
+    Guid? ContaBancariaId);
+
+public interface IDevolucaoDeVendaService
+{
+    /// <summary>Registra a devolução (peças, dinheiro e troca) numa transação só e devolve a venda atualizada.</summary>
+    Task<ResultadoDeVenda<VendaDto>> RegistrarAsync(Guid vendaId, DevolucaoRequest dados, CancellationToken ct);
+}
 
 /// <summary>Os totais do que a lista mostra: o vendido (geradas) e o cancelado, com a quantidade de vendas e de peças.</summary>
 public sealed record TotaisDeVendasDto(decimal Vendido, int Vendas, int Pecas, decimal Cancelado, int Canceladas);
@@ -148,6 +187,9 @@ public interface IOrigemDosItensDeVenda
 
     /// <summary>Desfaz o uso das peças: <c>itens</c> são o item de origem e a quantidade que a venda levou.</summary>
     Task<ResultadoDeVenda<bool>> DesfazerAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, int Quantidade)> itens, CancellationToken ct);
+
+    /// <summary>Peças que o cliente devolveu e vão para o estoque: acerta a origem e dá a entrada.</summary>
+    Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid SkuId, int Quantidade)> itens, CancellationToken ct);
 }
 
 public enum FalhaDeVenda

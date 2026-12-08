@@ -136,6 +136,7 @@ internal static class ServicosDaAplicacao
         services.AddWhatsapp(configuration);
         services.AddScoped<VendaService>();
         services.AddScoped<IVendaService>(sp => sp.GetRequiredService<VendaService>());
+        services.AddScoped<IDevolucaoDeVendaService, DevolucaoDeVendaService>();
         services.AddScoped<IRegistradorDeVendaDeDocumento>(sp => sp.GetRequiredService<VendaService>());
         services.AddScoped<IConsultasDeVendasService, ConsultasDeVendasService>();
         services.AddScoped<IOrigemDosItensDeVenda, OrigemFichaDosItensDeVenda>();

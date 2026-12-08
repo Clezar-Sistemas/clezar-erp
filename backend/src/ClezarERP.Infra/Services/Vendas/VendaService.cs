@@ -83,10 +83,14 @@ public sealed class VendaService(
         // Uma consulta por total: cada uma é uma soma simples no banco.
         var geradas = filtradas.Where(v => v.Status == StatusDaVenda.Gerada);
         var canceladas = filtradas.Where(v => v.Status == StatusDaVenda.Cancelada);
+        // O que voltou sai do vendido: na troca, a peça nova já conta na venda dela.
+        var devolucoes = db.DevolucoesDeVenda.Where(d => geradas.Any(v => v.Id == d.VendaId));
+        var valorDevolvido = await devolucoes.SumAsync(d => (decimal?)d.ValorDasPecas, ct) ?? 0m;
+        var pecasDevolvidas = await devolucoes.SumAsync(d => (int?)d.Itens.Sum(i => i.Quantidade), ct) ?? 0;
         return new TotaisDeVendasDto(
-            await geradas.SumAsync(v => (decimal?)v.Total, ct) ?? 0m,
+            (await geradas.SumAsync(v => (decimal?)v.Total, ct) ?? 0m) - valorDevolvido,
             await geradas.CountAsync(ct),
-            await geradas.SumAsync(v => (int?)v.Itens.Sum(i => i.Quantidade), ct) ?? 0,
+            (await geradas.SumAsync(v => (int?)v.Itens.Sum(i => i.Quantidade), ct) ?? 0) - pecasDevolvidas,
             await canceladas.SumAsync(v => (decimal?)v.Total, ct) ?? 0m,
             await canceladas.CountAsync(ct));
     }
@@ -111,7 +115,18 @@ public sealed class VendaService(
             .OrderBy(t => t.Numero)
             .ToListAsync(ct);
 
-        return ResultadoDeVenda.Ok(Mapear(venda, titulos));
+        return ResultadoDeVenda.Ok(Mapear(venda, titulos, await DevolucoesAsync(id, ct)));
+    }
+
+    private async Task<List<(DevolucaoDeVenda Devolucao, long? NumeroDaTroca)>> DevolucoesAsync(Guid vendaId, CancellationToken ct)
+    {
+        var devolucoes = await db.DevolucoesDeVenda.AsNoTracking()
+            .Include(d => d.Itens)
+            .Where(d => d.VendaId == vendaId)
+            .OrderBy(d => d.Numero)
+            .Select(d => new { Devolucao = d, NumeroDaTroca = db.Vendas.Where(v => v.Id == d.VendaDeTrocaId).Select(v => (long?)v.Numero).FirstOrDefault() })
+            .ToListAsync(ct);
+        return [.. devolucoes.Select(d => (d.Devolucao, d.NumeroDaTroca))];
     }
 
     public async Task<ResultadoDeVenda<VendaDto>> RegistrarAsync(VendaRequest dados, CancellationToken ct)
@@ -283,6 +298,11 @@ public sealed class VendaService(
             return ResultadoDeVenda.NaoPermitido<VendaDto>("A venda já está cancelada.");
         }
 
+        if (await db.DevolucoesDeVenda.AnyAsync(d => d.VendaId == id || d.VendaDeTrocaId == id, ct))
+        {
+            return ResultadoDeVenda.NaoPermitido<VendaDto>("A venda tem devolução ou é uma troca: não se cancela. Use outra devolução.");
+        }
+
         var porOrigem = existente.Itens.Where(i => i.Origem != OrigemDoItem.Estoque).GroupBy(i => i.Origem).ToList();
         if (porOrigem.FirstOrDefault(g => !origens.Any(o => o.Origem == g.Key)) is { } semTratamento)
         {
@@ -438,8 +458,10 @@ public sealed class VendaService(
         return venda;
     }
 
-    private static VendaDto Mapear(Venda v, IReadOnlyList<ContaReceber> titulos)
+    private static VendaDto Mapear(Venda v, IReadOnlyList<ContaReceber> titulos, IReadOnlyList<(DevolucaoDeVenda Devolucao, long? NumeroDaTroca)> devolucoes)
     {
+        var voltaram = devolucoes.SelectMany(d => d.Devolucao.Itens).GroupBy(i => i.ItemDeVendaId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
+        var fator = v.Subtotal == 0 ? 0 : v.Total / v.Subtotal;
         // As parcelas do cliente trocadas pela operadora (venda no cartão antecipada) são um assunto do financeiro: a venda mostra o que vai cair.
         titulos = [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido)];
         var vigentes = titulos.Where(t => t.Status != StatusDoTitulo.Cancelado).ToList();
@@ -464,9 +486,21 @@ public sealed class VendaService(
             v.Status,
             v.CanceladaEm,
             v.MotivoDoCancelamento,
-            [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem))],
+            [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem, voltaram.GetValueOrDefault(i.Id), Math.Round(i.Total * fator, 2, MidpointRounding.AwayFromZero)))],
             [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status))],
-            new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento), vigentes.Where(t => t.TaxaRepassadaAoCliente).Sum(t => t.Valor - (t.ValorLiquidoPrevisto ?? t.Valor))));
+            new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento), vigentes.Where(t => t.TaxaRepassadaAoCliente).Sum(t => t.Valor - (t.ValorLiquidoPrevisto ?? t.Valor))),
+            aReceber.Sum(t => t.Saldo),
+            [.. devolucoes.Select(d => new DevolucaoDto(
+                d.Devolucao.Id,
+                Referencia.Formatar(TipoDeNumeracao.Devolucao.PrefixoPadrao(), d.Devolucao.Numero),
+                d.Devolucao.Data,
+                d.Devolucao.Motivo,
+                d.Devolucao.Itens.Sum(i => i.Quantidade),
+                d.Devolucao.ValorDasPecas,
+                d.Devolucao.ValorAbatido,
+                d.Devolucao.ValorEstornado,
+                d.Devolucao.VendaDeTrocaId,
+                d.NumeroDaTroca is { } n ? Referenciar(n) : null))]);
     }
 
     private static string Referenciar(long numero) => Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), numero);

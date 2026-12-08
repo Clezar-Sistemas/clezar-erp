@@ -3671,6 +3671,154 @@ namespace ClezarERP.Infra.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.DevolucaoDeVenda", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("ContaBancariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_bancaria_id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("motivo");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
+
+                    b.Property<decimal>("ValorAbatido")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_abatido");
+
+                    b.Property<decimal>("ValorDasPecas")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_das_pecas");
+
+                    b.Property<decimal>("ValorEstornado")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor_estornado");
+
+                    b.Property<Guid?>("VendaDeTrocaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venda_de_troca_id");
+
+                    b.Property<Guid>("VendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venda_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_devolucoes_de_venda");
+
+                    b.HasIndex("ContaBancariaId")
+                        .HasDatabaseName("ix_devolucoes_de_venda_conta_bancaria_id");
+
+                    b.HasIndex("VendaDeTrocaId")
+                        .HasDatabaseName("ix_devolucoes_de_venda_venda_de_troca_id");
+
+                    b.HasIndex("VendaId")
+                        .HasDatabaseName("ix_devolucoes_de_venda_venda_id");
+
+                    b.HasIndex("EmpresaId", "Data")
+                        .HasDatabaseName("ix_devolucoes_de_venda_empresa_id_data");
+
+                    b.HasIndex("EmpresaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ix_devolucoes_de_venda_empresa_id_numero");
+
+                    b.ToTable("devolucoes_de_venda", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_devolucoes_de_venda_valores", "valor_das_pecas >= 0 AND valor_abatido >= 0 AND valor_estornado >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.ItemDeDevolucao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("DevolucaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("devolucao_id");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<Guid>("ItemDeVendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_de_venda_id");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_itens_de_devolucao");
+
+                    b.HasIndex("DevolucaoId")
+                        .HasDatabaseName("ix_itens_de_devolucao_devolucao_id");
+
+                    b.HasIndex("ItemDeVendaId")
+                        .HasDatabaseName("ix_itens_de_devolucao_item_de_venda_id");
+
+                    b.ToTable("itens_de_devolucao", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_itens_de_devolucao_valores", "quantidade > 0 AND valor >= 0");
+                        });
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.ItemDeVenda", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4748,6 +4896,51 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.DevolucaoDeVenda", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Financeiro.ContaBancaria", null)
+                        .WithMany()
+                        .HasForeignKey("ContaBancariaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_devolucoes_de_venda_contas_bancarias_conta_bancaria_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Vendas.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("VendaDeTrocaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_devolucoes_de_venda_vendas_venda_de_troca_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Vendas.Venda", "Venda")
+                        .WithMany()
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_devolucoes_de_venda_vendas_venda_id");
+
+                    b.Navigation("Venda");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.ItemDeDevolucao", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Vendas.DevolucaoDeVenda", "Devolucao")
+                        .WithMany("Itens")
+                        .HasForeignKey("DevolucaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_de_devolucao_devolucoes_de_venda_devolucao_id");
+
+                    b.HasOne("ClezarERP.Domain.Entities.Vendas.ItemDeVenda", "ItemDeVenda")
+                        .WithMany()
+                        .HasForeignKey("ItemDeVendaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_de_devolucao_itens_de_venda_item_de_venda_id");
+
+                    b.Navigation("Devolucao");
+
+                    b.Navigation("ItemDeVenda");
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.ItemDeVenda", b =>
                 {
                     b.HasOne("ClezarERP.Domain.Entities.Estoque.Sku", "Sku")
@@ -4909,6 +5102,11 @@ namespace ClezarERP.Infra.Data.Migrations
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.Usuario", b =>
                 {
                     b.Navigation("Empresas");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.DevolucaoDeVenda", b =>
+                {
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Vendas.Venda", b =>

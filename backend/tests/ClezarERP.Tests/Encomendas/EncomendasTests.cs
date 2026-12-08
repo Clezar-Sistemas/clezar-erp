@@ -490,6 +490,36 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Devolver_peca_entregue_para_a_encomenda_a_deixa_pronta_de_novo_sem_entrar_no_estoque()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, itens: [AProduzir(l.SkuP, 1)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), 1));
+        var resposta = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(encomenda, "P"), 1)], vencimento: Dia(30)));
+        Assert.True(resposta.StatusCode == HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        var entrega = await CorpoAsync(resposta);
+        var vendaId = entrega.GetProperty("vendaId").GetGuid();
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{vendaId}")));
+        var antes = await SaldoAsync(_ana, l.SkuP);
+
+        var r = await _ana.PostAsJsonAsync(U($"/api/vendas/{vendaId}/devolucoes"), new
+        {
+            motivo = "Ajustar a barra",
+            itens = new[] { new { itemDeVendaId = venda.GetProperty("itens")[0].GetProperty("id").GetGuid(), quantidade = 1 } },
+            voltarParaEncomenda = true,
+            troca = Array.Empty<object>(),
+            pagamentos = Array.Empty<object>(),
+            contaBancariaId = l.Conta,
+        });
+
+        Assert.True(r.StatusCode == HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
+        var depois = await ObterAsync(_ana, id);
+        Assert.Equal(("Pronta", 0), (depois.GetProperty("status").GetString(), depois.GetProperty("itens")[0].GetProperty("entregue").GetInt32()));
+        Assert.Equal(antes, await SaldoAsync(_ana, l.SkuP));
+    }
+
+    [Fact]
     public async Task Cancelar_a_venda_da_entrega_devolve_as_pecas_a_encomenda_e_estorna_o_recebido()
     {
         var l = await LojaAsync(_ana);

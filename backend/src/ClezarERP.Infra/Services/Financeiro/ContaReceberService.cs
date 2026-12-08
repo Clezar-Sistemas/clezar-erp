@@ -97,6 +97,43 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
 
     public override Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarAsync(ContaReceberRequest dados, CancellationToken ct) => CriarComOrigemAsync(dados, null, null, ct);
 
+    public async Task<ResultadoDeTitulo<decimal>> AbaterDaOrigemAsync(string origemTipo, Guid origemId, decimal valor, CancellationToken ct)
+    {
+        var titulos = await Contexto.ContasAReceber
+            .Where(t => t.OrigemTipo == origemTipo && t.OrigemId == origemId && (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial))
+            .OrderByDescending(t => t.Vencimento).ThenByDescending(t => t.Numero)
+            .ToListAsync(ct);
+
+        var abatido = 0m;
+        foreach (var titulo in titulos)
+        {
+            var parte = Math.Min(titulo.Saldo, valor - abatido);
+            if (parte <= 0)
+            {
+                break;
+            }
+
+            titulo.ReduzirValor(parte);
+            if (titulo.TaxaPercentual is { } taxa)
+            {
+                titulo.ValorLiquidoPrevisto = titulo.Valor - Arredondar(titulo.Valor * taxa / 100m);
+            }
+
+            abatido += parte;
+        }
+
+        try
+        {
+            await Contexto.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ResultadoDeTitulo.Conflito<decimal>();
+        }
+
+        return ResultadoDeTitulo.Ok(abatido);
+    }
+
     public Task<ResultadoDeTitulo<IReadOnlyList<ContaReceberDto>>> CriarDeOrigemAsync(ContaReceberRequest dados, string origemTipo, Guid origemId, CancellationToken ct) =>
         CriarComOrigemAsync(dados, origemTipo, origemId, ct);
 
