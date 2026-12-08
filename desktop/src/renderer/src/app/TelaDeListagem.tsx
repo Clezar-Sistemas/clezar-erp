@@ -21,6 +21,8 @@ interface Props<T> {
   acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
   /** Botão "+": abre a rota em outra aba. Consultas costumam omitir (quem cria é uma operação, como "Nova venda"). */
   novo?: { rotulo: string; rota: string };
+  /** Botões da tela ao lado do "+": ver `DataGrid`. */
+  extrasDaBarra?: ReactNode;
   /** Filtros aplicados na primeira vez (ex.: só os ativos). O usuário pode mudar. */
   filtrosIniciais?: Record<string, string>;
   mensagemVazia?: string;
@@ -48,7 +50,7 @@ function chaveDoNome(nome: string): string {
  * visões salvas e colunas, tabela com ordenação e paginação no servidor. Uma tela nova é só configuração:
  * nome, colunas (com seus filtros), como carregar e quais rotas abrir.
  */
-export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, acoes, novo, filtrosIniciais, mensagemVazia, acaoVazia, arvore, detalhe, selecao }: Props<T>) {
+export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, rotaDaLinha, acoes, novo, extrasDaBarra, filtrosIniciais, mensagemVazia, acaoVazia, arvore, detalhe, selecao }: Props<T>) {
   const { abrir } = useNavegacao();
 
   return (
@@ -63,6 +65,7 @@ export function TelaDeListagem<T>({ nome, chave, colunas, carregar, idDaLinha, r
         acoes={acoes}
         aoAbrir={rotaDaLinha ? (linha) => void abrir(rotaDaLinha(linha)) : undefined}
         novo={novo ? { rotulo: novo.rotulo, aoClicar: () => void abrir(novo.rota) } : undefined}
+        extrasDaBarra={extrasDaBarra}
         filtrosIniciais={filtrosIniciais}
         acaoVazia={acaoVazia}
         arvore={arvore}

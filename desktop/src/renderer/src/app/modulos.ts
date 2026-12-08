@@ -78,7 +78,6 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/colecoes", rotulo: "Coleções", disponivel: true, icone: "colecao" },
       { id: "estoque/composicoes", rotulo: "Composições", disponivel: true, icone: "composicao" },
       { id: "estoque/selos", rotulo: "Selos", disponivel: true, icone: "selo" },
-      { id: "estoque/modelos-de-catalogo", rotulo: "Modelos de catálogo", disponivel: true, icone: "documento" },
       { id: "estoque/grades", rotulo: "Grades", disponivel: true, icone: "grade" },
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
     ],
@@ -134,7 +133,10 @@ export const MODULOS: Modulo[] = [
         { id: "empresa/parametros-do-financeiro", rotulo: "Parametrizar financeiro", disponivel: false, icone: "prancheta" },
       ],
       registros: [{ id: "empresa/auditoria", rotulo: "Auditoria", disponivel: true, icone: "documento" }],
-      cadastros: [{ id: "empresa/empresas", rotulo: "Cadastro de empresa", disponivel: true, icone: "caixa" }],
+      cadastros: [
+        { id: "empresa/empresas", rotulo: "Cadastro de empresa", disponivel: true, icone: "caixa" },
+        { id: "empresa/modelos-de-catalogo", rotulo: "Modelos de catálogo", disponivel: true, icone: "documento" },
+      ],
     }),
     foraDoMenu: true,
   },
@@ -210,7 +212,6 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "estoque/colecoes": { plural: "Coleções", cadastro: "Cadastro de coleção" },
   "estoque/composicoes": { plural: "Composições", cadastro: "Cadastro de composição" },
   "estoque/selos": { plural: "Selos", cadastro: "Cadastro de selo" },
-  "estoque/modelos-de-catalogo": { plural: "Modelos de catálogo", cadastro: "Modelo de catálogo" },
   "financeiro/categorias": { plural: "Categorias", cadastro: "Cadastro de categoria" },
   "financeiro/contas": { plural: "Contas bancárias", cadastro: "Cadastro de conta bancária" },
   "compras/condicoes-de-pagamento": { plural: "Condições de pagamento", cadastro: "Cadastro de condição de pagamento" },
@@ -223,6 +224,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "administracao/jobs": { plural: "Jobs", cadastro: "Jobs" },
   "empresa/auditoria": { plural: "Auditoria", cadastro: "Auditoria" },
   "empresa/empresas": { plural: "Minhas empresas", cadastro: "Cadastro de empresa" },
+  "empresa/modelos-de-catalogo": { plural: "Modelos de catálogo", cadastro: "Modelo de catálogo" },
 };
 
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */

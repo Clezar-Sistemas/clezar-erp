@@ -1,19 +1,109 @@
 import type { components } from "@comum/api/schema";
 
 /**
- * O formato do modelo de catálogo (ADR 0020): é o JSON que o editor grava e que o desenho lê. Medidas em milímetros numa folha
- * A4; tamanhos de letra em pontos. Mudou o formato de um jeito incompatível: suba `VERSAO_DO_FORMATO`.
+ * O formato do modelo de catálogo (ADR 0020): é o JSON que o editor grava e que o desenho lê. Medidas em milímetros na folha (A4 em pé
+ * quando o modelo não diz outra); tamanhos de letra em pontos. Mudou o formato de um jeito incompatível: suba `VERSAO_DO_FORMATO`.
  */
 export const VERSAO_DO_FORMATO = 1;
 export const FOLHA = { largura: 210, altura: 297 } as const;
 
-export type TipoDeElemento = "texto" | "forma" | "imagem" | "botao" | "selos" | "tamanhos" | "indice";
+export interface Papel {
+  largura: number;
+  altura: number;
+}
+
+export const FORMATOS_DE_FOLHA: ({ rotulo: string } & Papel)[] = [
+  { rotulo: "A4 em pé", ...FOLHA },
+  { rotulo: "A4 deitado", largura: 297, altura: 210 },
+  { rotulo: "A5 em pé", largura: 148, altura: 210 },
+  { rotulo: "Quadrado", largura: 210, altura: 210 },
+  { rotulo: "Celular", largura: 108, altura: 192 },
+];
+
+/** Como o quadro de tamanhos é pintado. Sem nada, três cores que se revezam. */
+export interface AparenciaDosTamanhos {
+  cores?: Cor[];
+  /** A palavra embaixo de cada tamanho; vazia não aparece. */
+  legenda?: string;
+  /** Largura mínima de cada caixa, em mm. */
+  largura?: number;
+  raio?: number;
+  contorno?: boolean;
+}
+
+export interface AparenciaDosSelos {
+  /** Sem isso, a imagem e o nome. Selo sem imagem sempre mostra o nome. */
+  mostrar?: "nome" | "imagem";
+  deitado?: boolean;
+}
+
+/** Uma fonte enviada pela empresa. Vai dentro do modelo, para o PDF sair igual em qualquer computador e na importação. */
+export interface FontePropria {
+  id: string;
+  nome: string;
+  /** O arquivo (TTF, OTF, WOFF ou WOFF2) em base64. */
+  dados: string;
+}
+
+export type TipoDeElemento = "texto" | "forma" | "linha" | "desenho" | "imagem" | "botao" | "selos" | "tamanhos" | "indice";
 
 /**
  * Uma cor: "#rrggbb", "" (sem cor), "empresa" (a da empresa), "destaque" (a da categoria em que a página está) ou
  * "destaque-suave" (a mesma, bem clara).
  */
 export type Cor = string;
+
+export interface GrupoDeTamanhos {
+  /** Vai acima dos tamanhos; vazio não mostra nada. */
+  titulo: string;
+  tamanhos: string[];
+}
+
+export interface OpcoesDoIndice {
+  /** Sem isso, pílulas. */
+  estilo?: "pontilhado" | "linhas";
+  colunas?: number;
+  /** Espaço entre os itens, em mm. */
+  espaco?: number;
+  /** Como a categoria aparece: sem isso, o caminho todo; "ultimo", só o nome dela; "principais", uma linha por categoria de cima. */
+  nomes?: "ultimo" | "principais";
+  semPagina?: boolean;
+  /** Em vez da cor de cada categoria, usa a `cor` e o `fundo` do elemento. */
+  semCores?: boolean;
+  /** Categorias (pelo caminho) que não entram, com as subcategorias delas. */
+  ocultas?: string[];
+  /** Itens escritos à mão. Entram antes das categorias, ou depois com `escritosDepois`. */
+  escritos?: ItemEscrito[];
+  escritosDepois?: boolean;
+  /** Só os itens escritos, sem a lista automática. */
+  semCategorias?: boolean;
+}
+
+/**
+ * Um item escrito no índice. Aponta uma página do modelo (que acompanha a numeração do PDF) ou um número de página; sem
+ * nenhum dos dois é só um texto, como um subtítulo.
+ */
+export interface ItemEscrito {
+  texto: string;
+  paginaId?: string;
+  pagina?: number;
+}
+
+/** Cada folha do catálogo, na ordem: de que página do modelo veio e como chegar até ela. */
+export interface DestinoDaFolha {
+  paginaId: string;
+  ancora: string;
+  destaque: string;
+}
+
+/** Uma categoria do catálogo e a página em que começa. */
+export interface ItemDoIndice {
+  nome: string;
+  pagina: number;
+  destaque: string;
+  /** Destino do link no PDF. */
+  ancora: string;
+}
 
 export interface Elemento {
   id: string;
@@ -46,9 +136,65 @@ export interface Elemento {
   imagemChave?: string;
   /** "contain" mostra a imagem inteira; "cover" preenche a caixa, cortando o que sobra. */
   ajuste?: "contain" | "cover";
-  /** Abre a conversa no WhatsApp da empresa, com a `mensagem` pronta. */
-  link?: "whatsapp";
+  /**
+   * Para onde o elemento leva: o WhatsApp da empresa (com a `mensagem` pronta), o Instagram dela, um endereço (`linkUrl`) ou uma
+   * página do modelo (`linkPaginaId`). Botão sem isso é WhatsApp.
+   */
+  link?: "whatsapp" | "instagram" | "site" | "pagina";
   mensagem?: string;
+  linkUrl?: string;
+  linkPaginaId?: string;
+  /*
+   * Daqui para baixo tudo é opcional e entrou depois da primeira versão: modelo antigo, sem nada disso, desenha igual. Por isso
+   * a versão do formato continua a mesma.
+   */
+  /** 0 (invisível) a 1. */
+  opacidade?: number;
+  sublinhado?: boolean;
+  /** Altura da linha, em vezes o tamanho da letra. */
+  entrelinha?: number;
+  /** Espaço entre as letras, em pt. */
+  espacamento?: number;
+  /** Só na "forma": o desenho dela. Sem isso é o retângulo (que com `raio` grande vira pílula ou círculo). */
+  forma?: "elipse" | "poligono" | "estrela";
+  /** Lados do polígono ou pontas da estrela. */
+  lados?: number;
+  tracejado?: boolean;
+  /** Só na "linha": o que aparece em cada ponta. */
+  pontaInicial?: "seta";
+  pontaFinal?: "seta";
+  /** Só no "desenho": os pontos dentro da caixa, de 0 a 1, para acompanharem o tamanho dela. */
+  pontos?: [number, number][];
+  fechado?: boolean;
+  /** Passa uma curva suave pelos pontos. */
+  curvo?: boolean;
+  /** Que parte da imagem fica à vista quando ela é cortada, em % (50 e 50 é o meio). */
+  foco?: { x: number; y: number };
+  /** Redimensionar pelos cantos não deforma. */
+  travarProporcao?: boolean;
+  /** Nome dado à camada. */
+  nome?: string;
+  /** Não aparece na folha nem no PDF. */
+  oculto?: boolean;
+  /** Não se move nem se apaga pela prancheta. */
+  bloqueado?: boolean;
+  /** Elementos com o mesmo grupo se selecionam e se movem juntos. */
+  grupo?: string;
+  grupoNome?: string;
+  /** Só no "tamanhos": os grupos escolhidos. Sem isso, os tamanhos dos produtos (na página de uma categoria, os dela). */
+  grupos?: GrupoDeTamanhos[];
+  /** Só no "indice". */
+  indice?: OpcoesDoIndice;
+  /** Só no "tamanhos": a aparência das caixas. */
+  quadro?: AparenciaDosTamanhos;
+  /** Só nos "selos". */
+  selo?: AparenciaDosSelos;
+  /** Texto com {produto.tamanhos}: o que fazer com os tamanhos sem estoque. Sem isso, saem como os outros. */
+  semEstoque?: "riscar" | "esconder";
+  /** Imagem com origem "foto": qual foto do produto (1 é a principal). Produto sem essa foto não mostra o elemento. */
+  numeroDaFoto?: number;
+  /** Só na página de produtos: desenhado por cima dos cartões (o padrão é por baixo). */
+  sobreCartoes?: boolean;
 }
 
 export interface AreaDosCartoes {
@@ -70,7 +216,15 @@ export interface Pagina {
   elementos: Elemento[];
   /** Só na página de produtos. */
   area?: AreaDosCartoes;
+  /**
+   * Só na página fixa: entra antes dos produtos desta categoria (o caminho, como "Infantil › Pantufas") e fica de fora quando
+   * ela não está no catálogo. Sem isso, a página sai na ordem do modelo.
+   */
+  antesDaCategoria?: string;
 }
+
+/** A área dos cartões de uma página de produtos nova. */
+export const AREA_PADRAO: AreaDosCartoes = { x: 12, y: 28, largura: 186, altura: 252, colunas: 2, linhas: 2, espaco: 6 };
 
 export interface Cartao {
   largura: number;
@@ -85,7 +239,14 @@ export interface Documento {
   paginas: Pagina[];
   /** O cartão do produto, desenhado uma vez e ajustado ao espaço de cada célula. */
   cartao: Cartao;
+  /** O tamanho de todas as páginas, em mm; sem isso, A4 em pé. */
+  folha?: Papel;
+  /** Cor fixa de uma categoria (pelo caminho), que vale também para as subcategorias dela. */
+  coresPorCategoria?: Record<string, string>;
+  fontes?: FontePropria[];
 }
+
+export const papelDe = (documento: Documento): Papel => documento.folha ?? FOLHA;
 
 export type DadosDoCatalogo = components["schemas"]["DadosDoCatalogoDto"];
 export type EmpresaDoCatalogo = components["schemas"]["EmpresaDoCatalogoDto"];
@@ -99,6 +260,12 @@ export const FONTES = [
   { valor: "'Trebuchet MS', sans-serif", rotulo: "Trebuchet" },
   { valor: "Georgia, 'Times New Roman', serif", rotulo: "Georgia" },
   { valor: "'Courier New', monospace", rotulo: "Courier" },
+  { valor: "'Times New Roman', Times, serif", rotulo: "Times" },
+  { valor: "Palatino, 'Palatino Linotype', serif", rotulo: "Palatino" },
+  { valor: "Tahoma, Geneva, sans-serif", rotulo: "Tahoma" },
+  { valor: "'Arial Black', Arial, sans-serif", rotulo: "Arial Black" },
+  { valor: "Impact, 'Arial Black', sans-serif", rotulo: "Impact" },
+  { valor: "'Comic Sans MS', 'Comic Sans', cursive", rotulo: "Comic Sans" },
 ];
 
 export const CAMPOS = [
@@ -129,9 +296,11 @@ export interface Contexto {
   /** Endereço de cada `imagemChave` do documento. */
   imagens: Record<string, string>;
   /** Para o índice: cada categoria e a página em que começa. */
-  indice: { nome: string; pagina: number; destaque: string }[];
+  indice: ItemDoIndice[];
+  folhas: DestinoDaFolha[];
   /** Todos os tamanhos dos produtos do catálogo. */
   tamanhos: string[];
+  papel: Papel;
 }
 
 export function formatarTelefone(digitos: string): string {

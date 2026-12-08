@@ -94,6 +94,8 @@ interface Props<T> {
   filtrosIniciais?: Record<string, string>;
   /** Botão redondo de criar registro, na barra da grid (abre o cadastro). */
   novo?: { rotulo: string; aoClicar: () => void };
+  /** Botões da tela ao lado do "+" (ex.: importar de um arquivo). */
+  extrasDaBarra?: ReactNode;
   /** Recebe a função que recarrega a lista: para quem muda os dados fora da grid (um diálogo que lança ou baixa) e precisa atualizá-la. */
   recarregarRef?: MutableRefObject<(() => void) | null>;
   /**
@@ -122,7 +124,7 @@ const LARGURA_DA_SELECAO = 40;
 /** Célula presa à esquerda: fundo opaco. O realce da linha vem de global.css (.tabela-de-consulta), igual para todas as células. */
 const CELULA_FIXA = "sticky bg-fundo-suave";
 
-export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, recarregarRef, arvore, detalhe, selecao }: Props<T>) {
+export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbrir, acoes, mensagemVazia = "Nada cadastrado ainda.", acaoVazia, atrasoDaBuscaMs = 300, filtrosIniciais, novo, extrasDaBarra, recarregarRef, arvore, detalhe, selecao }: Props<T>) {
   const [config, setConfig] = useState<ConfigGrid>(() => configInicial(colunas));
   const [params, setParams] = useState<ParamsGrid>(() => paramsIniciais({ filtros: filtrosIniciais }));
   const [buscaDigitada, setBuscaDigitada] = useState("");
@@ -363,6 +365,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             <IconeMais width={18} height={18} />
           </button>
         )}
+        {extrasDaBarra}
         <div className={cn("relative max-w-full shrink-0 overflow-hidden rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", buscaRecolhida ? "w-10" : "w-60")}>
           <Input
             id={idBusca}

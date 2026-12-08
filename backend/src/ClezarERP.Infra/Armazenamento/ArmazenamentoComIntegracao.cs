@@ -14,6 +14,8 @@ public sealed class ArmazenamentoComIntegracao(IArmazenamentoDeImagens doServido
 
     public Task SalvarAsync(string chave, byte[] conteudo, string tipoDoArquivo, CancellationToken ct) => Atual().SalvarAsync(chave, conteudo, tipoDoArquivo, ct);
 
+    public Task<byte[]?> LerAsync(string chave, CancellationToken ct) => Atual().LerAsync(chave, ct);
+
     public Task ExcluirAsync(string chave, CancellationToken ct) => Atual().ExcluirAsync(chave, ct);
 
     public string UrlDe(string chave) => Atual().UrlDe(chave);

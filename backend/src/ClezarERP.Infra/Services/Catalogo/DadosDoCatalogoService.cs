@@ -58,6 +58,7 @@ public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeI
     private ProdutoDoCatalogoDto Mapear(Produto p)
     {
         var skus = p.Skus.OrderBy(s => s.Tamanho.Ordem).ToList();
+        var fotos = p.Imagens.OrderBy(i => i.Ordem).Select(i => armazenamento.UrlDe(i.Chave)).ToList();
         return new(
             p.Id,
             p.Referencia,
@@ -66,10 +67,12 @@ public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeI
             p.PrecoAtacado,
             p.Colecao?.Nome,
             p.Composicao?.Nome,
-            Url(p.Imagens.OrderBy(i => i.Ordem).FirstOrDefault()?.Chave),
+            fotos.FirstOrDefault(),
             [.. skus.Select(s => s.Tamanho.Nome)],
             [.. skus.Where(s => s.Saldo?.Quantidade > 0).Select(s => s.Tamanho.Nome)],
-            [.. p.Selos.OrderBy(s => s.Selo.Nome).Select(s => new SeloDoCatalogoDto(s.Selo.Nome, Url(s.Selo.ImagemChave)))]);
+            [.. p.Selos.OrderBy(s => s.Selo.Nome).Select(s => new SeloDoCatalogoDto(s.Selo.Nome, Url(s.Selo.ImagemChave)))],
+            [.. fotos.Skip(1)],
+            p.CriadoEm);
     }
 
     private string? Url(string? chave) => chave is null ? null : armazenamento.UrlDe(chave);

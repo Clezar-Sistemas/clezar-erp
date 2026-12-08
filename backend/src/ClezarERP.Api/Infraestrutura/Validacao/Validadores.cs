@@ -250,7 +250,8 @@ internal sealed class ComposicaoRequestValidator : CadastroComNomeRequestValidat
 
 internal sealed class ModeloDeCatalogoRequestValidator : CadastroComNomeRequestValidator<ClezarERP.Application.Catalogo.ModeloDeCatalogoRequest>
 {
-    private const int TamanhoMaximo = 512 * 1024;
+    // Cabem o desenho e até três fontes da empresa, que vão dentro dele.
+    private const int TamanhoMaximo = 3 * 1024 * 1024;
 
     public ModeloDeCatalogoRequestValidator() => RuleFor(x => x.Documento)
         .Must(d => d.ValueKind == System.Text.Json.JsonValueKind.Object && d.GetRawText().Length <= TamanhoMaximo)

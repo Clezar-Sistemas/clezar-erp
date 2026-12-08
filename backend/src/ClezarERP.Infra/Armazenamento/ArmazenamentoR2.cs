@@ -45,6 +45,21 @@ public sealed class ArmazenamentoR2 : IArmazenamentoDeImagens, IDisposable
         await _cliente.PutObjectAsync(pedido, ct);
     }
 
+    public async Task<byte[]?> LerAsync(string chave, CancellationToken ct)
+    {
+        try
+        {
+            using var resposta = await _cliente.GetObjectAsync(new GetObjectRequest { BucketName = _r2.Bucket, Key = chave }, ct);
+            using var memoria = new MemoryStream();
+            await resposta.ResponseStream.CopyToAsync(memoria, ct);
+            return memoria.ToArray();
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
     public async Task ExcluirAsync(string chave, CancellationToken ct) =>
         await _cliente.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _r2.Bucket, Key = chave }, ct);
 

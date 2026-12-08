@@ -1,6 +1,6 @@
 import type { RotasDoCadastro, TextosDoCadastro } from "@/app/cadastro";
 
-const RAIZ = "estoque/modelos-de-catalogo";
+const RAIZ = "empresa/modelos-de-catalogo";
 
 export const ROTA_DE_GERAR_CATALOGO = "estoque/gerar-catalogo";
 
