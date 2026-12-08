@@ -92,7 +92,8 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
   const emAndamento = encomenda.status === "Aberta" || encomenda.status === "EmProducao" || encomenda.status === "Pronta";
   const temEntrega = encomenda.itens.some((i) => Number(i.entregue) > 0);
   const temPronta = encomenda.itens.some((i) => Number(i.disponivel) > 0);
-  const temFabricado = encomenda.itens.some((i) => Number(i.fabricada) > 0);
+  const temFabricado = encomenda.itens.some((i) => !i.doEstoque && Number(i.fabricada) > 0);
+  const temProducao = encomenda.itens.some((i) => !i.doEstoque);
   const podeAvisar = (encomenda.status === "EmProducao" || encomenda.status === "Pronta") && temPronta;
 
   return (
@@ -126,9 +127,9 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
             <tr>
               <th scope="col" className="px-3 py-1.5 font-normal">Produto</th>
               <th scope="col" className="px-3 py-1.5 text-right font-normal">Pedido</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Fabricado</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-normal">Pronto</th>
               <th scope="col" className="px-3 py-1.5 text-right font-normal">Entregue</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Pronto p/ entregar</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-normal">A entregar</th>
               <th scope="col" className="px-3 py-1.5 text-right font-normal">Preço</th>
             </tr>
           </thead>
@@ -137,6 +138,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
               <tr key={i.id} className="border-t border-borda">
                 <td className="px-3 py-1.5">
                   {i.referencia} · {i.produto} · {i.tamanho}
+                  {i.doEstoque && <span className="ml-2 text-xs text-suave">do estoque</span>}
                 </td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.solicitada)}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.fabricada)}</td>
@@ -237,12 +239,12 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" variante="contorno" onClick={() => setProduzindo(true)}>
+            <Button type="button" variante="contorno" motivoDesabilitado={temProducao ? undefined : "Todas as peças saem do estoque: não há o que produzir."} onClick={() => setProduzindo(true)}>
               Registrar produção
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça fabricada para entregar."} onClick={() => setEntregando(true)}>
+            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para entregar."} onClick={() => setEntregando(true)}>
               Entregar
             </Button>
           )}

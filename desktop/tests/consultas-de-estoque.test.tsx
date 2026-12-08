@@ -53,12 +53,12 @@ const SALDOS: SaldoResumo[] = [
     total: 5,
     ativo: true,
     tamanhos: [
-      { skuId: "s1", tamanho: "P", quantidade: 1 },
-      { skuId: "s2", tamanho: "M", quantidade: 4 },
-      { skuId: "s3", tamanho: "G", quantidade: 0 },
+      { skuId: "s1", tamanho: "P", quantidade: 1, reservado: 0 },
+      { skuId: "s2", tamanho: "M", quantidade: 4, reservado: 0 },
+      { skuId: "s3", tamanho: "G", quantidade: 0, reservado: 0 },
     ],
   },
-  { produtoId: "p2", referencia: "B-2", produto: "Pijama curto", marca: "Marca", grade: "Infantil", categoria: null, imagemUrl: null, total: 0, ativo: true, tamanhos: [{ skuId: "s4", tamanho: "U", quantidade: 0 }] },
+  { produtoId: "p2", referencia: "B-2", produto: "Pijama curto", marca: "Marca", grade: "Infantil", categoria: null, imagemUrl: null, total: 0, ativo: true, tamanhos: [{ skuId: "s4", tamanho: "U", quantidade: 0, reservado: 0 }] },
 ];
 
 beforeEach(() => {

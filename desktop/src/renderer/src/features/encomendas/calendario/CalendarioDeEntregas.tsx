@@ -190,7 +190,7 @@ export function CalendarioDeEntregas() {
                     {encomenda.referencia} · {encomenda.cliente}
                   </p>
                   <p className="text-xs text-suave">
-                    {Number(encomenda.fabricadas)} fabricadas de {Number(encomenda.pedidas)}
+                    {Number(encomenda.fabricadas)} prontas de {Number(encomenda.pedidas)}
                   </p>
                 </div>
                 <Selo tom={TOM_DO_SELO[situacao]}>{situacao === "atrasada" ? "Atrasada" : situacao === "parcial" ? rotuloDaSituacao(situacao) : rotuloDoStatus(encomenda.status)}</Selo>

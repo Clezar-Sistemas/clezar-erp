@@ -1,6 +1,7 @@
 import { clienteApi } from "@/shared/lib/api";
 import { carregarDoServidor, paraConsulta } from "@/shared/grid/servidor";
 import type { ParamsGrid } from "@/shared/grid/logica";
+import { comSaldoLivre } from "@/shared/pdv/saldo";
 import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { components } from "@comum/api/schema";
@@ -61,11 +62,11 @@ export async function carregarTotaisDeVendas(params: ParamsGrid, sinal?: AbortSi
   return data ?? null;
 }
 
-/** Produtos ativos com preços e saldo por tamanho, para o PDV. Lança se o servidor não responde. */
+/** Produtos ativos com preços e saldo livre por tamanho (sem o separado em encomendas), para o PDV. Lança se o servidor não responde. */
 export async function buscarProdutosParaVenda(busca: string, sinal?: AbortSignal): Promise<ProdutoParaVenda[]> {
   const { data } = await clienteApi().GET("/api/vendas/produtos", { params: { query: { busca: busca.trim() || undefined } }, signal: sinal });
   if (!data) throw new Error("Não foi possível buscar os produtos.");
-  return data;
+  return comSaldoLivre(data);
 }
 
 export async function carregarVendasPorProduto(de: string, ate: string): Promise<{ ok: true; dados: VendasPorProduto } | { ok: false; erro: string }> {

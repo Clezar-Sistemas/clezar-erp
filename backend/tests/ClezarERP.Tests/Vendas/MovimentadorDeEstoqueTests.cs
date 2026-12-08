@@ -4,6 +4,7 @@ using System.Text.Json;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Infra.Services.Estoque;
+using ClezarERP.Infra.Services.Encomendas;
 using ClezarERP.Tests.Infra;
 using Microsoft.EntityFrameworkCore;
 
@@ -81,7 +82,7 @@ public sealed class MovimentadorDeEstoqueTests(PostgresFixture postgres) : IAsyn
     {
         await using var db = postgres.CriarContextoDaEmpresa(_empresaA);
         await using var transacao = await db.Database.BeginTransactionAsync();
-        var resultado = await new MovimentadorDeEstoque(db).AplicarAsync(movimentos, "Venda", origem, "Venda de balcão", permitirNegativo, CancellationToken.None);
+        var resultado = await new MovimentadorDeEstoque(db, new ReservasDasEncomendas(db)).AplicarAsync(movimentos, "Venda", origem, "Venda de balcão", permitirNegativo ? ExigenciaDeSaldo.Nenhuma : ExigenciaDeSaldo.Disponivel, CancellationToken.None);
         if (resultado.Sucesso && confirmar)
         {
             await transacao.CommitAsync();
@@ -206,7 +207,32 @@ public sealed class MovimentadorDeEstoqueTests(PostgresFixture postgres) : IAsyn
         await using var db = postgres.CriarContextoDaEmpresa(_empresaA);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new MovimentadorDeEstoque(db).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 1)], "Venda", Guid.NewGuid(), null, false, CancellationToken.None));
+            new MovimentadorDeEstoque(db, new ReservasDasEncomendas(db)).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 1)], "Venda", Guid.NewGuid(), null, ExigenciaDeSaldo.Disponivel, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Quem_exige_peca_livre_faz_fila_e_a_segunda_ja_ve_o_saldo_novo()
+    {
+        var (p, _) = await ProdutoAsync(_ana, "L12", 10, 0);
+
+        await using var dbA = postgres.CriarContextoDaEmpresa(_empresaA);
+        await using var transacaoA = await dbA.Database.BeginTransactionAsync();
+        var primeira = await new MovimentadorDeEstoque(dbA, new ReservasDasEncomendas(dbA)).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 6)], "Venda", Guid.NewGuid(), null, ExigenciaDeSaldo.Disponivel, CancellationToken.None);
+        Assert.True(primeira.Sucesso);
+
+        var segunda = Task.Run(async () =>
+        {
+            await using var dbB = postgres.CriarContextoDaEmpresa(_empresaA);
+            await using var transacaoB = await dbB.Database.BeginTransactionAsync();
+            return await new MovimentadorDeEstoque(dbB, new ReservasDasEncomendas(dbB)).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 6)], "Venda", Guid.NewGuid(), null, ExigenciaDeSaldo.Disponivel, CancellationToken.None);
+        });
+        await Task.Delay(1000);
+        Assert.False(segunda.IsCompleted);
+        await transacaoA.CommitAsync();
+
+        var resultado = await segunda;
+        Assert.Equal(FalhaDeLote.SaldoInsuficiente, resultado.Falha);
+        Assert.Equal(4, await SaldoAsync(p));
     }
 
     [Fact]
@@ -216,7 +242,7 @@ public sealed class MovimentadorDeEstoqueTests(PostgresFixture postgres) : IAsyn
 
         await using var dbA = postgres.CriarContextoDaEmpresa(_empresaA);
         await using var transacaoA = await dbA.Database.BeginTransactionAsync();
-        var primeira = await new MovimentadorDeEstoque(dbA).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 6)], "Venda", Guid.NewGuid(), null, false, CancellationToken.None);
+        var primeira = await new MovimentadorDeEstoque(dbA, new ReservasDasEncomendas(dbA)).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 6)], "Venda", Guid.NewGuid(), null, ExigenciaDeSaldo.Fisico, CancellationToken.None);
         Assert.True(primeira.Sucesso);
 
         // A segunda leu o saldo 10 antes de a primeira confirmar; ao gravar, o saldo já mudou.
@@ -224,7 +250,7 @@ public sealed class MovimentadorDeEstoqueTests(PostgresFixture postgres) : IAsyn
         {
             await using var dbB = postgres.CriarContextoDaEmpresa(_empresaA);
             await using var transacaoB = await dbB.Database.BeginTransactionAsync();
-            return await new MovimentadorDeEstoque(dbB).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 6)], "Venda", Guid.NewGuid(), null, false, CancellationToken.None);
+            return await new MovimentadorDeEstoque(dbB, new ReservasDasEncomendas(dbB)).AplicarAsync([new(p, TipoDeMovimentacao.Saida, 6)], "Venda", Guid.NewGuid(), null, ExigenciaDeSaldo.Fisico, CancellationToken.None);
         });
         await Task.Delay(1000);
         await transacaoA.CommitAsync();

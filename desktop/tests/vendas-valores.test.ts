@@ -21,8 +21,8 @@ const pijama: ProdutoParaVenda = {
   precoVarejo: 50,
   precoAtacado: 40,
   tamanhos: [
-    { skuId: "s-p", tamanho: "P", saldo: 10 },
-    { skuId: "s-m", tamanho: "M", saldo: 2 },
+    { skuId: "s-p", tamanho: "P", saldo: 10, reservado: 0 },
+    { skuId: "s-m", tamanho: "M", saldo: 2, reservado: 0 },
   ],
 };
 

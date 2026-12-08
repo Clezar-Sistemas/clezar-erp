@@ -129,6 +129,7 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IProdutoService, ProdutoService>();
         services.AddScoped<IEstoqueService, EstoqueService>();
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
+        services.AddScoped<IReservasDeEstoque, ReservasDasEncomendas>();
         services.AddScoped<IImportadorDeProdutos, ImportadorDeProdutos>();
         services.AddScoped<IConfiguracaoDeVendasService, ConfiguracaoDeVendasService>();
 

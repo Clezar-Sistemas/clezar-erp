@@ -33,7 +33,7 @@ export function EntregarEncomenda(props: Props) {
 }
 
 /**
- * A entrega vira uma venda do cliente: as peças já fabricadas desta encomenda (e das outras dele em andamento), mais as do estoque, se
+ * A entrega vira uma venda do cliente: as peças prontas desta encomenda (e das outras dele em andamento), mais as do estoque, se
  * houver. O que o cliente já pagou como sinal passa junto e não se cobra de novo; os pagamentos cobrem só o resto.
  */
 function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { encomenda: Encomenda }) {
@@ -102,7 +102,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
   const acima = itens.find(({ item }) => (quantidadeDigitada(quantidades[item.id] ?? "") || 0) > Number(item.disponivel));
   const motivoDeNaoEntregar = data === "" ? "Informe a data da entrega."
     : confuso ? "Confira as quantidades."
-    : acima ? `${acima.item.referencia} ${acima.item.tamanho}: só há ${Number(acima.item.disponivel)} fabricada(s) e ainda não entregue(s).`
+    : acima ? `${acima.item.referencia} ${acima.item.tamanho}: só há ${Number(acima.item.disponivel)} pronta(s) e ainda não entregue(s).`
     : entregas.length === 0 && estoque.length === 0 ? "Informe o que está sendo entregue."
     : estoque.some((l) => l.quantidade <= 0) ? "Há peça do estoque sem quantidade."
     : total <= 0 ? "O total da entrega precisa ser maior que zero."
@@ -168,7 +168,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
         }}
       >
         <p className="text-sm text-suave">
-          {encomenda.cliente}: a entrega vira uma venda dele. Só dá para entregar o que já foi fabricado.
+          {encomenda.cliente}: a entrega vira uma venda dele. Só dá para entregar o que está pronto.
           {outras === null ? " Procurando as outras encomendas dele..." : outras.length > 0 ? ` Há mais ${outras.length} encomenda(s) em andamento dele: dá para entregar tudo junto.` : ""}
         </p>
 
@@ -186,7 +186,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
             <tbody>
               {itens.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-3 py-4 text-center text-suave">Nada fabricado para entregar ainda. Registre a produção, ou entregue só peças do estoque abaixo.</td>
+                  <td colSpan={4} className="px-3 py-4 text-center text-suave">Nada pronto para entregar ainda. Registre a produção, ou entregue só peças do estoque abaixo.</td>
                 </tr>
               )}
               {itens.map(({ encomenda: e, item: i }) => (

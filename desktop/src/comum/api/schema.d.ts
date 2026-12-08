@@ -9912,6 +9912,7 @@ export interface components {
             precoUnitario: number | string;
             /** Format: double */
             total: number | string;
+            doEstoque: boolean;
         };
         ItemDeEncomendaRequest: {
             /** Format: uuid */
@@ -9920,6 +9921,8 @@ export interface components {
             quantidade: number | string;
             /** Format: double */
             precoUnitario: null | number | string;
+            /** @default false */
+            doEstoque: boolean;
         };
         ItemDeFichaDto: {
             /** Format: uuid */
@@ -10811,6 +10814,8 @@ export interface components {
             tamanho: string;
             /** Format: int32 */
             quantidade: number | string;
+            /** Format: int32 */
+            reservado: number | string;
         };
         SaldoResumoDto: {
             /** Format: uuid */
@@ -10961,6 +10966,8 @@ export interface components {
             tamanho: string;
             /** Format: int32 */
             saldo: number | string;
+            /** Format: int32 */
+            reservado: number | string;
         };
         TamanhoRequest: {
             /** Format: uuid */

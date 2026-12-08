@@ -1,5 +1,15 @@
 import type { components } from "@comum/api/schema";
 
+/**
+ * O PDV mostra o que está livre: o saldo menos o separado em encomendas.
+ */
+export function comSaldoLivre<P extends { tamanhos: { skuId: string; saldo: number | string; reservado?: number | string }[] }>(produtos: P[]): P[] {
+  return produtos.map((p) => ({
+    ...p,
+    tamanhos: p.tamanhos.map((t) => ({ ...t, saldo: Number(t.saldo) - Number(t.reservado ?? 0), reservado: 0 })),
+  }));
+}
+
 /** Como o aviso chama o produto (parâmetro de vendas da empresa). */
 export type IdentificacaoNoAviso = NonNullable<components["schemas"]["IdentificacaoNoAviso"]>;
 

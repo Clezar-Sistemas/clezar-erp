@@ -1,4 +1,6 @@
+using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Vendas.Registros;
+using ClezarERP.Domain.Entities.Estoque;
 using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Infra.Data;
 using Microsoft.EntityFrameworkCore;
@@ -6,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace ClezarERP.Infra.Services.Encomendas;
 
 /// <summary>
-/// Quando a venda de uma entrega é cancelada, as peças que ela levou voltam a constar como fabricadas e ainda não entregues (continuam
-/// reservadas para o cliente) e a encomenda reconfere o status.
+/// Quando a venda de uma entrega é cancelada, as peças que ela levou voltam a constar como prontas e ainda não entregues (continuam
+/// reservadas para o cliente) e a encomenda reconfere o status. As que eram do estoque voltam para ele, separadas de novo.
 /// </summary>
-public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db) : IOrigemDosItensDeVenda
+public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db, IMovimentadorDeEstoque estoque) : IOrigemDosItensDeVenda
 {
     public OrigemDoItem Origem => OrigemDoItem.Encomenda;
 
@@ -19,6 +21,7 @@ public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db) : IOrigem
         var encomendas = await db.Encomendas.Include(e => e.Itens).Where(e => e.Itens.Any(i => ids.Contains(i.Id))).ToListAsync(ct);
         var itensDaEncomenda = encomendas.SelectMany(e => e.Itens).ToDictionary(i => i.Id);
 
+        var aoEstoque = new List<MovimentoDeSku>();
         foreach (var (itemId, quantidade) in itens)
         {
             if (!itensDaEncomenda.TryGetValue(itemId, out var item) || item.Entregue < quantidade)
@@ -27,6 +30,10 @@ public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db) : IOrigem
             }
 
             item.Entregue -= quantidade;
+            if (item.DoEstoque)
+            {
+                aoEstoque.Add(new MovimentoDeSku(item.SkuId, TipoDeMovimentacao.Devolucao, quantidade));
+            }
         }
 
         encomendas.ForEach(e => e.Reavaliar());
@@ -39,6 +46,7 @@ public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db) : IOrigem
             return ResultadoDeVenda.Conflito<bool>();
         }
 
-        return ResultadoDeVenda.Ok(true);
+        var devolucao = await estoque.AplicarAsync(aoEstoque, Venda.OrigemDosTitulos, vendaId, "Cancelamento de entrega de encomenda", ExigenciaDeSaldo.Nenhuma, ct);
+        return devolucao.Sucesso ? ResultadoDeVenda.Ok(true) : ResultadoDeVenda.Conflito<bool>();
     }
 }

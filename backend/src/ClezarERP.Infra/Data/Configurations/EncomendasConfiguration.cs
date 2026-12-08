@@ -33,6 +33,7 @@ internal sealed class ItemDeEncomendaConfiguration : IEntityTypeConfiguration<It
         {
             // A entrega nunca passa do fabricado, e o fabricado nunca passa do pedido.
             t.HasCheckConstraint("ck_itens_de_encomenda_quantidades", "solicitada > 0 AND fabricada >= 0 AND entregue >= 0 AND entregue <= fabricada AND fabricada <= solicitada");
+            t.HasCheckConstraint("ck_itens_de_encomenda_do_estoque", "NOT do_estoque OR fabricada = solicitada");
             t.HasCheckConstraint("ck_itens_de_encomenda_preco", "preco_unitario >= 0");
             t.HasCheckConstraint("ck_itens_de_encomenda_ordem", "ordem >= 1");
         });

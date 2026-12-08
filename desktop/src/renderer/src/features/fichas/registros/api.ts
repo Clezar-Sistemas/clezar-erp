@@ -1,3 +1,4 @@
+import { comSaldoLivre } from "@/shared/pdv/saldo";
 import { clienteApi } from "@/shared/lib/api";
 import { carregarDoServidor, paraConsulta } from "@/shared/grid/servidor";
 import type { ParamsGrid } from "@/shared/grid/logica";
@@ -87,7 +88,7 @@ export const carregarMeiosParaFicha = carregarDoServidor<MeioDePagamentoResumo>(
 export async function buscarProdutosParaFicha(busca: string, sinal?: AbortSignal): Promise<ProdutoParaPdv[]> {
   const { data } = await clienteApi().GET("/api/vendas/produtos", { params: { query: { busca: busca.trim() || undefined } }, signal: sinal });
   if (!data) throw new Error("Não foi possível buscar os produtos.");
-  return data;
+  return comSaldoLivre(data);
 }
 
 export async function obterConfiguracaoParaFicha(): Promise<ConfiguracaoDeVendas | null> {

@@ -15,7 +15,7 @@ namespace ClezarERP.Infra.Services.Estoque;
 /// Saldo e movimentações. O saldo só muda por <see cref="MovimentarAsync"/>, que lança tudo de uma vez ou nada. Duas
 /// movimentações simultâneas no mesmo SKU não se atropelam: a segunda a gravar é recusada (conflito) e a pessoa tenta de novo.
 /// </summary>
-public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos, IArmazenamentoDeImagens armazenamento) : IEstoqueService
+public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos, IArmazenamentoDeImagens armazenamento, IReservasDeEstoque reservas) : IEstoqueService
 {
     private static readonly MapaDeListagem<Produto> MapaDeSaldos = new MapaDeListagem<Produto>(p => p.Id)
         .Busca(p => p.Referencia, p => p.Nome)
@@ -70,11 +70,12 @@ public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos,
                 p.Imagens.OrderBy(i => i.Ordem).Select(i => i.Chave).FirstOrDefault(),
                 p.Skus.Sum(s => s.Saldo == null ? 0 : s.Saldo.Quantidade),
                 p.Ativo,
-                p.Skus.OrderBy(s => s.Tamanho.Ordem).Select(s => new SaldoDoTamanhoDto(s.Id, s.Tamanho.Nome, s.Saldo == null ? 0 : s.Saldo.Quantidade)).ToList()),
+                p.Skus.OrderBy(s => s.Tamanho.Ordem).Select(s => new SaldoDoTamanhoDto(s.Id, s.Tamanho.Nome, s.Saldo == null ? 0 : s.Saldo.Quantidade, 0)).ToList()),
             ct);
 
+        var separadas = await reservas.PorSkuAsync([.. pagina.Itens.SelectMany(l => l.Tamanhos).Select(t => t.SkuId)], ct);
         return new PaginaDeResultado<SaldoResumoDto>(
-            [.. pagina.Itens.Select(l => new SaldoResumoDto(l.ProdutoId, l.Referencia, l.Produto, l.Marca, l.Grade, l.CategoriaId is { } categoria ? arvore.Caminho(categoria) : null, l.ImagemChave is null ? null : armazenamento.UrlDe(l.ImagemChave), l.Total, l.Ativo, l.Tamanhos))],
+            [.. pagina.Itens.Select(l => new SaldoResumoDto(l.ProdutoId, l.Referencia, l.Produto, l.Marca, l.Grade, l.CategoriaId is { } categoria ? arvore.Caminho(categoria) : null, l.ImagemChave is null ? null : armazenamento.UrlDe(l.ImagemChave), l.Total, l.Ativo, [.. l.Tamanhos.Select(t => t with { Reservado = separadas.GetValueOrDefault(t.SkuId) })]))],
             pagina.Total);
     }
 

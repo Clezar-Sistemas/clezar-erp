@@ -20,7 +20,7 @@ export function ProducaoDaEncomenda(props: Props) {
 /** Registra o que foi fabricado agora, por item (positivo soma; com sinal de menos corrige). A produção não mexe no estoque. */
 function FormularioDaProducao({ encomenda, aoFechar, aoRegistrada }: Props & { encomenda: Encomenda }) {
   const notificar = useNotificar();
-  const itens = encomenda.itens;
+  const itens = encomenda.itens.filter((i) => !i.doEstoque);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
 
