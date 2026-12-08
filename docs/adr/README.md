@@ -20,5 +20,6 @@
 - [0018 WhatsApp automático](0018-whatsapp-automatico.md)
 - [0019 Caixa de entrada do WhatsApp](0019-caixa-de-entrada-do-whatsapp.md)
 - [0020 Catálogo em PDF](0020-catalogo-em-pdf.md)
+- [0021 Troca e devolução de venda](0021-troca-e-devolucao.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

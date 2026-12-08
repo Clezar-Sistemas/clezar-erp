@@ -8483,6 +8483,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vendas/{id}/devolucoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DevolucaoRequest"];
+                    "text/json": components["schemas"]["DevolucaoRequest"];
+                    "application/*+json": components["schemas"]["DevolucaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VendaDto"];
+                        "application/json": components["schemas"]["VendaDto"];
+                        "text/json": components["schemas"]["VendaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/whatsapp/numeros": {
         parameters: {
             query?: never;
@@ -9523,6 +9568,36 @@ export interface components {
         DesfazerRequest: {
             motivo: null | string;
         };
+        DevolucaoDto: {
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+            /** Format: date */
+            data: string;
+            motivo: string;
+            /** Format: int32 */
+            pecas: number | string;
+            /** Format: double */
+            valorDasPecas: number | string;
+            /** Format: double */
+            valorAbatido: number | string;
+            /** Format: double */
+            valorEstornado: number | string;
+            /** Format: uuid */
+            vendaDeTrocaId: null | string;
+            vendaDeTrocaReferencia: null | string;
+        };
+        DevolucaoRequest: {
+            /** Format: date */
+            data: null | string;
+            motivo: string;
+            itens: components["schemas"]["ItemDevolvidoRequest"][];
+            voltarParaEncomenda: boolean;
+            troca: components["schemas"]["ItemDeVendaRequest"][];
+            pagamentos: components["schemas"]["PagamentoDaVendaRequest"][];
+            /** Format: uuid */
+            contaBancariaId: null | string;
+        };
         DiaDaAgendaDoCartaoDto: {
             /** Format: date */
             data: string;
@@ -10064,6 +10139,10 @@ export interface components {
             /** Format: double */
             total: number | string;
             origem: components["schemas"]["OrigemDoItem"];
+            /** Format: int32 */
+            devolvida: number | string;
+            /** Format: double */
+            valorNaVenda: number | string;
         };
         ItemDeVendaRequest: {
             /** Format: uuid */
@@ -10074,6 +10153,12 @@ export interface components {
             precoUnitario: null | number | string;
             /** Format: double */
             desconto: number | string;
+        };
+        ItemDevolvidoRequest: {
+            /** Format: uuid */
+            itemDeVendaId: string;
+            /** Format: int32 */
+            quantidade: number | string;
         };
         ItemDoAcertoRequest: {
             /** Format: uuid */
@@ -11066,7 +11151,7 @@ export interface components {
         /** @enum {unknown} */
         TipoDeConta: "Caixa" | "ContaCorrente";
         /** @enum {unknown} */
-        TipoDeLancamento: "Baixa" | "Estorno" | "Transferencia" | "Ajuste";
+        TipoDeLancamento: "Baixa" | "Estorno" | "Transferencia" | "Ajuste" | "Devolucao";
         /** @enum {unknown} */
         TipoDeMovimentacao: "EstoqueInicial" | "Entrada" | "Saida" | "Devolucao" | "Ajuste";
         /** @enum {unknown} */
@@ -11203,6 +11288,9 @@ export interface components {
             itens: components["schemas"]["ItemDeVendaDto"][];
             pagamentos: components["schemas"]["PagamentoDaVendaDto"][];
             recebimento: components["schemas"]["ResumoDoRecebimentoDto"];
+            /** Format: double */
+            saldoAReceber: number | string;
+            devolucoes: components["schemas"]["DevolucaoDto"][];
         };
         VendaRequest: {
             /** Format: uuid */

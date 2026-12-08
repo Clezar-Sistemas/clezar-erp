@@ -1,3 +1,4 @@
+using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Vendas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -67,5 +68,36 @@ internal sealed class ItemDeVendaConfiguration : IEntityTypeConfiguration<ItemDe
         builder.HasOne(i => i.Sku).WithMany().HasForeignKey(i => i.SkuId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(i => new { i.VendaId, i.Ordem }).IsUnique();
         builder.HasIndex(i => i.SkuId);
+    }
+}
+
+internal sealed class DevolucaoDeVendaConfiguration : IEntityTypeConfiguration<DevolucaoDeVenda>
+{
+    public void Configure(EntityTypeBuilder<DevolucaoDeVenda> builder)
+    {
+        builder.ToTable("devolucoes_de_venda", t => t.HasCheckConstraint("ck_devolucoes_de_venda_valores", "valor_das_pecas >= 0 AND valor_abatido >= 0 AND valor_estornado >= 0"));
+        builder.Property(d => d.Motivo).HasMaxLength(300);
+        builder.Property(d => d.ValorDasPecas).HasPrecision(14, 2);
+        builder.Property(d => d.ValorAbatido).HasPrecision(14, 2);
+        builder.Property(d => d.ValorEstornado).HasPrecision(14, 2);
+
+        builder.HasOne(d => d.Venda).WithMany().HasForeignKey(d => d.VendaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Venda>().WithMany().HasForeignKey(d => d.VendaDeTrocaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ContaBancaria>().WithMany().HasForeignKey(d => d.ContaBancariaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(d => new { d.EmpresaId, d.Numero }).IsUnique();
+        builder.HasIndex(d => d.VendaId);
+        builder.HasIndex(d => new { d.EmpresaId, d.Data });
+    }
+}
+
+internal sealed class ItemDeDevolucaoConfiguration : IEntityTypeConfiguration<ItemDeDevolucao>
+{
+    public void Configure(EntityTypeBuilder<ItemDeDevolucao> builder)
+    {
+        builder.ToTable("itens_de_devolucao", t => t.HasCheckConstraint("ck_itens_de_devolucao_valores", "quantidade > 0 AND valor >= 0"));
+        builder.Property(i => i.Valor).HasPrecision(14, 2);
+        builder.HasOne(i => i.Devolucao).WithMany(d => d.Itens).HasForeignKey(i => i.DevolucaoId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(i => i.ItemDeVenda).WithMany().HasForeignKey(i => i.ItemDeVendaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(i => i.DevolucaoId);
     }
 }

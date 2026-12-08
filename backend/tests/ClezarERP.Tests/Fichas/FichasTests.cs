@@ -215,6 +215,33 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Devolver_peca_vendida_no_acerto_abate_o_resto_tira_o_vendido_da_ficha_e_volta_ao_estoque()
+    {
+        var l = await LojaAsync(_ana);
+        var ficha = await EnviarAsync(_ana, Ficha(l));
+        var id = ficha.GetProperty("id").GetGuid();
+        var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 3, 0)], vencimento: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(30).ToString("yyyy-MM-dd")));
+        var vendaId = resultado.GetProperty("ficha").GetProperty("acertos")[0].GetProperty("vendaId").GetGuid();
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{vendaId}")));
+        var antes = await SaldoAsync(_ana, l.SkuP);
+
+        var r = await _ana.PostAsJsonAsync(U($"/api/vendas/{vendaId}/devolucoes"), new
+        {
+            motivo = "Defeito",
+            itens = new[] { new { itemDeVendaId = venda.GetProperty("itens")[0].GetProperty("id").GetGuid(), quantidade = 1 } },
+            voltarParaEncomenda = false,
+            troca = Array.Empty<object>(),
+            pagamentos = Array.Empty<object>(),
+        });
+
+        Assert.True(r.StatusCode == HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
+        var item = (await CorpoAsync(await _ana.GetAsync(U($"/api/fichas/{id}")))).GetProperty("itens").EnumerateArray().Single(i => i.GetProperty("tamanho").GetString() == "P");
+        Assert.Equal((2, 1), (item.GetProperty("vendida").GetInt32(), item.GetProperty("devolvida").GetInt32()));
+        Assert.Equal(antes + 1, await SaldoAsync(_ana, l.SkuP));
+        Assert.True((await CorpoAsync(r)).GetProperty("devolucoes")[0].GetProperty("valorAbatido").GetDecimal() > 0);
+    }
+
+    [Fact]
     public async Task Acerto_que_deixa_resto_sem_vencimento_e_recusado_e_nada_muda()
     {
         var l = await LojaAsync(_ana);

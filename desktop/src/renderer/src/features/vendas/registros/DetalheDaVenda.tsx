@@ -9,6 +9,7 @@ import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
+import { DevolverVenda } from "./DevolverVenda";
 import { cancelarVenda, obterVenda, type StatusDaVenda, type Venda } from "./api";
 import { rotuloDaOrigem, rotuloDoStatus } from "./valores";
 
@@ -22,10 +23,10 @@ interface Props {
   /** A venda a mostrar; nulo mantém o diálogo fechado. */
   vendaId: string | null;
   aoFechar: () => void;
-  /** Depois de cancelar: a lista se atualiza. */
+  /** Depois de cancelar ou devolver: a lista se atualiza. */
   aoCancelada: () => void;
   /** Já abre fazendo isto (veio do menu da lista). */
-  acaoInicial?: "cancelar";
+  acaoInicial?: "devolver" | "cancelar";
 }
 
 /** A venda por inteiro (dados, itens, pagamentos e o resumo do recebimento) e o cancelamento, que pede o motivo. */
@@ -37,12 +38,13 @@ export function DetalheDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: 
   );
 }
 
-function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vendaId: string; aoFechar: () => void; aoCancelada: () => void; acaoInicial?: "cancelar" }) {
+function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vendaId: string; aoFechar: () => void; aoCancelada: () => void; acaoInicial?: "devolver" | "cancelar" }) {
   const notificar = useNotificar();
   const [venda, setVenda] = useState<Venda | null>(null);
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [devolvendo, setDevolvendo] = useState(acaoInicial === "devolver");
 
   useEffect(() => {
     let atual = true;
@@ -119,6 +121,7 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
               <tr key={i.id} className="border-t border-borda">
                 <td className="px-3 py-1.5">
                   {i.referencia} · {i.produto} · {i.tamanho}
+                  {Number(i.devolvida) > 0 && <span className="ml-2 text-xs text-suave">{Number(i.devolvida)} devolvida(s)</span>}
                 </td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.quantidade)}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.precoUnitario)}</td>
@@ -184,6 +187,26 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
         )}
       </section>
 
+      {venda.devolucoes.length > 0 && (
+        <section aria-label="Devoluções" className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">Devoluções</h3>
+          <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
+            {venda.devolucoes.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                <span>
+                  {d.referencia} · {formatarData(d.data)} · {Number(d.pecas)} {Number(d.pecas) === 1 ? "peça" : "peças"} · {d.motivo}
+                  {d.vendaDeTrocaReferencia ? ` · trocada na ${d.vendaDeTrocaReferencia}` : ""}
+                </span>
+                <span className="text-suave tabular-nums">
+                  {emReais(d.valorDasPecas)}
+                  {Number(d.valorEstornado) > 0 ? ` · devolvido ${emReais(d.valorEstornado)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {venda.observacao && <p className="text-sm text-suave">{venda.observacao}</p>}
 
       {cancelando ? (
@@ -210,6 +233,11 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
         <div className="flex justify-end gap-3">
           <VerHistorico entidade="Venda" id={venda.id} />
           {venda.status === "Gerada" && (
+            <Button type="button" variante="contorno" motivoDesabilitado={venda.itens.some((i) => Number(i.quantidade) > Number(i.devolvida)) ? undefined : "Tudo já foi devolvido."} onClick={() => setDevolvendo(true)}>
+              Trocar ou devolver
+            </Button>
+          )}
+          {venda.status === "Gerada" && venda.devolucoes.length === 0 && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar venda
             </Button>
@@ -219,6 +247,14 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </Button>
         </div>
       )}
+      <DevolverVenda
+        venda={devolvendo ? venda : null}
+        aoFechar={() => setDevolvendo(false)}
+        aoDevolvida={(atualizada) => {
+          aoCancelada();
+          setVenda(atualizada);
+        }}
+      />
     </div>
   );
 }

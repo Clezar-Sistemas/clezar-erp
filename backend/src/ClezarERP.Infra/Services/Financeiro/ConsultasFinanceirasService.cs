@@ -104,8 +104,15 @@ public sealed class ConsultasFinanceirasService(ClezarDbContext db, TimeProvider
         IReadOnlyList<LinhaDoResultadoDto> Linhas<T>(IEnumerable<T> baixas, Func<T, Guid?> categoria, Func<T, decimal> valor) =>
             [.. baixas.GroupBy(categoria).Select(g => new LinhaDoResultadoDto(g.Key, Caminho(g.Key), g.Sum(valor))).OrderBy(l => l.Categoria, StringComparer.CurrentCultureIgnoreCase)];
 
+        var devolvido = await db.DevolucoesDeVenda.AsNoTracking().Where(d => d.Data >= inicio && d.Data <= fim).SumAsync(d => (decimal?)d.ValorEstornado, ct) ?? 0m;
         var receitas = Linhas(recebidas, b => b.CategoriaFinanceiraId, b => b.Movido);
         var despesas = Linhas(pagas, b => b.CategoriaFinanceiraId, b => b.Movido);
+        if (devolvido > 0)
+        {
+            // O dinheiro devolvido não passa por título: entra como uma linha própria.
+            despesas = [.. despesas, new LinhaDoResultadoDto(null, "Devoluções de venda", devolvido)];
+        }
+
         var totalReceitas = receitas.Sum(l => l.Valor);
         var totalTaxas = recebidas.Sum(b => b.Taxa);
         var totalDespesas = despesas.Sum(l => l.Valor);

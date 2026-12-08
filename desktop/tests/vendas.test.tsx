@@ -35,9 +35,11 @@ function umaVenda(sobre: Partial<Venda> = {}): Venda {
   return {
     id: "v1", numero: 1, referencia: "VEN-000001", data: "2026-11-16", clienteId: null, revendedorId: null, pessoa: "Consumidor final", origem: "Balcao", tipoDePreco: "Varejo",
     subtotal: 100, desconto: 0, total: 100, observacao: null, status: "Gerada", canceladaEm: null, motivoDoCancelamento: null,
-    itens: [{ id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", quantidade: 2, precoUnitario: 50, desconto: 0, total: 100, origem: "Estoque" }],
+    itens: [{ id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", quantidade: 2, precoUnitario: 50, desconto: 0, total: 100, origem: "Estoque", devolvida: 0, valorNaVenda: 0 }],
     pagamentos: [{ tituloId: "t1", referencia: "CR-000001", meio: "Crédito Stone", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-18", valor: 100, taxaPercentual: 3, valorLiquido: 97, status: "Aberto" }],
     recebimento: { bruto: 100, taxa: 3, liquido: 97, previsaoDeRecebimento: "2026-11-18", acrescimoDaTaxa: 0 },
+    saldoAReceber: 0,
+    devolucoes: [],
     ...sobre,
   };
 }

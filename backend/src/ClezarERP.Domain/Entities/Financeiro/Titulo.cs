@@ -113,6 +113,33 @@ public abstract class Titulo : EntidadeTenant, IEntidadeNumerada
         Status = StatusDoTitulo.Cancelado;
     }
 
+    /// <summary>
+    /// Reduz o que se deve (peça devolvida), sem mover dinheiro. O que já foi baixado fica; se não sobra saldo, o título fica quitado
+    /// ou, sem nenhuma baixa, cancelado.
+    /// </summary>
+    public void ReduzirValor(decimal valor)
+    {
+        if (Status is not (StatusDoTitulo.Aberto or StatusDoTitulo.Parcial))
+        {
+            throw new InvalidOperationException("Só se abate título aberto ou parcial.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(valor, 0m);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(valor, Saldo);
+
+        if (valor == Saldo && ValorBaixado == 0)
+        {
+            Status = StatusDoTitulo.Cancelado;
+            return;
+        }
+
+        Valor -= valor;
+        if (Saldo == 0)
+        {
+            Status = StatusDoTitulo.Quitado;
+        }
+    }
+
     public void Cancelar()
     {
         if (!PodeCancelar)

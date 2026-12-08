@@ -15,6 +15,9 @@ public enum TipoDeLancamento
 
     /// <summary>Correção do saldo, com motivo (diferença de caixa, tarifa, rendimento).</summary>
     Ajuste,
+
+    /// <summary>Dinheiro devolvido ao cliente numa devolução de venda.</summary>
+    Devolucao,
 }
 
 /// <summary>

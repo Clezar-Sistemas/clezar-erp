@@ -46,6 +46,16 @@ export async function registrarVenda(pedido: PedidoDeVenda): Promise<ResultadoDe
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
+export type PedidoDeDevolucao = components["schemas"]["DevolucaoRequest"];
+
+export async function devolverVenda(id: string, pedido: PedidoDeDevolucao): Promise<ResultadoDeVenda> {
+  const { data, error, response } = await clienteApi().POST("/api/vendas/{id}/devolucoes", { params: { path: { id } }, body: pedido, headers: { "Idempotency-Key": crypto.randomUUID() } });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+// De onde sai o dinheiro devolvido: lê direto da API, sem importar do Financeiro.
+export const carregarContasParaVenda = carregarDoServidor<components["schemas"]["ContaBancariaResumoDto"]>((query) => clienteApi().GET("/api/contas-bancarias", { params: { query } }));
+
 export async function cancelarVenda(id: string, motivo: string): Promise<ResultadoDeVenda> {
   const { data, error, response } = await clienteApi().POST("/api/vendas/{id}/cancelar", {
     params: { path: { id } },

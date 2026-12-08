@@ -1,7 +1,7 @@
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
-import type { OrigemDaVenda, PedidoDeVenda, StatusDaVenda, TipoDePreco } from "./api";
+import type { OrigemDaVenda, PedidoDeVenda, StatusDaVenda, TipoDePreco, Venda } from "./api";
 
 export const STATUS_DA_VENDA: { valor: StatusDaVenda; rotulo: string }[] = [
   { valor: "Gerada", rotulo: "Gerada" },
@@ -130,13 +130,42 @@ export function montarPedido(d: DadosDaVenda): PedidoDeVenda {
     tipoDePreco: d.tipoDePreco,
     itens: d.carrinho.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco), desconto: centavosParaDecimal(l.desconto) })),
     desconto: centavosParaDecimal(d.descontoDaVenda),
-    pagamentos: d.pagamentos.map((p) => ({
-      meioDePagamentoId: p.meioId,
-      valor: centavosParaDecimal(p.valor),
-      parcelas: d.meiosComParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
-      bandeira: d.meiosDeCartao.has(p.meioId) ? p.bandeira : null,
-      primeiroVencimento: null,
-    })),
+    pagamentos: pagamentosParaOServidor(d.pagamentos, d.meiosComParcelas, d.meiosDeCartao),
     observacao: d.observacao.trim() || null,
   };
 }
+
+/**
+ * Quanto valem as peças que voltam, em centavos, na mesma conta do servidor: o desconto da venda se reparte entre os itens e, voltando tudo,
+ * o valor fecha com o total. `voltando` é a quantidade por id de item.
+ */
+export function valorDevolvido(venda: Pick<Venda, "itens" | "subtotal" | "total" | "devolucoes">, voltando: Record<string, number>): number {
+  const subtotal = emCentavos(venda.subtotal);
+  const total = emCentavos(venda.total);
+  const restante = total - venda.devolucoes.reduce((soma, d) => soma + emCentavos(d.valorDasPecas), 0);
+  if (venda.itens.every((i) => Number(i.devolvida) + (voltando[i.id] ?? 0) === Number(i.quantidade))) return restante;
+  const dasPrimeiras = (itemTotal: number, quantidade: number, k: number) => (subtotal === 0 ? 0 : Math.round((itemTotal * k * total) / (quantidade * subtotal)));
+  const soma = venda.itens.reduce((acumulado, i) => {
+    const antes = Number(i.devolvida);
+    const agora = voltando[i.id] ?? 0;
+    const itemTotal = emCentavos(i.total);
+    return acumulado + dasPrimeiras(itemTotal, Number(i.quantidade), antes + agora) - dasPrimeiras(itemTotal, Number(i.quantidade), antes);
+  }, 0);
+  return Math.min(soma, restante);
+}
+
+/** O destino do valor devolvido: paga a troca, abate o a receber e o resto sai em dinheiro; ou falta o cliente completar. */
+export function contaDaDevolucao(devolvido: number, troca: number, aReceber: number) {
+  const coberto = Math.min(devolvido, troca);
+  const abatido = Math.min(devolvido - coberto, aReceber);
+  return { aPagar: troca - coberto, abatido, emDinheiro: devolvido - coberto - abatido };
+}
+
+export const pagamentosParaOServidor = (pagamentos: PagamentoEmEdicao[], comParcelas: ReadonlySet<string>, deCartao: ReadonlySet<string>) =>
+  pagamentos.map((p) => ({
+    meioDePagamentoId: p.meioId,
+    valor: centavosParaDecimal(p.valor),
+    parcelas: comParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
+    bandeira: deCartao.has(p.meioId) ? p.bandeira : null,
+    primeiroVencimento: null,
+  }));

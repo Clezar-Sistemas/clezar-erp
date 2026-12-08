@@ -28,7 +28,7 @@ function Tabela({ titulo, linhas, total }: { titulo: string; linhas: LinhaDoResu
             <caption className="sr-only">{titulo} por categoria</caption>
             <tbody>
               {linhas.map((l) => (
-                <tr key={l.categoriaId ?? "sem"} className="border-t border-borda first:border-t-0">
+                <tr key={l.categoriaId ?? l.categoria} className="border-t border-borda first:border-t-0">
                   <th scope="row" className="px-3 py-1.5 text-left font-normal">{l.categoria}</th>
                   <td className="px-3 py-1.5 text-right tabular-nums">{reais(l.valor)}</td>
                 </tr>

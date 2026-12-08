@@ -11760,6 +11760,66 @@
         }
       }
     },
+    "/api/vendas/{id}/devolucoes": {
+      "post": {
+        "tags": [
+          "Vendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolucaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolucaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolucaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/whatsapp/numeros": {
       "get": {
         "tags": [
@@ -15252,6 +15312,134 @@
           }
         }
       },
+      "DevolucaoDto": {
+        "required": [
+          "id",
+          "referencia",
+          "data",
+          "motivo",
+          "pecas",
+          "valorDasPecas",
+          "valorAbatido",
+          "valorEstornado",
+          "vendaDeTrocaId",
+          "vendaDeTrocaReferencia"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "pecas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorDasPecas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorAbatido": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorEstornado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "vendaDeTrocaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vendaDeTrocaReferencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DevolucaoRequest": {
+        "required": [
+          "data",
+          "motivo",
+          "itens",
+          "voltarParaEncomenda",
+          "troca",
+          "pagamentos",
+          "contaBancariaId"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDevolvidoRequest"
+            }
+          },
+          "voltarParaEncomenda": {
+            "type": "boolean"
+          },
+          "troca": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeVendaRequest"
+            }
+          },
+          "pagamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagamentoDaVendaRequest"
+            }
+          },
+          "contaBancariaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "DiaDaAgendaDoCartaoDto": {
         "required": [
           "data",
@@ -17428,7 +17616,9 @@
           "precoUnitario",
           "desconto",
           "total",
-          "origem"
+          "origem",
+          "devolvida",
+          "valorNaVenda"
         ],
         "type": "object",
         "properties": {
@@ -17495,6 +17685,22 @@
           },
           "origem": {
             "$ref": "#/components/schemas/OrigemDoItem"
+          },
+          "devolvida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorNaVenda": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -17535,6 +17741,27 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ItemDevolvidoRequest": {
+        "required": [
+          "itemDeVendaId",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "itemDeVendaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -21715,7 +21942,8 @@
           "Baixa",
           "Estorno",
           "Transferencia",
-          "Ajuste"
+          "Ajuste",
+          "Devolucao"
         ]
       },
       "TipoDeMovimentacao": {
@@ -22167,7 +22395,9 @@
           "motivoDoCancelamento",
           "itens",
           "pagamentos",
-          "recebimento"
+          "recebimento",
+          "saldoAReceber",
+          "devolucoes"
         ],
         "type": "object",
         "properties": {
@@ -22273,6 +22503,20 @@
           },
           "recebimento": {
             "$ref": "#/components/schemas/ResumoDoRecebimentoDto"
+          },
+          "saldoAReceber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "devolucoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevolucaoDto"
+            }
           }
         }
       },

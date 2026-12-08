@@ -3,6 +3,7 @@ using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Financeiro.Extrato;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Domain.Entities.Financeiro;
+using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,22 @@ public sealed class ExtratoService(ClezarDbContext db) : IExtratoService
         await db.SaveChangesAsync(ct);
 
         return ResultadoDeTitulo.Ok<IReadOnlyList<LancamentoDto>>([Mapear(saida, origem.Nome), Mapear(entrada, destino.Nome)]);
+    }
+
+    public async Task<ResultadoDeTitulo<bool>> LancarDevolucaoAsync(Guid contaBancariaId, DateOnly data, decimal valor, string descricao, Guid devolucaoId, CancellationToken ct)
+    {
+        var conta = await db.ContasBancarias.AsNoTracking().FirstOrDefaultAsync(c => c.Id == contaBancariaId, ct);
+        if (conta is not { Ativo: true })
+        {
+            return ResultadoDeTitulo.Invalido<bool>("contaBancariaId", conta is null ? "A conta não foi encontrada." : "A conta está desativada.");
+        }
+
+        var lancamento = Novo(conta.Id, data, -valor, TipoDeLancamento.Devolucao, descricao, null, null);
+        lancamento.OrigemTipo = nameof(DevolucaoDeVenda);
+        lancamento.OrigemId = devolucaoId;
+        db.LancamentosDeConta.Add(lancamento);
+        await db.SaveChangesAsync(ct);
+        return ResultadoDeTitulo.Ok(true);
     }
 
     public async Task<ResultadoDeTitulo<LancamentoDto>> AjustarAsync(AjusteRequest dados, CancellationToken ct)

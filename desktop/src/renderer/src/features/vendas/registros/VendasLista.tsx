@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir, IconeDocumento, IconeInativar } from "@/shared/ui/icones";
+import { IconeAbrir, IconeDocumento, IconeInativar, IconeRestaurar } from "@/shared/ui/icones";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
@@ -38,7 +38,7 @@ const COLUNAS: ColunaGrid<VendaResumo>[] = [
 export function VendasLista() {
   const recarregar = useRef<(() => void) | null>(null);
   const { abrir } = useNavegacao();
-  const [aberta, setAberta] = useState<{ id: string; acao?: "cancelar" } | null>(null);
+  const [aberta, setAberta] = useState<{ id: string; acao?: "devolver" | "cancelar" } | null>(null);
   const aoMudarAsVendas = useCallback(() => recarregar.current?.(), []);
   // Registrar na aba "Nova venda" atualiza esta lista.
   useAoMudar(RAIZ_DAS_VENDAS, aoMudarAsVendas);
@@ -54,6 +54,7 @@ export function VendasLista() {
   const verHistorico = useVerHistorico();
   const acoes = (venda: VendaResumo): AcaoDaGrid[] => [
     { id: "abrir", rotulo: `Abrir ${venda.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: venda.id }) },
+    { id: "devolver", rotulo: "Trocar ou devolver", icone: <IconeRestaurar />, tom: "alerta", secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "devolver" }) },
     ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Venda", venda.id) }] : []),
     { id: "cancelar", rotulo: "Cancelar venda", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda já está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "cancelar" }) },
   ];
