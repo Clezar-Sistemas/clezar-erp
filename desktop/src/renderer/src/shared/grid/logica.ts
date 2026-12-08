@@ -9,19 +9,35 @@ export interface RamoDaArvore {
 
 export type OpcaoDeFiltro = { valor: string; rotulo: string };
 
+/** O filtro de situação dos cadastros, em pílulas: "Ativos · Inativos · Todos" (ou no feminino). */
+export function filtroDeSituacao(genero: "masculino" | "feminino" = "masculino") {
+  const o = genero === "feminino" ? "a" : "o";
+  return {
+    tipo: "selecao" as const,
+    emPilulas: true,
+    todos: `Tod${o}s`,
+    opcoes: [
+      { valor: "true", rotulo: `Ativ${o}s` },
+      { valor: "false", rotulo: `Inativ${o}s` },
+    ],
+  };
+}
+
 export interface ColunaGrid<T> {
   id: string;
   titulo: string;
   celula: (linha: T, ramo?: RamoDaArvore) => ReactNode;
   ordenavel?: boolean;
   filtro?:
-    | { tipo: "texto" }
     /**
      * Escolha numa lista. `dependeDe` é o id de outra coluna com filtro: este fica desabilitado até ela ser escolhida,
      * trocá-la limpa este, e `opcoes` pode ser uma função dos filtros de agora (ex.: os tamanhos da grade escolhida).
      */
-    /** `emPilulas`: para opções fixas e poucas, que ficam ao lado da busca. Nunca para listas vindas do banco. */
-    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string; emPilulas?: boolean }
+    /**
+     * `emPilulas`: o filtro principal da lista (situação), à vista ao lado da busca. Só um por lista, com opções fixas e poucas,
+     * nunca vindas do banco; os demais filtros ficam no painel "Filtros". `todos` é o nome da pílula sem filtro (padrão: "Todos").
+     */
+    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string; emPilulas?: boolean; todos?: string }
     /** Intervalo de datas, enviado ao servidor como "de..ate" (AAAA-MM-DD; qualquer ponta pode ficar vazia). */
     | { tipo: "periodo" }
     /** Botões de alternar (ex.: "atrasadas", "próximas do prazo"): clicar escolhe o valor, clicar de novo limpa. */
@@ -236,6 +252,13 @@ export function ordemCompleta<T>(colunas: ColunaGrid<T>[], config: ConfigGrid): 
   return [...config.ordemColunas.filter((id) => ids.includes(id)), ...ids.filter((id) => !config.ordemColunas.includes(id))];
 }
 
+/** Move o item `id` para a posição `para` da lista (arrastar e soltar). */
+export function reordenar(lista: string[], id: string, para: number): string[] {
+  const sem = lista.filter((x) => x !== id);
+  sem.splice(para, 0, id);
+  return sem;
+}
+
 export function moverColuna(ordem: string[], id: string, delta: -1 | 1): string[] {
   const i = ordem.indexOf(id);
   const j = i + delta;
@@ -281,6 +304,25 @@ export function gravarVisoes(chave: string, visoes: Visao[]): void {
     localStorage.setItem(prefixo(chave), JSON.stringify(visoes));
   } catch {
     // sem armazenamento: as visões valem só enquanto o app estiver aberto
+  }
+}
+
+const chaveDasEstatisticas = (chave: string) => `clezar.grid.${chave}.estatisticas`;
+
+/** As estatísticas começam à vista; só ficam recolhidas se a pessoa recolheu. */
+export function lerEstatisticasAbertas(chave: string): boolean {
+  try {
+    return localStorage.getItem(chaveDasEstatisticas(chave)) !== "recolhidas";
+  } catch {
+    return true;
+  }
+}
+
+export function gravarEstatisticasAbertas(chave: string, abertas: boolean): void {
+  try {
+    localStorage.setItem(chaveDasEstatisticas(chave), abertas ? "abertas" : "recolhidas");
+  } catch {
+    // sem armazenamento: a escolha vale só enquanto a tela estiver aberta
   }
 }
 

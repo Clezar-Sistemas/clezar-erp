@@ -35,7 +35,7 @@ const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
       e.prazo === "Atrasada" ? <Selo tom="perigo">Atrasada</Selo> : e.prazo === "Proxima" ? <Selo tom="alerta">{rotuloDoStatus(e.status)} · perto do prazo</Selo> : <Selo tom={TOM_DO_STATUS[e.status]}>{rotuloDoStatus(e.status)}</Selo>,
     larguraPadrao: 200,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_ENCOMENDA, emPilulas: true },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_ENCOMENDA, emPilulas: true, todos: "Todas" },
   },
   // Só filtra: o prazo já aparece na coluna acima. O servidor calcula pela previsão e pelos dias de alerta, antes de paginar.
   { id: "prazo", titulo: "Prazo", celula: (e) => (e.prazo === "Atrasada" ? "Vencido" : e.prazo === "Proxima" ? "Perto" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: PRAZOS } },
@@ -69,23 +69,19 @@ export function EncomendasLista() {
   return (
     <>
       <h1 className="sr-only">Encomendas</h1>
-      <div className="flex h-full min-h-0 flex-col">
-        <TotaisDasEncomendas totais={totais} />
-        <div className="min-h-0 flex-1">
-          <DataGrid<EncomendaResumo>
-            chave="encomendas"
-            titulo="Encomendas"
-            colunas={COLUNAS}
-            carregar={carregar}
-            idDaLinha={(e) => e.id}
-            aoAbrir={(e) => setAberta(e.id)}
-            acoes={acoes}
-            novo={{ rotulo: "Nova encomenda", aoClicar: () => void abrir("encomendas/encomendas/nova") }}
-            recarregarRef={recarregar}
-            mensagemVazia="Nenhuma encomenda registrada ainda. Use o botão + para registrar."
-          />
-        </div>
-      </div>
+      <DataGrid<EncomendaResumo>
+        chave="encomendas"
+        titulo="Encomendas"
+        colunas={COLUNAS}
+        carregar={carregar}
+        idDaLinha={(e) => e.id}
+        aoAbrir={(e) => setAberta(e.id)}
+        acoes={acoes}
+        novo={{ rotulo: "Nova encomenda", aoClicar: () => void abrir("encomendas/encomendas/nova") }}
+        estatisticas={<TotaisDasEncomendas totais={totais} />}
+        recarregarRef={recarregar}
+        mensagemVazia="Nenhuma encomenda registrada ainda. Use o botão + para registrar."
+      />
       <DetalheDaEncomenda encomendaId={aberta} aoFechar={() => setAberta(null)} aoMudar={() => recarregar.current?.()} />
     </>
   );

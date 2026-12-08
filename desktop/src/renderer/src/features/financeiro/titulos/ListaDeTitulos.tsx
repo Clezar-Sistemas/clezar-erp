@@ -167,9 +167,6 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   return (
     <>
       <h1 className="sr-only">{textos.nome}</h1>
-      <div className="flex h-full min-h-0 flex-col">
-      <TotaisDosTitulos totais={totais} lado={lado} />
-      <div className="min-h-0 flex-1">
       <DataGrid<Titulo>
         chave={lado === "receber" ? "contas-a-receber" : "contas-a-pagar"}
         titulo={textos.nome}
@@ -201,11 +198,10 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
               }
             : undefined
         }
+        estatisticas={<TotaisDosTitulos totais={totais} lado={lado} />}
         recarregarRef={recarregar}
         mensagemVazia={textos.vazio}
       />
-      </div>
-      </div>
       <NovoTitulo lado={lado} aberto={lancando} aoFechar={() => setLancando(false)} aoLancado={() => recarregar.current?.()} />
       <SubstituirTitulos titulos={substituindo} aoFechar={() => setSubstituindo(null)} aoSubstituido={() => {
           recarregar.current?.();

@@ -29,7 +29,7 @@ const COLUNAS: ColunaGrid<VendaResumo>[] = [
     celula: (v) => <Selo tom={TOM_DO_STATUS[v.status]}>{rotuloDoStatus(v.status)}</Selo>,
     larguraPadrao: 130,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_VENDA, emPilulas: true },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_VENDA, emPilulas: true, todos: "Todas" },
   },
 ];
 
@@ -61,23 +61,19 @@ export function VendasLista() {
   return (
     <>
       <h1 className="sr-only">Vendas</h1>
-      <div className="flex h-full min-h-0 flex-col">
-        <TotaisDasVendas totais={totais} />
-        <div className="min-h-0 flex-1">
-          <DataGrid<VendaResumo>
-            chave="vendas"
-            titulo="Vendas"
-            colunas={COLUNAS}
-            carregar={carregar}
-            idDaLinha={(v) => v.id}
-            aoAbrir={(v) => setAberta(v.id)}
-            acoes={acoes}
-            novo={{ rotulo: "Nova venda", aoClicar: () => void abrir("vendas/vendas/nova") }}
-            recarregarRef={recarregar}
-            mensagemVazia="Nenhuma venda registrada ainda. Use o botão + para vender."
-          />
-        </div>
-      </div>
+      <DataGrid<VendaResumo>
+        chave="vendas"
+        titulo="Vendas"
+        colunas={COLUNAS}
+        carregar={carregar}
+        idDaLinha={(v) => v.id}
+        aoAbrir={(v) => setAberta(v.id)}
+        acoes={acoes}
+        novo={{ rotulo: "Nova venda", aoClicar: () => void abrir("vendas/vendas/nova") }}
+        estatisticas={<TotaisDasVendas totais={totais} />}
+        recarregarRef={recarregar}
+        mensagemVazia="Nenhuma venda registrada ainda. Use o botão + para vender."
+      />
       <DetalheDaVenda vendaId={aberta} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
     </>
   );

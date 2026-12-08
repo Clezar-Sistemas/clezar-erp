@@ -6,18 +6,17 @@ import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 import { RotasDeCadastro } from "@/app/RotasDeCadastro";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
-import type { ColunaGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { alterarSituacaoDaEmpresa, atualizarEmpresa, atualizarMinhaEmpresa, carregarEmpresas, carregarMinhasEmpresas, criarEmpresa, obterEmpresa, obterMinhaEmpresa, type Empresa, type PedidoDeEmpresa, type ResultadoDaEmpresa } from "./api";
 import { CADASTRO_DE_EMPRESAS, CADASTRO_DE_MINHAS_EMPRESAS } from "./cadastro";
 import { CampoDeImagem, imagemDoPedido } from "@/shared/form/CampoDeImagem";
 import { CampoDeCor } from "./CampoDeCor";
 
-const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 
 // Os `id` são os nomes que o servidor publica para ordenar e filtrar (ver EmpresasAdminService).
 const COLUNAS: ColunaGrid<Empresa>[] = [
-  { id: "nome", titulo: "Nome", celula: (e) => e.nome, larguraPadrao: 320, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "ativo", titulo: "Ativa", celula: (e) => (e.ativo ? "Sim" : "Não"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
+  { id: "nome", titulo: "Nome", celula: (e) => e.nome, larguraPadrao: 320, ordenavel: true },
+  { id: "ativo", titulo: "Ativa", celula: (e) => (e.ativo ? "Sim" : "Não"), ordenavel: false, filtro: filtroDeSituacao("feminino") },
 ];
 
 const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(200, "Nome muito longo."), logo: z.string(), cor: z.string(),

@@ -31,7 +31,7 @@ const COLUNAS: ColunaGrid<FichaResumo>[] = [
     celula: (f) => (f.atrasada ? <Selo tom="perigo">Atrasada</Selo> : <Selo tom={TOM_DO_STATUS[f.status]}>{rotuloDoStatus(f.status)}</Selo>),
     larguraPadrao: 130,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_FICHA, emPilulas: true },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_FICHA, emPilulas: true, todos: "Todas" },
   },
   // Só filtra: "atrasada" já aparece na coluna acima. O servidor calcula pelo prazo.
   { id: "situacao", titulo: "Prazo", celula: (f) => (f.atrasada ? "Vencido" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: SITUACOES } },
@@ -65,23 +65,19 @@ export function FichasLista() {
   return (
     <>
       <h1 className="sr-only">Fichas</h1>
-      <div className="flex h-full min-h-0 flex-col">
-        <TotaisDasFichas totais={totais} />
-        <div className="min-h-0 flex-1">
-          <DataGrid<FichaResumo>
-            chave="fichas"
-            titulo="Fichas"
-            colunas={COLUNAS}
-            carregar={carregar}
-            idDaLinha={(f) => f.id}
-            aoAbrir={(f) => setAberta(f.id)}
-            acoes={acoes}
-            novo={{ rotulo: "Nova ficha", aoClicar: () => void abrir("fichas/fichas/nova") }}
-            recarregarRef={recarregar}
-            mensagemVazia="Nenhuma ficha enviada ainda. Use o botão + para enviar."
-          />
-        </div>
-      </div>
+      <DataGrid<FichaResumo>
+        chave="fichas"
+        titulo="Fichas"
+        colunas={COLUNAS}
+        carregar={carregar}
+        idDaLinha={(f) => f.id}
+        aoAbrir={(f) => setAberta(f.id)}
+        acoes={acoes}
+        novo={{ rotulo: "Nova ficha", aoClicar: () => void abrir("fichas/fichas/nova") }}
+        estatisticas={<TotaisDasFichas totais={totais} />}
+        recarregarRef={recarregar}
+        mensagemVazia="Nenhuma ficha enviada ainda. Use o botão + para enviar."
+      />
       <DetalheDaFicha fichaId={aberta} aoFechar={() => setAberta(null)} aoMudar={() => recarregar.current?.()} />
     </>
   );

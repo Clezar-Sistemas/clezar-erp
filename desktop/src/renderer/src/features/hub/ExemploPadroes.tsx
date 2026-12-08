@@ -22,7 +22,7 @@ import { formatarData } from "@/shared/lib/formatos";
 import { CLIENTES, PEDIDOS, listarClientes, listarPedidos, prazoDoPedido, type ClienteExemplo, type PedidoExemplo, type SituacaoDoPedido } from "./exemploDados";
 
 const COLUNAS: ColunaGrid<ClienteExemplo>[] = [
-  { id: "nome", titulo: "Nome", celula: (c) => c.nome, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "nome", titulo: "Nome", celula: (c) => c.nome, ordenavel: true },
   { id: "cidade", titulo: "Cidade", celula: (c) => c.cidade, ordenavel: true },
   {
     id: "tipo",
@@ -37,7 +37,7 @@ type EmpresaDaApi = { id: string; nome: string; ativo: boolean };
 
 // Colunas com os mesmos nomes que o servidor publica para ordenar e filtrar (ver AdministracaoService).
 const COLUNAS_EMPRESAS: ColunaGrid<EmpresaDaApi>[] = [
-  { id: "nome", titulo: "Empresa", celula: (e) => e.nome, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "nome", titulo: "Empresa", celula: (e) => e.nome, ordenavel: true },
   {
     id: "ativo",
     titulo: "Situação",

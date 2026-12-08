@@ -5,7 +5,7 @@ import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 import { RotasDeCadastro } from "@/app/RotasDeCadastro";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
-import type { ColunaGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { alterarSituacaoDoUsuario, atualizarUsuario, carregarUsuarios, criarUsuario, obterUsuario, type PedidoDeUsuario, type Usuario } from "./api";
 import { CADASTRO_DE_USUARIOS } from "./cadastro";
 import { CampoDeEmpresas } from "./CampoDeEmpresas";
@@ -14,10 +14,10 @@ const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "N�
 
 // Os `id` s찾o os nomes que o servidor publica para ordenar e filtrar (ver UsuariosAdminService).
 const COLUNAS: ColunaGrid<Usuario>[] = [
-  { id: "nome", titulo: "Nome", celula: (u) => u.nome, larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "login", titulo: "Login", celula: (u) => u.login, larguraPadrao: 200, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "administrador", titulo: "Administrador", celula: (u) => (u.administrador ? "Sim" : "N찾o"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
-  { id: "ativo", titulo: "Ativo", celula: (u) => (u.ativo ? "Sim" : "N찾o"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
+  { id: "nome", titulo: "Nome", celula: (u) => u.nome, larguraPadrao: 260, ordenavel: true },
+  { id: "login", titulo: "Login", celula: (u) => u.login, larguraPadrao: 200, ordenavel: true },
+  { id: "administrador", titulo: "Administrador", celula: (u) => (u.administrador ? "Sim" : "N찾o"), ordenavel: false, filtro: { tipo: "selecao", opcoes: SIM_NAO } },
+  { id: "ativo", titulo: "Ativo", celula: (u) => (u.ativo ? "Sim" : "N찾o"), ordenavel: false, filtro: filtroDeSituacao() },
 ];
 
 // Login e senha s처 valem no cadastro novo; o servidor confere (e devolve o erro no campo certo).

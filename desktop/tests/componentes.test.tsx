@@ -22,7 +22,7 @@ import { FormularioPadrao } from "@/shared/form/FormularioPadrao";
 import { MapaDoEndereco } from "@/shared/ui/MapaDoEndereco";
 import { Combobox } from "@/shared/ui/combobox";
 import { DataGrid, ErroDeCarregamento } from "@/shared/grid/DataGrid";
-import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid, type PaginaGrid, type ParamsGrid } from "@/shared/grid/logica";
 import { AtalhosProvider } from "@/app/atalhos";
 import { classificarResposta } from "@/shared/lib/erros";
 import { NavegacaoProvider, PainelDaAba, useAbas, useNavegacao } from "@/app/navegacao";
@@ -162,13 +162,15 @@ interface Linha {
   nome: string;
 }
 const COLUNAS: ColunaGrid<Linha>[] = [
-  { id: "nome", titulo: "Nome", celula: (l) => l.nome, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "nome", titulo: "Nome", celula: (l) => l.nome, ordenavel: true },
   { id: "extra", titulo: "Extra", celula: () => "x", visivelPadrao: false },
 ];
 
 function linhas(n: number, prefixo = "Pessoa"): Linha[] {
   return Array.from({ length: n }, (_, i) => ({ id: `${prefixo}${i}`, nome: `${prefixo} ${i}` }));
 }
+
+const abrirOpcao = (nome: "Colunas" | "Visualizações" | "Agrupar") => userEvent.click(screen.getByRole("button", { name: nome }));
 
 describe("DataGrid", () => {
   it("espera a pausa da digitação: uma consulta por pausa, não por tecla", async () => {
@@ -260,6 +262,23 @@ describe("DataGrid", () => {
     expect(screen.getByLabelText("Buscar")).toHaveValue("");
   });
 
+  it("o botão Σ recolhe e expande as estatísticas, e a escolha é lembrada", async () => {
+    const tela = () => <DataGrid chave="estat" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(1), total: 1 })} idDaLinha={(l) => l.id} estatisticas={<p>Total vendido</p>} />;
+    const { unmount } = render(tela());
+    await screen.findByText("Pessoa 0");
+    expect(screen.getByText("Total vendido")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Estatísticas" }));
+    expect(screen.queryByText("Total vendido")).not.toBeInTheDocument();
+    unmount();
+
+    render(tela());
+    await screen.findByText("Pessoa 0");
+    expect(screen.queryByText("Total vendido")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Estatísticas" }));
+    expect(screen.getByText("Total vendido")).toBeInTheDocument();
+  });
+
   it("vazio de verdade mostra a mensagem do módulo", async () => {
     render(<DataGrid chave="t7" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: [], total: 0 })} idDaLinha={(l) => l.id} mensagemVazia="Nenhum cliente cadastrado." />);
     expect(await screen.findByText("Nenhum cliente cadastrado.")).toBeInTheDocument();
@@ -271,12 +290,12 @@ describe("DataGrid", () => {
     await screen.findByText("Pessoa 0");
     expect(screen.queryByRole("columnheader", { name: "Extra" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await abrirOpcao("Colunas");
     await userEvent.click(screen.getByRole("checkbox", { name: "Extra" }));
     await userEvent.click(screen.getByRole("button", { name: "Concluir" }));
     expect(screen.getByRole("columnheader", { name: "Extra" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Visualizações" }));
+    await abrirOpcao("Visualizações");
     await userEvent.type(screen.getByLabelText("Nome da visualização"), "Com extra");
     await userEvent.click(screen.getByRole("button", { name: "Salvar visualização" }));
     expect(screen.getByRole("button", { name: "Com extra" })).toBeInTheDocument();
@@ -285,7 +304,7 @@ describe("DataGrid", () => {
     render(<DataGrid chave="t8" titulo="Pessoas" colunas={COLUNAS} carregar={carregar} idDaLinha={(l) => l.id} />);
     await screen.findByText("Pessoa 0");
     expect(screen.queryByRole("columnheader", { name: "Extra" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Visualizações" }));
+    await abrirOpcao("Visualizações");
     await userEvent.click(screen.getByRole("button", { name: "Com extra" }));
     expect(await screen.findByRole("columnheader", { name: "Extra" })).toBeInTheDocument();
   });
@@ -294,26 +313,48 @@ describe("DataGrid", () => {
     render(<DataGrid chave="painel" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(1), total: 1 })} idDaLinha={(l) => l.id} />);
     await screen.findByText("Pessoa 0");
 
-    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await abrirOpcao("Colunas");
     expect(screen.getByRole("group", { name: "Configurar colunas" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await abrirOpcao("Colunas");
     expect(screen.queryByRole("group", { name: "Configurar colunas" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Visualizações" }));
+    await abrirOpcao("Visualizações");
     expect(screen.getByText("Nenhuma visualização salva.")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByText("Nenhuma visualização salva.")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await abrirOpcao("Colunas");
     await userEvent.click(screen.getByText("Pessoa 0"));
     expect(screen.queryByRole("group", { name: "Configurar colunas" })).not.toBeInTheDocument();
+  });
+
+  it("a situação fica em pílulas, o resto no painel Filtros, que só mostra quantos estão aplicados", async () => {
+    const carregar = vi.fn(async (): Promise<PaginaGrid<Linha>> => ({ itens: linhas(1), total: 1 }));
+    const colunas: ColunaGrid<Linha>[] = [
+      { id: "nome", titulo: "Nome", celula: (l) => l.nome },
+      { id: "ativo", titulo: "Ativo", celula: () => "Sim", filtro: filtroDeSituacao() },
+      { id: "data", titulo: "Data", celula: () => "—", filtro: { tipo: "periodo" } },
+    ];
+    render(<DataGrid chave="pilulas" titulo="Pessoas" colunas={colunas} carregar={carregar} idDaLinha={(l) => l.id} filtrosIniciais={{ ativo: "true" }} />);
+    await screen.findByText("Pessoa 0");
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Ativos", "Inativos", "Todos"]);
+    expect(screen.queryByLabelText("Data: de")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    fireEvent.change(screen.getByLabelText("Data: de"), { target: { value: "2026-12-01" } });
+    expect(screen.getByRole("button", { name: "Filtros (1 aplicado)" })).toBeInTheDocument();
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { ativo: "true", data: "2026-12-01.." } }), expect.anything()));
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { ativo: "true" } }), expect.anything()));
+    expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
   });
 
   it("colunas: setas movem a coluna pela alça e Restaurar padrão desfaz", async () => {
     render(<DataGrid chave="ordem-colunas" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(1), total: 1 })} idDaLinha={(l) => l.id} />);
     await screen.findByText("Pessoa 0");
-    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await abrirOpcao("Colunas");
     await userEvent.click(screen.getByRole("checkbox", { name: "Extra" }));
     const antes = screen.getAllByRole("columnheader").map((c) => c.textContent);
     expect(antes).toHaveLength(2);
@@ -419,7 +460,7 @@ describe("DataGrid · agrupar e redimensionar", () => {
     await screen.findByText("Ana");
     expect(screen.queryByRole("button", { name: /^Cidade:/ })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Agrupar" }));
+    await abrirOpcao("Agrupar");
     await userEvent.click(screen.getByRole("radio", { name: "Cidade" }));
 
     await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ ordenar: [{ coluna: "cidade", direcao: "asc" }] }), expect.anything()));
@@ -432,7 +473,7 @@ describe("DataGrid · agrupar e redimensionar", () => {
     await userEvent.click(grupo);
     expect(screen.getByText("Ana")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Agrupar" }));
+    await abrirOpcao("Agrupar");
     await userEvent.click(screen.getByRole("radio", { name: "Sem agrupamento" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: /^Cidade:/ })).not.toBeInTheDocument());
   });
@@ -459,10 +500,11 @@ describe("DataGrid · agrupar e redimensionar", () => {
     fireEvent.drop(quadro, { dataTransfer: dados });
     await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ ordenar: [{ coluna: "cidade", direcao: "asc" }] }), expect.anything()));
     expect(screen.queryByRole("region", { name: "Soltar para agrupar" })).not.toBeInTheDocument();
-    expect(screen.getByText("Agrupado por")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Cidade:/ }).length).toBeGreaterThan(0);
 
-    await userEvent.click(screen.getByRole("button", { name: "Remover agrupamento" }));
-    await waitFor(() => expect(screen.queryByText("Agrupado por")).not.toBeInTheDocument());
+    await abrirOpcao("Agrupar");
+    await userEvent.click(screen.getByRole("radio", { name: "Sem agrupamento" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Cidade:/ })).not.toBeInTheDocument());
   });
 
   it("coluna que não agrupa mostra o aviso no quadro e soltar nele não agrupa", async () => {
@@ -488,7 +530,7 @@ describe("DataGrid · agrupar e redimensionar", () => {
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
     expect(cabecalho()).toHaveStyle({ width: "180px" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Colunas" }));
+    await abrirOpcao("Colunas");
     const campo = screen.getByRole("spinbutton", { name: "Largura de Nome em pixels" });
     expect(campo).toHaveValue(180);
     await userEvent.clear(campo);
@@ -1167,7 +1209,7 @@ describe("Tela de listagem padrão", () => {
     { id: "p2", nome: "Pijama longo", situacao: "atrasado" },
   ];
   const colunas: ColunaGrid<Produto>[] = [
-    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true, filtro: { tipo: "texto" } },
+    { id: "nome", titulo: "Nome", celula: (p) => p.nome, ordenavel: true },
     { id: "situacao", titulo: "Situação", celula: (p) => <Selo tom={p.situacao === "atrasado" ? "perigo" : "sucesso"}>{p.situacao}</Selo> },
     { id: "prazo", titulo: "Prazo", celula: () => "—", filtro: { tipo: "alternancia", opcoes: [{ valor: "atrasada", rotulo: "Atrasadas", tom: "perigo" }] } },
     { id: "entrega", titulo: "Entrega", celula: () => "—", filtro: { tipo: "periodo" } },
@@ -1231,6 +1273,7 @@ describe("Tela de listagem padrão", () => {
     const carregar = montar();
     await screen.findByText("Pijama curto");
 
+    await userEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
     const atrasadas = screen.getByRole("button", { name: "Atrasadas" });
     await userEvent.click(atrasadas);
     await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { prazo: "atrasada" } }), expect.anything()));

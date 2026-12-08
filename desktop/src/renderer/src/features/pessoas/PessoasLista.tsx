@@ -6,12 +6,11 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { useNavegacao } from "@/app/navegacao";
 import type { CadastroDePessoa, PessoaResumo } from "./cadastro";
 import { TelaDeListagem } from "@/app/TelaDeListagem";
-import type { ColunaGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { formatarDocumento, formatarTelefone } from "@/shared/lib/documentos";
 
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
-const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 
 // Os `id` são os nomes que o servidor publica para ordenar e filtrar (ver ClienteService e RevendedorService, que publicam os mesmos).
 const COLUNAS: ColunaGrid<PessoaResumo>[] = [
@@ -20,11 +19,11 @@ const COLUNAS: ColunaGrid<PessoaResumo>[] = [
       <Avatar nome={c.nome} className="size-9" />
       <span className="truncate font-medium">{c.nome}</span>
     </span>
-  ), larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
+  ), larguraPadrao: 260, ordenavel: true },
   { id: "documento", titulo: "CPF/CNPJ", celula: (c) => formatarDocumento(c.documento) || "—", ordenavel: true },
   { id: "telefone", titulo: "Telefone", celula: (c) => (c.telefone ? formatarTelefone(c.telefone) : "—"), ordenavel: true },
-  { id: "cidade", titulo: "Cidade", celula: (c) => (c.cidade ? `${c.cidade}${c.uf ? `/${c.uf}` : ""}` : "—"), ordenavel: true, agrupavel: true, grupo: (c) => (c.cidade ? `${c.cidade}${c.uf ? `/${c.uf}` : ""}` : ""), filtro: { tipo: "texto" } },
-  { id: "ativo", titulo: "Ativo", celula: (c) => <Selo tom={c.ativo ? "sucesso" : "neutro"}>{c.ativo ? "Sim" : "Não"}</Selo>, ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
+  { id: "cidade", titulo: "Cidade", celula: (c) => (c.cidade ? `${c.cidade}${c.uf ? `/${c.uf}` : ""}` : "—"), ordenavel: true, agrupavel: true, grupo: (c) => (c.cidade ? `${c.cidade}${c.uf ? `/${c.uf}` : ""}` : "") },
+  { id: "ativo", titulo: "Ativo", celula: (c) => <Selo tom={c.ativo ? "sucesso" : "neutro"}>{c.ativo ? "Sim" : "Não"}</Selo>, ordenavel: true, agrupavel: true, filtro: filtroDeSituacao() },
 ];
 
 export function PessoasLista({ cadastro }: { cadastro: CadastroDePessoa }) {
