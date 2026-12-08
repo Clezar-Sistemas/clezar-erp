@@ -421,32 +421,6 @@ dialog::backdrop {
 }
 
 /* Lupa do "Consultar" enquanto procura: percorre um pequeno círculo, como quem examina. */
-@keyframes lupa-procurando {
-  0% {
-    transform: translate(0, 0);
-  }
-
-  25% {
-    transform: translate(2px, -2px) rotate(8deg);
-  }
-
-  50% {
-    transform: translate(0, -3px);
-  }
-
-  75% {
-    transform: translate(-2px, -1px) rotate(-8deg);
-  }
-
-  100% {
-    transform: translate(0, 0);
-  }
-}
-
-.lupa-procurando {
-  animation: lupa-procurando 900ms ease-in-out infinite;
-}
-
 .revelar {
   /* backwards: antes do atraso, a coluna já nasce escondida (sem piscar no estado final). */
   animation: revelar 140ms ease-out backwards;

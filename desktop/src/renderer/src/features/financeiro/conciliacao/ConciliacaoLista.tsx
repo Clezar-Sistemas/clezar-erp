@@ -45,7 +45,7 @@ function colunas(contas: { valor: string; rotulo: string }[]): ColunaGrid<Transa
       ),
       larguraPadrao: 140,
       ordenavel: true,
-      filtro: { tipo: "selecao", opcoes: STATUS },
+      filtro: { tipo: "selecao", opcoes: STATUS, emPilulas: true, todos: "Todas" },
     },
   ];
 }

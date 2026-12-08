@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ColunaGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { IconeCaixa, IconeDocumento } from "@/shared/ui/icones";
 import { useNavegacao } from "@/app/navegacao";
 import { ROTA_DE_GERAR_CATALOGO } from "@/features/estoque/catalogo/cadastro";
@@ -9,7 +9,6 @@ import { FotoDoProduto } from "./FotoDoProduto";
 import { alterarSituacaoDoProduto, carregarProdutos, type ProdutoResumo } from "./api";
 import { CADASTRO_DE_PRODUTOS } from "./cadastro";
 
-const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 const ABERTO_FECHADO = [{ valor: "false", rotulo: "Aberto" }, { valor: "true", rotulo: "Fechado" }];
 
 const dinheiro = (v: number | string) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -22,16 +21,16 @@ const COLUNAS: ColunaGrid<ProdutoResumo>[] = [
     celula: (p) => <FotoDoProduto produtoId={p.id} url={p.imagemUrl} referencia={p.referencia} />,
     larguraPadrao: 70,
   },
-  { id: "referencia", titulo: "Referência", celula: (p) => p.referencia, larguraPadrao: 140, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "nome", titulo: "Nome", celula: (p) => p.nome, larguraPadrao: 260, ordenavel: true, filtro: { tipo: "texto" } },
+  { id: "referencia", titulo: "Referência", celula: (p) => p.referencia, larguraPadrao: 140, ordenavel: true },
+  { id: "nome", titulo: "Nome", celula: (p) => p.nome, larguraPadrao: 260, ordenavel: true },
   { id: "marca", titulo: "Marca", celula: (p) => p.marca, larguraPadrao: 160, ordenavel: true },
   { id: "categoria", titulo: "Categoria", celula: (p) => p.categoria ?? "", larguraPadrao: 220 },
   { id: "colecao", titulo: "Coleção", celula: (p) => p.colecao ?? "", larguraPadrao: 160 },
   { id: "grade", titulo: "Grade", celula: (p) => p.grade, larguraPadrao: 140, ordenavel: true },
-  { id: "fechado", titulo: "Pijama", celula: (p) => (p.fechado ? "Fechado" : "Aberto"), larguraPadrao: 110, filtro: { tipo: "selecao", opcoes: ABERTO_FECHADO, emPilulas: true } },
+  { id: "fechado", titulo: "Pijama", celula: (p) => (p.fechado ? "Fechado" : "Aberto"), larguraPadrao: 110, filtro: { tipo: "selecao", opcoes: ABERTO_FECHADO } },
   { id: "precoVarejo", titulo: "Varejo", celula: (p) => dinheiro(p.precoVarejo), larguraPadrao: 120, ordenavel: true, alinharDireita: true },
   { id: "precoAtacado", titulo: "Atacado", celula: (p) => dinheiro(p.precoAtacado), larguraPadrao: 120, ordenavel: true, alinharDireita: true },
-  { id: "ativo", titulo: "Ativo", celula: (p) => (p.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
+  { id: "ativo", titulo: "Ativo", celula: (p) => (p.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: filtroDeSituacao() },
 ];
 
 export function ProdutosLista() {

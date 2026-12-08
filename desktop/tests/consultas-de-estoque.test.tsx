@@ -124,6 +124,7 @@ describe("filtros do saldo", () => {
     await screen.findByText("A-1");
     expect(screen.queryByRole("button", { name: "Por tamanho" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /Referência|Produto/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
     const grade = await screen.findByRole("combobox", { name: /Grade/ });
     const tamanho = screen.getByRole("combobox", { name: /Tamanhos/ });
     expect(tamanho).toBeDisabled();
@@ -154,6 +155,7 @@ describe("filtro de categoria do saldo", () => {
       </Provedores>,
     );
     await screen.findByText("A-1");
+    await userEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
     const categoria = await screen.findByRole("combobox", { name: /Categoria/ });
     await waitFor(async () => expect(await opcoesDe(categoria)).toEqual(["Todos", "Feminino", "Feminino › Adulto"]));
 
@@ -203,7 +205,7 @@ describe("movimentações de estoque", () => {
     expect(screen.queryByRole("columnheader", { name: "Observação" })).not.toBeInTheDocument();
   });
 
-  it("o botão Consultar é só a lupa e pede a lista de novo com os mesmos filtros, sem recarregar o app", async () => {
+  it("o botão Atualizar pede a lista de novo com os mesmos filtros, sem recarregar o app", async () => {
     api.carregarMovimentacoes.mockResolvedValue({ itens: MOVIMENTACOES, total: 1 });
     render(
       <Provedores>
@@ -214,7 +216,7 @@ describe("movimentações de estoque", () => {
     expect(api.carregarMovimentacoes).toHaveBeenCalledTimes(1);
     const primeira = api.carregarMovimentacoes.mock.calls[0]![0];
 
-    await userEvent.click(screen.getByRole("button", { name: "Consultar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Atualizar" }));
     await waitFor(() => expect(api.carregarMovimentacoes).toHaveBeenCalledTimes(2));
     expect(api.carregarMovimentacoes.mock.calls[1]![0]).toEqual(primeira);
   });

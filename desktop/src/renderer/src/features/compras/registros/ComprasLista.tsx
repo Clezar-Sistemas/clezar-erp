@@ -28,7 +28,7 @@ const COLUNAS: ColunaGrid<CompraResumo>[] = [
     celula: (c) => <Selo tom={TOM_DO_STATUS[c.status]}>{rotuloDoStatus(c.status)}</Selo>,
     larguraPadrao: 130,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_COMPRA, emPilulas: true },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_COMPRA, emPilulas: true, todos: "Todas" },
   },
 ];
 
@@ -60,23 +60,19 @@ export function ComprasLista() {
   return (
     <>
       <h1 className="sr-only">Compras</h1>
-      <div className="flex h-full min-h-0 flex-col">
-        <TotaisDasCompras totais={totais} />
-        <div className="min-h-0 flex-1">
-          <DataGrid<CompraResumo>
-            chave="compras"
-            titulo="Compras"
-            colunas={COLUNAS}
-            carregar={carregar}
-            idDaLinha={(c) => c.id}
-            aoAbrir={(c) => setAberta(c.id)}
-            acoes={acoes}
-            novo={{ rotulo: "Nova compra", aoClicar: () => setRegistrando(true) }}
-            recarregarRef={recarregar}
-            mensagemVazia="Nenhuma compra registrada ainda. Use o botão + para registrar."
-          />
-        </div>
-      </div>
+      <DataGrid<CompraResumo>
+        chave="compras"
+        titulo="Compras"
+        colunas={COLUNAS}
+        carregar={carregar}
+        idDaLinha={(c) => c.id}
+        aoAbrir={(c) => setAberta(c.id)}
+        acoes={acoes}
+        novo={{ rotulo: "Nova compra", aoClicar: () => setRegistrando(true) }}
+        estatisticas={<TotaisDasCompras totais={totais} />}
+        recarregarRef={recarregar}
+        mensagemVazia="Nenhuma compra registrada ainda. Use o botão + para registrar."
+      />
       <NovaCompra aberto={registrando} aoFechar={() => setRegistrando(false)} aoRegistrada={() => recarregar.current?.()} />
       <DetalheDaCompra compraId={aberta} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
     </>

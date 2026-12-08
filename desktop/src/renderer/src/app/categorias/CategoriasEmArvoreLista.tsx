@@ -1,13 +1,12 @@
 import { useNavegacao } from "@/app/navegacao";
 import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
-import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid, type PaginaGrid, type ParamsGrid } from "@/shared/grid/logica";
 import { IconeSubnivel } from "@/shared/ui/icones";
 import { ListaDeCadastro } from "@/app/ListaDeCadastro";
 import type { RotasDoCadastro, TextosDoCadastro } from "@/app/cadastro";
 import { CategoriaNaArvore } from "./CategoriaNaArvore";
 import { NIVEL_MAXIMO, type ResumoDeCategoria } from "./arvore";
 
-const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 
 interface Props<T extends ResumoDeCategoria> {
   cadastro: TextosDoCadastro & RotasDoCadastro;
@@ -26,9 +25,9 @@ export function CategoriasEmArvoreLista<T extends ResumoDeCategoria>({ cadastro,
   const { abrir } = useNavegacao();
 
   const colunas: ColunaGrid<T>[] = [
-    { id: "caminho", titulo: "Categoria", celula: (c, ramo) => <CategoriaNaArvore categoria={c} ramo={ramo} />, larguraPadrao: 420, ordenavel: true, filtro: { tipo: "texto" } },
+    { id: "caminho", titulo: "Categoria", celula: (c, ramo) => <CategoriaNaArvore categoria={c} ramo={ramo} />, larguraPadrao: 420, ordenavel: true },
     ...colunasExtras,
-    { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
+    { id: "ativo", titulo: "Ativo", celula: (c) => (c.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: filtroDeSituacao("feminino") },
   ];
 
   // Criar já dentro desta categoria: abre o cadastro novo com ela escolhida como a de cima. Sem sentido quando ela está

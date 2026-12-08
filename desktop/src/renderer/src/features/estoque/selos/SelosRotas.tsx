@@ -6,19 +6,18 @@ import { RotasDeCadastro } from "@/app/RotasDeCadastro";
 import { CampoDeImagem, imagemDoPedido } from "@/shared/form/CampoDeImagem";
 import { CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
-import type { ColunaGrid } from "@/shared/grid/logica";
+import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { IconeCadastros } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { alterarSituacaoDoSelo, atualizarSelo, carregarSelos, criarSelo, obterSelo, type PedidoDeSelo, type ResultadoDoSelo, type SeloResumo } from "./api";
 import { CADASTRO_DE_SELOS } from "./cadastro";
 
-const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 
 // Os `id` são os nomes que o servidor publica para ordenar e filtrar (ver CadastroComNomeService).
 const COLUNAS: ColunaGrid<SeloResumo>[] = [
   { id: "imagem", titulo: "Imagem", celula: (s) => (s.imagemUrl ? <img src={s.imagemUrl} alt="" className="size-8 object-contain" /> : "—"), larguraPadrao: 90, ordenavel: false },
-  { id: "nome", titulo: "Nome", celula: (s) => s.nome, larguraPadrao: 320, ordenavel: true, filtro: { tipo: "texto" } },
-  { id: "ativo", titulo: "Ativo", celula: (s) => (s.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: { tipo: "selecao", opcoes: SIM_NAO, emPilulas: true } },
+  { id: "nome", titulo: "Nome", celula: (s) => s.nome, larguraPadrao: 320, ordenavel: true },
+  { id: "ativo", titulo: "Ativo", celula: (s) => (s.ativo ? "Sim" : "Não"), ordenavel: true, agrupavel: true, filtro: filtroDeSituacao() },
 ];
 
 const esquema = z.object({ nome: z.string().trim().min(2, "Informe o nome (mínimo 2 letras).").max(100, "Nome muito longo."), imagem: z.string() });

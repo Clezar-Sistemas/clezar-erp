@@ -84,11 +84,13 @@ beforeEach(() => {
 });
 
 describe("marcar produtos no saldo", () => {
-  it("a primeira coluna tem a caixa de marcar, e a barra de cima mostra quantas estão marcadas", async () => {
+  it("a primeira coluna tem a caixa de marcar, o rodapé conta as marcadas e o envio só liga com marcação", async () => {
     await abrirTela();
-    expect(screen.queryByRole("button", { name: "Enviar no WhatsApp" })).not.toBeInTheDocument();
+    const enviar = screen.getByRole("button", { name: "Enviar no WhatsApp" });
+    expect(enviar).toHaveAttribute("aria-disabled", "true");
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Marcar A-1" }));
+    expect(enviar).toHaveAttribute("aria-disabled", "false");
     expect(screen.getByText("1 marcada")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: "Marcar B-2" }));
     expect(screen.getByText("2 marcadas")).toBeInTheDocument();

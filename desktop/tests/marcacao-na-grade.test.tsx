@@ -24,20 +24,20 @@ function Tela() {
   );
 }
 
-describe("busca da grade com linhas marcadas", () => {
-  it("recolhe para a lupa, reabre ao clicar e digitar desmarca as linhas", async () => {
+describe("linhas marcadas", () => {
+  it("a ação fica na barra, apagada até marcar, e digitar desmarca as linhas", async () => {
     render(<Tela />);
-    await userEvent.click(await screen.findByLabelText("Ana"));
-    expect(screen.getByText("1 marcada")).toBeInTheDocument();
+    const marcar = await screen.findByLabelText("Ana");
+    const fazer = screen.getByRole("button", { name: "Fazer" });
+    expect(fazer).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(marcar);
+    expect(fazer).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("group", { name: "Linhas marcadas" })).toHaveTextContent("1 marcada");
+    expect(screen.queryByText("1-2 de 2 itens")).toBeNull();
 
-    const lupa = screen.getByRole("button", { name: "Abrir a busca" });
-    await userEvent.click(lupa);
-    expect(screen.getByLabelText("Buscar")).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Abrir a busca" })).toBeNull();
-    // Reaberta, a marcação continua até a pessoa digitar.
-    expect(screen.getByText("1 marcada")).toBeInTheDocument();
-
-    await userEvent.keyboard("b");
+    await userEvent.type(screen.getByLabelText("Buscar"), "b");
     expect(screen.queryByText("1 marcada")).toBeNull();
+    expect(screen.getByText("1-2 de 2 itens")).toBeInTheDocument();
+    expect(fazer).toHaveAttribute("aria-disabled", "true");
   });
 });
