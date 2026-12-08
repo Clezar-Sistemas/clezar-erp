@@ -45,6 +45,18 @@ public sealed class EncomendasController(IEncomendaService encomendas) : Control
     public async Task<ActionResult<EncomendaDto>> Producao(Guid id, ProducaoRequest dados, CancellationToken ct) =>
         Responder(await encomendas.RegistrarProducaoAsync(id, dados, ct));
 
+    /// <summary>Coloca a encomenda aberta em produção, antes de haver peça pronta.</summary>
+    [HttpPost("{id:guid}/iniciar-producao")]
+    [Idempotente]
+    public async Task<ActionResult<EncomendaDto>> IniciarProducao(Guid id, CancellationToken ct) =>
+        Responder(await encomendas.IniciarProducaoAsync(id, ct));
+
+    /// <summary>Volta para aberta a encomenda em produção sem nada fabricado nem entregue.</summary>
+    [HttpPost("{id:guid}/desfazer-producao")]
+    [Idempotente]
+    public async Task<ActionResult<EncomendaDto>> DesfazerProducao(Guid id, CancellationToken ct) =>
+        Responder(await encomendas.DesfazerProducaoAsync(id, ct));
+
     /// <summary>Entrega peças fabricadas de uma ou mais encomendas do cliente (e, se quiser, do estoque): vira uma venda e passa os recebíveis para ela.</summary>
     [HttpPost("entregas")]
     [Idempotente]

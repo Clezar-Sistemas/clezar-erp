@@ -61,7 +61,8 @@ public sealed record EncomendaResumoDto(
     int Pedidas,
     int Fabricadas,
     int Entregues,
-    decimal Total);
+    decimal Total,
+    DateOnly? ProducaoIniciadaEm);
 
 /// <summary>O prazo da encomenda em andamento: atrasada (previsão vencida), próxima do prazo (dentro dos dias de alerta) ou no prazo. Sem andamento (entregue, cancelada), no prazo.</summary>
 public enum SituacaoDoPrazo
@@ -91,6 +92,7 @@ public sealed record EncomendaDto(
     StatusDaEncomenda Status,
     SituacaoDoPrazo Prazo,
     string? Observacao,
+    DateOnly? ProducaoIniciadaEm,
     DateOnly? CanceladaEm,
     string? MotivoDoCancelamento,
     decimal Total,
@@ -147,6 +149,12 @@ public interface IEncomendaService
 
     /// <summary>Registra a encomenda: número ENC, o sinal recebido (na hora, se dinheiro ou PIX) e o restante a receber, tudo ou nada.</summary>
     Task<ResultadoDeEncomenda<EncomendaDto>> RegistrarAsync(EncomendaRequest dados, CancellationToken ct);
+
+    /// <summary>Coloca em produção a encomenda aberta, antes de haver peça pronta.</summary>
+    Task<ResultadoDeEncomenda<EncomendaDto>> IniciarProducaoAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Volta para aberta a encomenda em produção sem nada fabricado nem entregue.</summary>
+    Task<ResultadoDeEncomenda<EncomendaDto>> DesfazerProducaoAsync(Guid id, CancellationToken ct);
 
     /// <summary>Registra o que foi fabricado agora, por item.</summary>
     Task<ResultadoDeEncomenda<EncomendaDto>> RegistrarProducaoAsync(Guid id, ProducaoRequest dados, CancellationToken ct);

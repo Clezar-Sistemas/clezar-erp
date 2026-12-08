@@ -6,7 +6,7 @@
 Módulo `Encomendas` (pasta própria em Domain, Application e Infra/Services, ADR 0006), sobre a fundação ([ADR 0013](0013-fundacao-de-vendas.md)), as Vendas ([ADR 0014](0014-vendas.md)) e as Fichas ([ADR 0015](0015-fichas.md)).
 
 ### Encomenda
-- **Encomenda** (`ENC`): cliente (obrigatório), data do pedido, **previsão de entrega**, observação e status `Aberta`, `EmProducao`, `Pronta`, `Entregue` ou `Cancelada`, conferido pelo que há nos itens (nada fabricado; algo fabricado ou entregue; tudo fabricado; tudo entregue).
+- **Encomenda** (`ENC`): cliente (obrigatório), data do pedido, **previsão de entrega**, observação e status `Aberta`, `EmProducao`, `Pronta`, `Entregue` ou `Cancelada`, conferido pelo que há nos itens (nada fabricado; produção marcada, ou algo fabricado ou entregue; tudo fabricado; tudo entregue).
 - **ItemDeEncomenda:** SKU, quantidade **solicitada**, **fabricada** e **entregue** (o banco garante `entregue ≤ fabricada ≤ solicitada`) e o preço combinado, copiado (o de varejo do produto, se o pedido não traz preço). **Disponível** é o fabricado ainda não entregue.
 - **Produção e entrega são estados independentes**, por item e em várias etapas. **O fabricado não entra no estoque**: fica reservado para o cliente.
 - **Item do estoque** (`do_estoque`): a peça já existe. Nasce pronta (fabricada = solicitada) e não passa por produção; uma encomenda só com itens assim nasce `Pronta`. Ver "Peça separada do estoque".
@@ -26,6 +26,8 @@ O saldo é o físico e não muda no pedido. **Separado** é o que os itens do es
 - Saldos e busca de produtos trazem `reservado`; o envio por WhatsApp e o catálogo em PDF consideram o disponível.
 
 ### Produção
+**Colocar em produção** (`POST /api/encomendas/{id}/iniciar-producao`) marca a encomenda aberta como em produção antes de haver peça pronta, e `desfazer-producao` volta para aberta enquanto nada foi fabricado nem entregue. A data fica em `ProducaoIniciadaEm`.
+
 `POST /api/encomendas/{id}/producao`: por item, quanto foi fabricado agora (positivo soma; negativo corrige, nunca abaixo do já entregue e nunca acima do pedido).
 
 ### Entrega = venda (uma transação)
@@ -45,6 +47,8 @@ O saldo é o físico e não muda no pedido. **Separado** é o que os itens do es
 `/api/encomendas`: listar (busca por cliente e pelo **número**, `ENC-000001` ou `1`; filtros `status`, `clienteId`, `prazo` e o período `previsao`; ordem padrão: previsão mais próxima), totais (em andamento, atrasadas, próximas, peças e valor a entregar), obter (itens, recebíveis, entregas e a mensagem), registrar, produção, entregas e cancelar.
 
 ### Desktop (`features/encomendas`)
+As operações saem também do **botão direito** na lista e na fila do Início (colocar em produção, registrar produção, marcar tudo como pronto, entregar, avisar, histórico e cancelar); a ação que não cabe fica apagada, com o motivo. Marcando várias, dá para colocá-las em produção juntas.
+
 Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e de onde saem, estoque ou produção, e o sinal; o que há livre já entra como estoque), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar produção**, **Entregar** e **Cancelar**, e a **Avisar pelo WhatsApp**), e **Entregar** (consolida as peças prontas e as do estoque, com os pagamentos do que sobra).
 
 ## Fora de escopo por ora

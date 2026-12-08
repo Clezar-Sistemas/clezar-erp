@@ -45,6 +45,16 @@ export async function registrarEncomenda(pedido: PedidoDeEncomenda): Promise<Res
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
+export async function iniciarProducao(id: string): Promise<ResultadoDaEncomenda<Encomenda>> {
+  const { data, error, response } = await clienteApi().POST("/api/encomendas/{id}/iniciar-producao", { params: { path: { id } }, headers: chaveDeIdempotencia() });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
+export async function desfazerProducao(id: string): Promise<ResultadoDaEncomenda<Encomenda>> {
+  const { data, error, response } = await clienteApi().POST("/api/encomendas/{id}/desfazer-producao", { params: { path: { id } }, headers: chaveDeIdempotencia() });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
 export async function registrarProducao(id: string, itens: { itemDeEncomendaId: string; quantidade: number }[]): Promise<ResultadoDaEncomenda<Encomenda>> {
   const { data, error, response } = await clienteApi().POST("/api/encomendas/{id}/producao", { params: { path: { id } }, body: { itens }, headers: chaveDeIdempotencia() });
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);

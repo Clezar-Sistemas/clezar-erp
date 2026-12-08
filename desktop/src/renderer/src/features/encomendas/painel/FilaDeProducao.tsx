@@ -3,12 +3,14 @@ import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
 import { Selo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
+import { MenuDeAcoes } from "@/shared/ui/MenuDeAcoes";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
 import { carregarEncomendas, obterEncomenda, type Encomenda, type EncomendaResumo } from "@/features/encomendas/registros/api";
 import { DetalheDaEncomenda } from "@/features/encomendas/registros/DetalheDaEncomenda";
 import { ProducaoDaEncomenda } from "@/features/encomendas/registros/ProducaoDaEncomenda";
-import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus } from "@/features/encomendas/registros/valores";
+import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus, situacaoDaEncomenda } from "@/features/encomendas/registros/valores";
+import { useAcoesDaEncomenda, type AcaoNoDetalhe } from "@/features/encomendas/registros/acoes";
 import { faltaFabricarNaFila, montarFila, STATUS_NA_FILA, temParaEntregar } from "./fila";
 
 /**
@@ -19,7 +21,8 @@ export function FilaDeProducao() {
   const notificar = useNotificar();
   const [fila, setFila] = useState<EncomendaResumo[] | null>(null);
   const [falhou, setFalhou] = useState(false);
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<{ id: string; acao?: AcaoNoDetalhe } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; encomenda: EncomendaResumo } | null>(null);
   const [produzindo, setProduzindo] = useState<Encomenda | null>(null);
 
   const carregar = useCallback(() => {
@@ -34,6 +37,9 @@ export function FilaDeProducao() {
   }, []);
   useEffect(carregar, [carregar]);
   useAoMudar(RAIZ_DAS_ENCOMENDAS, carregar);
+
+  const acoes = useAcoesDaEncomenda({ abrir: (id, acao) => setAberta({ id, acao }), aoMudar: carregar });
+  const fecharMenu = useCallback(() => setMenu(null), []);
 
   async function abrirProducao(id: string) {
     const { registro } = await obterEncomenda(id);
@@ -50,7 +56,14 @@ export function FilaDeProducao() {
       <h2 className="text-lg font-semibold">Fila de produção</h2>
       <ul className="flex flex-col divide-y divide-borda border-y border-borda">
         {fila.map((e) => (
-          <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <li
+            key={e.id}
+            className="flex flex-wrap items-center justify-between gap-3 py-3"
+            onContextMenu={(ev) => {
+              ev.preventDefault();
+              setMenu({ x: ev.clientX, y: ev.clientY, encomenda: e });
+            }}
+          >
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">
                 {e.referencia} · {e.cliente}
@@ -61,19 +74,25 @@ export function FilaDeProducao() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {e.prazo === "Atrasada" ? <Selo tom="perigo">Atrasada</Selo> : e.prazo === "Proxima" ? <Selo tom="alerta">Perto do prazo</Selo> : <Selo>{rotuloDoStatus(e.status)}</Selo>}
+              {!situacaoDaEncomenda(e).motivoParaNaoIniciar && (
+                <Button variante="contorno" tamanho="pequeno" aria-label={`Colocar a ${e.referencia} em produção`} onClick={() => acoes(e).find((a) => a.id === "iniciar")?.aoClicar()}>
+                  Colocar em produção
+                </Button>
+              )}
               {faltaFabricarNaFila(e) > 0 && (
                 <Button variante="contorno" tamanho="pequeno" aria-label={`Registrar produção da ${e.referencia}`} onClick={() => void abrirProducao(e.id)}>
                   Registrar produção
                 </Button>
               )}
-              <Button tamanho="pequeno" variante={temParaEntregar(e) ? "primaria" : "contorno"} aria-label={`Abrir a ${e.referencia}`} onClick={() => setAberta(e.id)}>
+              <Button tamanho="pequeno" variante={temParaEntregar(e) ? "primaria" : "contorno"} aria-label={`Abrir a ${e.referencia}`} onClick={() => setAberta({ id: e.id })}>
                 {temParaEntregar(e) ? "Entregar" : "Abrir"}
               </Button>
             </div>
           </li>
         ))}
       </ul>
-      <DetalheDaEncomenda encomendaId={aberta} aoFechar={() => setAberta(null)} aoMudar={carregar} />
+      {menu && <MenuDeAcoes x={menu.x} y={menu.y} rotulo={`Ações da ${menu.encomenda.referencia}`} aoFechar={fecharMenu} itens={acoes(menu.encomenda).map((a) => ({ ...a, rotulo: a.rotuloDoMenu ?? a.rotulo }))} />}
+      <DetalheDaEncomenda encomendaId={aberta?.id ?? null} acaoInicial={aberta?.acao} aoFechar={() => setAberta(null)} aoMudar={carregar} />
       <ProducaoDaEncomenda encomenda={produzindo} aoFechar={() => setProduzindo(null)} aoRegistrada={carregar} />
     </section>
   );
