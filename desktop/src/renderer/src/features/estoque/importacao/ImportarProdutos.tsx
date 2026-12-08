@@ -1,3 +1,4 @@
+import { baixar } from "@/shared/lib/baixar";
 import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Selo } from "@/shared/ui/selo";
@@ -7,16 +8,6 @@ import { enviarPlanilha, type ResultadoDaImportacao } from "./api";
 import { linhasComErro, MAXIMO_DE_BYTES, MAXIMO_DE_LINHAS, modeloDeImportacao, paraBase64, relatorioDeErrosEmCsv } from "./valores";
 import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
-
-/** Baixa um texto como arquivo (o navegador do Electron abre o diálogo de salvar). */
-function baixar(nome: string, texto: string) {
-  const url = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
-  const ancora = document.createElement("a");
-  ancora.href = url;
-  ancora.download = nome;
-  ancora.click();
-  URL.revokeObjectURL(url);
-}
 
 /**
  * Importar produtos por planilha. O caminho é em duas etapas: **conferir** (o servidor valida tudo e não grava nada) e só então
@@ -91,7 +82,7 @@ export function ImportarProdutos() {
         </p>
         <p className="text-suave">Marca, categoria, coleção e composição que ainda não existem são criadas. A grade precisa estar cadastrada. Referência que já existe é recusada: a importação só cria produtos novos.</p>
         <div>
-          <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => baixar("modelo-de-produtos.csv", modeloDeImportacao())}>
+          <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => baixar("modelo-de-produtos.csv", modeloDeImportacao(), "text/csv")}>
             Baixar a planilha modelo
           </Button>
         </div>
@@ -158,7 +149,7 @@ export function ImportarProdutos() {
                 </table>
               </div>
               <div>
-                <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => baixar("problemas-da-importacao.csv", relatorioDeErrosEmCsv(erros))}>
+                <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => baixar("problemas-da-importacao.csv", relatorioDeErrosEmCsv(erros), "text/csv")}>
                   Baixar a lista de problemas
                 </Button>
               </div>

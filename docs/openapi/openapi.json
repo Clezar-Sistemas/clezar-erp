@@ -8387,6 +8387,46 @@
         }
       }
     },
+    "/api/modelos-de-catalogo/{id}/imagens": {
+      "get": {
+        "tags": [
+          "ModelosDeCatalogo"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivosDoModeloDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivosDoModeloDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivosDoModeloDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/modelos-de-catalogo/imagens": {
       "post": {
         "tags": [
@@ -12153,6 +12193,20 @@
           },
           "motivo": {
             "type": "string"
+          }
+        }
+      },
+      "ArquivosDoModeloDto": {
+        "required": [
+          "imagens"
+        ],
+        "type": "object",
+        "properties": {
+          "imagens": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -19471,7 +19525,9 @@
           "imagemUrl",
           "tamanhos",
           "tamanhosComEstoque",
-          "selos"
+          "selos",
+          "outrasFotos",
+          "cadastradoEm"
         ],
         "type": "object",
         "properties": {
@@ -19536,6 +19592,16 @@
             "items": {
               "$ref": "#/components/schemas/SeloDoCatalogoDto"
             }
+          },
+          "outrasFotos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cadastradoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

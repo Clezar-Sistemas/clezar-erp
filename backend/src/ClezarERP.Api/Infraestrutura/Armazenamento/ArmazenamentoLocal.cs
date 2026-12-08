@@ -21,6 +21,12 @@ public sealed class ArmazenamentoLocal(IOptions<ArmazenamentoOptions> opcoes, IH
         await File.WriteAllBytesAsync(arquivo, conteudo, ct);
     }
 
+    public async Task<byte[]?> LerAsync(string chave, CancellationToken ct)
+    {
+        var arquivo = CaminhoSeguro(chave);
+        return File.Exists(arquivo) ? await File.ReadAllBytesAsync(arquivo, ct) : null;
+    }
+
     public Task ExcluirAsync(string chave, CancellationToken ct)
     {
         File.Delete(CaminhoSeguro(chave));

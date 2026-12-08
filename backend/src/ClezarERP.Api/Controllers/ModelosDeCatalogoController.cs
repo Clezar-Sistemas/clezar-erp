@@ -10,6 +10,10 @@ public sealed class ModelosDeCatalogoController(IModeloDeCatalogoService modelos
 {
     protected override string MensagemDeNomeEmUso => "Já existe um modelo com este nome.";
 
+    [HttpGet("{id:guid}/imagens")]
+    public async Task<ActionResult<ArquivosDoModeloDto>> LerImagens(Guid id, CancellationToken ct) =>
+        await imagens.LerAsync(id, ct) is { } arquivos ? arquivos : NotFound();
+
     [HttpPost("imagens")]
     public async Task<ActionResult<ImagemDoModeloDto>> EnviarImagem(ImagemRequest dados, CancellationToken ct)
     {

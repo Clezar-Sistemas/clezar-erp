@@ -3,7 +3,9 @@ import { obterArvoreDeCategorias } from "@/features/estoque/categorias/api";
 import { carregarColecoes } from "@/features/estoque/colecoes/api";
 import { CADASTRO_DE_COLECOES } from "@/features/estoque/colecoes/cadastro";
 import { carregarProdutos } from "@/features/estoque/produtos/api";
+import { CADASTRO_DE_PRODUTOS } from "@/features/estoque/produtos/cadastro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
+import { useAoMudar } from "@/shared/lib/mudancas";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/campos";
 import { Segmentado } from "@/shared/ui/Segmentado";
@@ -11,12 +13,18 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { carregarModelos, obterDadosDoCatalogo, obterModelo, type ModeloResumo } from "./api";
 import { CADASTRO_DE_MODELOS } from "./cadastro";
 import { FolhaDoCatalogo } from "./Desenho";
+import { FontesDoModelo } from "./fontes";
 import { Impressao } from "./Impressao";
 import { lerDocumento, type DadosDoCatalogo, type Documento, type TipoDePreco } from "./modelo";
 import { MODELO_PADRAO } from "./modeloPadrao";
+import { ordenarProdutos, ORDENS, type Ordem } from "./ordem";
 import { paginar } from "./paginar";
+import { useCarga } from "./useCarga";
 
 const PADRAO = "";
+
+/** Quanto esperar depois da última escolha antes de buscar os produtos. */
+const ESPERA_DA_PREVIA_MS = 300;
 
 interface ModeloEscolhido {
   documento: Documento;
@@ -27,6 +35,21 @@ type Produto = { id: string; referencia: string; nome: string };
 type Categoria = { id: string; nome: string; nivel: number | string; ativo: boolean };
 
 const alternar = (lista: string[], id: string) => (lista.includes(id) ? lista.filter((i) => i !== id) : [...lista, id]);
+
+async function abrirModelo(id: string): Promise<ModeloEscolhido> {
+  if (id === PADRAO) return { documento: MODELO_PADRAO, imagens: {} };
+  const { registro } = await obterModelo(id);
+  const documento = registro && lerDocumento(registro.documento);
+  if (!registro || !documento) throw new Error("Não foi possível abrir o modelo escolhido.");
+  return { documento, imagens: registro.imagens };
+}
+
+/** Sobe sempre que o cadastro `chave` muda, para quem precisa buscar de novo. */
+function useVersao(chave: string): number {
+  const [versao, setVersao] = useState(0);
+  useAoMudar(chave, useCallback(() => setVersao((v) => v + 1), []));
+  return versao;
+}
 
 /** Quanto a folha A4 encolhe na prévia. */
 const ESCALA_DA_PREVIA = 0.55;
@@ -49,7 +72,7 @@ function Marcadores({ rotulo, itens, marcados, aoMudar, vazio }: { rotulo: strin
 }
 
 /**
- * Operação "Gerar catálogo" (ADR 0020): escolhe o modelo e o recorte, mostra a prévia e salva o PDF. `produtosIniciais` vem da
+ * Operação "Gerar catálogo" (ADR 0020): escolhe o modelo e o recorte, com a prévia acompanhando cada escolha, e salva o PDF. `produtosIniciais` vem da
  * lista de produtos (os que estavam marcados).
  */
 export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: string[] }) {
@@ -65,10 +88,12 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
   const [busca, setBusca] = useState("");
   const [achados, setAchados] = useState<Produto[]>([]);
   const [somenteComEstoque, setSomenteComEstoque] = useState(false);
-  const [previa, setPrevia] = useState<{ dados: DadosDoCatalogo; modelo: ModeloEscolhido; preco: TipoDePreco } | null>(null);
-  const [montando, setMontando] = useState(false);
+  const [ordem, setOrdem] = useState<Ordem>("referencia");
   const [imprimindo, setImprimindo] = useState(false);
   const colecoes = useOpcoesDoCadastro(carregarColecoes, "", null, CADASTRO_DE_COLECOES.raiz, "as coleções");
+
+  const versaoDosModelos = useVersao(CADASTRO_DE_MODELOS.raiz);
+  const versaoDosProdutos = useVersao(CADASTRO_DE_PRODUTOS.raiz);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -79,7 +104,7 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
       .then((c) => !controlador.signal.aborted && setCategorias(c.filter((x) => x.ativo)))
       .catch(() => !controlador.signal.aborted && notificar({ tipo: "erro", texto: "Não foi possível carregar as categorias." }));
     return () => controlador.abort();
-  }, [notificar]);
+  }, [notificar, versaoDosModelos]);
 
   useEffect(() => {
     if (busca.trim().length < 2) {
@@ -98,33 +123,19 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
     };
   }, [busca]);
 
-  // Mudou o recorte, o modelo ou o preço: a prévia já não é a do que está escolhido.
-  useEffect(() => setPrevia(null), [modeloId, preco, categoriaIds, colecaoIds, produtoIds, somenteComEstoque]);
+  const falhou = (erro: unknown) => notificar({ tipo: "erro", texto: erro instanceof Error ? erro.message : "Não foi possível montar o catálogo.", chave: "catalogo-falhou" });
+  const modelo = useCarga(`${modeloId}|${versaoDosModelos}`, () => abrirModelo(modeloId), falhou);
+  const recorte = { categoriaIds, colecaoIds, produtoIds, somenteComEstoque };
+  const dados = useCarga<DadosDoCatalogo>(`${JSON.stringify(recorte)}|${versaoDosProdutos}`, () => obterDadosDoCatalogo(recorte), falhou, ESPERA_DA_PREVIA_MS);
+  const montando = modelo.carregando || dados.carregando;
+  const vazio = !dados.carregando && dados.valor?.secoes.length === 0;
+  const previa = useMemo(() => (modelo.valor && dados.valor && dados.valor.secoes.length > 0 ? { modelo: modelo.valor, dados: dados.valor, preco } : null), [modelo.valor, dados.valor, preco]);
 
-  async function montar() {
-    setMontando(true);
-    try {
-      let modelo: ModeloEscolhido = { documento: MODELO_PADRAO, imagens: {} };
-      if (modeloId !== PADRAO) {
-        const { registro } = await obterModelo(modeloId);
-        const documento = registro && lerDocumento(registro.documento);
-        if (!registro || !documento) throw new Error("Não foi possível abrir o modelo escolhido.");
-        modelo = { documento, imagens: registro.imagens };
-      }
-      const dados = await obterDadosDoCatalogo({ categoriaIds, colecaoIds, produtoIds, somenteComEstoque });
-      if (dados.secoes.length === 0) {
-        notificar({ tipo: "erro", texto: "Nenhum produto ativo nesse recorte." });
-        return;
-      }
-      setPrevia({ dados, modelo, preco });
-    } catch (erro) {
-      notificar({ tipo: "erro", texto: erro instanceof Error ? erro.message : "Não foi possível montar o catálogo." });
-    } finally {
-      setMontando(false);
-    }
-  }
+  useEffect(() => {
+    if (vazio) notificar({ tipo: "aviso", texto: "Nenhum produto ativo nesse recorte.", chave: "catalogo-vazio" });
+  }, [vazio, notificar]);
 
-  const folhas = useMemo(() => (previa ? paginar(previa.modelo.documento, previa.dados, previa.preco, previa.modelo.imagens) : []), [previa]);
+  const folhas = useMemo(() => (previa ? paginar(previa.modelo.documento, ordenarProdutos(previa.dados, ordem, previa.preco), previa.preco, previa.modelo.imagens) : []), [previa, ordem]);
 
   const salvar = useCallback(async () => {
     const hoje = new Date().toLocaleDateString("pt-BR").replaceAll("/", "-");
@@ -159,6 +170,16 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
           <input type="checkbox" checked={somenteComEstoque} onChange={(e) => setSomenteComEstoque(e.target.checked)} />
           Só produtos com estoque
         </label>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="ordem-do-catalogo">Ordem dos produtos</Label>
+          <select id="ordem-do-catalogo" className="h-10 rounded-padrao border border-borda bg-campo px-2 text-sm" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+            {ORDENS.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <p className="text-xs text-suave">Sem nada marcado abaixo, entram todos os produtos ativos.</p>
         <Marcadores rotulo="Categorias" vazio="Nenhuma categoria." marcados={categoriaIds} aoMudar={setCategoriaIds} itens={categorias.map((c) => ({ id: c.id, nome: c.nome, recuo: Number(c.nivel) }))} />
@@ -202,19 +223,22 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
           </div>
         </div>
 
-        <Button onClick={() => void montar()} disabled={montando}>
-          {montando ? "Montando..." : "Ver prévia"}
-        </Button>
-        <Button variante="contorno" onClick={() => setImprimindo(true)} motivoDesabilitado={!previa ? "Veja a prévia antes de salvar." : imprimindo ? "Gerando o PDF..." : undefined}>
+        <Button onClick={() => setImprimindo(true)} motivoDesabilitado={imprimindo ? "Gerando o PDF..." : montando ? "Aguarde a prévia atualizar." : !previa ? "Não há o que salvar nesse recorte." : undefined}>
           {imprimindo ? "Gerando..." : "Salvar PDF"}
         </Button>
-        <p className="text-xs text-suave">Os modelos ficam em {CADASTRO_DE_MODELOS.plural}, no módulo Estoque.</p>
+        <p className="text-xs text-suave">Os modelos ficam em {CADASTRO_DE_MODELOS.plural}, nas Configurações da empresa.</p>
       </section>
 
       <section aria-label="Prévia do catálogo" className="min-h-0 overflow-auto rounded-xl border border-borda bg-fundo-suave p-4">
-        {!previa && <p className="text-sm text-suave">A prévia aparece aqui.</p>}
+        {!previa && <p className="text-sm text-suave">{montando ? "Montando a prévia..." : "Nenhum produto ativo nesse recorte."}</p>}
         {semContato && <p className="mb-3 rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">A empresa não tem WhatsApp cadastrado: os botões de pedido ficam sem link.</p>}
-        {previa && <p className="mb-3 text-sm text-suave">{folhas.length === 1 ? "1 página" : `${folhas.length} páginas`}</p>}
+        <FontesDoModelo fontes={previa?.modelo.documento.fontes} />
+        {previa && (
+          <p role="status" className="mb-3 text-sm text-suave">
+            {folhas.length === 1 ? "1 página" : `${folhas.length} páginas`}
+            {montando && " · atualizando..."}
+          </p>
+        )}
         {/* Os links ficam inertes na prévia; no PDF funcionam. */}
         <div className="flex flex-wrap justify-center gap-4" onClickCapture={(e) => e.preventDefault()}>
           {folhas.map((folha, i) => (
@@ -226,7 +250,7 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
         </div>
       </section>
 
-      {imprimindo && previa && <Impressao folhas={folhas} cartao={previa.modelo.documento.cartao} aoFicarPronto={() => void salvar()} />}
+      {imprimindo && previa && <Impressao folhas={folhas} cartao={previa.modelo.documento.cartao} fontes={previa.modelo.documento.fontes} aoFicarPronto={() => void salvar()} />}
     </div>
   );
 }

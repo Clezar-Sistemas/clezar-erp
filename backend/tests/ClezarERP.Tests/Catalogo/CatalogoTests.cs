@@ -73,7 +73,13 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
             precoAtacado = 30m,
             estoqueInicial = new[] { new { tamanho = "4", quantidade = estoque } },
         };
-        await CriarAsync("/api/produtos", Produto("C1", curto, 3));
+        var comFotos = await CriarAsync("/api/produtos", Produto("C1", curto, 3));
+        foreach (byte numero in new byte[] { 1, 2 })
+        {
+            var foto = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, numero]);
+            Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/produtos/{comFotos}/imagens"), new { dadosBase64 = foto })).StatusCode);
+        }
+
         await CriarAsync("/api/produtos", Produto("C2", curto, 0));
         var solto = await CriarAsync("/api/produtos", Produto("S1", null, 1));
 
@@ -83,6 +89,11 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
         var primeiro = tudo.GetProperty("secoes")[0].GetProperty("produtos")[0];
         Assert.Equal(["2", "4"], primeiro.GetProperty("tamanhos").EnumerateArray().Select(t => t.GetString()!));
         Assert.Equal(["4"], primeiro.GetProperty("tamanhosComEstoque").EnumerateArray().Select(t => t.GetString()!));
+
+        // A principal vai em imagemUrl; as demais, em outrasFotos.
+        Assert.NotNull(primeiro.GetProperty("imagemUrl").GetString());
+        Assert.NotEqual(primeiro.GetProperty("imagemUrl").GetString(), Assert.Single(primeiro.GetProperty("outrasFotos").EnumerateArray().ToList()).GetString());
+        Assert.True(primeiro.GetProperty("cadastradoEm").GetDateTime() > DateTime.UtcNow.AddMinutes(-5));
 
         // A categoria de cima traz as de baixo.
         Assert.Equal(["C1", "C2"], Referencias(await DadosAsync(_ana, new { categoriaIds = new[] { feminino } })));
@@ -106,6 +117,10 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(chave, modelo.GetProperty("documento").GetProperty("paginas")[0].GetProperty("elementos")[0].GetProperty("imagemChave").GetString());
         var imagens = modelo.GetProperty("imagens").EnumerateObject().ToList();
         Assert.Equal(chave, Assert.Single(imagens).Name);
+        var arquivos = await CorpoAsync(await _ana.GetAsync(U($"/api/modelos-de-catalogo/{id}/imagens")));
+        var arquivo = Assert.Single(arquivos.GetProperty("imagens").EnumerateObject().ToList());
+        Assert.Equal((chave, png), (arquivo.Name, arquivo.Value.GetString()));
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/modelos-de-catalogo/{id}/imagens"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/modelos-de-catalogo/{id}"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/modelos-de-catalogo"), new { nome = "Ruim", documento = 3 })).StatusCode);
     }

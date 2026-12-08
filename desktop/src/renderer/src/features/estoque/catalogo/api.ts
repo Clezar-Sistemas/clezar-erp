@@ -42,6 +42,12 @@ export async function enviarImagemDoModelo(dadosBase64: string) {
   return data ?? null;
 }
 
+/** Os arquivos das imagens do modelo (chave → base64). */
+export async function obterImagensDoModelo(id: string): Promise<Record<string, string> | null> {
+  const { data } = await clienteApi().GET("/api/modelos-de-catalogo/{id}/imagens", { params: { path: { id } } });
+  return data?.imagens ?? null;
+}
+
 export async function obterDadosDoCatalogo(selecao: Selecao): Promise<DadosDoCatalogo> {
   const { data } = await clienteApi().POST("/api/catalogo/dados", { body: selecao });
   if (!data) throw new Error("Não foi possível montar o catálogo.");

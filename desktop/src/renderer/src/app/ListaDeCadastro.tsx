@@ -22,6 +22,8 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
   criavel?: boolean;
   /** Ações só deste cadastro (ex.: "Nova subcategoria"), no menu de três pontos e do botão direito, antes de visualizar. */
   acoesExtras?: (registro: T) => AcaoDaGrid[];
+  /** Botões deste cadastro ao lado do "+": ver `DataGrid`. */
+  extrasDaBarra?: ReactNode;
   /** Ação oferecida quando a lista está vazia de verdade (ex.: "Criar os meios mais comuns"). `recarregar` atualiza a lista. */
   acaoVazia?: (recarregar: () => void) => ReactNode;
   /** Cadastro em árvore (categorias): as linhas com subitens podem ser recolhidas. */
@@ -33,7 +35,7 @@ interface Props<T extends { id: string; nome: string; ativo: boolean }> {
 }
 
 /** A lista de um cadastro de apoio do estoque: ver, editar, inativar/reativar e duplicar. Cada cadastro dá as colunas e os textos. */
-export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true, criavel = true, selecao }: Props<T>) {
+export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boolean }>({ textos, raiz, colunas, carregar, alterarSituacao, acoesExtras, acaoVazia, arvore, duplicavel = true, criavel = true, selecao, extrasDaBarra }: Props<T>) {
   const { abrir } = useNavegacao();
   const confirmar = useConfirmar();
   const notificar = useNotificar();
@@ -62,6 +64,7 @@ export function ListaDeCadastro<T extends { id: string; nome: string; ativo: boo
     <TelaDeListagem
       selecao={selecao}
       nome={textos.plural}
+      extrasDaBarra={extrasDaBarra}
       colunas={colunas}
       carregar={carregar}
       idDaLinha={(r) => r.id}

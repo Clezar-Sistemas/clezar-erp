@@ -15,8 +15,14 @@ public interface IModeloDeCatalogoService : ICadastroComNomeService<ModeloDeCata
 
 public sealed record ImagemDoModeloDto(string Chave, string Url);
 
+/// <summary>Os arquivos das imagens de um modelo (chave → base64), para levar o modelo a outra empresa.</summary>
+public sealed record ArquivosDoModeloDto(IReadOnlyDictionary<string, string> Imagens);
+
 public interface IImagemDoModeloService
 {
+    /// <summary>Os arquivos usados pelo modelo. Nulo quando o modelo não existe nesta empresa.</summary>
+    Task<ArquivosDoModeloDto?> LerAsync(Guid modeloId, CancellationToken ct);
+
     /// <summary>Guarda uma imagem para usar num modelo. Nulo quando o arquivo não é uma imagem aceita.</summary>
     Task<ImagemDoModeloDto?> EnviarAsync(ImagemRequest dados, CancellationToken ct);
 }
@@ -35,7 +41,10 @@ public sealed record EmpresaDoCatalogoDto(string Nome, string? LogoUrl, string? 
 
 public sealed record SeloDoCatalogoDto(string Nome, string? ImagemUrl);
 
-/// <summary><c>Tamanhos</c> são os da grade, em ordem; <c>TamanhosComEstoque</c>, os que têm saldo.</summary>
+/// <summary>
+/// <c>Tamanhos</c> são os da grade, em ordem; <c>TamanhosComEstoque</c>, os que têm saldo. <c>OutrasFotos</c> são as que vêm
+/// depois da principal (<c>ImagemUrl</c>).
+/// </summary>
 public sealed record ProdutoDoCatalogoDto(
     Guid Id,
     string Referencia,
@@ -47,7 +56,9 @@ public sealed record ProdutoDoCatalogoDto(
     string? ImagemUrl,
     IReadOnlyList<string> Tamanhos,
     IReadOnlyList<string> TamanhosComEstoque,
-    IReadOnlyList<SeloDoCatalogoDto> Selos);
+    IReadOnlyList<SeloDoCatalogoDto> Selos,
+    IReadOnlyList<string> OutrasFotos,
+    DateTime CadastradoEm);
 
 /// <summary>Uma seção do catálogo: a categoria (caminho completo) e seus produtos, por referência.</summary>
 public sealed record SecaoDoCatalogoDto(string Nome, IReadOnlyList<ProdutoDoCatalogoDto> Produtos);

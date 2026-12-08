@@ -11,6 +11,9 @@ public interface IArmazenamentoDeImagens
     /// <param name="chave">Caminho do arquivo, com o prefixo da empresa.</param>
     Task SalvarAsync(string chave, byte[] conteudo, string tipoDoArquivo, CancellationToken ct);
 
+    /// <summary>Os bytes do arquivo; nulo se ele não existe.</summary>
+    Task<byte[]?> LerAsync(string chave, CancellationToken ct);
+
     /// <summary>Apaga o arquivo; se ele já não existe, não há erro.</summary>
     Task ExcluirAsync(string chave, CancellationToken ct);
 

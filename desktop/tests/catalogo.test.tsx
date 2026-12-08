@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AtalhosProvider } from "@/app/atalhos";
@@ -100,57 +100,196 @@ describe("editor de modelo", () => {
     api.criarModelo.mockImplementation(async (p) => ({ ok: true, registro: { id: "m1", versao: 1, ...p } }));
   });
 
-  const abrir = () =>
+  const abrir = (id?: string) =>
     render(
       <ToastProvider>
         <ConfirmacaoProvider>
           <AtalhosProvider>
-            <NavegacaoProvider inicial="estoque/modelos-de-catalogo/novo">
-              <EditorDeModelo />
+            <NavegacaoProvider inicial="empresa/modelos-de-catalogo/novo">
+              <EditorDeModelo id={id} />
             </NavegacaoProvider>
           </AtalhosProvider>
         </ConfirmacaoProvider>
       </ToastProvider>,
     );
 
-  it("adiciona um texto, arrasta, e salva o modelo com ele", async () => {
+  const campo = (nome: string) => screen.getByLabelText(nome) as HTMLInputElement;
+  const camadas = () => within(screen.getByRole("listbox", { name: "Camadas" })).getAllByRole("option").map((o) => o.getAttribute("aria-label"));
+  const area = () => document.querySelector("[data-area-de-trabalho]") as HTMLElement;
+  const teclar = (key: string, extra: Partial<KeyboardEventInit> = {}) => fireEvent.keyDown(screen.getByRole("heading", { name: "Editor de modelo de catálogo" }), { key, ...extra });
+  /** Arrasta na folha vazia, de um ponto a outro (em pixels), sem grudar nas guias. */
+  const riscar = (...pontos: [number, number][]) => {
+    fireEvent.pointerDown(area(), { button: 0, clientX: pontos[0]![0], clientY: pontos[0]![1] });
+    for (const [x, y] of pontos.slice(1)) fireEvent(window, new MouseEvent("pointermove", { clientX: x, clientY: y, altKey: true }));
+    fireEvent(window, new MouseEvent("pointerup"));
+  };
+  const salvar = async (nome = "Varejo") => {
+    await userEvent.type(screen.getByLabelText("Nome do modelo"), nome);
+    await userEvent.click(screen.getByRole("button", { name: "Salvar modelo" }));
+    await waitFor(() => expect(api.criarModelo).toHaveBeenCalledOnce());
+    return api.criarModelo.mock.calls[0]![0];
+  };
+
+  it("desenha um texto na folha, arrasta, e salva o modelo com ele", async () => {
     abrir();
     await userEvent.click(screen.getByRole("button", { name: "Texto" }));
+    riscar([100, 100]);
     const alvo = screen.getByRole("button", { name: "Texto: Novo texto" });
-    const antes = Number((screen.getByLabelText("X (mm)") as HTMLInputElement).value);
+    const antes = Number(campo("X (mm)").value);
 
-    // Alt desliga as guias, para o deslocamento ser exato.
     fireEvent.pointerDown(alvo, { button: 0, clientX: 0, clientY: 0 });
     fireEvent(window, new MouseEvent("pointermove", { clientX: 30, clientY: 0, altKey: true }));
     fireEvent(window, new MouseEvent("pointerup"));
-    expect(Number((screen.getByLabelText("X (mm)") as HTMLInputElement).value)).toBeGreaterThan(antes);
+    expect(Number(campo("X (mm)").value)).toBeGreaterThan(antes);
 
-    await userEvent.type(screen.getByLabelText("Nome do modelo"), "Varejo");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar modelo" }));
-
-    await waitFor(() => expect(api.criarModelo).toHaveBeenCalledOnce());
-    const pedido = api.criarModelo.mock.calls[0]![0];
+    const pedido = await salvar();
     expect(pedido.nome).toBe("Varejo");
     expect(pedido.documento.paginas[0].elementos.at(-1)).toMatchObject({ tipo: "texto", texto: "Novo texto" });
   });
 
-  it("exclui pelo teclado e desfaz", async () => {
+  it("desenha retângulo, linha, traço à mão e forma com a caneta, e tudo vai no modelo", async () => {
     abrir();
     await userEvent.click(screen.getByRole("button", { name: "Retângulo" }));
-    const formas = () => screen.queryAllByRole("button", { name: "Forma" }).length;
+    riscar([10, 10], [110, 60]);
+    await userEvent.click(screen.getByRole("button", { name: "Seta" }));
+    riscar([10, 10], [10, 110]);
+    await userEvent.click(screen.getByRole("button", { name: "Desenho à mão livre" }));
+    riscar([10, 10], [40, 80], [90, 20]);
+    await userEvent.click(screen.getByRole("button", { name: "Caneta" }));
+    riscar([20, 20]);
+    riscar([120, 20]);
+    riscar([60, 120]);
+    riscar([21, 21]);
+
+    const elementos = (await salvar()).documento.paginas[0].elementos.slice(-4);
+    expect(elementos[0]).toMatchObject({ tipo: "forma" });
+    expect(elementos[0].largura).toBeGreaterThan(elementos[0].altura);
+    expect(elementos[1]).toMatchObject({ tipo: "linha", pontaFinal: "seta", rotacao: 90 });
+    expect(elementos[2]).toMatchObject({ tipo: "desenho", curvo: true });
+    expect(elementos[2].pontos.length).toBeGreaterThan(2);
+    expect(elementos[3]).toMatchObject({ tipo: "desenho", fechado: true });
+  });
+
+  it("redimensiona e gira pelas alças, move vários juntos e desfaz", async () => {
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Polígono" }));
+    const puxar = (alca: HTMLElement, x: number, y: number) => {
+      fireEvent.pointerDown(alca, { button: 0, clientX: 0, clientY: 0 });
+      fireEvent(window, new MouseEvent("pointermove", { clientX: x, clientY: y, altKey: true }));
+      fireEvent(window, new MouseEvent("pointerup"));
+    };
+    const [largura, altura] = [Number(campo("Largura").value), Number(campo("Altura").value)];
+
+    puxar(screen.getByLabelText("Redimensionar pela borda direita"), 60, 0);
+    expect(Number(campo("Largura").value)).toBeGreaterThan(largura);
+    expect(Number(campo("Altura").value)).toBe(altura);
+
+    // Puxar o giro para a direita do centro deixa o elemento deitado.
+    puxar(screen.getByLabelText("Girar"), 5000, 560);
+    expect(Number(campo("Giro (graus)").value)).toBe(90);
+
+    teclar("z", { ctrlKey: true });
+    expect(Number(campo("Giro (graus)").value)).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Estrela" }));
+    fireEvent.pointerDown(within(area()).getByRole("button", { name: "Polígono" }), { button: 0, shiftKey: true });
+    puxar(within(area()).getByRole("button", { name: "Estrela" }), 0, 40);
+    teclar("ArrowRight", { shiftKey: true });
+
+    const [poligono, estrela] = (await salvar()).documento.paginas[0].elementos.slice(-2);
+    expect(poligono.y).toBeGreaterThan(134);
+    expect(estrela.y).toBeGreaterThan(133);
+  });
+
+  it("exclui pelo teclado, desfaz, copia e cola", async () => {
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Polígono" }));
+    const formas = () => within(area()).queryAllByRole("button", { name: "Polígono" }).length;
     const com = formas();
 
-    fireEvent.keyDown(screen.getByRole("heading", { name: "Editor de modelo de catálogo" }), { key: "Delete" });
+    teclar("Delete");
     expect(formas()).toBe(com - 1);
-    fireEvent.keyDown(screen.getByRole("heading", { name: "Editor de modelo de catálogo" }), { key: "z", ctrlKey: true });
+    teclar("z", { ctrlKey: true });
     expect(formas()).toBe(com);
+
+    teclar("a", { ctrlKey: true });
+    teclar("c", { ctrlKey: true });
+    teclar("v", { ctrlKey: true });
+    expect(formas()).toBeGreaterThan(com);
+  });
+
+  it("nas camadas: reordena arrastando, agrupa, renomeia, oculta e bloqueia", async () => {
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Polígono" }));
+    fireEvent.click(screen.getByRole("button", { name: "Estrela" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Camadas" }));
+    expect(camadas().slice(0, 2)).toEqual(["Estrela", "Polígono"]);
+
+    const linha = (nome: string) => within(screen.getByRole("listbox", { name: "Camadas" })).getByRole("option", { name: nome });
+    // O jsdom não mede a posição do ponteiro: soltar sobre uma linha põe logo abaixo dela.
+    fireEvent.dragStart(linha("Estrela"));
+    fireEvent.dragOver(linha("Polígono"));
+    fireEvent.drop(linha("Polígono"));
+    expect(camadas().slice(0, 2)).toEqual(["Polígono", "Estrela"]);
+
+    await userEvent.click(linha("Estrela"));
+    fireEvent.click(linha("Polígono"), { shiftKey: true });
+    teclar("g", { ctrlKey: true });
+    expect(camadas()[0]).toBe("Grupo 1");
+
+    await userEvent.dblClick(linha("Estrela"));
+    await userEvent.clear(screen.getByLabelText("Nome da camada"));
+    await userEvent.type(screen.getByLabelText("Nome da camada"), "Brilho{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar Brilho" }));
+    await userEvent.click(screen.getByRole("button", { name: "Bloquear Polígono" }));
+    // Oculto e bloqueado saem da prancheta.
+    expect(within(area()).queryByRole("button", { name: "Brilho" })).not.toBeInTheDocument();
+    expect(within(area()).queryByRole("button", { name: "Polígono" })).not.toBeInTheDocument();
+
+    const elementos = (await salvar()).documento.paginas[0].elementos;
+    const grupo = elementos.filter((e: { grupo?: string }) => e.grupo);
+    expect(grupo).toHaveLength(2);
+    expect(grupo.map((e: { oculto?: boolean }) => Boolean(e.oculto))).toContain(true);
+    expect(grupo.map((e: { bloqueado?: boolean }) => Boolean(e.bloqueado))).toContain(true);
+  });
+
+  it("duplica, reordena e exclui páginas", async () => {
+    abrir();
+    const paginas = () => within(screen.getByRole("navigation", { name: "Páginas do modelo" })).getAllByRole("listitem").map((li) => within(li).getAllByRole("button")[0]!.getAttribute("aria-label"));
+    const inicio = paginas();
+
+    await userEvent.click(screen.getByRole("button", { name: "Opções da página Capa" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicar página" }));
+    expect(paginas()).toEqual(["Capa", "Capa (cópia)", ...inicio.slice(1)]);
+
+    const itens = within(screen.getByRole("navigation", { name: "Páginas do modelo" })).getAllByRole("listitem");
+    fireEvent.dragStart(itens[1]!);
+    fireEvent.drop(itens[0]!);
+    expect(paginas()[0]).toBe("Capa (cópia)");
+
+    await userEvent.click(screen.getByRole("button", { name: "Opções da página Capa (cópia)" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Excluir página" }));
+    expect(paginas()).toEqual(inicio);
+  });
+
+  it("abre um modelo já salvo e mantém o que não foi mexido", async () => {
+    api.obterModelo.mockResolvedValue({ registro: { id: "m9", nome: "Antigo", versao: 3, documento: JSON.parse(JSON.stringify(MODELO_PADRAO)), imagens: {} } });
+    api.atualizarModelo.mockImplementation(async (_id, p) => ({ ok: true, registro: { id: "m9", versao: 4, ...p } }));
+    abrir("m9");
+
+    await userEvent.type(await screen.findByLabelText("Nome do modelo"), " 2");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar modelo" }));
+
+    await waitFor(() => expect(api.atualizarModelo).toHaveBeenCalledOnce());
+    expect(api.atualizarModelo.mock.calls[0]![1].documento).toEqual(MODELO_PADRAO);
   });
 
   it("no cartão do produto oferece foto e selos, e não o índice", async () => {
     abrir();
     await userEvent.click(screen.getByRole("button", { name: "Cartão do produto" }));
 
-    expect(screen.getByRole("button", { name: "Foto do produto" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Índice" })).not.toBeInTheDocument();
+    const ferramentas = within(screen.getByRole("toolbar", { name: "Ferramentas" }));
+    expect(ferramentas.getByRole("button", { name: "Foto do produto" })).toBeInTheDocument();
+    expect(ferramentas.queryByRole("button", { name: "Índice" })).not.toBeInTheDocument();
   });
 });
