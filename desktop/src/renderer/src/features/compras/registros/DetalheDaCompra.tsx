@@ -22,21 +22,23 @@ interface Props {
   aoFechar: () => void;
   /** Depois de cancelar: a lista se atualiza. */
   aoCancelada: () => void;
+  /** Já abre fazendo isto (veio do menu da lista). */
+  acaoInicial?: "cancelar";
 }
 
 /** A compra por inteiro (dados, itens e parcelas) e o cancelamento, que pede o motivo. */
-export function DetalheDaCompra({ compraId, aoFechar, aoCancelada }: Props) {
+export function DetalheDaCompra({ compraId, aoFechar, aoCancelada, acaoInicial }: Props) {
   return (
     <Dialogo aberto={compraId !== null} aoFechar={aoFechar} titulo="Compra" largura="max-w-3xl">
-      {compraId && <ConteudoDaCompra key={compraId} compraId={compraId} aoFechar={aoFechar} aoCancelada={aoCancelada} />}
+      {compraId && <ConteudoDaCompra key={compraId} compraId={compraId} aoFechar={aoFechar} aoCancelada={aoCancelada} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
 }
 
-function ConteudoDaCompra({ compraId, aoFechar, aoCancelada }: { compraId: string; aoFechar: () => void; aoCancelada: () => void }) {
+function ConteudoDaCompra({ compraId, aoFechar, aoCancelada, acaoInicial }: { compraId: string; aoFechar: () => void; aoCancelada: () => void; acaoInicial?: "cancelar" }) {
   const notificar = useNotificar();
   const [compra, setCompra] = useState<Compra | null>(null);
-  const [cancelando, setCancelando] = useState(false);
+  const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
 

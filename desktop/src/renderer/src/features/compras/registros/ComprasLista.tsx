@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir } from "@/shared/ui/icones";
+import { IconeAbrir, IconeDocumento, IconeInativar } from "@/shared/ui/icones";
+import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
@@ -36,7 +37,7 @@ const COLUNAS: ColunaGrid<CompraResumo>[] = [
 export function ComprasLista() {
   const recarregar = useRef<(() => void) | null>(null);
   const [registrando, setRegistrando] = useState(false);
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<{ id: string; acao?: "cancelar" } | null>(null);
   const aoMudarAsCompras = useCallback(() => recarregar.current?.(), []);
   // Registrar numa aba "Nova compra" atualiza esta lista.
   useAoMudar(RAIZ_DAS_COMPRAS, aoMudarAsCompras);
@@ -49,13 +50,12 @@ export function ComprasLista() {
     return pagina;
   }, []);
 
-  const acoes = useMemo(
-    () =>
-      (compra: CompraResumo): AcaoDaGrid[] => [
-        { id: "abrir", rotulo: `Abrir ${compra.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta(compra.id) },
-      ],
-    [],
-  );
+  const verHistorico = useVerHistorico();
+  const acoes = (compra: CompraResumo): AcaoDaGrid[] => [
+    { id: "abrir", rotulo: `Abrir ${compra.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: compra.id }) },
+    ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Compra", compra.id) }] : []),
+    { id: "cancelar", rotulo: "Cancelar compra", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: compra.status === "Registrada" ? undefined : "A compra já está cancelada.", aoClicar: () => setAberta({ id: compra.id, acao: "cancelar" }) },
+  ];
 
   return (
     <>
@@ -66,7 +66,7 @@ export function ComprasLista() {
         colunas={COLUNAS}
         carregar={carregar}
         idDaLinha={(c) => c.id}
-        aoAbrir={(c) => setAberta(c.id)}
+        aoAbrir={(c) => setAberta({ id: c.id })}
         acoes={acoes}
         novo={{ rotulo: "Nova compra", aoClicar: () => setRegistrando(true) }}
         estatisticas={<TotaisDasCompras totais={totais} />}
@@ -74,7 +74,7 @@ export function ComprasLista() {
         mensagemVazia="Nenhuma compra registrada ainda. Use o botão + para registrar."
       />
       <NovaCompra aberto={registrando} aoFechar={() => setRegistrando(false)} aoRegistrada={() => recarregar.current?.()} />
-      <DetalheDaCompra compraId={aberta} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
+      <DetalheDaCompra compraId={aberta?.id ?? null} acaoInicial={aberta?.acao} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
     </>
   );
 }
