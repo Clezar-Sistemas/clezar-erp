@@ -447,6 +447,7 @@ public sealed class VendaService(
                 Quantidade = item.Quantidade,
                 PrecoUnitario = item.PrecoUnitario ?? (dados.TipoDePreco == TipoDePreco.Atacado ? produto.PrecoAtacado : produto.PrecoVarejo),
                 Desconto = item.Desconto,
+                CustoUnitario = produto.Custo is > 0 ? produto.Custo : null,
                 Origem = item.Origem,
                 OrigemItemId = item.OrigemItemId,
             };

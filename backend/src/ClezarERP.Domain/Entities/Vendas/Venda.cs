@@ -116,6 +116,9 @@ public sealed class ItemDeVenda : EntidadeTenant
     /// <summary>Quantidade × preço, menos o desconto do item. Gravado ao registrar.</summary>
     public decimal Total { get; private set; }
 
+    /// <summary>O custo do produto no dia da venda, copiado como o preço. Nulo se o produto não tinha custo: a margem não se calcula.</summary>
+    public decimal? CustoUnitario { get; set; }
+
     public OrigemDoItem Origem { get; set; } = OrigemDoItem.Estoque;
 
     /// <summary>O item da ficha ou da encomenda de onde a peça veio (vazio quando saiu do estoque).</summary>
