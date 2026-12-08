@@ -59,8 +59,13 @@ function colunasDoSaldo(grades: OpcaoDeFiltro[], categorias: OpcaoDeFiltro[], ta
       filtro: { tipo: "selecao", dependeDe: "grade", opcoes: (filtros) => tamanhosDaGrade(filtros.grade ?? "").map((t) => ({ valor: t, rotulo: t })) },
     },
     { id: "quantidade", titulo: "Saldo", celula: (s) => s.total, larguraPadrao: 100, ordenavel: true, alinharDireita: true },
+    { id: "separado", titulo: "Separado", celula: (s) => separadas(s) || "—", larguraPadrao: 100, alinharDireita: true },
+    { id: "disponivel", titulo: "Disponível", celula: (s) => Number(s.total) - separadas(s), larguraPadrao: 100, alinharDireita: true },
   ];
 }
+
+/** As peças do produto separadas em encomendas. */
+const separadas = (s: SaldoResumo) => s.tamanhos.reduce((soma, t) => soma + Number(t.reservado), 0);
 
 /** Os tamanhos do produto e quanto há de cada um, na ordem da grade (o que aparece ao abrir a linha). */
 function Tamanhos({ saldo }: { saldo: SaldoResumo }) {
@@ -69,10 +74,11 @@ function Tamanhos({ saldo }: { saldo: SaldoResumo }) {
     <ul aria-label={`Saldo por tamanho de ${saldo.referencia}`} className="ml-8 flex flex-wrap gap-2">
       {saldo.tamanhos.map((t) => {
         const zerado = Number(t.quantidade) === 0;
+        const separado = Number(t.reservado);
         return (
           <li
             key={t.skuId}
-            title={zerado ? `Sem estoque no ${t.tamanho}` : undefined}
+            title={separado > 0 ? `${t.tamanho}: ${separado} em encomendas, ${Number(t.quantidade) - separado} disponíveis` : zerado ? `Sem estoque no ${t.tamanho}` : undefined}
             className={cn(
               "flex min-w-12 flex-col items-center gap-0.5 rounded-lg border px-1.5 pb-1.5 pt-1.5",
               zerado ? "border-dashed border-borda-forte/60 bg-transparent" : "border-borda bg-cartao shadow-sm",
@@ -82,6 +88,7 @@ function Tamanhos({ saldo }: { saldo: SaldoResumo }) {
               {t.tamanho}
             </span>
             <span className={cn("text-base font-semibold leading-none tabular-nums", zerado ? "text-suave" : "text-texto")}>{t.quantidade}</span>
+            {separado > 0 && <span className="text-[10px] leading-none text-alerta tabular-nums">{separado} sep.</span>}
           </li>
         );
       })}
@@ -89,9 +96,9 @@ function Tamanhos({ saldo }: { saldo: SaldoResumo }) {
   );
 }
 
-/** A linha do produto na mensagem: referência, nome e os tamanhos que têm peça (ex.: "• A-1 · Pijama longo · tamanhos: P, M"). */
+/** A linha do produto na mensagem: referência, nome e os tamanhos com peça disponível (ex.: "• A-1 · Pijama longo · tamanhos: P, M"). */
 function itemParaWhatsapp(s: SaldoResumo): ItemParaWhatsapp {
-  const comSaldo = s.tamanhos.filter((t) => Number(t.quantidade) > 0).map((t) => t.tamanho);
+  const comSaldo = s.tamanhos.filter((t) => Number(t.quantidade) > Number(t.reservado)).map((t) => t.tamanho);
   return {
     id: s.produtoId,
     nome: `${s.referencia} ${s.produto}`,

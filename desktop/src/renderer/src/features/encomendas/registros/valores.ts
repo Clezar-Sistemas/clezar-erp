@@ -28,20 +28,33 @@ export interface LinhaDaEncomenda {
   tamanho: string;
   quantidade: number;
   preco: number;
+  /** A peça já existe: sai do estoque na entrega, sem passar por produção. */
+  doEstoque: boolean;
+  /** As peças livres no estoque quando foi buscada (o servidor é quem decide). */
+  saldo: number;
 }
 
-/** Põe no pedido as quantidades por tamanho (o mesmo tamanho soma na linha que já existe). O preço inicial é o de varejo. */
+/**
+ * Põe no pedido as quantidades por tamanho. O que há livre no estoque entra como "do estoque" e o que passar disso, como "produzir"
+ * (a pessoa pode trocar em cada linha). O mesmo tamanho, atendido do mesmo jeito, soma na linha que já existe. Preço inicial: o de varejo.
+ */
 export function adicionarAoPedido(linhas: LinhaDaEncomenda[], produto: ProdutoParaPdv, quantidades: Record<string, number>): LinhaDaEncomenda[] {
   const resultado = [...linhas];
   for (const t of produto.tamanhos) {
     const quantidade = quantidades[t.tamanho] ?? 0;
     if (quantidade <= 0) continue;
-    const existente = resultado.findIndex((l) => l.skuId === t.skuId);
-    if (existente >= 0) {
-      resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade };
-      continue;
+    const saldo = Number(t.saldo);
+    const jaDoEstoque = resultado.filter((l) => l.skuId === t.skuId && l.doEstoque).reduce((soma, l) => soma + l.quantidade, 0);
+    const doEstoque = Math.min(quantidade, Math.max(saldo - jaDoEstoque, 0));
+    for (const parte of [{ doEstoque: true, quantidade: doEstoque }, { doEstoque: false, quantidade: quantidade - doEstoque }]) {
+      if (parte.quantidade === 0) continue;
+      const existente = resultado.findIndex((l) => l.skuId === t.skuId && l.doEstoque === parte.doEstoque);
+      if (existente >= 0) {
+        resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + parte.quantidade, saldo };
+        continue;
+      }
+      resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, preco: emCentavos(produto.precoVarejo), saldo, ...parte });
     }
-    resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, quantidade, preco: emCentavos(produto.precoVarejo) });
   }
   return resultado;
 }
@@ -77,7 +90,7 @@ export function montarPedidoDeEncomenda(d: DadosDoPedido): PedidoDeEncomenda {
     clienteId: d.clienteId,
     dataDoPedido: d.dataDoPedido,
     previsaoDeEntrega: d.previsaoDeEntrega,
-    itens: d.linhas.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco) })),
+    itens: d.linhas.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco), doEstoque: l.doEstoque })),
     pagamentos: pagamentosDoPedido(d.pagamentos, d.meiosComParcelas, d.meiosDeCartao),
     vencimentoDoRestante: d.vencimentoDoRestante || null,
     observacao: d.observacao.trim() || null,
@@ -94,14 +107,14 @@ export function producaoDigitada(texto: string): number {
   return /^[+-]?\d{1,5}$/.test(t) ? Number(t) : Number.NaN;
 }
 
-/** O que falta fabricar no item. */
-/** As encomendas de outros clientes com peça fabricada ainda não entregue: dá para levá-las na mesma entrega. Da mais antiga para a mais nova. */
+/** As encomendas de outros clientes com peça pronta ainda não entregue: dá para levá-las na mesma entrega. Da mais antiga para a mais nova. */
 export function prontasDeOutrosClientes<T extends Pick<EncomendaResumo, "id" | "numero" | "dataDoPedido" | "clienteId" | "status" | "fabricadas" | "entregues">>(resumos: T[], clienteId: string, exceto: string): T[] {
   return resumos
     .filter((e) => e.clienteId !== clienteId && e.id !== exceto && (e.status === "Aberta" || e.status === "EmProducao" || e.status === "Pronta") && Number(e.fabricadas) - Number(e.entregues) > 0)
     .sort((a, b) => a.dataDoPedido.localeCompare(b.dataDoPedido) || Number(a.numero) - Number(b.numero));
 }
 
+/** O que falta fabricar no item. */
 export const faltaFabricar = (i: { solicitada: number | string; fabricada: number | string }) => Number(i.solicitada) - Number(i.fabricada);
 
 /** O valor (em centavos) que ainda não foi cobrado de uma encomenda e já está a receber ou recebido, sem os cancelados. */

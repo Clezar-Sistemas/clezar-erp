@@ -593,6 +593,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
 
+                    b.Property<bool>("DoEstoque")
+                        .HasColumnType("boolean")
+                        .HasColumnName("do_estoque");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
@@ -644,6 +648,8 @@ namespace ClezarERP.Infra.Data.Migrations
 
                     b.ToTable("itens_de_encomenda", null, t =>
                         {
+                            t.HasCheckConstraint("ck_itens_de_encomenda_do_estoque", "NOT do_estoque OR fabricada = solicitada");
+
                             t.HasCheckConstraint("ck_itens_de_encomenda_ordem", "ordem >= 1");
 
                             t.HasCheckConstraint("ck_itens_de_encomenda_preco", "preco_unitario >= 0");

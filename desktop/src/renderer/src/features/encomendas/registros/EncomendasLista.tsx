@@ -26,7 +26,7 @@ const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
   { id: "pedido", titulo: "Pedido", celula: (e) => formatarData(e.dataDoPedido), larguraPadrao: 120, ordenavel: true },
   { id: "cliente", titulo: "Cliente", celula: (e) => e.cliente, larguraPadrao: 240, ordenavel: true },
   { id: "previsao", titulo: "Previsão de entrega", celula: (e) => formatarData(e.previsaoDeEntrega), larguraPadrao: 160, ordenavel: true, filtro: { tipo: "periodo" } },
-  { id: "andamento", titulo: "Fabricadas / entregues", celula: (e) => `${Number(e.fabricadas)} / ${Number(e.entregues)} de ${Number(e.pedidas)}`, larguraPadrao: 190, alinharDireita: true },
+  { id: "andamento", titulo: "Prontas / entregues", celula: (e) => `${Number(e.fabricadas)} / ${Number(e.entregues)} de ${Number(e.pedidas)}`, larguraPadrao: 190, alinharDireita: true },
   { id: "total", titulo: "Total", celula: (e) => emReais(e.total), larguraPadrao: 130, alinharDireita: true },
   {
     id: "status",

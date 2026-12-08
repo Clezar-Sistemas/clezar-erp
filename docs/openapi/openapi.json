@@ -17058,7 +17058,8 @@
           "entregue",
           "disponivel",
           "precoUnitario",
-          "total"
+          "total",
+          "doEstoque"
         ],
         "type": "object",
         "properties": {
@@ -17138,6 +17139,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "doEstoque": {
+            "type": "boolean"
           }
         }
       },
@@ -17169,6 +17173,10 @@
               "string"
             ],
             "format": "double"
+          },
+          "doEstoque": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -20894,7 +20902,8 @@
         "required": [
           "skuId",
           "tamanho",
-          "quantidade"
+          "quantidade",
+          "reservado"
         ],
         "type": "object",
         "properties": {
@@ -20906,6 +20915,14 @@
             "type": "string"
           },
           "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reservado": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -21513,7 +21530,8 @@
         "required": [
           "skuId",
           "tamanho",
-          "saldo"
+          "saldo",
+          "reservado"
         ],
         "type": "object",
         "properties": {
@@ -21525,6 +21543,14 @@
             "type": "string"
           },
           "saldo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reservado": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

@@ -22,9 +22,9 @@ public enum StatusDaEncomenda
 }
 
 /// <summary>
-/// Uma encomenda (<c>ENC</c>): peças que o cliente pede para fabricar, com previsão de entrega. <b>Produção e entrega são independentes</b>,
-/// por item e em várias etapas: o que é fabricado fica reservado para o cliente (não entra no estoque) e sai na entrega, que é uma
-/// venda. O sinal e o restante são contas a receber da encomenda. Não se edita: cancela-se (só sem entrega) e refaz-se.
+/// Uma encomenda (<c>ENC</c>): peças que o cliente pede, com previsão de entrega. Cada item é <b>produzido</b> (o fabricado fica reservado
+/// para o cliente, sem entrar no estoque) ou <b>do estoque</b> (a peça já existe: nasce pronta, fica separada e só sai do estoque na
+/// entrega). Produção e entrega são independentes, por item e em várias etapas; a entrega é uma venda. O sinal e o restante são contas a receber da encomenda. Não se edita: cancela-se (só sem entrega) e refaz-se.
 /// </summary>
 public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
 {
@@ -64,9 +64,11 @@ public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
         var solicitada = Itens.Sum(i => i.Solicitada);
         var fabricada = Itens.Sum(i => i.Fabricada);
         var entregue = Itens.Sum(i => i.Entregue);
+        // O item do estoque já nasce pronto: sozinho, ele não quer dizer que a produção começou.
+        var produzida = Itens.Where(i => !i.DoEstoque).Sum(i => i.Fabricada);
         Status = entregue == solicitada ? StatusDaEncomenda.Entregue
             : fabricada == solicitada ? StatusDaEncomenda.Pronta
-            : fabricada > 0 || entregue > 0 ? StatusDaEncomenda.EmProducao
+            : produzida > 0 || entregue > 0 ? StatusDaEncomenda.EmProducao
             : StatusDaEncomenda.Aberta;
     }
 
@@ -84,7 +86,10 @@ public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
     }
 }
 
-/// <summary>Uma peça pedida: o SKU, quanto foi pedido, quanto já foi fabricado e quanto já foi entregue. O preço é o combinado no pedido.</summary>
+/// <summary>
+/// Uma peça pedida: o SKU, quanto foi pedido, quanto está pronto (<see cref="Fabricada"/>) e quanto já foi entregue. O preço é o
+/// combinado no pedido. No item <see cref="DoEstoque"/> tudo está pronto desde o começo.
+/// </summary>
 public sealed class ItemDeEncomenda : EntidadeTenant
 {
     public Guid EncomendaId { get; set; }
@@ -102,6 +107,9 @@ public sealed class ItemDeEncomenda : EntidadeTenant
     public int Fabricada { get; set; }
 
     public int Entregue { get; set; }
+
+    /// <summary>A peça já existe: não passa por produção, fica separada no estoque e sai dele na entrega.</summary>
+    public bool DoEstoque { get; set; }
 
     public decimal PrecoUnitario { get; set; }
 

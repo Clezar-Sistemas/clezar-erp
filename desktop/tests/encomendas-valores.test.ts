@@ -38,6 +38,16 @@ describe("pedido da encomenda", () => {
     expect(totalDoPedido(dois)).toBe(30000);
   });
 
+  it("o que há livre sai do estoque e o que passar disso vai para a produção", () => {
+    const comSaldo = { ...pijama, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 3 }] };
+
+    const um = adicionarAoPedido([], comSaldo, { P: 2 });
+    const dois = adicionarAoPedido(um, comSaldo, { P: 3 });
+
+    expect(um.map((l) => [l.doEstoque, l.quantidade])).toEqual([[true, 2]]);
+    expect(dois.map((l) => [l.doEstoque, l.quantidade])).toEqual([[true, 3], [false, 2]]);
+  });
+
   it("monta o pedido com o preço de cada item, o sinal e o vencimento do restante", () => {
     const pedido = montarPedidoDeEncomenda({
       clienteId: "c1",
@@ -51,7 +61,7 @@ describe("pedido da encomenda", () => {
       meiosDeCartao: new Set(),
     });
 
-    expect(pedido.itens).toEqual([{ skuId: "s-p", quantidade: 2, precoUnitario: "50.00" }]);
+    expect(pedido.itens).toEqual([{ skuId: "s-p", quantidade: 2, precoUnitario: "50.00", doEstoque: false }]);
     expect(pedido.pagamentos).toEqual([{ meioDePagamentoId: "m1", valor: "30.00", parcelas: 1, bandeira: null, primeiroVencimento: null }]);
     expect(pedido.vencimentoDoRestante).toBeNull();
     expect(pedido.observacao).toBeNull();

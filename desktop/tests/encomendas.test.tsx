@@ -40,8 +40,8 @@ function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
     id: "e1", numero: 1, referencia: "ENC-000001", dataDoPedido: "2026-11-16", previsaoDeEntrega: "2026-12-16", clienteId: "c1", cliente: "Ana Cliente", clienteTelefone: "41999990000",
     status: "Pronta", prazo: "NoPrazo", observacao: null, canceladaEm: null, motivoDoCancelamento: null, total: 250, recebido: 100,
     itens: [
-      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 3, fabricada: 3, entregue: 0, disponivel: 3, precoUnitario: 50, total: 150 },
-      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", solicitada: 2, fabricada: 2, entregue: 0, disponivel: 2, precoUnitario: 50, total: 100 },
+      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 3, fabricada: 3, entregue: 0, disponivel: 3, precoUnitario: 50, total: 150, doEstoque: false },
+      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", solicitada: 2, fabricada: 2, entregue: 0, disponivel: 2, precoUnitario: 50, total: 100, doEstoque: false },
     ],
     recebiveis: [
       { tituloId: "t1", referencia: "CR-000001", meio: "Dinheiro", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-16", valor: 100, valorBaixado: 100, status: "Quitado", origem: "Encomenda" },
@@ -106,11 +106,35 @@ describe("nova encomenda", () => {
       expect.objectContaining({
         clienteId: "c1",
         previsaoDeEntrega: "2099-12-31",
-        itens: [{ skuId: "s-p", quantidade: 3, precoUnitario: "50.00" }, { skuId: "s-m", quantidade: 2, precoUnitario: "50.00" }],
+        itens: [{ skuId: "s-p", quantidade: 3, precoUnitario: "50.00", doEstoque: false }, { skuId: "s-m", quantidade: 2, precoUnitario: "50.00", doEstoque: false }],
         pagamentos: [{ meioDePagamentoId: "m1", valor: "100.00", parcelas: 1, bandeira: null, primeiroVencimento: null }],
       }),
     );
     expect(aoRegistrada).toHaveBeenCalledOnce();
+  });
+
+  it("a peça com saldo entra como do estoque, e dá para mandar para a produção", async () => {
+    api.buscarProdutosParaEncomenda.mockResolvedValue([{ produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 5 }] }]);
+    api.registrarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda() });
+    render(
+      <Tela>
+        <NovaEncomenda aoRegistrada={vi.fn()} seletorDeCliente={(escolher) => <button type="button" onClick={() => escolher("c1")}>Escolher cliente</button>} />
+      </Tela>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
+    fireEvent.change(screen.getByLabelText("Previsão de entrega"), { target: { value: "2099-12-31" } });
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "R1");
+    await screen.findByRole("button", { name: /^R1 · Pijama/ });
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+    await userEvent.clear(screen.getByLabelText("Qtd."));
+    await userEvent.type(screen.getByLabelText("Qtd."), "2{Enter}");
+
+    const saida = screen.getByRole("radiogroup", { name: "De onde sai R1 P" });
+    expect(within(saida).getByRole("radio", { name: "Estoque" })).toBeChecked();
+    await userEvent.click(within(saida).getByRole("radio", { name: "Produção" }));
+    await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
+
+    await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ skuId: "s-p", quantidade: 2, precoUnitario: "50.00", doEstoque: false }] })));
   });
 
   it("não registra sem cliente, previsão ou peça, e diz o que falta", async () => {
@@ -177,7 +201,7 @@ describe("entrega", () => {
     api.entregarEncomendas.mockResolvedValue({ ok: true, registro: { vendaId: "v1", vendaReferencia: "VEN-000008", encomendas: ["e1", "e2"] } });
     const deOutro = umaEncomenda({
       id: "e2", numero: 2, referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [],
-      itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50 }],
+      itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false }],
     });
     api.carregarProntasDeOutrosClientes.mockResolvedValue([{ id: "e2", numero: 2, referencia: "ENC-000002", dataDoPedido: "2026-11-17", clienteId: "c2", cliente: "Bia Cliente", status: "Pronta", fabricadas: 1, entregues: 0 }]);
     api.obterEncomenda.mockResolvedValue({ registro: deOutro, status: 200 });
@@ -202,7 +226,7 @@ describe("entrega", () => {
   });
 
   it("desmarcar a encomenda de outro cliente tira os itens dela da entrega", async () => {
-    const deOutro = umaEncomenda({ id: "e2", referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [], itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50 }] });
+    const deOutro = umaEncomenda({ id: "e2", referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [], itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false }] });
     api.carregarProntasDeOutrosClientes.mockResolvedValue([{ id: "e2", numero: 2, referencia: "ENC-000002", dataDoPedido: "2026-11-17", clienteId: "c2", cliente: "Bia Cliente", status: "Pronta", fabricadas: 1, entregues: 0 }]);
     api.obterEncomenda.mockResolvedValue({ registro: deOutro, status: 200 });
     render(

@@ -11,6 +11,8 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { CampoDoItem, ItemDoCarrinho } from "@/shared/pdv/ItemDoCarrinho";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
+import { avisosDeSaldoPorLinha } from "@/shared/pdv/saldo";
+import { Segmentado } from "@/shared/ui/Segmentado";
 import { IconeAgenda, IconeCalendario, IconeCartao, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
@@ -31,8 +33,8 @@ function hojeEmTexto(agora = new Date()): string {
 }
 
 /**
- * Pedir uma encomenda: o cliente, a previsão de entrega, as peças com o preço combinado e o sinal. Nada sai do estoque. O que o sinal
- * não cobrir fica a receber, vencendo na previsão (ou na data que for escolhida).
+ * Pedir uma encomenda: o cliente, a previsão de entrega, as peças com o preço combinado e o sinal. Cada peça é do estoque (fica
+ * separada e só sai na entrega) ou para produzir. O que o sinal não cobrir fica a receber, vencendo na previsão (ou na data que for escolhida).
  */
 export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props) {
   const notificar = useNotificar();
@@ -76,6 +78,17 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
     : restante < 0 ? `O sinal passa do total da encomenda em ${formatarCentavos(-restante)}.`
     : undefined;
 
+  /** Troca as peças e avisa por toast quando as que saem do estoque passam do que há livre. */
+  function trocarLinhas(novas: LinhaDaEncomenda[]) {
+    if (configuracao?.avisarVendaSemEstoque ?? true) {
+      const doEstoque = (lista: LinhaDaEncomenda[]) => lista.filter((l) => l.doEstoque);
+      for (const { chave, texto } of avisosDeSaldoPorLinha(doEstoque(linhas), doEstoque(novas), configuracao?.permitirVendaSemEstoque ?? false, configuracao?.identificacaoNoAviso ?? undefined)) notificar({ tipo: "aviso", texto, chave });
+    }
+    setLinhas(novas);
+  }
+
+  const alterar = (chave: string, mudanca: Partial<LinhaDaEncomenda>) => trocarLinhas(linhas.map((l) => (l.chave === chave ? { ...l, ...mudanca } : l)));
+
   async function registrar() {
     if (motivoDeNaoRegistrar || salvando || !clienteId) return;
     setSalvando(true);
@@ -106,7 +119,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
         <Campo rotulo="Previsão de entrega" icone={<IconeAgenda />}>{(id) => <Input id={id} type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
       </div>
 
-      <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => setLinhas((c) => adicionarAoPedido(c, produto, quantidades))} />
+      <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => trocarLinhas(adicionarAoPedido(linhas, produto, quantidades))} />
 
       {linhas.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-borda px-3 py-8 text-center text-sm text-suave">Nenhuma peça ainda. Busque um produto acima.</p>
@@ -124,12 +137,23 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
                 tamanho={l.tamanho}
                 rotuloAcessivel={nome}
                 quantidade={l.quantidade}
-                aoMudarQuantidade={(quantidade) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, quantidade } : x)))}
+                aoMudarQuantidade={(quantidade) => alterar(l.chave, { quantidade })}
+                semSaldo={l.doEstoque && l.quantidade > l.saldo && (configuracao?.destacarTamanhosSemEstoque ?? true)}
                 total={formatarCentavos(valorDaLinha(l))}
                 aoRemover={() => setLinhas((c) => c.filter((x) => x.chave !== l.chave))}
               >
+                <div className="flex flex-col gap-1 text-[0.6875rem] text-suave">
+                  Sai de
+                  <Segmentado
+                    rotulo={`De onde sai ${nome}`}
+                    semRotulo
+                    opcoes={[{ valor: "estoque", rotulo: "Estoque" }, { valor: "producao", rotulo: "Produção" }]}
+                    valor={l.doEstoque ? "estoque" : "producao"}
+                    aoMudar={(valor) => alterar(l.chave, { doEstoque: valor === "estoque" })}
+                  />
+                </div>
                 <CampoDoItem rotulo="Preço">
-                  <CampoMoeda aria-label={`Preço de ${nome}`} valor={l.preco} aoMudar={(preco) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, preco } : x)))} />
+                  <CampoMoeda aria-label={`Preço de ${nome}`} valor={l.preco} aoMudar={(preco) => alterar(l.chave, { preco })} />
                 </CampoDoItem>
               </ItemDoCarrinho>
             );
@@ -164,7 +188,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
         { rotulo: "Previsão de entrega", valor: previsao ? previsao.split("-").reverse().join("/") : "—" },
         { rotulo: "Observação", valor: observacao || "—" },
       ]}
-      itens={linhas.map((l) => ({ chave: l.chave, descricao: `${l.referencia} · ${l.nome} · ${l.tamanho}`, quantidade: l.quantidade, total: formatarCentavos(valorDaLinha(l)) }))}
+      itens={linhas.map((l) => ({ chave: l.chave, descricao: `${l.referencia} · ${l.nome} · ${l.tamanho} · ${l.doEstoque ? "do estoque" : "produzir"}`, quantidade: l.quantidade, total: formatarCentavos(valorDaLinha(l)) }))}
     />
   );
 

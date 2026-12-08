@@ -9,16 +9,27 @@ Módulo `Encomendas` (pasta própria em Domain, Application e Infra/Services, AD
 - **Encomenda** (`ENC`): cliente (obrigatório), data do pedido, **previsão de entrega**, observação e status `Aberta`, `EmProducao`, `Pronta`, `Entregue` ou `Cancelada`, conferido pelo que há nos itens (nada fabricado; algo fabricado ou entregue; tudo fabricado; tudo entregue).
 - **ItemDeEncomenda:** SKU, quantidade **solicitada**, **fabricada** e **entregue** (o banco garante `entregue ≤ fabricada ≤ solicitada`) e o preço combinado, copiado (o de varejo do produto, se o pedido não traz preço). **Disponível** é o fabricado ainda não entregue.
 - **Produção e entrega são estados independentes**, por item e em várias etapas. **O fabricado não entra no estoque**: fica reservado para o cliente.
+- **Item do estoque** (`do_estoque`): a peça já existe. Nasce pronta (fabricada = solicitada) e não passa por produção; uma encomenda só com itens assim nasce `Pronta`. Ver "Peça separada do estoque".
 - **Não há tabela de pagamento.** O sinal e o restante são contas a receber (origem `Encomenda`).
 
 ### Pedido (uma transação)
-Número `ENC`, o sinal e o restante. Os `Pagamentos` são o sinal (podem ser nenhum, ou cobrir tudo): dinheiro e PIX são recebidos na hora, na conta do meio (baixa automática); cartão e boleto ficam a receber. **O que falta vira conta a receber** vencendo na previsão de entrega (ou em `VencimentoDoRestante`). Nada sai do estoque. Os meios seguem as regras da venda (ADR 0014), inclusive recusar o meio em que o cliente paga a taxa; o recebimento dos pagamentos é o mesmo código (`RecebimentoDoDocumento`).
+Número `ENC`, o sinal, o restante e a conferência das peças a separar. Os `Pagamentos` são o sinal (podem ser nenhum, ou cobrir tudo): dinheiro e PIX são recebidos na hora, na conta do meio (baixa automática); cartão e boleto ficam a receber. **O que falta vira conta a receber** vencendo na previsão de entrega (ou em `VencimentoDoRestante`). Nada sai do estoque. Os meios seguem as regras da venda (ADR 0014), inclusive recusar o meio em que o cliente paga a taxa; o recebimento dos pagamentos é o mesmo código (`RecebimentoDoDocumento`).
+
+### Peça separada do estoque
+O saldo é o físico e não muda no pedido. **Separado** é o que os itens do estoque ainda não entregaram (encomendas não canceladas); **disponível** é saldo menos separado. A reserva é calculada, não gravada.
+
+- Sem a política "vender sem estoque", venda, ficha e outra encomenda não levam peça separada; a recusa diz quantas estão separadas.
+- **Entrega:** a saída de estoque acontece aqui, ligada à venda. Cancelar a venda devolve a peça ao estoque, separada de novo.
+- **Cancelar a encomenda** só libera a peça (`GerarEstoque` vale apenas para o produzido).
+- Ajuste manual no Estoque continua livre.
+- Quem separa ou tira peça disponível faz fila numa trava por empresa (`pg_advisory_xact_lock`). O estoque não conhece a encomenda: `IReservasDeEstoque` é um contrato do Estoque, implementado em Encomendas.
+- Saldos e busca de produtos trazem `reservado`; o envio por WhatsApp e o catálogo em PDF consideram o disponível.
 
 ### Produção
 `POST /api/encomendas/{id}/producao`: por item, quanto foi fabricado agora (positivo soma; negativo corrige, nunca abaixo do já entregue e nunca acima do pedido).
 
 ### Entrega = venda (uma transação)
-`POST /api/encomendas/entregas`: gera **uma venda** do cliente (origem `Encomenda`, tipo varejo) que **consolida peças de uma ou mais encomendas dele** (só o fabricado e ainda não entregue) **e, se houver, peças do estoque** (essas dão saída de estoque; as da encomenda não, porque nunca entraram nele). A venda soma o entregue de cada item e a encomenda reconfere o status.
+`POST /api/encomendas/entregas`: gera **uma venda** do cliente (origem `Encomenda`, tipo varejo) que **consolida peças de uma ou mais encomendas dele** (só o fabricado e ainda não entregue) **e, se houver, peças avulsas do estoque** (dão saída de estoque, como as separadas na encomenda; as produzidas não, porque nunca entraram nele). A venda soma o entregue de cada item e a encomenda reconfere o status.
 
 **O sinal vai junto, e não se cobra duas vezes.** Os recebíveis das encomendas passam para a venda (`TransferirOrigemAsync`, mantendo baixas e conciliação), **uma encomenda inteira por vez e só enquanto cabem no total da venda**: o que passa para a venda conta como já cobrado (`ValorJaCoberto`), e os `Pagamentos` da entrega cobrem só o que sobra. **O que não cabe fica na encomenda para a próxima entrega.** Exemplo: encomenda de R$ 250 com sinal de R$ 100, entrega parcial de R$ 100: o sinal fica na encomenda (250 > 100) e a venda é cobrada por inteiro; na entrega que fecha o pedido, os R$ 250 passam para a venda.
 
@@ -34,7 +45,7 @@ Número `ENC`, o sinal e o restante. Os `Pagamentos` são o sinal (podem ser nen
 `/api/encomendas`: listar (busca por cliente e pelo **número**, `ENC-000001` ou `1`; filtros `status`, `clienteId`, `prazo` e o período `previsao`; ordem padrão: previsão mais próxima), totais (em andamento, atrasadas, próximas, peças e valor a entregar), obter (itens, recebíveis, entregas e a mensagem), registrar, produção, entregas e cancelar.
 
 ### Desktop (`features/encomendas`)
-Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e o sinal), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar produção**, **Entregar** e **Cancelar**, e a **Avisar pelo WhatsApp**), e **Entregar** (consolida as peças prontas e as do estoque, com os pagamentos do que sobra).
+Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e de onde saem, estoque ou produção, e o sinal; o que há livre já entra como estoque), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar produção**, **Entregar** e **Cancelar**, e a **Avisar pelo WhatsApp**), e **Entregar** (consolida as peças prontas e as do estoque, com os pagamentos do que sobra).
 
 ## Fora de escopo por ora
 Edição da encomenda, entrega com sinal maior que a venda (o excedente ficaria como crédito do cliente, que está fora de escopo: o sinal só passa para a venda quando cabe), taxa paga pelo cliente, devolução parcial depois da entrega e consolidar encomendas de clientes diferentes.

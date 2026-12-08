@@ -132,6 +132,99 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
         return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == conta).GetProperty("saldo").GetDecimal();
     }
 
+    private static object DoEstoque(Guid sku, int quantidade) => new { skuId = sku, quantidade, precoUnitario = (decimal?)null, doEstoque = true };
+
+    private static object AProduzir(Guid sku, int quantidade) => new { skuId = sku, quantidade, precoUnitario = (decimal?)null, doEstoque = false };
+
+    private static async Task<int> SeparadasAsync(HttpClient c, Guid sku)
+    {
+        var produtos = await CorpoAsync(await c.GetAsync(U("/api/vendas/produtos")));
+        return produtos.EnumerateArray().SelectMany(p => p.GetProperty("tamanhos").EnumerateArray()).Single(t => t.GetProperty("skuId").GetGuid() == sku).GetProperty("reservado").GetInt32();
+    }
+
+    private static async Task<HttpResponseMessage> VenderAsync(HttpClient c, Loja l, Guid sku, int quantidade) =>
+        await c.PostAsJsonAsync(U("/api/vendas"), new
+        {
+            clienteId = (Guid?)null,
+            data = Dia(0),
+            origem = "Balcao",
+            tipoDePreco = "Varejo",
+            itens = new[] { new { skuId = sku, quantidade, precoUnitario = (decimal?)null, desconto = 0m } },
+            desconto = 0m,
+            pagamentos = new[] { Pago(l.Dinheiro, quantidade * 50m) },
+            observacao = (string?)null,
+        });
+
+    [Fact]
+    public async Task Item_do_estoque_nasce_pronto_e_separa_a_peca_sem_tirar_do_estoque()
+    {
+        var l = await LojaAsync(_ana);
+
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [DoEstoque(l.SkuP, 8)]));
+
+        Assert.Equal("Pronta", encomenda.GetProperty("status").GetString());
+        var item = Assert.Single(encomenda.GetProperty("itens").EnumerateArray());
+        Assert.True(item.GetProperty("doEstoque").GetBoolean());
+        Assert.Equal(8, item.GetProperty("disponivel").GetInt32());
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(8, await SeparadasAsync(_ana, l.SkuP));
+
+        var venda = await VenderAsync(_ana, l, l.SkuP, 3);
+        Assert.Equal(HttpStatusCode.Conflict, venda.StatusCode);
+        Assert.Contains("8 separadas em encomendas", await venda.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var outra = await _ana.PostAsJsonAsync(U("/api/encomendas"), Pedido(l, [DoEstoque(l.SkuP, 3)]));
+        Assert.Equal(HttpStatusCode.Conflict, outra.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await VenderAsync(_ana, l, l.SkuP, 2)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Encomenda_mista_fica_aberta_ate_a_producao_e_o_item_do_estoque_nao_se_fabrica()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [DoEstoque(l.SkuP, 2), AProduzir(l.SkuM, 1)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+
+        Assert.Equal("Aberta", encomenda.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), -1))).StatusCode);
+        Assert.True((await FabricarAsync(_ana, id, (ItemDe(encomenda, "M"), 1))).IsSuccessStatusCode);
+        Assert.Equal("Pronta", (await ObterAsync(_ana, id)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Entregar_a_peca_do_estoque_da_a_saida_e_cancelar_a_venda_volta_a_separar()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [DoEstoque(l.SkuP, 10)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+
+        var entrega = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(encomenda, "P"), 4)], [Pago(l.Dinheiro, 200m)]));
+        Assert.True(entrega.IsSuccessStatusCode, await entrega.Content.ReadAsStringAsync());
+
+        Assert.Equal(6, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(6, await SeparadasAsync(_ana, l.SkuP));
+
+        var venda = (await CorpoAsync(entrega)).GetProperty("vendaId").GetGuid();
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{venda}/cancelar"), new { motivo = "Devolveu tudo", data = (string?)null });
+        Assert.True(cancelada.IsSuccessStatusCode, await cancelada.Content.ReadAsStringAsync());
+
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(10, await SeparadasAsync(_ana, l.SkuP));
+        Assert.Equal("Pronta", (await ObterAsync(_ana, id)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Cancelar_a_encomenda_libera_a_peca_separada_sem_dar_entrada_em_estoque()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [DoEstoque(l.SkuP, 4)]));
+
+        var r = await _ana.PostAsJsonAsync(U($"/api/encomendas/{encomenda.GetProperty("id").GetGuid()}/cancelar"), new { motivo = "Cliente desistiu", data = (string?)null, gerarEstoque = true });
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+
+        Assert.Equal(10, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(0, await SeparadasAsync(_ana, l.SkuP));
+    }
+
     [Fact]
     public async Task Pedido_sem_sinal_gera_o_a_receber_na_previsao_e_nao_mexe_no_estoque()
     {

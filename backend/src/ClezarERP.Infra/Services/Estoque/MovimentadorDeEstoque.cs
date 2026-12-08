@@ -11,9 +11,9 @@ namespace ClezarERP.Infra.Services.Estoque;
 /// chamador. Saída, entrada e devolução apenas; ajuste e estoque inicial continuam sendo do cadastro e do <see cref="EstoqueService"/>.
 /// Duas vendas ao mesmo tempo no mesmo SKU não se atropelam: a segunda a gravar recebe conflito.
 /// </summary>
-public sealed class MovimentadorDeEstoque(ClezarDbContext db) : IMovimentadorDeEstoque
+public sealed class MovimentadorDeEstoque(ClezarDbContext db, IReservasDeEstoque reservas) : IMovimentadorDeEstoque
 {
-    public async Task<ResultadoDoLote> AplicarAsync(IReadOnlyList<MovimentoDeSku> movimentos, string origemTipo, Guid origemId, string? observacao, bool permitirSaldoNegativo, CancellationToken ct)
+    public async Task<ResultadoDoLote> AplicarAsync(IReadOnlyList<MovimentoDeSku> movimentos, string origemTipo, Guid origemId, string? observacao, ExigenciaDeSaldo exigencia, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(movimentos);
         ArgumentException.ThrowIfNullOrWhiteSpace(origemTipo);
@@ -34,20 +34,28 @@ public sealed class MovimentadorDeEstoque(ClezarDbContext db) : IMovimentadorDeE
         }
 
         var ids = movimentos.Select(m => m.SkuId).Distinct().ToList();
+        if (exigencia == ExigenciaDeSaldo.Disponivel)
+        {
+            await reservas.TravarAsync(ct);
+        }
+
         var skus = await db.Skus.Include(s => s.Saldo).Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         if (skus.Count != ids.Count)
         {
             return ResultadoDoLote.Erro(FalhaDeLote.SkuInvalido);
         }
 
-        if (!permitirSaldoNegativo)
+        if (exigencia != ExigenciaDeSaldo.Nenhuma)
         {
+            var separadas = exigencia == ExigenciaDeSaldo.Disponivel ? await reservas.PorSkuAsync(ids, ct) : new Dictionary<Guid, int>();
+
             // O que importa é o saldo depois do lote inteiro: o mesmo SKU em duas linhas conta uma vez só.
             var semSaldo = movimentos
                 .GroupBy(m => m.SkuId)
                 .Select(g => (SkuId: g.Key, Variacao: g.Sum(m => Variacao(m))))
-                .Where(x => (skus[x.SkuId].Saldo?.Quantidade ?? 0) + x.Variacao < 0)
-                .Select(x => new SkuSemSaldo(x.SkuId, skus[x.SkuId].Saldo?.Quantidade ?? 0, -x.Variacao))
+                .Select(x => (x.SkuId, x.Variacao, Saldo: skus[x.SkuId].Saldo?.Quantidade ?? 0, Reservado: separadas.TryGetValue(x.SkuId, out var n) ? n : 0))
+                .Where(x => x.Variacao < 0 && x.Saldo + x.Variacao < x.Reservado)
+                .Select(x => new SkuSemSaldo(x.SkuId, x.Reservado == 0 ? x.Saldo : Math.Max(x.Saldo - x.Reservado, 0), -x.Variacao, x.Reservado))
                 .ToList();
             if (semSaldo.Count > 0)
             {

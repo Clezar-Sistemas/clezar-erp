@@ -218,7 +218,7 @@ public sealed class VendaService(
             Venda.OrigemDosTitulos,
             venda.Id,
             $"Venda {referencia}",
-            politica.PermitirVendaSemEstoque,
+            politica.PermitirVendaSemEstoque ? ExigenciaDeSaldo.Nenhuma : ExigenciaDeSaldo.Disponivel,
             ct);
         if (!lote.Sucesso)
         {
@@ -308,7 +308,7 @@ public sealed class VendaService(
             Venda.OrigemDosTitulos,
             id,
             $"Cancelamento da venda {Referenciar(existente.Numero)}",
-            true,
+            ExigenciaDeSaldo.Nenhuma,
             ct);
         if (!devolucao.Sucesso)
         {
@@ -362,7 +362,7 @@ public sealed class VendaService(
             s.ImagemUrl,
             precos[s.ProdutoId].PrecoVarejo,
             precos[s.ProdutoId].PrecoAtacado,
-            [.. s.Tamanhos.Select(t => new TamanhoParaVendaDto(t.SkuId, t.Tamanho, t.Quantidade))]))];
+            [.. s.Tamanhos.Select(t => new TamanhoParaVendaDto(t.SkuId, t.Tamanho, t.Quantidade, t.Reservado))]))];
     }
 
     /// <summary>Os pagamentos fecham com o total, sem crediário.</summary>
@@ -400,7 +400,7 @@ public sealed class VendaService(
     }
 
     private static string MensagemDeSemSaldo(IReadOnlyList<SkuSemSaldo> semSaldo, Dictionary<Guid, Sku> skus) =>
-        "Sem saldo: " + string.Join("; ", semSaldo.Select(s => $"{skus[s.SkuId].Produto.Referencia} {skus[s.SkuId].Tamanho.Nome} (há {s.Disponivel}, pediu {s.Pedido})")) + ".";
+        "Sem saldo: " + string.Join("; ", semSaldo.Select(s => s.Descrever($"{skus[s.SkuId].Produto.Referencia} {skus[s.SkuId].Tamanho.Nome}"))) + ".";
 
     private static Venda Montar(VendaDeDocumento dados, Dictionary<Guid, Sku> skus)
     {

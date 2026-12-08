@@ -282,7 +282,7 @@ public sealed class FichaService(
                 Origem,
                 ficha.Id,
                 $"Devolução da ficha {Referenciar(ficha.Numero)}",
-                true,
+                ExigenciaDeSaldo.Nenhuma,
                 ct);
             if (!devolucao.Sucesso)
             {
@@ -391,7 +391,7 @@ public sealed class FichaService(
             Origem,
             id,
             $"Cancelamento da ficha {Referenciar(existente.Numero)}",
-            true,
+            ExigenciaDeSaldo.Nenhuma,
             ct);
         if (!devolucao.Sucesso)
         {
@@ -450,7 +450,7 @@ public sealed class FichaService(
             Origem,
             ficha.Id,
             $"Envio da ficha {Referenciar(ficha.Numero)}",
-            politica.PermitirVendaSemEstoque,
+            politica.PermitirVendaSemEstoque ? ExigenciaDeSaldo.Nenhuma : ExigenciaDeSaldo.Disponivel,
             ct);
         if (lote.Sucesso)
         {
@@ -459,7 +459,7 @@ public sealed class FichaService(
 
         return new RecusaDeEstoque(
             lote.Falha,
-            lote.Falha == FalhaDeLote.SaldoInsuficiente ? "Sem saldo: " + string.Join("; ", lote.SemSaldo.Select(s => $"{skus[s.SkuId].Produto.Referencia} {skus[s.SkuId].Tamanho.Nome} (há {s.Disponivel}, pediu {s.Pedido})")) + "." : null);
+            lote.Falha == FalhaDeLote.SaldoInsuficiente ? "Sem saldo: " + string.Join("; ", lote.SemSaldo.Select(s => s.Descrever($"{skus[s.SkuId].Produto.Referencia} {skus[s.SkuId].Tamanho.Nome}"))) + "." : null);
     }
 
     private sealed record RecusaDeEstoque(FalhaDeLote? Falha, string? Mensagem);

@@ -1,14 +1,16 @@
 using ClezarERP.Application.Catalogo;
 using ClezarERP.Application.Estoque.Imagens;
+using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Domain.Comum;
 using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Entities.Encomendas;
 using ClezarERP.Infra.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClezarERP.Infra.Services.Catalogo;
 
 /// <summary>Junta o que o catálogo mostra: a empresa e os produtos escolhidos, em seções por categoria na ordem da árvore.</summary>
-public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeImagens armazenamento) : IDadosDoCatalogoService
+public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeImagens armazenamento, IReservasDeEstoque reservas) : IDadosDoCatalogoService
 {
     private const string SemCategoria = "Outros produtos";
 
@@ -32,7 +34,8 @@ public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeI
 
         if (selecao.SomenteComEstoque)
         {
-            consulta = consulta.Where(p => p.Skus.Any(s => s.Saldo != null && s.Saldo.Quantidade > 0));
+            // Disponível é o saldo menos o que está separado em encomendas.
+            consulta = consulta.Where(p => p.Skus.Any(s => s.Saldo != null && s.Saldo.Quantidade > db.ItensDeEncomenda.Where(i => i.SkuId == s.Id && i.DoEstoque && i.Encomenda.Status != StatusDaEncomenda.Cancelada).Sum(i => i.Solicitada - i.Entregue)));
         }
 
         var produtos = await consulta
@@ -43,11 +46,12 @@ public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeI
             .OrderBy(p => p.Referencia)
             .ToListAsync(ct);
 
+        var separadas = await reservas.PorSkuAsync([.. produtos.SelectMany(p => p.Skus).Select(s => s.Id)], ct);
         var ordem = arvore.EmOrdemDeArvore().Select((c, posicao) => (c.Id, posicao)).ToDictionary(x => x.Id, x => x.posicao);
         var secoes = produtos
             .GroupBy(p => p.CategoriaId)
             .OrderBy(g => g.Key is { } id ? ordem[id] : int.MaxValue)
-            .Select(g => new SecaoDoCatalogoDto(g.Key is { } id ? arvore.Caminho(id) ?? SemCategoria : SemCategoria, [.. g.Select(Mapear)]))
+            .Select(g => new SecaoDoCatalogoDto(g.Key is { } id ? arvore.Caminho(id) ?? SemCategoria : SemCategoria, [.. g.Select(p => Mapear(p, separadas))]))
             .ToList();
 
         var empresaId = db.EmpresaAtual;
@@ -55,7 +59,7 @@ public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeI
         return new(new(empresa.Nome, Url(empresa.LogoChave), empresa.Cor, empresa.Whatsapp, empresa.Instagram, empresa.Endereco), secoes);
     }
 
-    private ProdutoDoCatalogoDto Mapear(Produto p)
+    private ProdutoDoCatalogoDto Mapear(Produto p, IReadOnlyDictionary<Guid, int> separadas)
     {
         var skus = p.Skus.OrderBy(s => s.Tamanho.Ordem).ToList();
         var fotos = p.Imagens.OrderBy(i => i.Ordem).Select(i => armazenamento.UrlDe(i.Chave)).ToList();
@@ -69,7 +73,7 @@ public sealed class DadosDoCatalogoService(ClezarDbContext db, IArmazenamentoDeI
             p.Composicao?.Nome,
             fotos.FirstOrDefault(),
             [.. skus.Select(s => s.Tamanho.Nome)],
-            [.. skus.Where(s => s.Saldo?.Quantidade > 0).Select(s => s.Tamanho.Nome)],
+            [.. skus.Where(s => (s.Saldo?.Quantidade ?? 0) > separadas.GetValueOrDefault(s.Id)).Select(s => s.Tamanho.Nome)],
             [.. p.Selos.OrderBy(s => s.Selo.Nome).Select(s => new SeloDoCatalogoDto(s.Selo.Nome, Url(s.Selo.ImagemChave)))],
             [.. fotos.Skip(1)],
             p.CriadoEm);

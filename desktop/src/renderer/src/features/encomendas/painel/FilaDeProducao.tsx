@@ -56,7 +56,7 @@ export function FilaDeProducao() {
                 {e.referencia} · {e.cliente}
               </p>
               <p className="text-xs text-suave">
-                Entrega até {formatarData(e.previsaoDeEntrega)} · {Number(e.fabricadas)} fabricadas e {Number(e.entregues)} entregues de {Number(e.pedidas)}
+                Entrega até {formatarData(e.previsaoDeEntrega)} · {Number(e.fabricadas)} prontas e {Number(e.entregues)} entregues de {Number(e.pedidas)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

@@ -4,12 +4,15 @@ using ClezarERP.Domain.Entities.Encomendas;
 
 namespace ClezarERP.Application.Encomendas.Registros;
 
-/// <summary>Uma peça pedida. Sem <c>PrecoUnitario</c>, vale o de varejo do produto, copiado.</summary>
-public sealed record ItemDeEncomendaRequest(Guid SkuId, int Quantidade, decimal? PrecoUnitario);
+/// <summary>
+/// Uma peça pedida. Sem <c>PrecoUnitario</c>, vale o de varejo do produto, copiado. <c>DoEstoque</c>: a peça já existe, não vai para a
+/// produção e fica separada até a entrega.
+/// </summary>
+public sealed record ItemDeEncomendaRequest(Guid SkuId, int Quantidade, decimal? PrecoUnitario, bool DoEstoque = false);
 
 /// <summary>
 /// Registra a encomenda. Os <c>Pagamentos</c> são o sinal (podem ser nenhum, ou cobrir tudo); dinheiro e PIX são recebidos na hora, e o que
-/// faltar vira conta a receber vencendo em <c>VencimentoDoRestante</c> (sem ele, na previsão de entrega). Nada sai do estoque.
+/// faltar vira conta a receber vencendo em <c>VencimentoDoRestante</c> (sem ele, na previsão de entrega). Nada sai do estoque no registro.
 /// </summary>
 public sealed record EncomendaRequest(
     Guid ClienteId,
@@ -29,7 +32,7 @@ public sealed record ItemDaEntregaRequest(Guid ItemDeEncomendaId, int Quantidade
 
 /// <summary>
 /// Entrega: vira uma venda do cliente (<c>ClienteId</c>, quem retira) com peças de uma ou mais encomendas, dele ou de outros clientes
-/// (só o que já foi fabricado), e, se quiser, peças do estoque. Os recebíveis das encomendas passam para a venda, e o que o cliente já pagou como sinal não se cobra de novo; os
+/// (só o que está pronto; as separadas do estoque saem dele agora), e, se quiser, outras peças do estoque. Os recebíveis das encomendas passam para a venda, e o que o cliente já pagou como sinal não se cobra de novo; os
 /// <c>Pagamentos</c> cobrem o resto, e o que faltar fica a receber em <c>VencimentoDoRestante</c>.
 /// </summary>
 public sealed record EntregaRequest(
@@ -68,7 +71,7 @@ public enum SituacaoDoPrazo
     Atrasada,
 }
 
-public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total);
+public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque);
 
 /// <summary>Uma conta a receber da encomenda (sinal e restante), ou da venda para onde ela foi transferida.</summary>
 public sealed record RecebivelDaEncomendaDto(Guid TituloId, string Referencia, string? Meio, int Parcela, int TotalDeParcelas, DateOnly Vencimento, decimal Valor, decimal ValorBaixado, string Status, string Origem);

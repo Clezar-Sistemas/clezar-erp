@@ -102,7 +102,8 @@ public sealed record VendaDto(
 /// <summary>Os totais do que a lista mostra: o vendido (geradas) e o cancelado, com a quantidade de vendas e de peças.</summary>
 public sealed record TotaisDeVendasDto(decimal Vendido, int Vendas, int Pecas, decimal Cancelado, int Canceladas);
 
-public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo);
+/// <summary><c>Reservado</c> são as peças separadas em encomendas: o livre é <c>Saldo − Reservado</c>.</summary>
+public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo, int Reservado);
 
 /// <summary>O produto como o PDV precisa: preços, foto e o saldo de cada tamanho.</summary>
 public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos);
