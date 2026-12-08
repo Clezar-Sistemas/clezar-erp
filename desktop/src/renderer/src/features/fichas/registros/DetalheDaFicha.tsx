@@ -23,22 +23,24 @@ interface Props {
   aoFechar: () => void;
   /** Depois de acertar ou cancelar: a lista se atualiza. */
   aoMudar: () => void;
+  /** Já abre fazendo isto (veio do menu da lista). */
+  acaoInicial?: "acertar" | "cancelar";
 }
 
 /** A ficha por inteiro (itens e acertos), o acerto e o cancelamento (que pede o motivo). */
-export function DetalheDaFicha({ fichaId, aoFechar, aoMudar }: Props) {
+export function DetalheDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: Props) {
   return (
     <Dialogo aberto={fichaId !== null} aoFechar={aoFechar} titulo="Ficha" largura="max-w-3xl">
-      {fichaId && <ConteudoDaFicha key={fichaId} fichaId={fichaId} aoFechar={aoFechar} aoMudar={aoMudar} />}
+      {fichaId && <ConteudoDaFicha key={fichaId} fichaId={fichaId} aoFechar={aoFechar} aoMudar={aoMudar} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
 }
 
-function ConteudoDaFicha({ fichaId, aoFechar, aoMudar }: { fichaId: string; aoFechar: () => void; aoMudar: () => void }) {
+function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: "acertar" | "cancelar" }) {
   const notificar = useNotificar();
   const [ficha, setFicha] = useState<Ficha | null>(null);
-  const [acertando, setAcertando] = useState(false);
-  const [cancelando, setCancelando] = useState(false);
+  const [acertando, setAcertando] = useState(acaoInicial === "acertar");
+  const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
 

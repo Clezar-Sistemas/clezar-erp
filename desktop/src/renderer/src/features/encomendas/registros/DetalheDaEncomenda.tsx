@@ -10,7 +10,8 @@ import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
-import { cancelarEncomenda, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
+import type { AcaoNoDetalhe } from "./acoes";
+import { cancelarEncomenda, iniciarProducao, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
 import { EntregarEncomenda } from "./EntregarEncomenda";
 import { ProducaoDaEncomenda } from "./ProducaoDaEncomenda";
 import { rotuloDoStatus } from "./valores";
@@ -26,27 +27,29 @@ interface Props {
   aoFechar: () => void;
   /** Depois de produzir, entregar ou cancelar: a lista se atualiza. */
   aoMudar: () => void;
+  /** Já abre fazendo isto (veio do menu da lista). */
+  acaoInicial?: AcaoNoDetalhe;
 }
 
 /** A encomenda por inteiro (itens, recebíveis e entregas) e as operações: produção, entrega, aviso por WhatsApp e cancelamento. */
-export function DetalheDaEncomenda({ encomendaId, aoFechar, aoMudar }: Props) {
+export function DetalheDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: Props) {
   return (
     <Dialogo aberto={encomendaId !== null} aoFechar={aoFechar} titulo="Encomenda" largura="max-w-3xl">
-      {encomendaId && <ConteudoDaEncomenda key={encomendaId} encomendaId={encomendaId} aoFechar={aoFechar} aoMudar={aoMudar} />}
+      {encomendaId && <ConteudoDaEncomenda key={encomendaId} encomendaId={encomendaId} aoFechar={aoFechar} aoMudar={aoMudar} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
 }
 
-function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: string; aoFechar: () => void; aoMudar: () => void }) {
+function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { encomendaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: AcaoNoDetalhe }) {
   const notificar = useNotificar();
   const [encomenda, setEncomenda] = useState<Encomenda | null>(null);
-  const [produzindo, setProduzindo] = useState(false);
-  const [entregando, setEntregando] = useState(false);
-  const [cancelando, setCancelando] = useState(false);
+  const [produzindo, setProduzindo] = useState(acaoInicial === "produzir");
+  const [entregando, setEntregando] = useState(acaoInicial === "entregar");
+  const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [motivo, setMotivo] = useState("");
   const [gerarEstoque, setGerarEstoque] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [avisando, setAvisando] = useState(false);
+  const [avisando, setAvisando] = useState(acaoInicial === "avisar");
 
   function recarregar() {
     void obterEncomenda(encomendaId).then(({ registro }) => registro && setEncomenda(registro));
@@ -82,6 +85,23 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
       }
       const primeiroCampo = Object.values(resultado.campos ?? {})[0];
       notificar({ tipo: "erro", texto: primeiroCampo ?? resultado.erro ?? "Não foi possível cancelar a encomenda." });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function colocarEmProducao() {
+    if (!encomenda || enviando) return;
+    setEnviando(true);
+    try {
+      const resultado = await iniciarProducao(encomenda.id);
+      if (resultado.ok) {
+        notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} em produção.` });
+        aoMudar();
+        setEncomenda(resultado.registro);
+        return;
+      }
+      notificar({ tipo: "erro", texto: resultado.erro ?? "Não foi possível colocar em produção." });
     } finally {
       setEnviando(false);
     }
@@ -236,6 +256,11 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar }: { encomendaId: 
           {podeAvisar && (
             <Button type="button" variante="contorno" motivoDesabilitado={encomenda.clienteTelefone ? undefined : "O cliente não tem telefone cadastrado."} onClick={() => setAvisando(true)}>
               Avisar pelo WhatsApp
+            </Button>
+          )}
+          {encomenda.status === "Aberta" && (
+            <Button type="button" variante="contorno" motivoDesabilitado={enviando ? "Enviando..." : undefined} onClick={() => void colocarEmProducao()}>
+              Colocar em produção
             </Button>
           )}
           {emAndamento && (

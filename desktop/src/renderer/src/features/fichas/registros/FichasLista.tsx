@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir } from "@/shared/ui/icones";
+import { IconeAbrir, IconeConfirmar, IconeDocumento, IconeInativar } from "@/shared/ui/icones";
+import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
@@ -41,7 +42,7 @@ const COLUNAS: ColunaGrid<FichaResumo>[] = [
 export function FichasLista() {
   const recarregar = useRef<(() => void) | null>(null);
   const { abrir } = useNavegacao();
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<{ id: string; acao?: "acertar" | "cancelar" } | null>(null);
   const aoMudarAsFichas = useCallback(() => recarregar.current?.(), []);
   // Enviar na aba "Nova ficha" atualiza esta lista.
   useAoMudar(RAIZ_DAS_FICHAS, aoMudarAsFichas);
@@ -54,13 +55,13 @@ export function FichasLista() {
     return pagina;
   }, []);
 
-  const acoes = useMemo(
-    () =>
-      (ficha: FichaResumo): AcaoDaGrid[] => [
-        { id: "abrir", rotulo: `Abrir ${ficha.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta(ficha.id) },
-      ],
-    [],
-  );
+  const verHistorico = useVerHistorico();
+  const acoes = (ficha: FichaResumo): AcaoDaGrid[] => [
+    { id: "abrir", rotulo: `Abrir ${ficha.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: ficha.id }) },
+    { id: "acertar", rotulo: "Acertar", icone: <IconeConfirmar />, tom: "sucesso", secundaria: true, indisponivelPorque: ficha.status === "Aberta" || ficha.status === "Parcial" ? undefined : "A ficha não tem o que acertar.", aoClicar: () => setAberta({ id: ficha.id, acao: "acertar" }) },
+    ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Ficha", ficha.id) }] : []),
+    { id: "cancelar", rotulo: "Cancelar ficha", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: ficha.status === "Aberta" ? undefined : "Só se cancela a ficha aberta, sem acerto.", aoClicar: () => setAberta({ id: ficha.id, acao: "cancelar" }) },
+  ];
 
   return (
     <>
@@ -71,14 +72,14 @@ export function FichasLista() {
         colunas={COLUNAS}
         carregar={carregar}
         idDaLinha={(f) => f.id}
-        aoAbrir={(f) => setAberta(f.id)}
+        aoAbrir={(f) => setAberta({ id: f.id })}
         acoes={acoes}
         novo={{ rotulo: "Nova ficha", aoClicar: () => void abrir("fichas/fichas/nova") }}
         estatisticas={<TotaisDasFichas totais={totais} />}
         recarregarRef={recarregar}
         mensagemVazia="Nenhuma ficha enviada ainda. Use o botão + para enviar."
       />
-      <DetalheDaFicha fichaId={aberta} aoFechar={() => setAberta(null)} aoMudar={() => recarregar.current?.()} />
+      <DetalheDaFicha fichaId={aberta?.id ?? null} acaoInicial={aberta?.acao} aoFechar={() => setAberta(null)} aoMudar={() => recarregar.current?.()} />
     </>
   );
 }

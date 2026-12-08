@@ -4272,6 +4272,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/encomendas/{id}/iniciar-producao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/encomendas/{id}/desfazer-producao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/encomendas/entregas": {
         parameters: {
             query?: never;
@@ -9528,6 +9606,8 @@ export interface components {
             prazo: components["schemas"]["SituacaoDoPrazo"];
             observacao: null | string;
             /** Format: date */
+            producaoIniciadaEm: null | string;
+            /** Format: date */
             canceladaEm: null | string;
             motivoDoCancelamento: null | string;
             /** Format: double */
@@ -9575,6 +9655,8 @@ export interface components {
             entregues: number | string;
             /** Format: double */
             total: number | string;
+            /** Format: date */
+            producaoIniciadaEm: null | string;
         };
         EntregaDaEncomendaDto: {
             /** Format: uuid */

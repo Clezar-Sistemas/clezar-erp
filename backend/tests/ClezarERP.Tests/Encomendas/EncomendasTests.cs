@@ -289,6 +289,37 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Colocar_em_producao_muda_o_status_sem_peca_pronta_e_se_desfaz()
+    {
+        var l = await LojaAsync(_ana);
+        var id = (await RegistrarAsync(_ana, Pedido(l))).GetProperty("id").GetGuid();
+
+        var iniciada = await CorpoAsync(await _ana.PostAsync(U($"/api/encomendas/{id}/iniciar-producao"), null));
+        var repetida = await _ana.PostAsync(U($"/api/encomendas/{id}/iniciar-producao"), null);
+        var desfeita = await CorpoAsync(await _ana.PostAsync(U($"/api/encomendas/{id}/desfazer-producao"), null));
+        var deOutra = await _bia.PostAsync(U($"/api/encomendas/{id}/iniciar-producao"), null);
+
+        Assert.Equal(("EmProducao", Dia(0)), (iniciada.GetProperty("status").GetString(), iniciada.GetProperty("producaoIniciadaEm").GetString()));
+        Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
+        Assert.Equal("Aberta", desfeita.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, deOutra.StatusCode);
+    }
+
+    [Fact]
+    public async Task Com_peca_fabricada_nao_se_desfaz_o_inicio_da_producao()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l));
+        var id = encomenda.GetProperty("id").GetGuid();
+        await _ana.PostAsync(U($"/api/encomendas/{id}/iniciar-producao"), null);
+        await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), 1));
+
+        var r = await _ana.PostAsync(U($"/api/encomendas/{id}/desfazer-producao"), null);
+
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+    }
+
+    [Fact]
     public async Task Producao_soma_por_item_e_o_status_acompanha()
     {
         var l = await LojaAsync(_ana);

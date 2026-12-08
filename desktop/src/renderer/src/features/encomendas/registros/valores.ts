@@ -175,3 +175,21 @@ export function montarPedidoDeEntrega(d: DadosDaEntrega): PedidoDeEntrega {
     observacao: d.observacao.trim() || null,
   };
 }
+
+/** O que se pode fazer com a encomenda da lista; cada motivo vazio quer dizer que a ação vale. */
+export function situacaoDaEncomenda(e: Pick<EncomendaResumo, "status" | "pedidas" | "fabricadas" | "entregues" | "producaoIniciadaEm">) {
+  const encerrada = e.status === "Entregue" ? "A encomenda já foi toda entregue." : e.status === "Cancelada" ? "A encomenda está cancelada." : undefined;
+  const faltaProduzir = Number(e.pedidas) - Number(e.fabricadas) > 0;
+  const prontas = Number(e.fabricadas) - Number(e.entregues) > 0;
+  const entregues = Number(e.entregues) > 0;
+  const semProducao = faltaProduzir ? undefined : "Não há peça por produzir.";
+  return {
+    // O servidor recusa se algo já foi fabricado.
+    podeVoltarParaAberta: e.status === "EmProducao" && Boolean(e.producaoIniciadaEm) && !entregues,
+    motivoParaNaoIniciar: encerrada ?? semProducao ?? (e.status === "Aberta" ? undefined : "A produção já começou."),
+    motivoParaNaoProduzir: encerrada ?? semProducao,
+    motivoParaNaoEntregar: encerrada ?? (prontas ? undefined : "Ainda não há peça pronta para entregar."),
+    motivoParaNaoAvisar: encerrada ?? (prontas && e.status !== "Aberta" ? undefined : "Ainda não há o que avisar."),
+    motivoParaNaoCancelar: encerrada ?? (entregues ? "Só se cancela a encomenda sem nenhuma entrega." : undefined),
+  };
+}

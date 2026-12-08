@@ -38,7 +38,7 @@ function Tela({ children }: { children: React.ReactNode }) {
 function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
   return {
     id: "e1", numero: 1, referencia: "ENC-000001", dataDoPedido: "2026-11-16", previsaoDeEntrega: "2026-12-16", clienteId: "c1", cliente: "Ana Cliente", clienteTelefone: "41999990000",
-    status: "Pronta", prazo: "NoPrazo", observacao: null, canceladaEm: null, motivoDoCancelamento: null, total: 250, recebido: 100,
+    status: "Pronta", prazo: "NoPrazo", observacao: null, producaoIniciadaEm: null, canceladaEm: null, motivoDoCancelamento: null, total: 250, recebido: 100,
     itens: [
       { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 3, fabricada: 3, entregue: 0, disponivel: 3, precoUnitario: 50, total: 150, doEstoque: false },
       { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", solicitada: 2, fabricada: 2, entregue: 0, disponivel: 2, precoUnitario: 50, total: 100, doEstoque: false },

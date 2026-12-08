@@ -103,7 +103,8 @@ public sealed class EncomendaService(
             e.Itens.Sum(i => i.Solicitada),
             e.Itens.Sum(i => i.Fabricada),
             e.Itens.Sum(i => i.Entregue),
-            e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario));
+            e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario),
+            e.ProducaoIniciadaEm);
 
     public async Task<TotaisDeEncomendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
@@ -162,6 +163,7 @@ public sealed class EncomendaService(
             encomenda.Status,
             Prazo(encomenda.Status, encomenda.PrevisaoDeEntrega, hoje, limite),
             encomenda.Observacao,
+            encomenda.ProducaoIniciadaEm,
             encomenda.CanceladaEm,
             encomenda.MotivoDoCancelamento,
             encomenda.Total,
@@ -268,6 +270,39 @@ public sealed class EncomendaService(
         db.ChangeTracker.Clear();
 
         return await ObterAsync(encomenda.Id, ct);
+    }
+
+    public Task<ResultadoDeEncomenda<EncomendaDto>> IniciarProducaoAsync(Guid id, CancellationToken ct) =>
+        MarcarProducaoAsync(id, e => e.IniciarProducao(Hoje), ct);
+
+    public Task<ResultadoDeEncomenda<EncomendaDto>> DesfazerProducaoAsync(Guid id, CancellationToken ct) =>
+        MarcarProducaoAsync(id, e => e.DesfazerInicioDaProducao(), ct);
+
+    private async Task<ResultadoDeEncomenda<EncomendaDto>> MarcarProducaoAsync(Guid id, Action<Encomenda> marcar, CancellationToken ct)
+    {
+        var encomenda = await db.Encomendas.Include(e => e.Itens).FirstOrDefaultAsync(e => e.Id == id, ct);
+        if (encomenda is null)
+        {
+            return ResultadoDeEncomenda.NaoEncontrado<EncomendaDto>();
+        }
+
+        try
+        {
+            marcar(encomenda);
+            await db.SaveChangesAsync(ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ResultadoDeEncomenda.NaoPermitido<EncomendaDto>(ex.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return ResultadoDeEncomenda.Conflito<EncomendaDto>();
+        }
+
+        db.ChangeTracker.Clear();
+        return await ObterAsync(id, ct);
     }
 
     public async Task<ResultadoDeEncomenda<EncomendaDto>> RegistrarProducaoAsync(Guid id, ProducaoRequest dados, CancellationToken ct)

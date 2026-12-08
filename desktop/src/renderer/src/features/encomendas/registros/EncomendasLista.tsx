@@ -1,16 +1,17 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
+import { useCallback, useRef, useState } from "react";
+import { DataGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir } from "@/shared/ui/icones";
+import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
 import { useNavegacao } from "@/app/navegacao";
-import { carregarEncomendas, carregarTotaisDeEncomendas, type EncomendaResumo, type StatusDaEncomenda, type TotaisDeEncomendas } from "./api";
+import { useAcoesDaEncomenda, type AcaoNoDetalhe } from "./acoes";
+import { carregarEncomendas, carregarTotaisDeEncomendas, iniciarProducao, type EncomendaResumo, type StatusDaEncomenda, type TotaisDeEncomendas } from "./api";
 import { DetalheDaEncomenda } from "./DetalheDaEncomenda";
 import { TotaisDasEncomendas } from "./TotaisDasEncomendas";
-import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus, STATUS_DA_ENCOMENDA } from "./valores";
+import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus, situacaoDaEncomenda, STATUS_DA_ENCOMENDA } from "./valores";
 
 const TOM_DO_STATUS: Record<StatusDaEncomenda, TomDoSelo> = { Aberta: "neutro", EmProducao: "alerta", Pronta: "sucesso", Entregue: "sucesso", Cancelada: "neutro" };
 
@@ -45,7 +46,8 @@ const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
 export function EncomendasLista() {
   const recarregar = useRef<(() => void) | null>(null);
   const { abrir } = useNavegacao();
-  const [aberta, setAberta] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<{ id: string; acao?: AcaoNoDetalhe } | null>(null);
+  const notificar = useNotificar();
   const aoMudarAsEncomendas = useCallback(() => recarregar.current?.(), []);
   // Registrar na aba "Nova encomenda" atualiza esta lista.
   useAoMudar(RAIZ_DAS_ENCOMENDAS, aoMudarAsEncomendas);
@@ -58,13 +60,21 @@ export function EncomendasLista() {
     return pagina;
   }, []);
 
-  const acoes = useMemo(
-    () =>
-      (encomenda: EncomendaResumo): AcaoDaGrid[] => [
-        { id: "abrir", rotulo: `Abrir ${encomenda.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta(encomenda.id) },
-      ],
-    [],
-  );
+  const acoes = useAcoesDaEncomenda({ abrir: (id, acao) => setAberta({ id, acao }), aoMudar: () => recarregar.current?.() });
+
+  async function colocarEmProducao(marcadas: EncomendaResumo[], limpar: () => void) {
+    const abertas = marcadas.filter((e) => !situacaoDaEncomenda(e).motivoParaNaoIniciar);
+    if (abertas.length === 0) {
+      notificar({ tipo: "aviso", texto: "Nenhuma das marcadas está aberta com peça por produzir." });
+      return;
+    }
+    const resultados = await Promise.all(abertas.map((e) => iniciarProducao(e.id)));
+    const feitas = resultados.filter((r) => r.ok).length;
+    if (feitas > 0) notificar({ tipo: "sucesso", texto: feitas === 1 ? "1 encomenda em produção." : `${feitas} encomendas em produção.` });
+    if (feitas < abertas.length) notificar({ tipo: "erro", texto: "Algumas encomendas não mudaram. Confira a lista." });
+    limpar();
+    recarregar.current?.();
+  }
 
   return (
     <>
@@ -75,14 +85,15 @@ export function EncomendasLista() {
         colunas={COLUNAS}
         carregar={carregar}
         idDaLinha={(e) => e.id}
-        aoAbrir={(e) => setAberta(e.id)}
+        aoAbrir={(e) => setAberta({ id: e.id })}
         acoes={acoes}
+        selecao={{ rotulo: (e) => `Marcar ${e.referencia}`, acoes: [{ id: "iniciar", rotulo: "Colocar em produção", aoClicar: (marcadas, limpar) => void colocarEmProducao(marcadas, limpar) }] }}
         novo={{ rotulo: "Nova encomenda", aoClicar: () => void abrir("encomendas/encomendas/nova") }}
         estatisticas={<TotaisDasEncomendas totais={totais} />}
         recarregarRef={recarregar}
         mensagemVazia="Nenhuma encomenda registrada ainda. Use o botão + para registrar."
       />
-      <DetalheDaEncomenda encomendaId={aberta} aoFechar={() => setAberta(null)} aoMudar={() => recarregar.current?.()} />
+      <DetalheDaEncomenda encomendaId={aberta?.id ?? null} acaoInicial={aberta?.acao} aoFechar={() => setAberta(null)} aoMudar={() => recarregar.current?.()} />
     </>
   );
 }

@@ -542,6 +542,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("previsao_de_entrega");
 
+                    b.Property<DateOnly?>("ProducaoIniciadaEm")
+                        .HasColumnType("date")
+                        .HasColumnName("producao_iniciada_em");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

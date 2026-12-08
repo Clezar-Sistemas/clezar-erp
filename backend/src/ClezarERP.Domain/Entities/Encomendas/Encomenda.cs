@@ -9,7 +9,7 @@ public enum StatusDaEncomenda
     /// <summary>Pedida e ainda sem nada fabricado nem entregue.</summary>
     Aberta,
 
-    /// <summary>Algo já foi fabricado (ou entregue), mas ainda falta fabricar.</summary>
+    /// <summary>A produção começou (marcada à mão, ou algo já foi fabricado ou entregue) e ainda falta fabricar.</summary>
     EmProducao,
 
     /// <summary>Tudo foi fabricado, mas ainda falta entregar.</summary>
@@ -44,6 +44,9 @@ public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
 
     public StatusDaEncomenda Status { get; private set; } = StatusDaEncomenda.Aberta;
 
+    /// <summary>Quando a encomenda foi colocada em produção. Nulo se ninguém marcou (ou desfez).</summary>
+    public DateOnly? ProducaoIniciadaEm { get; private set; }
+
     public DateOnly? CanceladaEm { get; private set; }
 
     public string? MotivoDoCancelamento { get; private set; }
@@ -68,8 +71,32 @@ public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
         var produzida = Itens.Where(i => !i.DoEstoque).Sum(i => i.Fabricada);
         Status = entregue == solicitada ? StatusDaEncomenda.Entregue
             : fabricada == solicitada ? StatusDaEncomenda.Pronta
-            : produzida > 0 || entregue > 0 ? StatusDaEncomenda.EmProducao
+            : ProducaoIniciadaEm is not null || produzida > 0 || entregue > 0 ? StatusDaEncomenda.EmProducao
             : StatusDaEncomenda.Aberta;
+    }
+
+    /// <summary>Coloca em produção antes de haver peça pronta. Só a encomenda aberta, que tem o que fabricar.</summary>
+    public void IniciarProducao(DateOnly data)
+    {
+        if (Status != StatusDaEncomenda.Aberta)
+        {
+            throw new InvalidOperationException("Só se coloca em produção a encomenda aberta.");
+        }
+
+        ProducaoIniciadaEm = data;
+        Reavaliar();
+    }
+
+    /// <summary>Desfaz o início da produção, enquanto nada foi fabricado nem entregue.</summary>
+    public void DesfazerInicioDaProducao()
+    {
+        if (Status != StatusDaEncomenda.EmProducao || Itens.Any(i => i.Entregue > 0 || (!i.DoEstoque && i.Fabricada > 0)))
+        {
+            throw new InvalidOperationException("Só volta para aberta a encomenda em produção sem nada fabricado nem entregue.");
+        }
+
+        ProducaoIniciadaEm = null;
+        Reavaliar();
     }
 
     public void Cancelar(DateOnly data, string motivo)
