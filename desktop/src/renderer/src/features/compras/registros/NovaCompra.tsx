@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox, type OpcaoDaLista } from "@/shared/ui/combobox";
@@ -146,7 +147,7 @@ function FormularioDaCompra({ aoFechar, aoRegistrada }: Props) {
           <Campo rotulo="Fornecedor" className="flex flex-col gap-1.5 sm:col-span-2">
             {(id) => <Combobox id={id} valor={fornecedorId} aoMudar={setFornecedorId} opcoes={fornecedores.opcoes} digitavel somenteDaLista vazioSemTexto />}
           </Campo>
-          <Campo rotulo="Data da compra">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data da compra">{(id) => <CampoDeData id={id} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Nota ou pedido do fornecedor (opcional)">{(id) => <Input id={id} maxLength={60} value={documento} onChange={(e) => setDocumento(e.target.value)} />}</Campo>
           <Campo rotulo="Condição de pagamento">
             {(id) => <Combobox id={id} valor={condicaoId} aoMudar={(v) => { setCondicaoId(v); setPagarAgora(false); }} opcoes={condicoes.opcoes} somenteDaLista vazioSemTexto />}

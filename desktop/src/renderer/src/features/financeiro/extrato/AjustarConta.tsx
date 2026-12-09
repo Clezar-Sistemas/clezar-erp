@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox, type OpcaoDaLista } from "@/shared/ui/combobox";
@@ -86,7 +87,7 @@ function Formulario({ contas, contaInicial = "", aoFechar, aoAjustado }: Props) 
           <DicaDeAjuda texto="Ajuste corrige o saldo de uma conta (diferença de caixa, tarifa não lançada). Não mexe em nenhum título: explique o motivo." />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Campo rotulo="Data">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data">{(id) => <CampoDeData id={id} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Valor">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
         </div>
         <Campo rotulo="Motivo">{(id) => <Input id={id} maxLength={150} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}</Campo>

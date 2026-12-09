@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox, type OpcaoDaLista } from "@/shared/ui/combobox";
@@ -68,7 +69,7 @@ function Formulario({ contas, aoFechar, aoTransferido }: Props) {
         <Campo rotulo="Sai da conta">{(id) => <Combobox id={id} valor={origem} aoMudar={setOrigem} opcoes={contas} somenteDaLista />}</Campo>
         <Campo rotulo="Entra na conta">{(id) => <Combobox id={id} valor={destino} aoMudar={setDestino} opcoes={contas} somenteDaLista />}</Campo>
         <div className="grid grid-cols-2 gap-3">
-          <Campo rotulo="Data">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data">{(id) => <CampoDeData id={id} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Valor">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
         </div>
         <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={100} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>

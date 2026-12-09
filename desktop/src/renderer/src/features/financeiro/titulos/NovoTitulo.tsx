@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
@@ -157,7 +158,7 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
 
         <div className="grid grid-cols-2 gap-3">
           <Campo rotulo="Valor total">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
-          <Campo rotulo="Data de emissão">{(id) => <Input id={id} type="date" value={emissao} onChange={(e) => setEmissao(e.target.value)} />}</Campo>
+          <Campo rotulo="Data de emissão">{(id) => <CampoDeData id={id} value={emissao} onChange={(e) => setEmissao(e.target.value)} />}</Campo>
         </div>
 
         {receber && (
@@ -185,7 +186,7 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
           )}
           {!(!receber && condicaoId) && (
             <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"} ajuda={receber ? "Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis)." : undefined}>
-              {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+              {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
             </Campo>
           )}
         </div>

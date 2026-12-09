@@ -1281,8 +1281,8 @@ describe("Tela de listagem padrão", () => {
     await userEvent.click(atrasadas);
     await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: {} }), expect.anything()));
 
-    await userEvent.type(screen.getByLabelText("Entrega: de"), "2026-10-01");
-    await userEvent.type(screen.getByLabelText("Entrega: até"), "2026-10-31");
+    await userEvent.type(screen.getByLabelText("Entrega: de"), "01102026");
+    await userEvent.type(screen.getByLabelText("Entrega: até"), "31102026");
     await waitFor(() => expect(carregar).toHaveBeenLastCalledWith(expect.objectContaining({ filtros: { entrega: "2026-10-01..2026-10-31" } }), expect.anything()));
   });
 

@@ -1,24 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { Input } from "@/shared/ui/campos";
+import { hojeEmTexto } from "@/shared/lib/datas";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
+import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
 import { Campo } from "@/shared/ui/Campo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
-import { IconeAgenda, IconeCalendario, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
-import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
+import { IconeAgenda, IconeCalendario, IconeNota, IconeUsuario } from "@/shared/ui/icones";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
+import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
-import { avisosDeSaldoPorLinha } from "@/shared/pdv/saldo";
+import { avisosDeSaldoPorLinha, motivoDeSaldoInsuficiente } from "@/shared/pdv/saldo";
 import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterComissaoPadraoDoRevendedor, obterConfiguracaoParaFicha, editarFicha, registrarFicha, type ConfiguracaoDeVendas, type Ficha } from "./api";
+import { fichaEmElaboracao } from "./impressao";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
 import { adicionarAFicha, comissaoDoTexto, montarPedidoDeFicha, totalDaFicha, comAsDaFicha, linhasDaFicha, type LinhaDaFicha } from "./valores";
-
-/** "aaaa-mm-dd" de hoje, no relógio do computador (o formato do campo de data). */
-function hojeEmTexto(agora = new Date()): string {
-  const dois = (n: number) => String(n).padStart(2, "0");
-  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
-}
 
 /**
  * Enviar uma ficha ao revendedor: a busca de produtos e as quantidades por tamanho são as do PDV; o preço é o de atacado, copiado ao
@@ -68,6 +66,9 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editand
 
   const motivoDeNaoEnviar = revendedorId === "" ? "Escolha o revendedor que vai receber a ficha."
     : data === "" ? "Informe a data de envio."
+    : data > hojeEmTexto() ? "A data de envio não pode ser no futuro."
+    : carrinho.length > 200 ? "A ficha aceita no máximo 200 itens."
+    : !editando && motivoDeSaldoInsuficiente(carrinho, configuracao?.permitirVendaSemEstoque, configuracao?.identificacaoNoAviso ?? undefined) ? motivoDeSaldoInsuficiente(carrinho, configuracao?.permitirVendaSemEstoque, configuracao?.identificacaoNoAviso ?? undefined)
     : prazo !== "" && prazo < data ? "O prazo de acerto não pode ser antes da data de envio."
     : Number.isNaN(comissaoDoTexto(comissao)) ? "A comissão deve ficar entre 0% e 100%, com no máximo 2 casas decimais."
     : carrinho.length === 0 ? "Adicione pelo menos uma peça à ficha."
@@ -92,59 +93,38 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editand
     }
   }
 
-  const principal = (
+  const imprimirDocumento = useImprimirDocumento();
+  const imprimir = () => void imprimirDocumento(fichaEmElaboracao({ revendedor: revendedores.opcoes.find((o) => o.valor === revendedorId)?.rotulo ?? "", data, prazo, comissao, carrinho, pecas, valor, observacao }));
+
+  const lateral = (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
-        <Campo rotulo="Revendedor" icone={<IconeUsuario />}>
-          {(id) => <Combobox id={id} valor={revendedorId} aoMudar={setRevendedorId} opcoes={revendedores.opcoes} digitavel somenteDaLista vazioSemTexto />}
-        </Campo>
-        <Campo rotulo="Data de envio" icone={<IconeCalendario />}>{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Prazo de acerto (opcional)" icone={<IconeAgenda />}>{(id) => <Input id={id} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />}</Campo>
-      </div>
-
-      <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => trocarCarrinho(adicionarAFicha(carrinho, editando ? comAsDaFicha(produto, editando) : produto, quantidades))} />
-
-      <CarrinhoDaFicha linhas={carrinho} aoMudar={trocarCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Campo rotulo="Comissão do revendedor (%)">
-          {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissao} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setComissao(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
-        </Campo>
-        <Campo rotulo="Observação (opcional)" icone={<IconeNota />} className="flex flex-col gap-1.5 sm:col-span-2">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-      </div>
+      <BlocoLateral fixo titulo="Ficha" icone={<IconeUsuario />}>
+        <div className="flex flex-col gap-3">
+          <Campo rotulo="Revendedor" icone={<IconeUsuario />}>
+            {(id) => <Combobox id={id} valor={revendedorId} aoMudar={setRevendedorId} opcoes={revendedores.opcoes} digitavel somenteDaLista vazioSemTexto />}
+          </Campo>
+          <Campo rotulo="Data de envio">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Prazo de acerto (opcional)">{(id) => <CampoDeData id={id} value={prazo} onChange={(e) => setPrazo(e.target.value)} />}</Campo>
+          <Campo rotulo="Comissão do revendedor (%)">
+            {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissao} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setComissao(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
+          </Campo>
+          <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        </div>
+      </BlocoLateral>
+      <BlocoLateral iniciaAberto={false} titulo="Resumo" icone={<IconeNota />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Peças" valor={pecas} />
+          <LinhaDoResumo rotulo="Valor no atacado" valor={formatarCentavos(valor)} forte />
+        </dl>
+      </BlocoLateral>
     </>
   );
 
-  const resumo = (
-    <Conferencia
-      dados={[
-        { rotulo: "Revendedor", valor: revendedores.opcoes.find((o) => o.valor === revendedorId)?.rotulo ?? "—" },
-        { rotulo: "Data de envio", valor: data.split("-").reverse().join("/") },
-        { rotulo: "Prazo de acerto", valor: prazo ? prazo.split("-").reverse().join("/") : "—" },
-        { rotulo: "Comissão", valor: `${comissao || "0"}%` },
-        { rotulo: "Observação", valor: observacao || "—" },
-      ]}
-      itens={carrinho.map((l) => ({ chave: l.chave, descricao: `${l.referencia} · ${l.nome} · ${l.tamanho}`, quantidade: l.quantidade, total: formatarCentavos(l.quantidade * l.preco) }))}
-    />
-  );
-
-  const lateral = (
-    <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
-      <dl className="flex flex-col gap-1.5">
-        <LinhaDoResumo rotulo="Peças" valor={pecas} />
-        <LinhaDoResumo rotulo="Valor no atacado" valor={formatarCentavos(valor)} forte />
-      </dl>
-    </BlocoLateral>
-  );
-
   return (
-    <TelaEmPassos
+    <TelaDeLancamento
       titulo={editando ? "Editar ficha" : "Nova ficha"}
-      passos={[
-        { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
-        { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
-      ]}
       lateral={lateral}
+      imprimir={{ aoClicar: imprimir, motivoDesabilitado: carrinho.length === 0 ? "Adicione uma peça para imprimir a ficha." : undefined }}
       rotuloDoRegistrar={editando ? "Salvar alterações" : "Enviar ficha"}
       rotuloRegistrando={editando ? "Salvando..." : "Enviando..."}
       motivoDeNaoRegistrar={motivoDeNaoEnviar}
@@ -152,6 +132,10 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editand
       alterado={carrinho.length > 0}
       aoRegistrar={() => void enviar()}
       aoCancelar={aoCancelar}
-    />
+    >
+      <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => trocarCarrinho(adicionarAFicha(carrinho, editando ? comAsDaFicha(produto, editando) : produto, quantidades))} />
+
+      <CarrinhoDaFicha linhas={carrinho} aoMudar={trocarCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
+    </TelaDeLancamento>
   );
 }

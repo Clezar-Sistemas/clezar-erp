@@ -133,8 +133,7 @@ describe("nova ficha", () => {
     expect(api.registrarFicha).not.toHaveBeenCalled();
   });
 
-  it("a recusa do servidor (sem saldo) aparece como aviso e a tela continua aberta", async () => {
-    api.registrarFicha.mockResolvedValue({ ok: false, erro: "Sem saldo: R1 M (há 5, pediu 9)." });
+  it("sem saldo e sem permissão de vender sem estoque, o botão já avisa o motivo e nada vai ao servidor", async () => {
     const aoRegistrada = vi.fn();
     render(
       <Tela>
@@ -145,9 +144,11 @@ describe("nova ficha", () => {
     await lancarItem("P", "1");
     await lancarItem("M", "9");
 
-    await userEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
-
-    expect(await screen.findByText("Sem saldo: R1 M (há 5, pediu 9).")).toBeInTheDocument();
+    const enviar = screen.getByRole("button", { name: "Enviar ficha" });
+    expect(enviar).toHaveAttribute("aria-disabled", "true");
+    expect(enviar).toHaveAccessibleDescription(/R1 com só 5 em estoque no tamanho M/);
+    await userEvent.click(enviar);
+    expect(api.registrarFicha).not.toHaveBeenCalled();
     expect(aoRegistrada).not.toHaveBeenCalled();
   });
 });

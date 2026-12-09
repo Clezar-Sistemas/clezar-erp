@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Combobox } from "@/shared/ui/combobox";
 import { Popover } from "@/shared/ui/Popover";
 import { IconeFiltro } from "@/shared/ui/icones";
@@ -95,9 +96,9 @@ function FiltroDaColuna<T>({ coluna, valor, filtros, aoMudar }: { coluna: Coluna
       <div role="group" aria-label={coluna.titulo} className="flex flex-col gap-1">
         <span className={rotulo}>{coluna.titulo}</span>
         <div className="flex items-center gap-1.5">
-          <Input type="date" aria-label={`${coluna.titulo}: de`} value={de} max={ate || undefined} onChange={(e) => aoMudar(valorDePeriodo(e.target.value, ate))} className={pilula} />
+          <CampoDeData aria-label={`${coluna.titulo}: de`} value={de} max={ate || undefined} onChange={(e) => aoMudar(valorDePeriodo(e.target.value, ate))} className={pilula} />
           <span className={rotulo}>até</span>
-          <Input type="date" aria-label={`${coluna.titulo}: até`} value={ate} min={de || undefined} onChange={(e) => aoMudar(valorDePeriodo(de, e.target.value))} className={pilula} />
+          <CampoDeData aria-label={`${coluna.titulo}: até`} value={ate} min={de || undefined} onChange={(e) => aoMudar(valorDePeriodo(de, e.target.value))} className={pilula} />
         </div>
       </div>
     );

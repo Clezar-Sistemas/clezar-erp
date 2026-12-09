@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { hojeEmTexto } from "@/shared/lib/datas";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -10,7 +12,7 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
-import { restanteDosPagamentos, type PagamentoEmEdicao, type ProdutoParaPdv } from "@/shared/pdv/tipos";
+import { restanteDosPagamentos, type PagamentoEmEdicao, type ProdutoParaPdv, motivoDosMeios } from "@/shared/pdv/tipos";
 import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, carregarOutrasDoCliente, carregarProntasDeOutrosClientes, entregarEncomendas, obterEncomenda, type Encomenda, type EncomendaResumo, type ResultadoDaEntrega } from "./api";
 import { montarPedidoDeEntrega, quantidadeDigitada, recebiveisQueAcompanham, type LinhaDeEstoqueDaEntrega } from "./valores";
 
@@ -21,11 +23,6 @@ interface Props {
 }
 
 const emCentavos = (valor: number | string) => Math.round(Number(valor) * 100);
-
-function hojeEmTexto(agora = new Date()): string {
-  const dois = (n: number) => String(n).padStart(2, "0");
-  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
-}
 
 /** Os campos só existem enquanto o diálogo está aberto: cada abertura começa do zero. */
 export function EntregarEncomenda(props: Props) {
@@ -101,12 +98,14 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
   const confuso = entregas.some((e) => Number.isNaN(e.quantidade));
   const acima = itens.find(({ item }) => (quantidadeDigitada(quantidades[item.id] ?? "") || 0) > Number(item.disponivel));
   const motivoDeNaoEntregar = data === "" ? "Informe a data da entrega."
+    : data > hojeEmTexto() ? "A data da entrega não pode ser no futuro."
     : confuso ? "Confira as quantidades."
     : acima ? `${acima.item.referencia} ${acima.item.tamanho}: só há ${Number(acima.item.disponivel)} pronta(s) e ainda não entregue(s).`
     : entregas.length === 0 && estoque.length === 0 ? "Informe o que está sendo entregue."
     : estoque.some((l) => l.quantidade <= 0) ? "Há peça do estoque sem quantidade."
     : total <= 0 ? "O total da entrega precisa ser maior que zero."
     : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de cada pagamento."
+    : motivoDosMeios(pagamentos, meiosRegistrados) ? motivoDosMeios(pagamentos, meiosRegistrados)
     : pagamentos.some((p) => p.valor <= 0) ? "Há pagamento sem valor."
     : restante < 0 ? "Os pagamentos passam do que falta cobrar."
     : restante > 0 && vencimento === "" ? "Informe até quando o restante será pago."
@@ -252,7 +251,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
         </details>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <Campo rotulo="Data da entrega">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data da entrega">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Desconto da venda">{(id) => <CampoMoeda id={id} valor={desconto} aoMudar={setDesconto} />}</Campo>
           <dl aria-label="Resumo da entrega" className="grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums sm:col-span-2 sm:ml-auto">
             <dt className="text-suave">Total da venda</dt>
@@ -269,7 +268,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
             <PagamentosDaVenda total={aCobrar} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber repassaTaxa />
             {restante > 0 && (
               <Campo rotulo="O restante será pago até" className="flex max-w-xs flex-col gap-1.5">
-                {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+                {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
               </Campo>
             )}
           </>

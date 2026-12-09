@@ -10689,6 +10689,7 @@ export interface components {
             aceitaParcelas: boolean;
             ativo: boolean;
             quemPagaATaxa: components["schemas"]["QuemPagaATaxa"];
+            aguardaConciliacao: boolean;
         };
         MensagemDeWhatsappDto: {
             /** Format: uuid */

@@ -467,3 +467,11 @@ export const IconeCalendario = (p: Props) => (
     <path d="M3.5 10h17M8 3v4M16 3v4" />
   </Icone>
 );
+
+/** O painel que abre e fecha na lateral direita: a janela com a coluna da direita marcada. */
+export const IconePainelLateral = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+    <path d="M15 4.5v15" />
+  </Icone>
+);

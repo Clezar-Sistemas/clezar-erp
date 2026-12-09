@@ -19083,7 +19083,8 @@
           "contaBancaria",
           "aceitaParcelas",
           "ativo",
-          "quemPagaATaxa"
+          "quemPagaATaxa",
+          "aguardaConciliacao"
         ],
         "type": "object",
         "properties": {
@@ -19111,6 +19112,9 @@
           },
           "quemPagaATaxa": {
             "$ref": "#/components/schemas/QuemPagaATaxa"
+          },
+          "aguardaConciliacao": {
+            "type": "boolean"
           }
         }
       },

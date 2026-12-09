@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { hojeEmTexto } from "@/shared/lib/datas";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { useSugestao } from "@/shared/lib/sugestoes";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/campos";
+import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { IconeFechar } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -11,12 +13,14 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { CampoDoItem, ItemDoCarrinho } from "@/shared/pdv/ItemDoCarrinho";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
-import { avisosDeSaldoPorLinha } from "@/shared/pdv/saldo";
+import { avisosDeSaldoPorLinha, motivoDeSaldoInsuficiente } from "@/shared/pdv/saldo";
 import { Segmentado } from "@/shared/ui/Segmentado";
-import { IconeAgenda, IconeCalendario, IconeCartao, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
-import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
-import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
+import { IconeAgenda, IconeCalendario, IconeCartao, IconeNota, IconeUsuario } from "@/shared/ui/icones";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
+import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
+import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao, motivoDosMeios } from "@/shared/pdv/tipos";
 import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, editarEncomenda, registrarEncomenda, type ConfiguracaoDeVendas, type Encomenda } from "./api";
+import { encomendaEmElaboracao } from "./impressao";
 import { adicionarAoPedido, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, linhasDaEncomenda, type LinhaDaEncomenda } from "./valores";
 
 interface Props {
@@ -27,11 +31,6 @@ interface Props {
   aoCancelar?: () => void;
   /** O seletor de cliente vem de fora (o app o monta com o de Pessoas): uma feature não importa de outra. Avisa o id do escolhido. */
   seletorDeCliente: (aoEscolher: (clienteId: string | null) => void) => ReactNode;
-}
-
-function hojeEmTexto(agora = new Date()): string {
-  const dois = (n: number) => String(n).padStart(2, "0");
-  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
 }
 
 /**
@@ -70,12 +69,16 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
 
   const motivoDeNaoRegistrar = !clienteId ? "Escolha o cliente da encomenda."
     : data === "" ? "Informe a data do pedido."
+    : data > hojeEmTexto() ? "A data do pedido não pode ser no futuro."
+    : linhas.length > 200 ? "A encomenda aceita no máximo 200 itens."
+    : !editando && motivoDeSaldoInsuficiente(linhas.filter((l) => l.doEstoque), configuracao?.permitirVendaSemEstoque, configuracao?.identificacaoNoAviso ?? undefined) ? motivoDeSaldoInsuficiente(linhas.filter((l) => l.doEstoque), configuracao?.permitirVendaSemEstoque, configuracao?.identificacaoNoAviso ?? undefined)
     : previsao === "" ? "Informe a previsão de entrega."
     : previsao < data ? "A previsão de entrega não pode ser antes da data do pedido."
     : linhas.length === 0 ? "Adicione pelo menos uma peça à encomenda."
     : linhas.some((l) => l.quantidade <= 0) ? "Uma das peças está com quantidade zero. Informe a quantidade ou remova a peça."
     : total <= 0 ? "O total da encomenda está zerado. Confira os preços."
     : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de pagamento em todas as linhas do sinal."
+    : motivoDosMeios(pagamentos, meiosRegistrados, false) ? motivoDosMeios(pagamentos, meiosRegistrados, false)
     : pagamentos.some((p) => p.valor <= 0) ? "Uma das linhas do sinal está sem valor."
     : restante < 0 ? `O sinal passa do total da encomenda em ${formatarCentavos(-restante)}.`
     : undefined;
@@ -114,12 +117,68 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
   const nomeDoMeio = (id: string) => meiosRegistrados.find((m) => m.id === id)?.nome ?? "Meio não escolhido";
   const pecas = linhas.reduce((soma, l) => soma + l.quantidade, 0);
 
-  const principal = (
+  const diferenca = editando ? total - Math.round(Number(editando.total) * 100) : 0;
+  const imprimirDocumento = useImprimirDocumento();
+  const imprimir = () => void imprimirDocumento(encomendaEmElaboracao({ data, previsao, linhas, total, pagamentos, nomeDoMeio, observacao }));
+
+  const lateral = (
     <>
+      <BlocoLateral iniciaAberto={false} titulo="Resumo" icone={<IconeNota />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Peças" valor={pecas} />
+          <LinhaDoResumo rotulo="Total da encomenda" valor={formatarCentavos(total)} forte />
+        </dl>
+      </BlocoLateral>
+      {editando ? (
+        <BlocoLateral iniciaAberto={false} titulo="Diferença" icone={<IconeCartao />}>
+          <div className="flex flex-col gap-2 text-sm">
+            <p>
+              {diferenca === 0 ? "O total não mudou." : diferenca > 0 ? `O total sobe ${formatarCentavos(diferenca)}: a diferença vira conta a receber.` : `O total desce ${formatarCentavos(-diferenca)}: o que há a receber diminui.`}
+              <span className="text-suave"> O sinal já recebido não muda.</span>
+            </p>
+            {diferenca > 0 && (
+              <Campo rotulo="A diferença vence em" icone={<IconeCalendario />} ajuda="Vazio: vence na previsão de entrega." className="flex flex-col gap-1.5">
+                {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+              </Campo>
+            )}
+          </div>
+        </BlocoLateral>
+      ) : (
+        <BlocoLateral iniciaAberto={false} titulo="Sinal (opcional)" icone={<IconeCartao />}>
+          {total > 0 ? (
+            <div className="flex flex-col gap-2">
+              <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
+              {restante > 0 && (
+                <Campo rotulo="O restante vence em" icone={<IconeCalendario />} ajuda="Vazio: vence na previsão de entrega." className="flex flex-col gap-1.5">
+                  {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+                </Campo>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-suave">Adicione uma peça para informar o sinal.</p>
+          )}
+        </BlocoLateral>
+      )}
+    </>
+  );
+
+  return (
+    <TelaDeLancamento
+      titulo={editando ? "Editar encomenda" : "Nova encomenda"}
+      lateral={lateral}
+      imprimir={{ aoClicar: imprimir, motivoDesabilitado: linhas.length === 0 ? "Adicione uma peça para imprimir a encomenda." : undefined }}
+      rotuloDoRegistrar={editando ? "Salvar alterações" : "Registrar encomenda"}
+      rotuloRegistrando={editando ? "Salvando..." : "Registrando..."}
+      motivoDeNaoRegistrar={motivoDeNaoRegistrar}
+      salvando={salvando}
+      alterado={linhas.length > 0}
+      aoRegistrar={() => void registrar()}
+      aoCancelar={aoCancelar}
+    >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         {seletorDeCliente(setClienteId)}
-        <Campo rotulo="Data do pedido" icone={<IconeCalendario />}>{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Previsão de entrega" icone={<IconeAgenda />}>{(id) => <Input id={id} type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
+        <Campo rotulo="Data do pedido">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+        <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
       </div>
 
       <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => trocarLinhas(adicionarAoPedido(linhas, produto, quantidades))} />
@@ -163,90 +222,6 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
           })}
         </ul>
       )}
-
-      <Campo rotulo="Observação (opcional)" icone={<IconeNota />}>{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-    </>
-  );
-
-  const diferenca = editando ? total - Math.round(Number(editando.total) * 100) : 0;
-  const pagamento = editando ? (
-    <section aria-label="Diferença" className="flex flex-col gap-2 text-sm">
-      <p>
-        {diferenca === 0 ? "O total não mudou." : diferenca > 0 ? `O total sobe ${formatarCentavos(diferenca)}: a diferença vira conta a receber.` : `O total desce ${formatarCentavos(-diferenca)}: o que há a receber diminui.`}
-        <span className="text-suave"> O sinal já recebido não muda.</span>
-      </p>
-      {diferenca > 0 && (
-        <Campo rotulo="A diferença vence em" icone={<IconeCalendario />} ajuda="Vazio: vence na previsão de entrega." className="flex max-w-xs flex-col gap-1.5">
-          {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
-        </Campo>
-      )}
-    </section>
-  ) :
-    total > 0 ? (
-      <section aria-label="Sinal" className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium">Sinal (opcional)</h2>
-        <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber />
-        {restante > 0 && (
-          <Campo rotulo="O restante vence em" icone={<IconeCalendario />} ajuda="Vazio: vence na previsão de entrega." className="flex max-w-xs flex-col gap-1.5">
-            {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
-          </Campo>
-        )}
-      </section>
-    ) : (
-      <p className="rounded-padrao border border-dashed border-borda px-3 py-6 text-center text-sm text-suave">Adicione uma peça no passo Principal para informar o sinal.</p>
-    );
-
-  const resumo = (
-    <Conferencia
-      dados={[
-        { rotulo: "Cliente", valor: clienteId ? "Cliente escolhido" : "—" },
-        { rotulo: "Data do pedido", valor: data.split("-").reverse().join("/") },
-        { rotulo: "Previsão de entrega", valor: previsao ? previsao.split("-").reverse().join("/") : "—" },
-        { rotulo: "Observação", valor: observacao || "—" },
-      ]}
-      itens={linhas.map((l) => ({ chave: l.chave, descricao: `${l.referencia} · ${l.nome} · ${l.tamanho} · ${l.doEstoque ? "do estoque" : "produzir"}`, quantidade: l.quantidade, total: formatarCentavos(valorDaLinha(l)) }))}
-    />
-  );
-
-  const lateral = (
-    <>
-      <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
-        <dl className="flex flex-col gap-1.5">
-          <LinhaDoResumo rotulo="Peças" valor={pecas} />
-          <LinhaDoResumo rotulo="Total da encomenda" valor={formatarCentavos(total)} forte />
-        </dl>
-      </BlocoLateral>
-      <BlocoLateral titulo="Sinal" icone={<IconeCartao />}>
-        {pagamentos.length === 0 ? (
-          <p className="text-sm text-suave">Nenhum sinal informado.</p>
-        ) : (
-          <dl className="flex flex-col gap-1.5">
-            {pagamentos.map((p) => (
-              <LinhaDoResumo key={p.chave} rotulo={nomeDoMeio(p.meioId)} valor={formatarCentavos(p.valor)} />
-            ))}
-            {restante > 0 && <LinhaDoResumo rotulo="Fica a receber" valor={formatarCentavos(restante)} />}
-          </dl>
-        )}
-      </BlocoLateral>
-    </>
-  );
-
-  return (
-    <TelaEmPassos
-      titulo={editando ? "Editar encomenda" : "Nova encomenda"}
-      passos={[
-        { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
-        { id: "pagamento", rotulo: editando ? "Diferença" : "Sinal", icone: <IconeCartao />, conteudo: pagamento },
-        { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
-      ]}
-      lateral={lateral}
-      rotuloDoRegistrar={editando ? "Salvar alterações" : "Registrar encomenda"}
-      rotuloRegistrando={editando ? "Salvando..." : "Registrando..."}
-      motivoDeNaoRegistrar={motivoDeNaoRegistrar}
-      salvando={salvando}
-      alterado={linhas.length > 0}
-      aoRegistrar={() => void registrar()}
-      aoCancelar={aoCancelar}
-    />
+    </TelaDeLancamento>
   );
 }

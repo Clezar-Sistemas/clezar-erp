@@ -11,6 +11,7 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { reciboDaVenda } from "./recibo";
 import { EditarVenda } from "./EditarVenda";
+import { IconeDoMeio, tipoDoMeioPeloNome } from "@/shared/ui/IconeDoMeio";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { DevolverVenda } from "./DevolverVenda";
 import { cancelarVenda, obterVenda, type StatusDaVenda, type Venda } from "./api";
@@ -153,16 +154,25 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
 
       <section aria-label="Pagamentos" className="flex flex-col gap-1">
         <h3 className="text-sm font-medium">Pagamentos</h3>
-        <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
+        <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-2xl border border-borda text-sm">
           {venda.pagamentos.map((p) => (
-            <li key={p.tituloId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-              <span>
-                {p.meio ?? "Sem meio"}
-                {Number(p.totalDeParcelas) > 1 ? ` · parcela ${p.parcela}/${p.totalDeParcelas}` : ""} · {p.referencia} · {p.status === "Quitado" ? "recebido" : `vence ${formatarData(p.vencimento)}`}
-                {p.taxaPercentual != null ? ` · taxa ${String(Number(p.taxaPercentual)).replace(".", ",")}%` : ""}
+            <li key={p.tituloId} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+              <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] text-tinta">
+                <IconeDoMeio tipo={tipoDoMeioPeloNome(p.meio)} className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium">
+                  {p.meio ?? "Sem meio"}
+                  {Number(p.totalDeParcelas) > 1 ? <span className="font-normal text-suave"> · parcela {p.parcela}/{p.totalDeParcelas}</span> : null}
+                </span>
+                <span className="text-xs text-suave">
+                  {p.referencia} · {p.status === "Quitado" ? "recebido" : `vence ${formatarData(p.vencimento)}`}
+                  {p.taxaPercentual != null ? ` · taxa ${String(Number(p.taxaPercentual)).replace(".", ",")}%` : ""}
+                  {p.taxaPercentual != null ? ` · líquido ${emReais(p.valorLiquido)}` : ""}
+                </span>
               </span>
               <span className="flex items-center gap-3 tabular-nums">
-                {emReais(p.valor)}
+                <span className="font-medium">{emReais(p.valor)}</span>
                 <Selo tom={TOM_DO_TITULO[p.status]}>{ROTULO_DO_TITULO[p.status]}</Selo>
               </span>
             </li>

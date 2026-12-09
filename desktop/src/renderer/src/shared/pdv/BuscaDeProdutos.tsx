@@ -20,6 +20,8 @@ interface Props {
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 const MAXIMO = 99_999;
+/** As colunas da lista de resultados: referência, descrição, preço e estoque. */
+const COLUNAS_DA_LISTA = "grid grid-cols-[5.5rem_minmax(0,1fr)_6rem_5rem] items-center gap-3";
 
 /**
  * A linha de lançar um item: Produto (busca), Tamanho e Quantidade, mais o botão de adicionar. Enter no produto escolhe o primeiro
@@ -97,6 +99,9 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
     }
   }
 
+  /** O produto sob o cursor (ou o primeiro): a foto grande e os dados dele aparecem ao lado da lista. */
+  const destaque = produtos?.[ativo] ?? null;
+
   const opcoesDeTamanho =
     escolhido?.tamanhos.map((t) => {
       const saldo = Number(t.saldo);
@@ -153,37 +158,72 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
             )}
           </div>
           {aberta && (
-            <div className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-80 overflow-auto rounded-2xl border border-borda bg-cartao p-1.5 shadow-cartao" onMouseDown={(e) => e.preventDefault()}>
+            <div className="absolute left-0 top-full z-20 mt-1.5 w-[min(56rem,calc(100vw-4rem))] overflow-hidden rounded-2xl border border-borda bg-cartao shadow-cartao" onMouseDown={(e) => e.preventDefault()}>
               {produtos === null ? (
-                <p className="px-3 py-2 text-sm text-suave">Buscando produtos...</p>
+                <p className="px-4 py-3 text-sm text-suave">Buscando produtos...</p>
               ) : falhou ? (
-                <p className="px-3 py-2 text-sm text-perigo">Não foi possível buscar os produtos.</p>
+                <p className="px-4 py-3 text-sm text-perigo">Não foi possível buscar os produtos.</p>
               ) : produtos.length === 0 ? (
-                <p className="px-3 py-2 text-sm text-suave">Nenhum produto encontrado.</p>
+                <p className="px-4 py-3 text-sm text-suave">Nenhum produto encontrado.</p>
               ) : (
-                <ul>
-                  {produtos.map((p, indice) => {
-                    const total = p.tamanhos.reduce((soma, t) => soma + Number(t.saldo), 0);
-                    const preco = emReais(tipoDePreco === "Atacado" ? p.precoAtacado : p.precoVarejo);
-                    return (
-                      <li key={p.produtoId}>
-                        <button type="button" aria-label={`${p.referencia} · ${p.nome}, ${preco}, ${total <= 0 ? "sem saldo" : `${total} peças`}`} onClick={() => escolher(p)} onMouseEnter={() => setAtivo(indice)} ref={indice === ativo ? (el) => el?.scrollIntoView?.({ block: "nearest" }) : undefined} className={cn("flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm transition-colors", indice === ativo && "bg-realce")}>
-                          <MiniaturaDoProduto url={p.imagemUrl} className="size-12" />
-                          <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate font-medium">{p.nome}</span>
-                            <span className="truncate text-xs text-suave">
-                              {p.referencia} · {p.tamanhos.map((t) => t.tamanho).join(" ")}
-                            </span>
-                          </span>
-                          <span className="flex shrink-0 flex-col items-end">
-                            <span className="font-medium tabular-nums">{preco}</span>
-                            <span className={cn("text-xs tabular-nums", total <= 0 ? "text-perigo" : "text-suave")}>{total <= 0 ? "sem saldo" : `${total} pç`}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_17rem]">
+                  <div className="max-h-96 overflow-auto">
+                    <div aria-hidden="true" className={cn(COLUNAS_DA_LISTA, "sticky top-0 z-[1] border-b border-borda bg-cartao px-3 py-2 text-xs text-suave")}>
+                      <span>Ref.</span>
+                      <span>Descrição</span>
+                      <span className="text-right">Preço</span>
+                      <span className="text-right">Estoque</span>
+                    </div>
+                    <ul>
+                      {produtos.map((p, indice) => {
+                        const total = p.tamanhos.reduce((soma, t) => soma + Number(t.saldo), 0);
+                        const preco = emReais(tipoDePreco === "Atacado" ? p.precoAtacado : p.precoVarejo);
+                        return (
+                          <li key={p.produtoId}>
+                            <button type="button" aria-label={`${p.referencia} · ${p.nome}, ${preco}, ${total <= 0 ? "sem saldo" : `${total} peças`}`} onClick={() => escolher(p)} onMouseEnter={() => setAtivo(indice)} ref={indice === ativo ? (el) => el?.scrollIntoView?.({ block: "nearest" }) : undefined} className={cn(COLUNAS_DA_LISTA, "w-full border-b border-borda px-3 py-2.5 text-left text-sm transition-colors last:border-b-0", indice === ativo && "bg-realce")}>
+                              <span className="truncate font-medium tabular-nums">{p.referencia}</span>
+                              <span className="flex min-w-0 flex-col">
+                                <span className="truncate">{p.nome}</span>
+                                <span className="truncate text-xs text-suave">{p.tamanhos.map((t) => t.tamanho).join(" · ")}</span>
+                              </span>
+                              <span className="text-right font-medium tabular-nums">{preco}</span>
+                              <span className={cn("text-right text-xs tabular-nums", total <= 0 ? "text-perigo" : "text-suave")}>{total <= 0 ? "sem saldo" : `${total} pç`}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                  {destaque && (
+                    <aside aria-label="Produto em destaque" className="hidden flex-col gap-3 border-l border-borda p-4 sm:flex">
+                      <MiniaturaDoProduto url={destaque.imagemUrl} className="aspect-square w-full rounded-2xl" />
+                      <div className="flex flex-col gap-0.5">
+                        <p className="text-sm font-medium leading-snug">{destaque.nome}</p>
+                        <p className="text-xs text-suave">Ref. {destaque.referencia}</p>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-2 text-xs">
+                        <div className={cn("rounded-xl border border-borda p-2", tipoDePreco === "Varejo" && "border-primaria")}>
+                          <dt className="text-suave">Varejo</dt>
+                          <dd className="text-sm font-semibold tabular-nums">{emReais(destaque.precoVarejo)}</dd>
+                        </div>
+                        <div className={cn("rounded-xl border border-borda p-2", tipoDePreco === "Atacado" && "border-primaria")}>
+                          <dt className="text-suave">Atacado</dt>
+                          <dd className="text-sm font-semibold tabular-nums">{emReais(destaque.precoAtacado)}</dd>
+                        </div>
+                      </dl>
+                      <ul aria-label="Saldo por tamanho" className="flex flex-wrap gap-1.5">
+                        {destaque.tamanhos.map((t) => {
+                          const saldo = Number(t.saldo);
+                          return (
+                            <li key={t.skuId} className={cn("rounded-full border px-2.5 py-0.5 text-xs tabular-nums", saldo <= 0 ? (destacarSemSaldo ? "border-perigo text-perigo" : "border-borda text-suave") : "border-borda text-texto")}>
+                              {t.tamanho} <span className="text-suave">· {saldo <= 0 ? "0" : saldo}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </aside>
+                  )}
+                </div>
               )}
             </div>
           )}

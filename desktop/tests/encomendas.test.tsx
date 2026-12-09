@@ -93,13 +93,16 @@ describe("nova encomenda", () => {
     expect(screen.getByText("R$ 250,00", { selector: "dd" })).toBeInTheDocument();
 
     // Sem sinal, o registro já vale (o restante fica a receber na previsão).
-    await userEvent.click(within(screen.getByRole("navigation", { name: "Passos" })).getByRole("button", { name: "Sinal" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sinal (opcional)" }));
     await userEvent.click(screen.getByRole("button", { name: "Adicionar pagamento" }));
-    await userEvent.click(await screen.findByLabelText("Meio do pagamento 1"));
-    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
-    await userEvent.clear(screen.getByLabelText("Valor do pagamento 1"));
-    await userEvent.type(screen.getByLabelText("Valor do pagamento 1"), "100");
-    expect(screen.getByRole("status")).toHaveTextContent("Fica a receber R$ 150,00");
+    const janela = await screen.findByRole("dialog", { name: "Meio de pagamento" });
+    await userEvent.click(within(janela).getByRole("radio", { name: "Dinheiro" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Avançar para valor" }));
+    const etapa = screen.getByRole("dialog", { name: "Valor recebido" });
+    await userEvent.clear(within(etapa).getByLabelText("Valor recebido"));
+    await userEvent.type(within(etapa).getByLabelText("Valor recebido"), "100");
+    await userEvent.click(within(etapa).getByRole("button", { name: "Confirmar pagamento" }));
+    expect(within(screen.getByLabelText("Pagamentos")).getByRole("status")).toHaveTextContent("Fica a receber R$ 150,00");
     await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
 
     await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledOnce());

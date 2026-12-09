@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
@@ -172,7 +173,7 @@ function FormularioDaSubstituicao({ titulos, aoFechar, aoSubstituido }: Props & 
                 <li key={l.chave} className="grid h-14 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-2 px-1">
                   <span className="text-sm tabular-nums text-suave">{i + 1}</span>
                   <CampoMoeda aria-label={`Valor do título novo ${i + 1}`} valor={l.valor} aoMudar={(valor) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, valor } : x)))} />
-                  <Input type="date" aria-label={`Vencimento do título novo ${i + 1}`} value={l.vencimento} onChange={(e) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, vencimento: e.target.value } : x)))} />
+                  <CampoDeData aria-label={`Vencimento do título novo ${i + 1}`} value={l.vencimento} onChange={(e) => setLinhas((c) => c.map((x) => (x.chave === l.chave ? { ...x, vencimento: e.target.value } : x)))} />
                   <Button
                     type="button"
                     variante="fantasma"

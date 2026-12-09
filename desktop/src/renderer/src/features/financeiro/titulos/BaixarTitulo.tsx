@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
@@ -144,7 +145,7 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Campo rotulo="Data">{(id) => <Input id={id} type="date" data-foco-inicial value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data">{(id) => <CampoDeData id={id} data-foco-inicial value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo={receber ? "Valor recebido" : "Valor pago"}>{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
         </div>
 
