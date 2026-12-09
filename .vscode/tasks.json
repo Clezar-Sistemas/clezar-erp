@@ -85,10 +85,11 @@
     },
     {
       "label": "api-hot-reload-preparar",
-      "detail": "Libera a 8080, sobe o banco e aplica as migrations antes do F5 da API (hot reload).",
+      "detail": "Libera a 8080, sobe o banco e compila. As migrations são aplicadas junto com a subida da API (scripts/api-dev.sh).",
       "dependsOn": [
         "liberar-api",
-        "banco-pronto"
+        "banco-local",
+        "build-api"
       ],
       "dependsOrder": "sequence",
       "problemMatcher": []

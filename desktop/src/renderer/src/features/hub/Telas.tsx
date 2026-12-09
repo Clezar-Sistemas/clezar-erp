@@ -35,6 +35,24 @@ export function ConfigurarServidor({ servidorAtual, aoVoltar }: { servidorAtual:
 }
 
 /** O app abriu antes do servidor (ou ele está reiniciando): espera sozinho e segue para o login quando ele responder. */
+/** O que a janela mostra enquanto a sessão anterior é retomada no servidor. */
+export function AbrindoOSistema() {
+  return (
+    <main className="relative isolate flex h-full items-center justify-center p-6">
+      <Cenario />
+      <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
+      <CartaoDeEntrada>
+        <div className="flex flex-col items-center text-center">
+          <Marca className="text-3xl" />
+          <p role="status" className="mt-4 text-sm text-suave">
+            Abrindo o ClezarERP...
+          </p>
+        </div>
+      </CartaoDeEntrada>
+    </main>
+  );
+}
+
 export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor: string; aoTrocarServidor: () => void }) {
   return (
     <main className="relative isolate flex h-full items-center justify-center p-6">
