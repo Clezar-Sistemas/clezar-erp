@@ -34,7 +34,7 @@
     },
     {
       "label": "preparar-banco",
-      "detail": "Aplica as migrations e semeia os dados de exemplo (seção Semente do appsettings.Development.json). Idempotente.",
+      "detail": "Aplica as migrations pendentes. Idempotente.",
       "type": "process",
       "command": "dotnet",
       "args": [
@@ -43,8 +43,7 @@
         "${workspaceFolder}/backend/src/ClezarERP.Api",
         "--no-launch-profile",
         "--",
-        "--migrar",
-        "--semear"
+        "--migrar"
       ],
       "options": {
         "env": {
@@ -60,10 +59,23 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "carregar-exemplo",
+      "detail": "Se o banco ainda não tem empresas, carrega os dados de exemplo (infra/db/exemplo.sql). Idempotente.",
+      "type": "process",
+      "command": "${workspaceFolder}/scripts/carregar-exemplo.sh",
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": false
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "banco-pronto",
       "dependsOn": [
         "banco-local",
-        "preparar-banco"
+        "preparar-banco",
+        "carregar-exemplo"
       ],
       "dependsOrder": "sequence",
       "problemMatcher": []
