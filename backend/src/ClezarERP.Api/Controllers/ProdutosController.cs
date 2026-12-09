@@ -88,6 +88,7 @@ public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdut
                     FalhaDeProduto.SeloInvalido => ("seloIds", "Escolha selos ativos."),
                     FalhaDeProduto.GradeInvalida => ("gradeId", "Escolha uma grade ativa."),
                     FalhaDeProduto.ImagemInvalida => ("dadosBase64", "Envie uma foto JPEG, PNG ou WebP de até 3 MB."),
+                    FalhaDeProduto.PrecoDeTamanhoInvalido => ("precosDosTamanhos", "Informe tamanhos que existem na grade do produto, sem repetir."),
                     FalhaDeProduto.LimiteDeImagens => ("imagens", "O produto já tem 10 fotos: uma principal e 9 extras."),
                     FalhaDeProduto.EstoqueInicialInvalido => ("estoqueInicial", "Há tamanho repetido ou que não é da grade escolhida."),
                     _ => ("gradeId", "A grade do produto não pode ser trocada."),

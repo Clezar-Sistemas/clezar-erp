@@ -55,6 +55,7 @@ function completo(extra: Partial<ProdutoCompleto> = {}): ProdutoCompleto {
     grade: "Adulto",
     precoVarejo: 89.9,
     precoAtacado: 59.9,
+    precoPorTamanho: false,
     custo: null,
     ativo: true,
     skus: [
@@ -108,6 +109,8 @@ describe("valores do produto", () => {
       gradeId: "g1",
       precoVarejo: 10,
       precoAtacado: 8,
+      precoPorTamanho: false,
+      precosDosTamanhos: null,
       custo: null,
       estoqueInicial: [],
       seloIds: [],
@@ -131,6 +134,16 @@ describe("valores do produto", () => {
     const valores = deProdutoParaValores(completo({ fechado: true, composicaoId: "c1", composicao: "100% algodão", custo: 20 }));
 
     expect(valores).toMatchObject({ categoriaId: "", colecaoId: "", composicaoId: "c1", fechado: true, custo: 2000, precoVarejo: 8990 });
+  });
+
+  it("preço por tamanho: só vai no pedido ligado, e o tamanho em zero fica sem preço próprio", () => {
+    const base = { ...VALORES_EM_BRANCO, nome: "Pijama", marcaId: "m1", gradeId: "g1", precosVarejoDosTamanhos: { P: 6000, M: 0 }, precosAtacadoDosTamanhos: { P: 0, M: 0 } };
+
+    expect(paraPedido(base, null).precosDosTamanhos).toBeNull();
+    expect(paraPedido({ ...base, precoPorTamanho: true }, null)).toMatchObject({
+      precoPorTamanho: true,
+      precosDosTamanhos: [{ tamanho: "P", precoVarejo: 60, precoAtacado: null }, { tamanho: "M", precoVarejo: null, precoAtacado: null }],
+    });
   });
 
   it("a validação pede nome, marca e grade (referência é opcional), e não aceita preço negativo", () => {

@@ -205,6 +205,13 @@ internal sealed class ProdutoRequestValidator : AbstractValidator<ProdutoRequest
         RuleFor(x => x.Custo).InclusiveBetween(0, ValorMaximo).When(x => x.Custo is not null).WithMessage("Informe um valor de zero em diante.");
         RuleFor(x => x.SeloIds).Must(s => s!.Count <= 10).When(x => x.SeloIds is not null).WithMessage("Escolha no máximo 10 selos.");
         RuleFor(x => x.EstoqueInicial).Must(e => e!.Count <= 60).When(x => x.EstoqueInicial is not null).WithMessage("Informe no máximo 60 tamanhos.");
+        RuleFor(x => x.PrecosDosTamanhos).Must(e => e!.Count <= 60).When(x => x.PrecosDosTamanhos is not null).WithMessage("Informe no máximo 60 tamanhos.");
+        RuleForEach(x => x.PrecosDosTamanhos).NotNull().ChildRules(e =>
+        {
+            e.RuleFor(x => x.Tamanho).NotEmpty().WithMessage("Informe o tamanho.");
+            e.RuleFor(x => x.PrecoVarejo).InclusiveBetween(0, ValorMaximo).When(x => x.PrecoVarejo is not null).WithMessage("Informe um valor de zero em diante.");
+            e.RuleFor(x => x.PrecoAtacado).InclusiveBetween(0, ValorMaximo).When(x => x.PrecoAtacado is not null).WithMessage("Informe um valor de zero em diante.");
+        });
         RuleForEach(x => x.EstoqueInicial).NotNull().ChildRules(e =>
         {
             e.RuleFor(x => x.Tamanho).NotEmpty().WithMessage("Informe o tamanho.");

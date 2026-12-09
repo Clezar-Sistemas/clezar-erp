@@ -11,9 +11,9 @@ async function carregarFotos(produtoId: string): Promise<FotoDoProdutoNaGaleria[
 /** A foto principal numa grade (ou um quadro tracejado, para as colunas ficarem alinhadas). Sem foto não há o que abrir. */
 function Miniatura({ url }: { url: string | null }) {
   return url ? (
-    <img src={url} alt="" loading="lazy" className="size-9 shrink-0 rounded-padrao border border-borda object-cover" />
+    <img src={url} alt="" loading="lazy" className="h-12 w-9 shrink-0 rounded-sm border border-borda object-cover" />
   ) : (
-    <span aria-hidden="true" className="inline-block size-9 shrink-0 rounded-padrao border border-dashed border-borda" />
+    <span aria-hidden="true" className="inline-block h-12 w-9 shrink-0 rounded-sm border border-dashed border-borda" />
   );
 }
 

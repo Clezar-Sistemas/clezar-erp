@@ -21,8 +21,8 @@ const pijama: ProdutoParaVenda = {
   precoVarejo: 50,
   precoAtacado: 40,
   tamanhos: [
-    { skuId: "s-p", tamanho: "P", saldo: 10, reservado: 0 },
-    { skuId: "s-m", tamanho: "M", saldo: 2, reservado: 0 },
+    { skuId: "s-p", tamanho: "P", saldo: 10, reservado: 0, precoVarejo: 50, precoAtacado: 40 },
+    { skuId: "s-m", tamanho: "M", saldo: 2, reservado: 0, precoVarejo: 55, precoAtacado: 40 },
   ],
 };
 
@@ -33,6 +33,12 @@ describe("carrinho da venda", () => {
     expect(carrinho).toHaveLength(1);
     expect(carrinho[0]).toMatchObject({ skuId: "s-p", tamanho: "P", quantidade: 2, preco: 5000, precoVarejo: 5000, precoAtacado: 4000, saldo: 10, desconto: 0, precoManual: false });
     expect(adicionarAoCarrinho([], pijama, { P: 1 }, "Atacado")[0]!.preco).toBe(4000);
+  });
+
+  it("usa o preço do tamanho quando ele tem um próprio", () => {
+    const m = adicionarAoCarrinho([], pijama, { M: 1 }, "Varejo")[0]!;
+
+    expect(m).toMatchObject({ preco: 5500, precoVarejo: 5500, precoAtacado: 4000 });
   });
 
   it("o mesmo tamanho do mesmo produto soma na linha que já existe", () => {

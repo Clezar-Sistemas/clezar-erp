@@ -119,7 +119,7 @@ public sealed class EdicaoDeFichaService(
                 }
                 else
                 {
-                    db.ItensDeFicha.Add(new ItemDeFicha { FichaId = id, Ordem = ordem++, SkuId = sku, Enviada = quantidade, PrecoUnitario = skus[sku].Produto.PrecoAtacado });
+                    db.ItensDeFicha.Add(new ItemDeFicha { FichaId = id, Ordem = ordem++, SkuId = sku, Enviada = quantidade, PrecoUnitario = skus[sku].PrecoAtacadoEfetivo });
                 }
             }
 

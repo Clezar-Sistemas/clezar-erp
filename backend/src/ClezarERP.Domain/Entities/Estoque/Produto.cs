@@ -40,6 +40,12 @@ public sealed class Produto : EntidadeTenant
 
     public decimal PrecoAtacado { get; set; }
 
+    /// <summary>
+    /// Com isto ligado, cada tamanho (SKU) pode ter o seu preço; o que ficar em branco usa o preço do produto. Desligado, todos os
+    /// tamanhos custam o mesmo e o preço dos SKUs é ignorado.
+    /// </summary>
+    public bool PrecoPorTamanho { get; set; }
+
     /// <summary>Digitado à mão, só para calcular margem.</summary>
     public decimal? Custo { get; set; }
 

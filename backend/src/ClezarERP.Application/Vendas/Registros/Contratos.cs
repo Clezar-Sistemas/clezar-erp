@@ -143,7 +143,8 @@ public interface IDevolucaoDeVendaService
 public sealed record TotaisDeVendasDto(decimal Vendido, int Vendas, int Pecas, decimal Cancelado, int Canceladas);
 
 /// <summary><c>Reservado</c> são as peças separadas em encomendas: o livre é <c>Saldo − Reservado</c>.</summary>
-public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo, int Reservado);
+/// <summary>Um tamanho na busca da venda. Os preços são os que valem para ele (o do produto, ou o próprio com o preço por tamanho ligado).</summary>
+public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo, int Reservado, decimal PrecoVarejo, decimal PrecoAtacado);
 
 /// <summary>O produto como o PDV precisa: preços, foto e o saldo de cada tamanho.</summary>
 public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos);

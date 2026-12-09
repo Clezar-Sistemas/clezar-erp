@@ -30,6 +30,7 @@ function produto(): ProdutoCompleto {
     gradeId: "g1",
     grade: "Adulto",
     precoVarejo: 10,
+    precoPorTamanho: false,
     precoAtacado: 8,
     custo: null,
     ativo: true,

@@ -483,7 +483,7 @@ public sealed class FichaService(
         var ordem = primeiraOrdem;
         foreach (var item in itens)
         {
-            ficha.Itens.Add(new ItemDeFicha { FichaId = ficha.Id, Ordem = ordem++, SkuId = item.SkuId, Enviada = item.Quantidade, PrecoUnitario = skus[item.SkuId].Produto.PrecoAtacado });
+            ficha.Itens.Add(new ItemDeFicha { FichaId = ficha.Id, Ordem = ordem++, SkuId = item.SkuId, Enviada = item.Quantidade, PrecoUnitario = skus[item.SkuId].PrecoAtacadoEfetivo });
         }
     }
 

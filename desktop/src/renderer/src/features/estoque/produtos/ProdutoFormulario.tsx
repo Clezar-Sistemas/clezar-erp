@@ -3,7 +3,7 @@ import { useCallback, useRef, type RefObject } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { paraBase64 } from "@/shared/lib/imagem";
-import { CampoDuasOpcoes, CampoSelecao, CampoTexto, CampoValor } from "@/shared/form/campos";
+import { CampoDuasOpcoes, CampoFlag, CampoSelecao, CampoTexto, CampoValor } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { carregarMarcas } from "@/features/estoque/marcas/api";
@@ -20,6 +20,7 @@ import { CADASTRO_DE_PRODUTOS } from "./cadastro";
 import { CampoDeSelos } from "./CampoDeSelos";
 import { EstoqueInicial } from "./EstoqueInicial";
 import { ImagensDoProduto, useFotosDoProduto } from "./ImagensDoProduto";
+import { PrecosPorTamanho } from "./PrecosPorTamanho";
 import { SkusDoProduto } from "./SkusDoProduto";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { deProdutoParaValores, esquemaDeProduto, paraPedido, VALORES_EM_BRANCO, type ValoresDeProduto } from "./valores";
@@ -80,7 +81,7 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
 
   return (
     // Os campos numa coluna e as fotos ao lado; em janela estreita as fotos vão para baixo.
-    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_26rem]">
+    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_30rem]">
       <div className="flex min-w-0 flex-col gap-6">
         <SecaoDoFormulario icone={<IconeProduto />} titulo={CADASTRO_DE_PRODUTOS.dados} className="sm:grid-cols-3">
           <div className="sm:col-span-2">
@@ -102,6 +103,8 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
           <CampoValor controle={form.control} nome="precoVarejo" rotulo="Preço de varejo" />
           <CampoValor controle={form.control} nome="precoAtacado" rotulo="Preço de atacado" />
           <CampoValor controle={form.control} nome="custo" rotulo="Custo" ajuda="Só para a margem. Zerado = não informado." />
+          <CampoFlag controle={form.control} nome="precoPorTamanho" rotulo="Preço por tamanho" ajuda="Cada tamanho pode ter o seu preço; o que ficar em branco usa o do produto." />
+          {form.watch("precoPorTamanho") && <PrecosPorTamanho form={form} tamanhos={registro && atualizando ? registro.skus.map((s) => s.tamanho) : tamanhosDaGrade} />}
         </SecaoDoFormulario>
 
         <SecaoDoFormulario icone={<IconeGrade />} titulo="Grade e tamanhos" className="items-start sm:grid-cols-12">

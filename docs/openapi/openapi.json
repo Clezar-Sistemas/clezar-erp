@@ -20660,6 +20660,37 @@
           }
         }
       },
+      "PrecoDoTamanhoRequest": {
+        "required": [
+          "tamanho",
+          "precoVarejo",
+          "precoAtacado"
+        ],
+        "type": "object",
+        "properties": {
+          "tamanho": {
+            "type": "string"
+          },
+          "precoVarejo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precoAtacado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ProducaoRequest": {
         "required": [
           "itens"
@@ -20784,6 +20815,7 @@
           "grade",
           "precoVarejo",
           "precoAtacado",
+          "precoPorTamanho",
           "custo",
           "ativo",
           "skus",
@@ -20874,6 +20906,9 @@
               "string"
             ],
             "format": "double"
+          },
+          "precoPorTamanho": {
+            "type": "boolean"
           },
           "custo": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -21074,6 +21109,19 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "precoPorTamanho": {
+            "type": "boolean",
+            "default": false
+          },
+          "precosDosTamanhos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PrecoDoTamanhoRequest"
             }
           }
         }
@@ -22566,6 +22614,24 @@
               "string"
             ],
             "format": "int32"
+          },
+          "precoVarejo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precoAtacado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -22805,7 +22871,9 @@
           "skuId",
           "tamanho",
           "saldo",
-          "reservado"
+          "reservado",
+          "precoVarejo",
+          "precoAtacado"
         ],
         "type": "object",
         "properties": {
@@ -22831,6 +22899,22 @@
               "string"
             ],
             "format": "int32"
+          },
+          "precoVarejo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precoAtacado": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

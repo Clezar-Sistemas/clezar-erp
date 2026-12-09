@@ -11056,6 +11056,13 @@ export interface components {
             /** Format: double */
             jaPago: number | string;
         };
+        PrecoDoTamanhoRequest: {
+            tamanho: string;
+            /** Format: double */
+            precoVarejo: null | number | string;
+            /** Format: double */
+            precoAtacado: null | number | string;
+        };
         ProducaoRequest: {
             itens: components["schemas"]["ItemDaProducaoRequest"][];
         };
@@ -11103,6 +11110,7 @@ export interface components {
             precoVarejo: number | string;
             /** Format: double */
             precoAtacado: number | string;
+            precoPorTamanho: boolean;
             /** Format: double */
             custo: null | number | string;
             ativo: boolean;
@@ -11148,6 +11156,9 @@ export interface components {
             /** Format: uint32 */
             versao: null | number | string;
             seloIds?: null | string[];
+            /** @default false */
+            precoPorTamanho: boolean;
+            precosDosTamanhos?: null | components["schemas"]["PrecoDoTamanhoRequest"][];
         };
         ProdutoResumoDto: {
             /** Format: uuid */
@@ -11495,6 +11506,10 @@ export interface components {
             tamanho: string;
             /** Format: int32 */
             saldo: number | string;
+            /** Format: double */
+            precoVarejo?: null | number | string;
+            /** Format: double */
+            precoAtacado?: null | number | string;
         };
         /** @enum {unknown} */
         StatusDaCompra: "Registrada" | "Cancelada";
@@ -11559,6 +11574,10 @@ export interface components {
             saldo: number | string;
             /** Format: int32 */
             reservado: number | string;
+            /** Format: double */
+            precoVarejo: number | string;
+            /** Format: double */
+            precoAtacado: number | string;
         };
         TamanhoRequest: {
             /** Format: uuid */

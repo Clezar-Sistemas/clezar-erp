@@ -61,6 +61,8 @@ internal sealed class SkuConfiguration : IEntityTypeConfiguration<Sku>
     public void Configure(EntityTypeBuilder<Sku> builder)
     {
         builder.ToTable("skus");
+        builder.Property(s => s.PrecoVarejo).HasPrecision(12, 2);
+        builder.Property(s => s.PrecoAtacado).HasPrecision(12, 2);
         builder.HasOne(s => s.Tamanho).WithMany().HasForeignKey(s => s.TamanhoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => new { s.ProdutoId, s.TamanhoId }).IsUnique();
     }

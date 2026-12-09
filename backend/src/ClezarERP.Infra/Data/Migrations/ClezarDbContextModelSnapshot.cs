@@ -1012,6 +1012,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("preco_atacado");
 
+                    b.Property<bool>("PrecoPorTamanho")
+                        .HasColumnType("boolean")
+                        .HasColumnName("preco_por_tamanho");
+
                     b.Property<decimal>("PrecoVarejo")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -1267,6 +1271,16 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
+
+                    b.Property<decimal?>("PrecoAtacado")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco_atacado");
+
+                    b.Property<decimal?>("PrecoVarejo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco_varejo");
 
                     b.Property<Guid>("ProdutoId")
                         .HasColumnType("uuid")

@@ -48,7 +48,7 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>O que cada teste precisa: um produto P/M com saldo 10 e 5 (preço 50 e atacado 40), a conta, o dinheiro e o crédito.</summary>
     private sealed record Loja(Guid SkuP, Guid SkuM, Guid Conta, Guid Dinheiro, Guid Credito, Guid Cliente, string Referencia);
 
-    private static async Task<Loja> LojaAsync(HttpClient c, int saldoP = 10, int saldoM = 5)
+    private static async Task<Loja> LojaAsync(HttpClient c, int saldoP = 10, int saldoM = 5, bool precoPorTamanho = false)
     {
         var referencia = Nome("REF");
         var marca = await CriarAsync(c, "/api/marcas", new { nome = Nome("Marca") });
@@ -63,6 +63,9 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
             precoVarejo = 50m,
             precoAtacado = 40m,
             estoqueInicial = new[] { new { tamanho = "P", quantidade = saldoP }, new { tamanho = "M", quantidade = saldoM } },
+            // Com o preço por tamanho, só o P tem preço próprio no varejo (60); o M e o atacado ficam em branco e usam o do produto.
+            precoPorTamanho,
+            precosDosTamanhos = precoPorTamanho ? new[] { new { tamanho = "P", precoVarejo = (decimal?)60m, precoAtacado = (decimal?)null } } : null,
         });
         Assert.Equal(HttpStatusCode.Created, produto.StatusCode);
         var skus = (await CorpoAsync(produto)).GetProperty("skus").EnumerateArray().ToDictionary(s => s.GetProperty("tamanho").GetString()!, s => s.GetProperty("id").GetGuid());
@@ -139,6 +142,25 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         var pagamento = Assert.Single(venda.GetProperty("pagamentos").EnumerateArray());
         Assert.Equal("Quitado", pagamento.GetProperty("status").GetString());
         Assert.Equal(0m, venda.GetProperty("recebimento").GetProperty("taxa").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Preco_por_tamanho_vale_na_venda_e_na_busca_e_o_tamanho_em_branco_usa_o_do_produto()
+    {
+        var l = await LojaAsync(_ana, precoPorTamanho: true);
+
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 1), Item(l.SkuM, 1)], [Pago(l.Dinheiro, 110m)]));
+        var itens = venda.GetProperty("itens").EnumerateArray().ToDictionary(i => i.GetProperty("skuId").GetGuid(), i => i.GetProperty("precoUnitario").GetDecimal());
+        Assert.Equal(60m, itens[l.SkuP]);
+        Assert.Equal(50m, itens[l.SkuM]);
+
+        var atacado = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 1)], [Pago(l.Dinheiro, 40m)], tipoDePreco: "Atacado"));
+        Assert.Equal(40m, atacado.GetProperty("itens")[0].GetProperty("precoUnitario").GetDecimal());
+
+        var busca = await CorpoAsync(await _ana.GetAsync(U("/api/vendas/produtos")));
+        var tamanhos = busca.EnumerateArray().SelectMany(p => p.GetProperty("tamanhos").EnumerateArray()).ToDictionary(x => x.GetProperty("skuId").GetGuid());
+        Assert.Equal(60m, tamanhos[l.SkuP].GetProperty("precoVarejo").GetDecimal());
+        Assert.Equal(50m, tamanhos[l.SkuM].GetProperty("precoVarejo").GetDecimal());
     }
 
     [Fact]
