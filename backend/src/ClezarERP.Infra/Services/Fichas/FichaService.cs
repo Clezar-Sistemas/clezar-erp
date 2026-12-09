@@ -179,7 +179,7 @@ public sealed class FichaService(
         AdicionarItens(ficha, itens, skus);
 
         // Sem Commit, sair daqui desfaz tudo: o número, o estoque e a ficha.
-        await using var transacao = await db.Database.BeginTransactionAsync(ct);
+        await using var transacao = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
         ficha.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao.Ficha, ct);
         if (await SairDoEstoqueAsync(ficha, skus, ct) is { } recusa)
         {
@@ -188,7 +188,11 @@ public sealed class FichaService(
 
         db.Fichas.Add(ficha);
         await db.SaveChangesAsync(ct);
-        await transacao.CommitAsync(ct);
+        if (transacao is not null)
+        {
+            await transacao.CommitAsync(ct);
+        }
+
         db.ChangeTracker.Clear();
 
         return await ObterAsync(ficha.Id, ct);

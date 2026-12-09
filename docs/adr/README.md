@@ -24,5 +24,6 @@
 - [0022 Margem e relatórios de gestão](0022-margem-e-relatorios.md)
 - [0023 Edição de ficha, encomenda e venda](0023-edicao-de-ficha-encomenda-e-venda.md)
 - [0024 Inventário em lote e contas recorrentes diárias](0024-inventario-e-recorrentes-diarias.md)
+- [0025 Carga inicial por planilha](0025-carga-inicial-por-planilha.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

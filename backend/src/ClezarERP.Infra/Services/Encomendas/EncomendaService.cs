@@ -232,7 +232,7 @@ public sealed class EncomendaService(
         }
 
         // Sem Commit, sair daqui desfaz tudo: o número, o sinal e a encomenda.
-        await using var transacao = await db.Database.BeginTransactionAsync(ct);
+        await using var transacao = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
         if (await ConferirSePodeSepararAsync(encomenda, ct) is { } semPeca)
         {
             return ResultadoDeEncomenda.NaoPermitido<EncomendaDto>(semPeca);
@@ -267,7 +267,11 @@ public sealed class EncomendaService(
 
         db.Encomendas.Add(encomenda);
         await db.SaveChangesAsync(ct);
-        await transacao.CommitAsync(ct);
+        if (transacao is not null)
+        {
+            await transacao.CommitAsync(ct);
+        }
+
         db.ChangeTracker.Clear();
 
         return await ObterAsync(encomenda.Id, ct);
