@@ -80,7 +80,7 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
 
   return (
     // Os campos numa coluna e as fotos ao lado; em janela estreita as fotos vão para baixo.
-    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_26rem]">
       <div className="flex min-w-0 flex-col gap-6">
         <SecaoDoFormulario icone={<IconeProduto />} titulo={CADASTRO_DE_PRODUTOS.dados} className="sm:grid-cols-3">
           <div className="sm:col-span-2">

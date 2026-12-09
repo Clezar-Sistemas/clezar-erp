@@ -4,7 +4,6 @@ import type { z } from "zod";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoErro } from "@/shared/ui/Estados";
 import { IconeLapis } from "@/shared/ui/icones";
-import { BlocoLateral } from "@/shared/ui/PainelLateral";
 import { FormularioPadrao, type ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import { classificarResposta, type ErroDeTela } from "@/shared/lib/erros";
 import { useNavegacao } from "@/app/navegacao";
@@ -116,25 +115,7 @@ export function FormularioDeCadastro<TValores extends FieldValues, TRegistro ext
           {registro && !registro.ativo && <p className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">{textos.avisoDesativado}</p>}
         </>
       }
-      lateral={
-        registro && !duplicar ? (
-          <>
-            <BlocoLateral titulo="Situação">
-              <dl className="flex flex-col gap-1.5 text-sm">
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-suave">Cadastro</dt>
-                  <dd className={registro.ativo ? "font-medium" : "font-medium text-alerta"}>{registro.ativo ? "Ativo" : "Inativo"}</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-suave">Tela</dt>
-                  <dd>{somenteLeitura ? "Consulta" : "Edição"}</dd>
-                </div>
-              </dl>
-            </BlocoLateral>
-            {lateral?.({ registro })}
-          </>
-        ) : undefined
-      }
+      lateral={lateral && registro && !duplicar ? lateral({ registro }) : undefined}
       aoSalvar={async (valores) => {
         const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null);
         const resultado = atualizando && id ? await atualizar(id, pedido) : await criar(pedido);

@@ -188,7 +188,7 @@ describe("cadastro de produto", () => {
     expect(api.atualizarProduto.mock.calls[0]?.[1]).toMatchObject({ nome: "Pijama novo", marcaId: "m1", gradeId: "g1", versao: 4 });
   });
 
-  it("marca um selo no produto e ele vai no pedido", async () => {
+  it("adiciona um selo pelo botão, e só então ele vai no pedido; dá para remover", async () => {
     api.obterProduto.mockResolvedValue({ registro: completo(), status: 200 });
     api.atualizarProduto.mockResolvedValue({ ok: true, registro: completo({ versao: 5 }) });
     render(
@@ -197,9 +197,9 @@ describe("cadastro de produto", () => {
       </Provedores>,
     );
 
-    const selo = await screen.findByRole("button", { name: "Brilha no escuro" });
-    expect(selo).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(selo);
+    await userEvent.click(await screen.findByRole("button", { name: "Adicionar selo" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Brilha no escuro" }));
+    expect(screen.getByRole("button", { name: "Remover selo Brilha no escuro" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() => expect(api.atualizarProduto).toHaveBeenCalledOnce());

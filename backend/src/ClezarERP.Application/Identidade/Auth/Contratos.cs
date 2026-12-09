@@ -64,7 +64,7 @@ public interface IAuthService
 
 public static class PoliticaDeSenha
 {
-    public const int TamanhoMinimo = 10;
+    public const int TamanhoMinimo = 8;
 
     public static bool Atende(string senha, string login) =>
         senha.Length >= TamanhoMinimo

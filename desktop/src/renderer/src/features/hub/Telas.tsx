@@ -100,7 +100,7 @@ export function TrocarSenha() {
   return (
     <Formulario
       titulo="Defina sua senha"
-      descricao="Sua senha atual é temporária. Escolha uma nova para continuar: mínimo de 10 caracteres, com letras e números."
+      descricao="Sua senha atual é temporária. Escolha uma nova para continuar: mínimo de 8 caracteres, com letras e números."
       campos={[
         { nome: "atual", rotulo: "Senha atual", tipo: "password", autoComplete: "current-password" },
         { nome: "nova", rotulo: "Nova senha", tipo: "password", autoComplete: "new-password" },

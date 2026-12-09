@@ -9,7 +9,7 @@ namespace ClezarERP.Domain.Entities.Estoque;
 /// </summary>
 public sealed class ProdutoImagem : EntidadeTenant
 {
-    public const int MaximoPorProduto = 5;
+    public const int MaximoPorProduto = 10;
 
     public Guid ProdutoId { get; set; }
 

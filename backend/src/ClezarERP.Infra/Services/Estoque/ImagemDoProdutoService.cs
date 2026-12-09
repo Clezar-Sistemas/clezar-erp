@@ -97,6 +97,29 @@ public sealed class ImagemDoProdutoService(ClezarDbContext db, IArmazenamentoDeI
         return await produtos.ObterAsync(produtoId, ct);
     }
 
+    public async Task<ResultadoDeProduto> ReordenarAsync(Guid produtoId, OrdemDasImagensRequest dados, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        var imagens = await db.ProdutoImagens.Where(i => i.ProdutoId == produtoId).ToListAsync(ct);
+        if (imagens.Count == 0 && !await db.Produtos.AnyAsync(p => p.Id == produtoId, ct))
+        {
+            return ResultadoDeProduto.Erro(FalhaDeProduto.NaoEncontrado);
+        }
+
+        var pedidas = dados.ImagemIds.Distinct().ToList();
+        if (pedidas.Count != dados.ImagemIds.Count || pedidas.Count != imagens.Count || imagens.Any(i => !pedidas.Contains(i.Id)))
+        {
+            return ResultadoDeProduto.Erro(FalhaDeProduto.ImagemNaoEncontrada);
+        }
+
+        var porId = imagens.ToDictionary(i => i.Id);
+        Renumerar(pedidas.Select(id => porId[id]));
+        await db.SaveChangesAsync(ct);
+        db.ChangeTracker.Clear();
+        return await produtos.ObterAsync(produtoId, ct);
+    }
+
     private static void Renumerar(IEnumerable<ProdutoImagem> naOrdem)
     {
         var ordem = 0;

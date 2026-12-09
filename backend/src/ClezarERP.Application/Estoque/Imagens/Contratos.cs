@@ -30,6 +30,9 @@ public sealed record ImagemDto(Guid Id, string Url, bool Principal);
 /// </summary>
 public sealed record ImagemRequest(string DadosBase64);
 
+/// <summary>As fotos do produto na ordem desejada: a primeira é a principal. Precisa trazer todas, uma vez cada.</summary>
+public sealed record OrdemDasImagensRequest(IReadOnlyList<Guid> ImagemIds);
+
 public interface IImagemDoProdutoService
 {
     /// <summary>A primeira foto do produto vira a principal; depois dela, no máximo mais 4.</summary>
@@ -40,4 +43,7 @@ public interface IImagemDoProdutoService
 
     /// <summary>Faz desta a foto principal; as outras seguem na ordem em que estavam.</summary>
     Task<ResultadoDeProduto> TornarPrincipalAsync(Guid produtoId, Guid imagemId, CancellationToken ct);
+
+    /// <summary>Põe as fotos na ordem pedida. Se a lista não for exatamente as fotos do produto, nada muda.</summary>
+    Task<ResultadoDeProduto> ReordenarAsync(Guid produtoId, OrdemDasImagensRequest dados, CancellationToken ct);
 }

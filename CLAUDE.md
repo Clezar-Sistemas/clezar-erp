@@ -12,7 +12,7 @@ dotnet build
 dotnet test                                   # usa Testcontainers: precisa do Docker rodando
 dotnet test --filter "FullyQualifiedName~NomeDoTeste"   # um teste
 dotnet run --project src/ClezarERP.Api        # health: GET /health
-dotnet run --project src/ClezarERP.Api -- --migrar --semear   # aplica migrations + dados de exemplo (só Development)
+dotnet run --project src/ClezarERP.Api -- --migrar   # só aplica migrations (use o dono do schema na conexão)
 dotnet tool restore && dotnet ef ...          # dotnet-ef fixado em dotnet-tools.json
 ```
 `TreatWarningsAsErrors` está ligado: warning quebra o build.
@@ -44,6 +44,6 @@ Desktop (`desktop/src`): `main/` + `preload/` (Electron), `comum/` (tipos e clie
 
 ## Convenções
 
-- Os dados de exemplo ficam na seção `Semente` de `appsettings.Development.json`, não no código.
+- Dados de exemplo/homologação não são seeder: ficam em `infra/db/exemplo.sql` (dump versionado, carregado por `scripts/carregar-exemplo.sh`, gerado pela API com `scripts/gerar-exemplo.sh`). O que vale em todo ambiente é só o `Bootstrap__*` (admin inicial). Mudou migration e o teste `DadosDeExemploTests` quebrou? Regenere o exemplo.
 - Configs só de desenvolvimento (conexão, chave JWT de dev) ficam em `appsettings.Development.json`.
 - Migrations têm `.editorconfig` próprio; PRs seguem `.github/PULL_REQUEST_TEMPLATE.md`.
