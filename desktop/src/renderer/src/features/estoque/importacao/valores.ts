@@ -27,13 +27,7 @@ export function relatorioDeErrosEmCsv(erros: Pick<ErroDaImportacao, "linha" | "c
   return `﻿linha;coluna;problema\n${linhas.join("\n")}\n`;
 }
 
-/** Os bytes do arquivo em base64, sem estourar a pilha com arquivos grandes. */
-export function paraBase64(bytes: Uint8Array): string {
-  let texto = "";
-  const passo = 0x8000;
-  for (let i = 0; i < bytes.length; i += passo) texto += String.fromCharCode(...bytes.subarray(i, i + passo));
-  return btoa(texto);
-}
+export { paraBase64 } from "@/shared/lib/base64";
 
 /** Quantas linhas têm problema (um erro de arquivo, de linha zero, não conta como linha). */
 export function linhasComErro(erros: Pick<ErroDaImportacao, "linha">[]): number {

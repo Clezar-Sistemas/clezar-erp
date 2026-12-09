@@ -84,6 +84,7 @@ export const MODULOS: Modulo[] = [
     operacoes: [
       { id: "estoque/gerar-catalogo", rotulo: "Gerar catálogo", disponivel: true, icone: "documento" },
       { id: "estoque/importar-produtos", rotulo: "Importar produtos", disponivel: true, icone: "documento" },
+      { id: "estoque/carga-inicial", rotulo: "Carga inicial", disponivel: true, icone: "documento" },
     ],
     registros: [
       { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },

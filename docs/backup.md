@@ -16,7 +16,7 @@ BACKUP_SENHA='uma-frase-longa' scripts/backup.sh /caminho/dos/backups
 ```
 
 Gera `clezar-db-*.dump` (formato custom do `pg_dump`) e um `.tar.gz` por volume, cifrados com AES-256 quando `BACKUP_SENHA` está definida. Mantém 14 dias (`BACKUP_DIAS`).
-**Copie a pasta para fora da máquina** (outro disco ou nuvem) e agende o script (cron/launchd) diariamente. Guarde a senha do backup fora dele.
+Com `BACKUP_COPIA_PARA`, grava uma segunda cópia fora do disco (pasta ou destino do rclone). `scripts/agendar-backup.sh` agenda o backup diário e o teste de restauração semanal; guarde a senha do backup fora do mini PC.
 
 ## Restaurar
 
@@ -29,7 +29,7 @@ docker compose --env-file infra/.env -f infra/compose.yaml up -d
 
 ## Teste de restauração (faça uma vez e repita a cada trimestre)
 
-Um backup que nunca foi restaurado não é backup. Num computador à parte (ou num projeto compose com outro nome, para não tocar na produção):
+Um backup que nunca foi restaurado não é backup. `scripts/testar-restauracao.sh` faz a conferência automática num Postgres descartável. A cada trimestre, confira também à mão, num computador à parte (ou num projeto compose com outro nome, para não tocar na produção):
 1. Suba o compose com senhas de teste e restaure o dump mais recente.
 2. Entre com um usuário real, abra uma venda e um título e confira se os dados batem.
 3. Anote a data e quanto tempo levou.

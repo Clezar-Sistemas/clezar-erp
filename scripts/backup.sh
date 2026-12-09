@@ -5,6 +5,7 @@
 # Opções por variável de ambiente:
 #   BACKUP_SENHA   se definida, cifra cada arquivo com AES-256 (openssl); sem ela os arquivos saem em claro: guarde-os num lugar seguro.
 #   BACKUP_DIAS    quantos dias manter (padrão 14); os mais antigos são apagados.
+#   BACKUP_COPIA_PARA  segunda cópia, fora deste disco: uma pasta (disco externo, rede) ou um destino do rclone ("remoto:pasta").
 #   COMPOSE_FILE   caminho do compose (padrão infra/compose.yaml); COMPOSE_ENV com o --env-file (padrão infra/.env).
 # Depois de rodar, COPIE a pasta para fora desta máquina (outro disco, nuvem): um backup só no mesmo disco não protege de falha dele.
 set -euo pipefail
@@ -40,4 +41,19 @@ for volume in dados whatsapp_sessoes; do
 done
 
 find "$destino" -type f -name 'clezar-*' -mtime "+$dias" -delete
-echo "Pronto. Copie '$destino' para fora desta máquina e teste a restauração (docs/backup.md)."
+copia="${BACKUP_COPIA_PARA:-}"
+if [ -z "$copia" ]; then
+  echo "AVISO: sem BACKUP_COPIA_PARA, o backup está só nesta máquina."
+elif [[ "$copia" == *:* ]]; then
+  # Nuvem sem senha mandaria o banco inteiro em claro.
+  [ -n "${BACKUP_SENHA:-}" ] || { echo "ERRO: para copiar para a nuvem, defina BACKUP_SENHA." >&2; exit 1; }
+  rclone copy "$destino" "$copia" --include "clezar-*-$carimbo.*"
+  echo "Cópia enviada para $copia."
+else
+  # A pasta precisa existir: um disco desconectado não deve virar uma pasta nova neste disco.
+  [ -d "$copia" ] || { echo "ERRO: a pasta de cópia '$copia' não existe (o disco está conectado?)." >&2; exit 1; }
+  cp "$destino"/clezar-*-"$carimbo".* "$copia"/
+  find "$copia" -type f -name 'clezar-*' -mtime "+$dias" -delete
+  echo "Cópia gravada em $copia."
+fi
+echo "Pronto. Confira a restauração com scripts/testar-restauracao.sh (docs/backup.md)."

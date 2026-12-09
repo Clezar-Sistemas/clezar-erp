@@ -857,6 +857,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/carga-inicial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CargaRequest"];
+                    "text/json": components["schemas"]["CargaRequest"];
+                    "application/*+json": components["schemas"]["CargaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResultadoDaCargaDto"];
+                        "application/json": components["schemas"]["ResultadoDaCargaDto"];
+                        "text/json": components["schemas"]["ResultadoDaCargaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalogo/dados": {
         parameters: {
             query?: never;
@@ -9210,6 +9253,12 @@ export interface components {
             esperado: number | string;
             meioDePagamento: null | string;
         };
+        CargaRequest: {
+            tipo: components["schemas"]["TipoDeCarga"];
+            nomeDoArquivo: string;
+            dadosBase64: string;
+            apenasValidar: boolean;
+        };
         CategoriaDto: {
             /** Format: uuid */
             id: string;
@@ -11125,6 +11174,14 @@ export interface components {
             texto: string;
             fotoBase64?: null | string;
         };
+        ResultadoDaCargaDto: {
+            /** Format: int32 */
+            linhas: number | string;
+            /** Format: int32 */
+            importados: number | string;
+            aplicada: boolean;
+            erros: components["schemas"]["ErroDaImportacaoDto"][];
+        };
         ResultadoDaConciliacaoDto: {
             /** Format: uuid */
             transacaoId: string;
@@ -11467,6 +11524,8 @@ export interface components {
             /** Format: double */
             taxaPercentual: number | string;
         };
+        /** @enum {unknown} */
+        TipoDeCarga: "Clientes" | "Revendedores" | "ContasAReceber" | "ContasAPagar" | "Fichas" | "Encomendas";
         /** @enum {unknown} */
         TipoDeConta: "Caixa" | "ContaCorrente";
         /** @enum {unknown} */

@@ -165,6 +165,17 @@ internal static class ServicosDaAplicacao
             services.AddHostedService<ClezarERP.Api.Infraestrutura.Manutencao.GeracaoDiariaDeRecorrentes>();
         }
 
+        services.AddScoped<ClezarERP.Application.CargaInicial.ICargaInicialService, ClezarERP.Infra.Services.CargaInicial.CargaInicialService>();
+        foreach (var carga in new[]
+        {
+            typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeClientes), typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeRevendedores),
+            typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeContasAReceber), typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeContasAPagar),
+            typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeFichas), typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeEncomendas),
+        })
+        {
+            services.AddScoped(typeof(ClezarERP.Infra.Services.CargaInicial.ICargaDePlanilha), carga);
+        }
+
         services.AddScoped<ClezarERP.Application.Estoque.Inventario.IInventarioService, ClezarERP.Infra.Services.Estoque.InventarioService>();
         services.AddScoped<ICategoriaFinanceiraService, CategoriaFinanceiraService>();
         services.AddScoped<ICondicaoDePagamentoService, CondicaoDePagamentoService>();
