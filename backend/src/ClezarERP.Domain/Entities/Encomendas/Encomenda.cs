@@ -24,7 +24,7 @@ public enum StatusDaEncomenda
 /// <summary>
 /// Uma encomenda (<c>ENC</c>): peças que o cliente pede, com previsão de entrega. Cada item é <b>produzido</b> (o fabricado fica reservado
 /// para o cliente, sem entrar no estoque) ou <b>do estoque</b> (a peça já existe: nasce pronta, fica separada e só sai do estoque na
-/// entrega). Produção e entrega são independentes, por item e em várias etapas; a entrega é uma venda. O sinal e o restante são contas a receber da encomenda. Não se edita: cancela-se (só sem entrega) e refaz-se.
+/// entrega). Produção e entrega são independentes, por item e em várias etapas; a entrega é uma venda. O sinal e o restante são contas a receber da encomenda. Sem entrega, edita-se por inteiro; com entrega, só previsão e observação (ADR 0023).
 /// </summary>
 public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
 {

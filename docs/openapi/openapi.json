@@ -5823,6 +5823,64 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Encomendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeEncomendaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeEncomendaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeEncomendaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncomendaDto"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/encomendas/{id}/producao": {
@@ -6791,6 +6849,64 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Fichas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeFichaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeFichaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeFichaRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -11774,6 +11890,64 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Vendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeVendaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeVendaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoDeVendaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendaDto"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/vendas/{id}/cancelar": {
@@ -15624,6 +15798,152 @@
           }
         }
       },
+      "EdicaoDeEncomendaRequest": {
+        "required": [
+          "clienteId",
+          "dataDoPedido",
+          "previsaoDeEntrega",
+          "itens",
+          "vencimentoDaDiferenca",
+          "observacao",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataDoPedido": {
+            "type": "string",
+            "format": "date"
+          },
+          "previsaoDeEntrega": {
+            "type": "string",
+            "format": "date"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeEncomendaRequest"
+            }
+          },
+          "vencimentoDaDiferenca": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
+      "EdicaoDeFichaRequest": {
+        "required": [
+          "revendedorId",
+          "dataDeEnvio",
+          "prazoDeAcerto",
+          "comissaoPercentual",
+          "itens",
+          "observacao",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "revendedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataDeEnvio": {
+            "type": "string",
+            "format": "date"
+          },
+          "prazoDeAcerto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "comissaoPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDeFichaRequest"
+            }
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
+      "EdicaoDeVendaRequest": {
+        "required": [
+          "clienteId",
+          "data",
+          "observacao",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "EmpresaDoCatalogoDto": {
         "required": [
           "nome",
@@ -15835,7 +16155,8 @@
           "itens",
           "recebiveis",
           "entregas",
-          "mensagemParaOCliente"
+          "mensagemParaOCliente",
+          "versao"
         ],
         "type": "object",
         "properties": {
@@ -15943,6 +16264,14 @@
           },
           "mensagemParaOCliente": {
             "type": "string"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         }
       },
@@ -16387,7 +16716,8 @@
           "emPoder",
           "valorEmPoder",
           "itens",
-          "acertos"
+          "acertos",
+          "versao"
         ],
         "type": "object",
         "properties": {
@@ -16484,6 +16814,14 @@
             "items": {
               "$ref": "#/components/schemas/AcertoDeFichaDto"
             }
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         }
       },
@@ -22693,7 +23031,8 @@
           "pagamentos",
           "recebimento",
           "saldoAReceber",
-          "devolucoes"
+          "devolucoes",
+          "versao"
         ],
         "type": "object",
         "properties": {
@@ -22813,6 +23152,14 @@
             "items": {
               "$ref": "#/components/schemas/DevolucaoDto"
             }
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         }
       },

@@ -54,6 +54,11 @@ public sealed class VendasController(IVendaService vendas, IConsultasDeVendasSer
         return resultado.Sucesso ? StatusCode(StatusCodes.Status201Created, resultado.Valor) : Responder(resultado);
     }
 
+    /// <summary>Corrige o que não move peça nem dinheiro: cliente, data e observação.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<VendaDto>> Editar(Guid id, EdicaoDeVendaRequest dados, [FromServices] IEdicaoDeVendaService edicao, CancellationToken ct) =>
+        Responder(await edicao.EditarAsync(id, dados, ct));
+
     /// <summary>Cancela a venda: devolve as peças ao estoque, estorna o recebido na hora e cancela o que estava a receber. Com recebimento posterior, responde 409.</summary>
     [HttpPost("{id:guid}/cancelar")]
     [Idempotente]

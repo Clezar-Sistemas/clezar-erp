@@ -171,7 +171,8 @@ public sealed class EncomendaService(
             [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total, i.DoEstoque))],
             [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
             [.. entregas.OrderBy(v => v.Data).ThenBy(v => v.Numero).Select(v => new EntregaDaEncomendaDto(v.VendaId, Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), v.Numero), v.Data, v.Pecas, v.Status == StatusDaVenda.Cancelada))],
-            (modelo ?? "").Replace("{cliente}", encomenda.Cliente.Nome, StringComparison.Ordinal).Replace("{referencia}", referencia, StringComparison.Ordinal)));
+            (modelo ?? "").Replace("{cliente}", encomenda.Cliente.Nome, StringComparison.Ordinal).Replace("{referencia}", referencia, StringComparison.Ordinal),
+            encomenda.Version));
     }
 
     public async Task<ResultadoDeEncomenda<EncomendaDto>> RegistrarAsync(EncomendaRequest dados, CancellationToken ct)
@@ -634,7 +635,7 @@ public sealed class EncomendaService(
         : previsao <= limite ? SituacaoDoPrazo.Proxima
         : SituacaoDoPrazo.NoPrazo;
 
-    private static (string Campo, string Mensagem)? ValidarPedido(EncomendaRequest dados, DateOnly hoje)
+    internal static (string Campo, string Mensagem)? ValidarPedido(EncomendaRequest dados, DateOnly hoje)
     {
         if (dados.ClienteId == Guid.Empty)
         {

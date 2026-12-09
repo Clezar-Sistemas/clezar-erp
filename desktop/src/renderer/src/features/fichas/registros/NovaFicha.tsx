@@ -10,9 +10,9 @@ import { IconeAgenda, IconeCalendario, IconeDocumento, IconeNota, IconeProduto, 
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import { avisosDeSaldoPorLinha } from "@/shared/pdv/saldo";
-import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterComissaoPadraoDoRevendedor, obterConfiguracaoParaFicha, registrarFicha, type ConfiguracaoDeVendas } from "./api";
+import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterComissaoPadraoDoRevendedor, obterConfiguracaoParaFicha, editarFicha, registrarFicha, type ConfiguracaoDeVendas, type Ficha } from "./api";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
-import { adicionarAFicha, comissaoDoTexto, montarPedidoDeFicha, totalDaFicha, type LinhaDaFicha } from "./valores";
+import { adicionarAFicha, comissaoDoTexto, montarPedidoDeFicha, totalDaFicha, comAsDaFicha, linhasDaFicha, type LinhaDaFicha } from "./valores";
 
 /** "aaaa-mm-dd" de hoje, no relógio do computador (o formato do campo de data). */
 function hojeEmTexto(agora = new Date()): string {
@@ -24,18 +24,18 @@ function hojeEmTexto(agora = new Date()): string {
  * Enviar uma ficha ao revendedor: a busca de produtos e as quantidades por tamanho são as do PDV; o preço é o de atacado, copiado ao
  * enviar. O servidor é a palavra final: saldo e dados são conferidos lá.
  */
-export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoRegistrada: () => void; aoCancelar?: () => void; revendedorInicial?: string }) {
+export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editando }: { aoRegistrada: (ficha: Ficha) => void; aoCancelar?: () => void; revendedorInicial?: string; /** Corrige esta ficha em vez de enviar outra. */ editando?: Ficha }) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
-  const [revendedorId, setRevendedorId] = useState(revendedorInicial ?? "");
-  const [data, setData] = useState(hojeEmTexto());
-  const [prazo, setPrazo] = useState("");
-  const [comissao, setComissao] = useState("0");
-  const [observacao, setObservacao] = useState("");
-  const [carrinho, setCarrinho] = useState<LinhaDaFicha[]>([]);
+  const [revendedorId, setRevendedorId] = useState(editando?.revendedorId ?? revendedorInicial ?? "");
+  const [data, setData] = useState(editando?.dataDeEnvio ?? hojeEmTexto());
+  const [prazo, setPrazo] = useState(editando?.prazoDeAcerto ?? "");
+  const [comissao, setComissao] = useState(editando ? String(Number(editando.comissaoPercentual)).replace(".", ",") : "0");
+  const [observacao, setObservacao] = useState(editando?.observacao ?? "");
+  const [carrinho, setCarrinho] = useState<LinhaDaFicha[]>(() => (editando ? linhasDaFicha(editando) : []));
   const [salvando, setSalvando] = useState(false);
 
-  const revendedores = useOpcoesDoCadastro(carregarRevendedoresParaFicha, "", null, "fichas/revendedores", "os revendedores");
+  const revendedores = useOpcoesDoCadastro(carregarRevendedoresParaFicha, editando?.revendedorId ?? "", editando?.revendedor, "fichas/revendedores", "os revendedores");
 
   useEffect(() => {
     let atual = true;
@@ -47,7 +47,8 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
 
   // Ao escolher o revendedor, a comissão já vem com o padrão dele (se tiver); continua editável.
   useEffect(() => {
-    if (!revendedorId) return;
+    // Na edição, a comissão combinada na ficha fica; só trocar de revendedor traz o padrão do outro.
+    if (!revendedorId || revendedorId === editando?.revendedorId) return;
     let atual = true;
     void obterComissaoPadraoDoRevendedor(revendedorId).then((padrao) => {
       if (atual && padrao !== null) setComissao(String(padrao).replace(".", ","));
@@ -55,7 +56,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
     return () => {
       atual = false;
     };
-  }, [revendedorId]);
+  }, [revendedorId, editando]);
 
   const { pecas, valor } = useMemo(() => totalDaFicha(carrinho), [carrinho]);
 
@@ -77,14 +78,15 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
     if (motivoDeNaoEnviar || salvando) return;
     setSalvando(true);
     try {
-      const resultado = await registrarFicha(montarPedidoDeFicha({ revendedorId, dataDeEnvio: data, prazoDeAcerto: prazo, comissao, carrinho, observacao }));
+      const pedido = montarPedidoDeFicha({ revendedorId, dataDeEnvio: data, prazoDeAcerto: prazo, comissao, carrinho, observacao });
+      const resultado = editando ? await editarFicha(editando.id, { ...pedido, versao: editando.versao }) : await registrarFicha(pedido);
       if (resultado.ok) {
-        notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} enviada.` });
-        aoRegistrada();
+        notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} ${editando ? "alterada" : "enviada"}.` });
+        aoRegistrada(resultado.registro);
         return;
       }
       const primeiroCampo = Object.values(resultado.campos ?? {})[0];
-      notificar({ tipo: "erro", texto: primeiroCampo ?? resultado.erro ?? "Não foi possível enviar a ficha." });
+      notificar({ tipo: "erro", texto: primeiroCampo ?? resultado.erro ?? "Não foi possível salvar a ficha." });
     } finally {
       setSalvando(false);
     }
@@ -100,7 +102,7 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
         <Campo rotulo="Prazo de acerto (opcional)" icone={<IconeAgenda />}>{(id) => <Input id={id} type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />}</Campo>
       </div>
 
-      <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => trocarCarrinho(adicionarAFicha(carrinho, produto, quantidades))} />
+      <BuscaDeProdutos tipoDePreco="Atacado" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaFicha} aoAdicionar={(produto: ProdutoParaPdv, quantidades) => trocarCarrinho(adicionarAFicha(carrinho, editando ? comAsDaFicha(produto, editando) : produto, quantidades))} />
 
       <CarrinhoDaFicha linhas={carrinho} aoMudar={trocarCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
 
@@ -137,14 +139,14 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial }: { aoR
 
   return (
     <TelaEmPassos
-      titulo="Nova ficha"
+      titulo={editando ? "Editar ficha" : "Nova ficha"}
       passos={[
         { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
         { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
       ]}
       lateral={lateral}
-      rotuloDoRegistrar="Enviar ficha"
-      rotuloRegistrando="Enviando..."
+      rotuloDoRegistrar={editando ? "Salvar alterações" : "Enviar ficha"}
+      rotuloRegistrando={editando ? "Salvando..." : "Enviando..."}
       motivoDeNaoRegistrar={motivoDeNaoEnviar}
       salvando={salvando}
       alterado={carrinho.length > 0}

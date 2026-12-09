@@ -501,7 +501,8 @@ public sealed class VendaService(
                 d.Devolucao.ValorAbatido,
                 d.Devolucao.ValorEstornado,
                 d.Devolucao.VendaDeTrocaId,
-                d.NumeroDaTroca is { } n ? Referenciar(n) : null))]);
+                d.NumeroDaTroca is { } n ? Referenciar(n) : null))],
+            v.Version);
     }
 
     private static string Referenciar(long numero) => Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), numero);

@@ -617,4 +617,58 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
         var cruzada = await _bia.PostAsJsonAsync(U("/api/encomendas"), Pedido(daBia, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }]));
         Assert.Equal(HttpStatusCode.BadRequest, cruzada.StatusCode);
     }
+
+    private static async Task<HttpResponseMessage> EditarAsync(HttpClient c, Loja l, JsonElement encomenda, object[] itens, int previsao = 15) =>
+        await c.PutAsJsonAsync(U($"/api/encomendas/{encomenda.GetProperty("id").GetGuid()}"), new
+        {
+            clienteId = l.Cliente,
+            dataDoPedido = Dia(0),
+            previsaoDeEntrega = Dia(previsao),
+            itens,
+            vencimentoDaDiferenca = (string?)null,
+            observacao = "corrigida",
+            versao = encomenda.GetProperty("versao").GetUInt32(),
+        });
+
+    private static decimal AReceber(JsonElement encomenda) =>
+        encomenda.GetProperty("recebiveis").EnumerateArray().Where(r => r.GetProperty("status").GetString() != "Cancelado").Sum(r => r.GetProperty("valor").GetDecimal());
+
+    [Fact]
+    public async Task Editar_a_encomenda_ajusta_o_que_ha_a_receber_sem_mexer_no_sinal()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [AProduzir(l.SkuP, 4)], [Pago(l.Dinheiro, 80m)]));
+
+        var maior = await EditarAsync(_ana, l, encomenda, [AProduzir(l.SkuP, 6)]);
+        Assert.True(maior.StatusCode == HttpStatusCode.OK, await maior.Content.ReadAsStringAsync());
+        var comMais = await CorpoAsync(maior);
+        Assert.Equal((300m, 300m, 80m), (comMais.GetProperty("total").GetDecimal(), AReceber(comMais), comMais.GetProperty("recebido").GetDecimal()));
+
+        var menor = await CorpoAsync(await EditarAsync(_ana, l, comMais, [AProduzir(l.SkuP, 2)]));
+        Assert.Equal((100m, 100m, 80m), (menor.GetProperty("total").GetDecimal(), AReceber(menor), menor.GetProperty("recebido").GetDecimal()));
+
+        var abaixoDoSinal = await EditarAsync(_ana, l, menor, [AProduzir(l.SkuP, 1)]);
+        Assert.Equal(HttpStatusCode.Conflict, abaixoDoSinal.StatusCode);
+        Assert.Equal(100m, (await ObterAsync(_ana, encomenda.GetProperty("id").GetGuid())).GetProperty("total").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Edicao_nao_fica_abaixo_do_fabricado_e_com_entrega_so_muda_previsao_e_observacao()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [AProduzir(l.SkuP, 4)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        await FabricarAsync(_ana, id, (ItemDe(encomenda, "P"), 3));
+
+        var abaixo = await EditarAsync(_ana, l, await ObterAsync(_ana, id), [AProduzir(l.SkuP, 2)]);
+        Assert.Equal(HttpStatusCode.BadRequest, abaixo.StatusCode);
+
+        var entrega = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(encomenda, "P"), 1)], vencimento: Dia(30)));
+        Assert.True(entrega.StatusCode == HttpStatusCode.Created, await entrega.Content.ReadAsStringAsync());
+        var entregue = await ObterAsync(_ana, id);
+        Assert.Equal(HttpStatusCode.Conflict, (await EditarAsync(_ana, l, entregue, [AProduzir(l.SkuP, 5)])).StatusCode);
+        var soPrevisao = await EditarAsync(_ana, l, entregue, [new { skuId = l.SkuP, quantidade = 4, precoUnitario = (decimal?)null, doEstoque = false }], previsao: 40);
+        Assert.True(soPrevisao.StatusCode == HttpStatusCode.OK, await soPrevisao.Content.ReadAsStringAsync());
+        Assert.Equal(Dia(40), (await CorpoAsync(soPrevisao)).GetProperty("previsaoDeEntrega").GetString());
+    }
 }

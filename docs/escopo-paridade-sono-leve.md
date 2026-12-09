@@ -16,7 +16,7 @@ Levantado em 2026-11-24 comparando o legado (`sono-leve`) com o ClezarERP. O que
 | 1 | Auditoria e histórico | pequeno | nada | feito (2026-11-24) |
 | 2 | Painel do Início (produção, vendas do dia, leitura do período) | médio | nada | feito (2026-11-24) |
 | 3 | Comissão padrão do revendedor | pequeno | nada | feito (2026-11-24) |
-| 4 | Edição de ficha, encomenda e venda (venda: só dados sem dinheiro/estoque) | grande | 1 (para rastrear as edições) | a fazer |
+| 4 | Edição de ficha, encomenda e venda (venda: só dados sem dinheiro/estoque) | grande | 1 (para rastrear as edições) | feito (2026-12-08, [ADR 0023](adr/0023-edicao-de-ficha-encomenda-e-venda.md)) |
 | 5 | Devolução parcial depois do acerto e da entrega | médio | 4 | feito (2026-12-08, com troca: [ADR 0021](adr/0021-troca-e-devolucao.md)) |
 | 6 | ~~Crédito do cliente~~ | — | — | **fora do escopo** (decidido em 2026-11-24) |
 | 7 | Romaneio da ficha (impressão) | pequeno | nada | feito (2026-12-08, com pedido e recibo) |

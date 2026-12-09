@@ -33,6 +33,7 @@ const config = { permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, de
 
 function umaVenda(sobre: Partial<Venda> = {}): Venda {
   return {
+    versao: 1,
     id: "v1", numero: 1, referencia: "VEN-000001", data: "2026-11-16", clienteId: null, revendedorId: null, pessoa: "Consumidor final", origem: "Balcao", tipoDePreco: "Varejo",
     subtotal: 100, desconto: 0, total: 100, observacao: null, status: "Gerada", canceladaEm: null, motivoDoCancelamento: null,
     itens: [{ id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", quantidade: 2, precoUnitario: 50, desconto: 0, total: 100, origem: "Estoque", devolvida: 0, valorNaVenda: 0 }],

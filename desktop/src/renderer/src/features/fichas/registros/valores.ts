@@ -2,7 +2,7 @@ import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
 import type { PagamentoEmEdicao } from "@/shared/pdv/tipos";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import { decimalDoTexto } from "@/shared/lib/numeros";
-import type { ItemDaFicha, PedidoDeAcerto, PedidoDeFicha, StatusDaFicha } from "./api";
+import type { Ficha, ItemDaFicha, PedidoDeAcerto, PedidoDeFicha, StatusDaFicha } from "./api";
 
 export const STATUS_DA_FICHA: { valor: StatusDaFicha; rotulo: string }[] = [
   { valor: "Aberta", rotulo: "Aberta" },
@@ -47,6 +47,17 @@ export function adicionarAFicha(carrinho: LinhaDaFicha[], produto: ProdutoParaPd
     resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, saldo: Number(t.saldo), quantidade, preco: emCentavos(produto.precoAtacado) });
   }
   return resultado;
+}
+
+/** As peças de uma ficha de volta ao carrinho, para corrigir. Elas já estão com o revendedor: não contam como falta de saldo. */
+export function linhasDaFicha(ficha: Pick<Ficha, "itens">): LinhaDaFicha[] {
+  return ficha.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId, tamanho: i.tamanho, saldo: Number(i.enviada), quantidade: Number(i.enviada), preco: emCentavos(i.precoUnitario) }));
+}
+
+/** Na edição, o saldo de um tamanho é o do estoque mais o que a própria ficha já levou. */
+export function comAsDaFicha(produto: ProdutoParaPdv, ficha: Pick<Ficha, "itens">): ProdutoParaPdv {
+  const levadas = new Map(ficha.itens.map((i) => [i.skuId, Number(i.enviada)]));
+  return { ...produto, tamanhos: produto.tamanhos.map((t) => ({ ...t, saldo: Number(t.saldo) + (levadas.get(t.skuId) ?? 0) })) };
 }
 
 export const valorDaLinha = (l: Pick<LinhaDaFicha, "quantidade" | "preco">) => l.quantidade * l.preco;

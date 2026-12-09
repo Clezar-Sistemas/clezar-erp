@@ -144,6 +144,9 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IFichaService, FichaService>();
         services.AddScoped<IOrigemDosItensDeVenda, OrigemEncomendaDosItensDeVenda>();
         services.AddScoped<IEncomendaService, EncomendaService>();
+        services.AddScoped<IEdicaoDeVendaService, EdicaoDeVendaService>();
+        services.AddScoped<IEdicaoDeFichaService, EdicaoDeFichaService>();
+        services.AddScoped<IEdicaoDeEncomendaService, EdicaoDeEncomendaService>();
         services.AddScoped<IImagemDoProdutoService, ImagemDoProdutoService>();
         services.AddSingleton<IListaDeBancos, ListaDeBancosEmJson>();
         services.AddScoped<IBancoService, BancoService>();

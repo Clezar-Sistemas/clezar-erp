@@ -45,6 +45,11 @@ export async function registrarFicha(pedido: PedidoDeFicha): Promise<ResultadoDa
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
+export async function editarFicha(id: string, pedido: components["schemas"]["EdicaoDeFichaRequest"]): Promise<ResultadoDaFicha<Ficha>> {
+  const { data, error, response } = await clienteApi().PUT("/api/fichas/{id}", { params: { path: { id } }, body: pedido });
+  return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
+}
+
 export async function acertarFicha(id: string, pedido: PedidoDeAcerto): Promise<ResultadoDaFicha<ResultadoDoAcerto>> {
   const { data, error, response } = await clienteApi().POST("/api/fichas/{id}/acertos", { params: { path: { id } }, body: pedido, headers: chaveDeIdempotencia() });
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);

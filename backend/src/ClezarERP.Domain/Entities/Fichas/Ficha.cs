@@ -21,7 +21,7 @@ public enum StatusDaFicha
 /// <summary>
 /// Uma ficha (<c>FIC</c>): mercadoria que o revendedor leva em consignação e acerta depois. A remessa tira as peças do estoque; o acerto
 /// diz o que foi vendido (gera uma venda de origem ficha), o que voltou (devolve ao estoque) e o que continua com ele (fica na ficha ou
-/// passa para uma nova). Não se edita: cancela-se (só sem acerto) e refaz-se. A comissão do revendedor é um percentual que vira desconto
+/// passa para uma nova). Edita-se só enquanto não tem acerto (ADR 0023). A comissão do revendedor é um percentual que vira desconto
 /// no que ele vendeu.
 /// </summary>
 public sealed class Ficha : EntidadeTenant, IEntidadeNumerada

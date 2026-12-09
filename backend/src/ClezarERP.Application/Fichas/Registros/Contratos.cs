@@ -82,7 +82,8 @@ public sealed record FichaDto(
     int EmPoder,
     decimal ValorEmPoder,
     IReadOnlyList<ItemDeFichaDto> Itens,
-    IReadOnlyList<AcertoDeFichaDto> Acertos);
+    IReadOnlyList<AcertoDeFichaDto> Acertos,
+    uint Versao);
 
 /// <summary>O que o acerto gerou, para a tela abrir a venda e a nova ficha.</summary>
 public sealed record ResultadoDoAcertoDto(FichaDto Ficha, Guid? VendaId, Guid? NovaFichaId);

@@ -10,6 +10,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { AcertarFicha } from "./AcertarFicha";
+import { NovaFicha } from "./NovaFicha";
 import { cancelarFicha, obterFicha, type Ficha, type StatusDaFicha } from "./api";
 import { rotuloDoStatus } from "./valores";
 import { romaneioDaFicha } from "./romaneio";
@@ -26,7 +27,7 @@ interface Props {
   /** Depois de acertar ou cancelar: a lista se atualiza. */
   aoMudar: () => void;
   /** Já abre fazendo isto (veio do menu da lista). */
-  acaoInicial?: "acertar" | "cancelar";
+  acaoInicial?: "acertar" | "cancelar" | "editar";
 }
 
 /** A ficha por inteiro (itens e acertos), o acerto e o cancelamento (que pede o motivo). */
@@ -38,12 +39,13 @@ export function DetalheDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: Prop
   );
 }
 
-function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: "acertar" | "cancelar" }) {
+function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: "acertar" | "cancelar" | "editar" }) {
   const notificar = useNotificar();
   const imprimir = useImprimirDocumento();
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [acertando, setAcertando] = useState(acaoInicial === "acertar");
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
+  const [editando, setEditando] = useState(acaoInicial === "editar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -84,6 +86,7 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
 
   if (!ficha) return <Carregando rotulo="Carregando a ficha" linhas={5} />;
 
+  const motivoParaNaoEditar = ficha.status === "Aberta" && ficha.acertos.length === 0 ? undefined : "Só se edita a ficha aberta, sem acerto.";
   const aceitaAcerto = ficha.status === "Aberta" || ficha.status === "Parcial";
   return (
     <div className="flex flex-col gap-4">
@@ -199,6 +202,9 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
           <Button type="button" variante="contorno" onClick={() => void imprimir(romaneioDaFicha(ficha))}>
             Romaneio em PDF
           </Button>
+          <Button type="button" variante="contorno" motivoDesabilitado={motivoParaNaoEditar} onClick={() => setEditando(true)}>
+            Editar
+          </Button>
           {ficha.status === "Aberta" && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar ficha
@@ -214,6 +220,22 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
           </Button>
         </div>
       )}
+
+      <Dialogo aberto={editando && !motivoParaNaoEditar} aoFechar={() => setEditando(false)} titulo={`Editar ${ficha.referencia}`} largura="max-w-6xl">
+        {editando && !motivoParaNaoEditar && (
+          <div className="h-[75vh] overflow-auto">
+            <NovaFicha
+              editando={ficha}
+              aoCancelar={() => setEditando(false)}
+              aoRegistrada={(atualizada) => {
+                setFicha(atualizada);
+                setEditando(false);
+                aoMudar();
+              }}
+            />
+          </div>
+        )}
+      </Dialogo>
 
       <AcertarFicha
         ficha={acertando ? ficha : null}

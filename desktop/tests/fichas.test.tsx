@@ -34,6 +34,7 @@ function Tela({ children }: { children: React.ReactNode }) {
 
 function umaFicha(sobre: Partial<Ficha> = {}): Ficha {
   return {
+    versao: 1,
     id: "f1", numero: 1, referencia: "FIC-000001", dataDeEnvio: "2026-11-16", prazoDeAcerto: "2026-12-16", comissaoPercentual: 10, revendedorId: "r1", revendedor: "Maria Revendedora", status: "Aberta",
     atrasada: false, observacao: null, canceladaEm: null, motivoDoCancelamento: null, emPoder: 10, valorEmPoder: 400,
     itens: [

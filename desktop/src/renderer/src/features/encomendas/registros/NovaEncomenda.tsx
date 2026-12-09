@@ -16,11 +16,13 @@ import { Segmentado } from "@/shared/ui/Segmentado";
 import { IconeAgenda, IconeCalendario, IconeCartao, IconeDocumento, IconeNota, IconeProduto, IconeUsuario } from "@/shared/ui/icones";
 import { BlocoLateral, Conferencia, LinhaDoResumo, TelaEmPassos } from "@/shared/pdv/TelaEmPassos";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
-import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, registrarEncomenda, type ConfiguracaoDeVendas } from "./api";
-import { adicionarAoPedido, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, type LinhaDaEncomenda } from "./valores";
+import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, editarEncomenda, registrarEncomenda, type ConfiguracaoDeVendas, type Encomenda } from "./api";
+import { adicionarAoPedido, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, linhasDaEncomenda, type LinhaDaEncomenda } from "./valores";
 
 interface Props {
-  aoRegistrada: () => void;
+  aoRegistrada: (encomenda: Encomenda) => void;
+  /** Corrige esta encomenda (ainda sem entrega) em vez de registrar outra. O sinal já recebido não muda. */
+  editando?: Encomenda;
   /** Sai da tela sem registrar (a navegação pergunta antes se há algo digitado). */
   aoCancelar?: () => void;
   /** O seletor de cliente vem de fora (o app o monta com o de Pessoas): uma feature não importa de outra. Avisa o id do escolhido. */
@@ -36,18 +38,18 @@ function hojeEmTexto(agora = new Date()): string {
  * Pedir uma encomenda: o cliente, a previsão de entrega, as peças com o preço combinado e o sinal. Cada peça é do estoque (fica
  * separada e só sai na entrega) ou para produzir. O que o sinal não cobrir fica a receber, vencendo na previsão (ou na data que for escolhida).
  */
-export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props) {
+export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, editando }: Props) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
-  const [clienteId, setClienteId] = useState<string | null>(null);
-  const [data, setData] = useState(hojeEmTexto());
-  const [previsao, setPrevisao] = useState("");
+  const [clienteId, setClienteId] = useState<string | null>(editando?.clienteId ?? null);
+  const [data, setData] = useState(editando?.dataDoPedido ?? hojeEmTexto());
+  const [previsao, setPrevisao] = useState(editando?.previsaoDeEntrega ?? "");
   // O calendário do Início abre esta tela já com a data em que a pessoa clicou.
   useSugestao("encomenda.previsao", setPrevisao);
-  const [linhas, setLinhas] = useState<LinhaDaEncomenda[]>([]);
+  const [linhas, setLinhas] = useState<LinhaDaEncomenda[]>(() => (editando ? linhasDaEncomenda(editando) : []));
   const [pagamentos, setPagamentos] = useState<PagamentoEmEdicao[]>([]);
   const [vencimento, setVencimento] = useState("");
-  const [observacao, setObservacao] = useState("");
+  const [observacao, setObservacao] = useState(editando?.observacao ?? "");
   const [salvando, setSalvando] = useState(false);
 
   const meios = useOpcoesDoCadastro(carregarMeiosParaEncomenda, "", null, "financeiro/meios-de-pagamento", "os meios de pagamento");
@@ -93,16 +95,17 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
     if (motivoDeNaoRegistrar || salvando || !clienteId) return;
     setSalvando(true);
     try {
-      const resultado = await registrarEncomenda(
-        montarPedidoDeEncomenda({ clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, linhas, pagamentos, vencimentoDoRestante: restante > 0 ? vencimento : "", observacao, meiosComParcelas, meiosDeCartao }),
-      );
+      const pedido = montarPedidoDeEncomenda({ clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, linhas, pagamentos, vencimentoDoRestante: restante > 0 ? vencimento : "", observacao, meiosComParcelas, meiosDeCartao });
+      const resultado = editando
+        ? await editarEncomenda(editando.id, { clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, itens: pedido.itens, vencimentoDaDiferenca: vencimento || null, observacao: pedido.observacao, versao: editando.versao })
+        : await registrarEncomenda(pedido);
       if (resultado.ok) {
-        notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} registrada.` });
-        aoRegistrada();
+        notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} ${editando ? "alterada" : "registrada"}.` });
+        aoRegistrada(resultado.registro);
         return;
       }
       const primeiroCampo = Object.values(resultado.campos ?? {})[0];
-      notificar({ tipo: "erro", texto: primeiroCampo ?? resultado.erro ?? "Não foi possível registrar a encomenda." });
+      notificar({ tipo: "erro", texto: primeiroCampo ?? resultado.erro ?? "Não foi possível salvar a encomenda." });
     } finally {
       setSalvando(false);
     }
@@ -165,7 +168,20 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
     </>
   );
 
-  const pagamento =
+  const diferenca = editando ? total - Math.round(Number(editando.total) * 100) : 0;
+  const pagamento = editando ? (
+    <section aria-label="Diferença" className="flex flex-col gap-2 text-sm">
+      <p>
+        {diferenca === 0 ? "O total não mudou." : diferenca > 0 ? `O total sobe ${formatarCentavos(diferenca)}: a diferença vira conta a receber.` : `O total desce ${formatarCentavos(-diferenca)}: o que há a receber diminui.`}
+        <span className="text-suave"> O sinal já recebido não muda.</span>
+      </p>
+      {diferenca > 0 && (
+        <Campo rotulo="A diferença vence em" icone={<IconeCalendario />} ajuda="Vazio: vence na previsão de entrega." className="flex max-w-xs flex-col gap-1.5">
+          {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+        </Campo>
+      )}
+    </section>
+  ) :
     total > 0 ? (
       <section aria-label="Sinal" className="flex flex-col gap-2">
         <h2 className="text-sm font-medium">Sinal (opcional)</h2>
@@ -217,15 +233,15 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Pr
 
   return (
     <TelaEmPassos
-      titulo="Nova encomenda"
+      titulo={editando ? "Editar encomenda" : "Nova encomenda"}
       passos={[
         { id: "principal", rotulo: "Principal", icone: <IconeProduto />, conteudo: principal },
-        { id: "pagamento", rotulo: "Sinal", icone: <IconeCartao />, conteudo: pagamento },
+        { id: "pagamento", rotulo: editando ? "Diferença" : "Sinal", icone: <IconeCartao />, conteudo: pagamento },
         { id: "resumo", rotulo: "Resumo", icone: <IconeDocumento />, conteudo: resumo },
       ]}
       lateral={lateral}
-      rotuloDoRegistrar="Registrar encomenda"
-      rotuloRegistrando="Registrando..."
+      rotuloDoRegistrar={editando ? "Salvar alterações" : "Registrar encomenda"}
+      rotuloRegistrando={editando ? "Salvando..." : "Registrando..."}
       motivoDeNaoRegistrar={motivoDeNaoRegistrar}
       salvando={salvando}
       alterado={linhas.length > 0}

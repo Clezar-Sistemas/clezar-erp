@@ -10,6 +10,7 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { reciboDaVenda } from "./recibo";
+import { EditarVenda } from "./EditarVenda";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { DevolverVenda } from "./DevolverVenda";
 import { cancelarVenda, obterVenda, type StatusDaVenda, type Venda } from "./api";
@@ -28,7 +29,7 @@ interface Props {
   /** Depois de cancelar ou devolver: a lista se atualiza. */
   aoCancelada: () => void;
   /** Já abre fazendo isto (veio do menu da lista). */
-  acaoInicial?: "devolver" | "cancelar";
+  acaoInicial?: "devolver" | "cancelar" | "editar";
 }
 
 /** A venda por inteiro (dados, itens, pagamentos e o resumo do recebimento) e o cancelamento, que pede o motivo. */
@@ -40,11 +41,12 @@ export function DetalheDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: 
   );
 }
 
-function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vendaId: string; aoFechar: () => void; aoCancelada: () => void; acaoInicial?: "devolver" | "cancelar" }) {
+function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vendaId: string; aoFechar: () => void; aoCancelada: () => void; acaoInicial?: "devolver" | "cancelar" | "editar" }) {
   const notificar = useNotificar();
   const imprimir = useImprimirDocumento();
   const [venda, setVenda] = useState<Venda | null>(null);
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
+  const [editando, setEditando] = useState(acaoInicial === "editar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [devolvendo, setDevolvendo] = useState(acaoInicial === "devolver");
@@ -238,6 +240,9 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           <Button type="button" variante="contorno" motivoDesabilitado={venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo."} onClick={() => void imprimir(reciboDaVenda(venda))}>
             Recibo em PDF
           </Button>
+          <Button type="button" variante="contorno" motivoDesabilitado={venda.status === "Gerada" ? undefined : "A venda está cancelada."} onClick={() => setEditando(true)}>
+            Editar
+          </Button>
           {venda.status === "Gerada" && (
             <Button type="button" variante="contorno" motivoDesabilitado={venda.itens.some((i) => Number(i.quantidade) > Number(i.devolvida)) ? undefined : "Tudo já foi devolvido."} onClick={() => setDevolvendo(true)}>
               Trocar ou devolver
@@ -253,6 +258,15 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </Button>
         </div>
       )}
+      <EditarVenda
+        venda={editando && venda.status === "Gerada" ? venda : null}
+        aoFechar={() => setEditando(false)}
+        aoAlterada={(atualizada) => {
+          setVenda(atualizada);
+          setEditando(false);
+          aoCancelada();
+        }}
+      />
       <DevolverVenda
         venda={devolvendo ? venda : null}
         aoFechar={() => setDevolvendo(false)}
