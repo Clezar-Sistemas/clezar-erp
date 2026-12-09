@@ -3,7 +3,7 @@ import { useCallback, useRef, type RefObject } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { paraBase64 } from "@/shared/lib/imagem";
-import { CampoDuasOpcoes, CampoSelecao, CampoTexto, CampoValor } from "@/shared/form/campos";
+import { CampoDuasOpcoes, CampoFlag, CampoSelecao, CampoTexto, CampoValor } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { carregarMarcas } from "@/features/estoque/marcas/api";
@@ -18,9 +18,8 @@ import { CampoDeCategoria } from "@/features/estoque/categorias/CampoDeCategoria
 import { adicionarImagem, atualizarProduto, criarProduto, obterProduto, type PedidoDeProduto, type ProdutoCompleto } from "./api";
 import { CADASTRO_DE_PRODUTOS } from "./cadastro";
 import { CampoDeSelos } from "./CampoDeSelos";
-import { EstoqueInicial } from "./EstoqueInicial";
+import { GradeETamanhos } from "./GradeETamanhos";
 import { ImagensDoProduto, useFotosDoProduto } from "./ImagensDoProduto";
-import { SkusDoProduto } from "./SkusDoProduto";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { deProdutoParaValores, esquemaDeProduto, paraPedido, VALORES_EM_BRANCO, type ValoresDeProduto } from "./valores";
 
@@ -80,58 +79,66 @@ function CamposDoProduto({ form, registro, atualizando, fotosPendentes }: { form
 
   return (
     // Os campos numa coluna e as fotos ao lado; em janela estreita as fotos vão para baixo.
-    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <SecaoDoFormulario icone={<IconeProduto />} titulo={CADASTRO_DE_PRODUTOS.dados} className="sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
-          </div>
-          <CampoTexto controle={form.control} nome="referencia" rotulo="Referência" />
+    <div className="flex flex-col gap-6">
+      <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_30rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <SecaoDoFormulario icone={<IconeProduto />} titulo={CADASTRO_DE_PRODUTOS.dados} className="sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
+            </div>
+            <CampoTexto controle={form.control} nome="referencia" rotulo="Referência" />
 
-          <CampoSelecao controle={form.control} nome="marcaId" rotulo="Marca" obrigatorio digitavel somenteDaLista opcoes={marcas.opcoes} />
-          <CampoSelecao controle={form.control} nome="colecaoId" rotulo="Coleção" vazio="Sem coleção" digitavel somenteDaLista vazioSemTexto opcoes={colecoes.opcoes} />
-          <CampoSelecao controle={form.control} nome="composicaoId" rotulo="Composição" vazio="Sem composição" digitavel somenteDaLista vazioSemTexto opcoes={composicoes.opcoes} />
+            <CampoSelecao controle={form.control} nome="marcaId" rotulo="Marca" obrigatorio digitavel somenteDaLista opcoes={marcas.opcoes} />
+            <CampoSelecao controle={form.control} nome="colecaoId" rotulo="Coleção" vazio="Sem coleção" digitavel somenteDaLista vazioSemTexto opcoes={colecoes.opcoes} />
+            <CampoSelecao controle={form.control} nome="composicaoId" rotulo="Composição" vazio="Sem composição" digitavel somenteDaLista vazioSemTexto opcoes={composicoes.opcoes} />
 
-          <div className="sm:col-span-2">
-            <CampoDeCategoria controle={form.control} nome="categoriaId" rotulo="Categoria" vazio="Sem categoria" />
-          </div>
-          <CampoDuasOpcoes controle={form.control} nome="fechado" rotulo="Modalidade" opcaoFalsa="Aberto" opcaoVerdadeira="Fechado" />
-        </SecaoDoFormulario>
+            <div className="sm:col-span-2">
+              <CampoDeCategoria controle={form.control} nome="categoriaId" rotulo="Categoria" vazio="Sem categoria" />
+            </div>
+            <CampoDuasOpcoes controle={form.control} nome="fechado" rotulo="Modalidade" opcaoFalsa="Aberto" opcaoVerdadeira="Fechado" />
+          </SecaoDoFormulario>
 
-        <SecaoDoFormulario icone={<IconeCarteira />} titulo="Preços" className="sm:grid-cols-3">
-          <CampoValor controle={form.control} nome="precoVarejo" rotulo="Preço de varejo" />
-          <CampoValor controle={form.control} nome="precoAtacado" rotulo="Preço de atacado" />
-          <CampoValor controle={form.control} nome="custo" rotulo="Custo" ajuda="Só para a margem. Zerado = não informado." />
-        </SecaoDoFormulario>
+          <SecaoDoFormulario icone={<IconeCarteira />} titulo="Preços" className="sm:grid-cols-3">
+            <CampoValor controle={form.control} nome="precoVarejo" rotulo="Preço de varejo" />
+            <CampoValor controle={form.control} nome="precoAtacado" rotulo="Preço de atacado" />
+            <CampoValor controle={form.control} nome="custo" rotulo="Custo" ajuda="Só para a margem. Zerado = não informado." />
+            <div className="whitespace-nowrap sm:col-span-3">
+              <CampoFlag controle={form.control} nome="precoPorTamanho" rotulo="Preço por tamanho" ajuda="Cada tamanho pode ter o seu preço, definido em Grade e tamanhos; o que ficar em branco usa o do produto." />
+            </div>
+          </SecaoDoFormulario>
+        </div>
 
-        <SecaoDoFormulario icone={<IconeGrade />} titulo="Grade e tamanhos" className="items-start sm:grid-cols-12">
-          <div className="sm:col-span-4">
-            <CampoSelecao
-              controle={form.control}
-              nome="gradeId"
-              rotulo="Grade"
-              obrigatorio
-              digitavel
-              somenteDaLista
-              opcoes={grades.opcoes}
-              // A grade se escolhe na criação; depois dela saem os SKUs e ela não muda mais.
-              desabilitado={atualizando}
-              ajuda={atualizando ? "A grade não muda depois de cadastrada." : "Cada tamanho vira um SKU."}
-            />
-          </div>
-          <div className="sm:col-span-8">
-            {registro && atualizando ? <SkusDoProduto produtoId={registro.id} skus={registro.skus} /> : <EstoqueInicial form={form} tamanhos={tamanhosDaGrade} />}
-          </div>
-        </SecaoDoFormulario>
-
-        <SecaoDoFormulario icone={<IconeSelo />} titulo="Selos">
-          <div className="sm:col-span-2">
-            <CampoDeSelos controle={form.control} atuais={registro?.selos ?? []} />
-          </div>
-        </SecaoDoFormulario>
+        <ImagensDoProduto fotos={fotos} />
       </div>
 
-      <ImagensDoProduto fotos={fotos} />
+      <div className="border-t border-borda" />
+
+      <GradeETamanhos
+        form={form}
+        registro={registro}
+        atualizando={atualizando}
+        tamanhosDaGrade={tamanhosDaGrade}
+        campoDaGrade={
+          <CampoSelecao
+            controle={form.control}
+            nome="gradeId"
+            rotulo="Grade"
+            obrigatorio
+            digitavel
+            somenteDaLista
+            opcoes={grades.opcoes}
+            // A grade se escolhe na criação; depois dela saem os SKUs e ela não muda mais.
+            desabilitado={atualizando}
+            ajuda={atualizando ? "A grade não muda depois de cadastrada." : "Cada tamanho vira um SKU."}
+          />
+        }
+      />
+
+      <SecaoDoFormulario icone={<IconeSelo />} titulo="Selos">
+        <div className="sm:col-span-2">
+          <CampoDeSelos controle={form.control} atuais={registro?.selos ?? []} />
+        </div>
+      </SecaoDoFormulario>
     </div>
   );
 }

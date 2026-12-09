@@ -120,6 +120,13 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
             return ResultadoDeProduto.Erro(FalhaDeProduto.EstoqueInicialInvalido);
         }
 
+        var nomesDosPrecos = (dados.PrecosDosTamanhos ?? []).Select(e => e.Tamanho.Trim().ToUpperInvariant()).ToList();
+        if (nomesDosPrecos.Distinct().Count() != nomesDosPrecos.Count || nomesDosPrecos.Any(n => !tamanhos.Any(t => t.Nome.Equals(n, StringComparison.OrdinalIgnoreCase))))
+        {
+            return ResultadoDeProduto.Erro(FalhaDeProduto.PrecoDeTamanhoInvalido);
+        }
+
+        AplicarPrecosDosTamanhos(produto, skus, tamanhos.ToDictionary(t => t.Id, t => t.Nome), dados);
         db.Produtos.Add(produto);
         db.Skus.AddRange(skus);
         db.ProdutoSelos.AddRange((dados.SeloIds ?? []).Distinct().Select(s => new ProdutoSelo { ProdutoId = produto.Id, SeloId = s }));
@@ -165,6 +172,20 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         }
 
         Preencher(produto, dados, referencia);
+        var skusDoProduto = await db.Skus.Include(s => s.Tamanho).Where(s => s.ProdutoId == id).ToListAsync(ct);
+        var nomesDosPrecos = (dados.PrecosDosTamanhos ?? []).Select(e => e.Tamanho.Trim().ToUpperInvariant()).ToList();
+        if (nomesDosPrecos.Distinct().Count() != nomesDosPrecos.Count || nomesDosPrecos.Any(n => !skusDoProduto.Any(s => s.Tamanho.Nome.Equals(n, StringComparison.OrdinalIgnoreCase))))
+        {
+            return ResultadoDeProduto.Erro(FalhaDeProduto.PrecoDeTamanhoInvalido);
+        }
+
+        AplicarPrecosDosTamanhos(produto, skusDoProduto, skusDoProduto.ToDictionary(s => s.TamanhoId, s => s.Tamanho.Nome), dados);
+        if (skusDoProduto.Any(s => db.Entry(s).State == EntityState.Modified))
+        {
+            // Mudar só o preço de um tamanho também é editar o produto: muda a versão e vale o controle de edição concorrente.
+            db.Entry(produto).Property(x => x.Nome).IsModified = true;
+        }
+
         if (dados.SeloIds is not null)
         {
             await TrocarSelosAsync(produto, dados.SeloIds, ct);
@@ -204,6 +225,36 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         db.Entry(produto).Property(p => p.Nome).IsModified = true;
     }
 
+    /// <summary>
+    /// Desligado o preço por tamanho, os SKUs voltam a ficar sem preço próprio. Ligado, cada tamanho recebe o que veio na lista
+    /// (em branco usa o do produto); a lista nula mantém o que os tamanhos já têm.
+    /// </summary>
+    private static void AplicarPrecosDosTamanhos(Produto produto, IReadOnlyList<Sku> skus, Dictionary<Guid, string> nomes, ProdutoRequest dados)
+    {
+        if (!dados.PrecoPorTamanho)
+        {
+            foreach (var sku in skus)
+            {
+                sku.PrecoVarejo = null;
+                sku.PrecoAtacado = null;
+            }
+
+            return;
+        }
+
+        if (dados.PrecosDosTamanhos is null)
+        {
+            return;
+        }
+
+        foreach (var sku in skus)
+        {
+            var preco = dados.PrecosDosTamanhos.FirstOrDefault(e => e.Tamanho.Trim().Equals(nomes[sku.TamanhoId], StringComparison.OrdinalIgnoreCase));
+            sku.PrecoVarejo = preco?.PrecoVarejo;
+            sku.PrecoAtacado = preco?.PrecoAtacado;
+        }
+    }
+
     private static void Preencher(Produto produto, ProdutoRequest dados, string referencia)
     {
         produto.Referencia = referencia;
@@ -215,6 +266,7 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
         produto.Fechado = dados.Fechado;
         produto.PrecoVarejo = dados.PrecoVarejo;
         produto.PrecoAtacado = dados.PrecoAtacado;
+        produto.PrecoPorTamanho = dados.PrecoPorTamanho;
         produto.Custo = dados.Custo;
     }
 
@@ -332,9 +384,10 @@ public sealed class ProdutoService(ClezarDbContext db, IArmazenamentoDeImagens a
             p.Grade.Nome,
             p.PrecoVarejo,
             p.PrecoAtacado,
+            p.PrecoPorTamanho,
             p.Custo,
             p.Ativo,
-            [.. p.Skus.OrderBy(s => s.Tamanho.Ordem).Select(s => new SkuDto(s.Id, s.TamanhoId, s.Tamanho.Nome, s.Saldo?.Quantidade ?? 0))],
+            [.. p.Skus.OrderBy(s => s.Tamanho.Ordem).Select(s => new SkuDto(s.Id, s.TamanhoId, s.Tamanho.Nome, s.Saldo?.Quantidade ?? 0, p.PrecoPorTamanho ? s.PrecoVarejo : null, p.PrecoPorTamanho ? s.PrecoAtacado : null))],
             [.. p.Imagens.OrderBy(i => i.Ordem).Select((i, posicao) => new ImagemDto(i.Id, armazenamento.UrlDe(i.Chave), posicao == 0))],
             [.. p.Selos.OrderBy(s => s.Selo.Nome).Select(s => new SeloDoProdutoDto(s.SeloId, s.Selo.Nome, s.Selo.ImagemChave is null ? null : armazenamento.UrlDe(s.Selo.ImagemChave)))],
             p.Version);

@@ -207,7 +207,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
     <section
       aria-label="Fotos do produto"
       className={cn(
-        "mx-auto flex w-full max-w-[26rem] flex-col gap-3 rounded-padrao",
+        "mx-auto flex w-full max-w-[30rem] flex-col gap-3 rounded-padrao",
         arrastando > 0 &&
           "outline-2 outline-offset-4 outline-dashed outline-primaria",
       )}
@@ -264,11 +264,11 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
           )}
         </div>
 
-        <ul className="grid w-32 shrink-0 grid-flow-col grid-cols-2 grid-rows-5 gap-1.5" aria-label="Miniaturas">
+        <ul className="grid w-36 shrink-0 grid-flow-col grid-cols-2 grid-rows-5 gap-1.5" aria-label="Miniaturas">
           {lista.map((foto, i) => (
             <li
               key={foto.id}
-              className={cn("aspect-square min-w-0 rounded-padrao", foto.id === levando && "opacity-40", sobre === foto.id && levando !== foto.id && "ring-2 ring-primaria")}
+              className={cn("aspect-[3/4] min-w-0 rounded-padrao", foto.id === levando && "opacity-40", sobre === foto.id && levando !== foto.id && "ring-2 ring-primaria")}
               draggable={!somenteLeitura && !fotos.ocupado && lista.length > 1}
               onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = "move";
@@ -311,7 +311,7 @@ export function ImagensDoProduto({ fotos }: { fotos: FotosDoProduto }) {
           {Array.from({ length: MAXIMO_DE_FOTOS - lista.length }, (_, k) => {
             const adiciona = k === 0 && !somenteLeitura;
             return (
-              <li key={`vazio-${k}`} className="aspect-square min-w-0">
+              <li key={`vazio-${k}`} className="aspect-[3/4] min-w-0">
                 <button
                   type="button"
                   aria-label={adiciona ? "Espaço para uma nova foto" : undefined}

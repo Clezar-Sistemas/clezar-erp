@@ -44,6 +44,8 @@ insert into produto_imagens (id, empresa_id, produto_id, chave, tipo_do_arquivo,
 select gen_random_uuid(), p.empresa_id, p.id, 'https://picsum.photos/seed/' || p.referencia || '-' || f.n || '/800/1000', 'image/jpeg', f.n, now(), now()
 from produtos p
 cross join lateral generate_series(0, (ascii(right(p.referencia, 1)) % 3)) as f(n);
+-- Os selos também ganham imagem (a mesma regra: o endereço direto vale como chave).
+update selos set imagem_chave = 'https://picsum.photos/seed/selo-' || lower(regexp_replace(nome, '[^a-zA-Z0-9]+', '-', 'g')) || '/160/160' where imagem_chave is null;
 SQL
 
 kill $api 2>/dev/null || true

@@ -120,7 +120,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
         if (quantidade <= 0) continue;
         const existente = resultado.findIndex((l) => l.skuId === t.skuId);
         if (existente >= 0) resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade };
-        else resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, tamanho: t.tamanho, quantidade, preco: emCentavos(produto.precoVarejo) });
+        else resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, tamanho: t.tamanho, quantidade, preco: emCentavos(t.precoVarejo ?? produto.precoVarejo) });
       }
       return resultado;
     });

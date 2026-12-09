@@ -75,8 +75,8 @@ export function adicionarAoCarrinho(carrinho: LinhaDoCarrinho[], produto: Produt
       resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade, saldo: Number(t.saldo) };
       continue;
     }
-    const varejo = emCentavos(produto.precoVarejo);
-    const atacado = emCentavos(produto.precoAtacado);
+    const varejo = emCentavos(t.precoVarejo ?? produto.precoVarejo);
+    const atacado = emCentavos(t.precoAtacado ?? produto.precoAtacado);
     resultado.push({
       chave: crypto.randomUUID(),
       skuId: t.skuId,

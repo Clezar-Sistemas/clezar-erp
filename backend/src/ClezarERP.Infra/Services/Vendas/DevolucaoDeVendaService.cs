@@ -225,7 +225,12 @@ public sealed class DevolucaoDeVendaService(
         var ids = troca.Select(i => i.SkuId).Distinct().ToList();
         var precos = await db.Skus.AsNoTracking()
             .Where(s => ids.Contains(s.Id))
-            .Select(s => new { s.Id, s.Produto.PrecoVarejo, s.Produto.PrecoAtacado })
+            .Select(s => new
+            {
+                s.Id,
+                PrecoVarejo = s.Produto.PrecoPorTamanho && s.PrecoVarejo != null ? s.PrecoVarejo.Value : s.Produto.PrecoVarejo,
+                PrecoAtacado = s.Produto.PrecoPorTamanho && s.PrecoAtacado != null ? s.PrecoAtacado.Value : s.Produto.PrecoAtacado,
+            })
             .ToDictionaryAsync(s => s.Id, s => tipo == TipoDePreco.Atacado ? s.PrecoAtacado : s.PrecoVarejo, ct);
         return precos.Count == ids.Count ? precos : null;
     }

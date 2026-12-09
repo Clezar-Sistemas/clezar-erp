@@ -14,7 +14,7 @@ public sealed class ConsultasDeEstoqueService(ClezarDbContext db, TimeProvider r
         var hoje = RelogioDoBrasil.Hoje(relogio);
         var saldos = await db.Saldos.AsNoTracking()
             .Where(s => s.Quantidade > 0)
-            .Join(db.Skus, s => s.SkuId, k => k.Id, (s, k) => new { s.Quantidade, k.Produto.Id, k.Produto.Referencia, k.Produto.Nome, k.Produto.Custo, k.Produto.PrecoVarejo, k.Produto.CriadoEm })
+            .Join(db.Skus, s => s.SkuId, k => k.Id, (s, k) => new { s.Quantidade, k.Produto.Id, k.Produto.Referencia, k.Produto.Nome, k.Produto.Custo, PrecoVarejo = k.Produto.PrecoPorTamanho && k.PrecoVarejo != null ? k.PrecoVarejo.Value : k.Produto.PrecoVarejo, k.Produto.CriadoEm })
             .ToListAsync(ct);
         var ultimas = await db.ItensDeVenda.AsNoTracking()
             .Where(i => i.Venda.Status == StatusDaVenda.Gerada)
@@ -23,13 +23,13 @@ public sealed class ConsultasDeEstoqueService(ClezarDbContext db, TimeProvider r
             .ToDictionaryAsync(u => u.ProdutoId, u => u.Data, ct);
 
         var linhas = saldos
-            .GroupBy(s => new { s.Id, s.Referencia, s.Nome, s.Custo, s.PrecoVarejo, s.CriadoEm })
+            .GroupBy(s => new { s.Id, s.Referencia, s.Nome, s.Custo, s.CriadoEm })
             .Select(g =>
             {
                 var pecas = g.Sum(s => s.Quantidade);
                 DateOnly? ultima = ultimas.TryGetValue(g.Key.Id, out var data) ? data : null;
                 var desde = ultima ?? DateOnly.FromDateTime(g.Key.CriadoEm);
-                return new LinhaDaPosicaoDto(g.Key.Id, g.Key.Referencia, g.Key.Nome, pecas, g.Key.Custo is > 0 ? pecas * g.Key.Custo : null, pecas * g.Key.PrecoVarejo, ultima, Math.Max(hoje.DayNumber - desde.DayNumber, 0));
+                return new LinhaDaPosicaoDto(g.Key.Id, g.Key.Referencia, g.Key.Nome, pecas, g.Key.Custo is > 0 ? pecas * g.Key.Custo : null, g.Sum(s => s.Quantidade * s.PrecoVarejo), ultima, Math.Max(hoje.DayNumber - desde.DayNumber, 0));
             })
             .OrderByDescending(l => l.DiasSemVender)
             .ThenBy(l => l.Referencia, StringComparer.CurrentCultureIgnoreCase)

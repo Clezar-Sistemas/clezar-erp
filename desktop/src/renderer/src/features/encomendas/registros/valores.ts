@@ -53,7 +53,7 @@ export function adicionarAoPedido(linhas: LinhaDaEncomenda[], produto: ProdutoPa
         resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + parte.quantidade, saldo };
         continue;
       }
-      resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, preco: emCentavos(produto.precoVarejo), saldo, ...parte });
+      resultado.push({ chave: crypto.randomUUID(), skuId: t.skuId, referencia: produto.referencia, nome: produto.nome, imagemUrl: produto.imagemUrl, produtoId: produto.produtoId, tamanho: t.tamanho, preco: emCentavos(t.precoVarejo ?? produto.precoVarejo), saldo, ...parte });
     }
   }
   return resultado;

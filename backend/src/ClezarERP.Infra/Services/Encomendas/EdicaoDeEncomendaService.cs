@@ -61,7 +61,7 @@ public sealed class EdicaoDeEncomendaService(
         var antigos = atual.Itens.ToDictionary(i => (i.SkuId, i.DoEstoque));
         var novos = dados.Itens
             .GroupBy(i => (i.SkuId, i.DoEstoque))
-            .Select(g => (g.Key, Quantidade: g.Sum(i => i.Quantidade), Preco: g.First().PrecoUnitario ?? (antigos.TryGetValue(g.Key, out var a) ? a.PrecoUnitario : skus[g.Key.SkuId].Produto.PrecoVarejo)))
+            .Select(g => (g.Key, Quantidade: g.Sum(i => i.Quantidade), Preco: g.First().PrecoUnitario ?? (antigos.TryGetValue(g.Key, out var a) ? a.PrecoUnitario : skus[g.Key.SkuId].PrecoVarejoEfetivo)))
             .ToList();
 
         var teveEntrega = atual.Itens.Any(i => i.Entregue > 0);

@@ -5,6 +5,9 @@ export interface TamanhoParaPdv {
   skuId: string;
   tamanho: string;
   saldo: number | string;
+  /** O preço deste tamanho, quando difere do produto (preço por tamanho); sem ele vale o do produto. */
+  precoVarejo?: number | string;
+  precoAtacado?: number | string;
 }
 
 /** O produto como a busca do PDV (vendas, fichas, encomendas) precisa: preços, foto e o saldo de cada tamanho. */

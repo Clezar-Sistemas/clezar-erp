@@ -214,7 +214,7 @@ public sealed class EncomendaService(
         {
             var primeiro = item.First();
             var quantidade = item.Sum(i => i.Quantidade);
-            encomenda.Itens.Add(new ItemDeEncomenda { EncomendaId = encomenda.Id, Ordem = ordem++, SkuId = item.Key.SkuId, Solicitada = quantidade, Fabricada = item.Key.DoEstoque ? quantidade : 0, DoEstoque = item.Key.DoEstoque, PrecoUnitario = primeiro.PrecoUnitario ?? skus[item.Key.SkuId].Produto.PrecoVarejo });
+            encomenda.Itens.Add(new ItemDeEncomenda { EncomendaId = encomenda.Id, Ordem = ordem++, SkuId = item.Key.SkuId, Solicitada = quantidade, Fabricada = item.Key.DoEstoque ? quantidade : 0, DoEstoque = item.Key.DoEstoque, PrecoUnitario = primeiro.PrecoUnitario ?? skus[item.Key.SkuId].PrecoVarejoEfetivo });
         }
 
         encomenda.Reavaliar();
@@ -419,7 +419,7 @@ public sealed class EncomendaService(
 
         var itensDaVenda = new List<ItemDeVendaDeDocumento>();
         itensDaVenda.AddRange(dados.Itens.Select(p => new ItemDeVendaDeDocumento(itens[p.ItemDeEncomendaId].SkuId, p.Quantidade, itens[p.ItemDeEncomendaId].PrecoUnitario, 0m, OrigemDoItem.Encomenda, p.ItemDeEncomendaId)));
-        itensDaVenda.AddRange(dados.ItensDeEstoque.Select(e => new ItemDeVendaDeDocumento(e.SkuId, e.Quantidade, e.PrecoUnitario ?? skusDoEstoque[e.SkuId].Produto.PrecoVarejo, e.Desconto, OrigemDoItem.Estoque, null)));
+        itensDaVenda.AddRange(dados.ItensDeEstoque.Select(e => new ItemDeVendaDeDocumento(e.SkuId, e.Quantidade, e.PrecoUnitario ?? skusDoEstoque[e.SkuId].PrecoVarejoEfetivo, e.Desconto, OrigemDoItem.Estoque, null)));
 
         var total = itensDaVenda.Sum(i => decimal.Round(i.Quantidade * i.PrecoUnitario!.Value, 2, MidpointRounding.AwayFromZero) - i.Desconto) - dados.Desconto;
         if (total <= 0)

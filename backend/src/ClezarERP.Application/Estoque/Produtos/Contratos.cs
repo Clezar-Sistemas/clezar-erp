@@ -22,8 +22,8 @@ public sealed record ProdutoResumoDto(
     bool Ativo,
     string? ImagemUrl);
 
-/// <summary>Um SKU do produto, na ordem dos tamanhos da grade.</summary>
-public sealed record SkuDto(Guid Id, Guid TamanhoId, string Tamanho, int Saldo);
+/// <summary>Um SKU do produto, na ordem dos tamanhos da grade. Os preços só vêm preenchidos com o preço por tamanho ligado.</summary>
+public sealed record SkuDto(Guid Id, Guid TamanhoId, string Tamanho, int Saldo, decimal? PrecoVarejo = null, decimal? PrecoAtacado = null);
 
 public sealed record ProdutoDto(
     Guid Id,
@@ -42,6 +42,7 @@ public sealed record ProdutoDto(
     string Grade,
     decimal PrecoVarejo,
     decimal PrecoAtacado,
+    bool PrecoPorTamanho,
     decimal? Custo,
     bool Ativo,
     IReadOnlyList<SkuDto> Skus,
@@ -70,7 +71,15 @@ public sealed record ProdutoRequest(
     decimal? Custo,
     IReadOnlyList<EstoqueInicialRequest>? EstoqueInicial,
     uint? Versao,
-    IReadOnlyList<Guid>? SeloIds = null);
+    IReadOnlyList<Guid>? SeloIds = null,
+    bool PrecoPorTamanho = false,
+    IReadOnlyList<PrecoDoTamanhoRequest>? PrecosDosTamanhos = null);
+
+/// <summary>
+/// O preço de um tamanho (pelo nome, dentro da grade do produto). Em branco usa o preço do produto. Só vale com
+/// <c>PrecoPorTamanho</c> ligado; a lista nula mantém os preços que os tamanhos têm.
+/// </summary>
+public sealed record PrecoDoTamanhoRequest(string Tamanho, decimal? PrecoVarejo, decimal? PrecoAtacado);
 
 /// <summary>Quantas peças de um tamanho (pelo nome, dentro da grade do produto) já há no estoque ao cadastrar.</summary>
 public sealed record EstoqueInicialRequest(string Tamanho, int Quantidade);
@@ -87,6 +96,7 @@ public enum FalhaDeProduto
     GradeInvalida,
     GradeNaoMuda,
     EstoqueInicialInvalido,
+    PrecoDeTamanhoInvalido,
     ImagemNaoEncontrada,
     ImagemInvalida,
     LimiteDeImagens,
