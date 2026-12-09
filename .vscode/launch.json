@@ -5,7 +5,7 @@
       "name": "API (hot reload)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "dotnet watch run --project backend/src/ClezarERP.Api --launch-profile http",
+      "command": "scripts/api-dev.sh",
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "api-hot-reload-preparar",
       "postDebugTask": "liberar-api"
