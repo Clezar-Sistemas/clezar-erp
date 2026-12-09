@@ -29,10 +29,10 @@ export function CampoDeSelos({ controle, atuais }: { controle: Control<ValoresDe
   }
 
   return (
-    <div role="group" aria-label="Selos" className="flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="Selos" className="flex flex-wrap items-center gap-2.5">
       {escolhidos.map((selo) => (
-        <span key={selo.id} className="flex items-center gap-2 rounded-full border border-primaria bg-primaria/10 py-1.5 pl-3 pr-2 text-sm font-medium">
-          {selo.imagemUrl && <img src={selo.imagemUrl} alt="" className="size-5 object-contain" />}
+        <span key={selo.id} className="flex items-center gap-2.5 rounded-padrao border border-primaria bg-primaria/10 py-1.5 pl-1.5 pr-2 text-sm font-medium">
+          {selo.imagemUrl && <img src={selo.imagemUrl} alt="" className="size-10 shrink-0 rounded-sm bg-fundo object-contain" />}
           {selo.nome}
           {!somenteLeitura && (
             <button type="button" aria-label={`Remover selo ${selo.nome}`} className="cursor-pointer rounded-full p-0.5 text-suave hover:text-texto" onClick={() => field.onChange(field.value.filter((id) => id !== selo.id))}>
@@ -57,7 +57,7 @@ export function CampoDeSelos({ controle, atuais }: { controle: Control<ValoresDe
           Adicionar selo
         </button>
       )}
-      {menu && <MenuDeAcoes x={menu.x} y={menu.y} rotulo="Selos disponíveis" aoFechar={() => setMenu(null)} itens={faltam.map((s) => ({ id: s.id, rotulo: s.nome, aoClicar: () => field.onChange([...field.value, s.id]) }))} />}
+      {menu && <MenuDeAcoes x={menu.x} y={menu.y} rotulo="Selos disponíveis" aoFechar={() => setMenu(null)} itens={faltam.map((s) => ({ id: s.id, rotulo: s.nome, icone: s.imagemUrl ? <img src={s.imagemUrl} alt="" className="size-6 object-contain" /> : undefined, aoClicar: () => field.onChange([...field.value, s.id]) }))} />}
     </div>
   );
 }

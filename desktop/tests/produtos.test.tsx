@@ -237,6 +237,20 @@ describe("cadastro de produto", () => {
     expect(screen.queryByRole("button", { name: /Inativar|Reativar/ })).not.toBeInTheDocument();
   });
 
+  it("com o preço por tamanho ligado, cada tamanho ganha campos de varejo e atacado embaixo", async () => {
+    api.obterProduto.mockResolvedValue({ registro: completo({ precoPorTamanho: true, skus: [{ id: "s1", tamanhoId: "t1", tamanho: "P", saldo: 5, precoVarejo: 60, precoAtacado: null }, { id: "s2", tamanhoId: "t2", tamanho: "M", saldo: 0, precoVarejo: null, precoAtacado: null }] }), status: 200 });
+    render(
+      <Provedores rota="estoque/produtos/p1/editar">
+        <ProdutoFormulario id="p1" editar />
+      </Provedores>,
+    );
+
+    await screen.findByDisplayValue("R001");
+    expect(screen.getByLabelText("Preço de varejo do tamanho P")).toHaveValue("R$ 60,00");
+    expect(screen.getByLabelText("Preço de atacado do tamanho P")).toBeInTheDocument();
+    expect(screen.getByLabelText("Preço de varejo do tamanho M")).toBeInTheDocument();
+  });
+
   it("a modalidade é uma escolha entre Aberto e Fechado", async () => {
     api.obterProduto.mockResolvedValue({ registro: completo(), status: 200 });
     api.atualizarProduto.mockResolvedValue({ ok: true, registro: completo({ fechado: true, versao: 5 }) });

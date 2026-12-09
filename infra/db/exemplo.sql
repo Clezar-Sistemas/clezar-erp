@@ -9382,26 +9382,26 @@ ALTER TABLE public.produto_imagens ENABLE TRIGGER ALL;
 ALTER TABLE public.selos DISABLE TRIGGER ALL;
 
 INSERT INTO public.selos (id, imagem_chave, criado_em, atualizado_em, empresa_id, nome, ativo) VALUES
-	('01a25b87-b1c9-78c5-9b89-173e7ff78d11', NULL, '2026-12-09 15:59:09.25798+00', '2026-12-09 15:59:09.25798+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Novidade', true),
-	('01a25b87-b1d4-7a5b-b439-8064d110e64c', NULL, '2026-12-09 15:59:09.268263+00', '2026-12-09 15:59:09.268263+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Promoção', true),
-	('01a25b87-b1da-70c6-98fc-fc0ad81fbea0', NULL, '2026-12-09 15:59:09.274089+00', '2026-12-09 15:59:09.274089+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', '100% algodão', true),
-	('01a25b87-b1de-72d3-ad2b-1ab878d8035f', NULL, '2026-12-09 15:59:09.278385+00', '2026-12-09 15:59:09.278385+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Brilha no escuro', true),
-	('01a25b87-b1e1-740f-8dde-65bc19a6ef3e', NULL, '2026-12-09 15:59:09.2815+00', '2026-12-09 15:59:09.2815+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Edição limitada', true),
-	('01a25b87-dbd5-733b-a040-4ad3d3df57e1', NULL, '2026-12-09 15:59:20.021826+00', '2026-12-09 15:59:20.021826+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Novidade', true),
-	('01a25b87-dbd8-7116-94e7-b12a3e627321', NULL, '2026-12-09 15:59:20.024735+00', '2026-12-09 15:59:20.024735+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Promoção', true),
-	('01a25b87-dbdb-760b-9e7d-87507174a464', NULL, '2026-12-09 15:59:20.027936+00', '2026-12-09 15:59:20.027936+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', '100% algodão', true),
-	('01a25b87-dbde-7f34-a678-38ae932b2eeb', NULL, '2026-12-09 15:59:20.030921+00', '2026-12-09 15:59:20.030921+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Brilha no escuro', true),
-	('01a25b87-dbe2-7455-b733-14313af91e71', NULL, '2026-12-09 15:59:20.034072+00', '2026-12-09 15:59:20.034072+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Edição limitada', true),
-	('01a25b87-ec5e-7268-95d3-9388fb3aceb1', NULL, '2026-12-09 15:59:24.254467+00', '2026-12-09 15:59:24.254467+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Novidade', true),
-	('01a25b87-ec60-7156-a171-a3b83cf5cb4d', NULL, '2026-12-09 15:59:24.256197+00', '2026-12-09 15:59:24.256197+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Promoção', true),
-	('01a25b87-ec61-7b95-be04-cb264ebbe35f', NULL, '2026-12-09 15:59:24.257862+00', '2026-12-09 15:59:24.257862+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', '100% algodão', true),
-	('01a25b87-ec63-73bf-93d6-1d012c078159', NULL, '2026-12-09 15:59:24.259737+00', '2026-12-09 15:59:24.259737+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Brilha no escuro', true),
-	('01a25b87-ec65-7db2-b9cd-aa729b09106b', NULL, '2026-12-09 15:59:24.261648+00', '2026-12-09 15:59:24.261648+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Edição limitada', true),
-	('01a25b87-f4b4-7648-ab7f-30fd570ccd02', NULL, '2026-12-09 15:59:26.388409+00', '2026-12-09 15:59:26.388409+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Novidade', true),
-	('01a25b87-f4b6-727c-9926-cef9fe6bb1b2', NULL, '2026-12-09 15:59:26.390288+00', '2026-12-09 15:59:26.390288+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Promoção', true),
-	('01a25b87-f4b8-7186-aac7-4527a0aa9030', NULL, '2026-12-09 15:59:26.3922+00', '2026-12-09 15:59:26.3922+00', '01a25b87-ad42-7428-97fd-ce06000b217e', '100% algodão', true),
-	('01a25b87-f4ba-715e-aea0-4863216d0a01', NULL, '2026-12-09 15:59:26.394881+00', '2026-12-09 15:59:26.394881+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Brilha no escuro', true),
-	('01a25b87-f4bd-7d00-83bf-35ba50ebe42a', NULL, '2026-12-09 15:59:26.397769+00', '2026-12-09 15:59:26.397769+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Edição limitada', true);
+	('01a25b87-b1c9-78c5-9b89-173e7ff78d11', 'https://picsum.photos/seed/selo-novidade/160/160', '2026-12-09 15:59:09.25798+00', '2026-12-09 15:59:09.25798+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Novidade', true),
+	('01a25b87-b1d4-7a5b-b439-8064d110e64c', 'https://picsum.photos/seed/selo-promocao/160/160', '2026-12-09 15:59:09.268263+00', '2026-12-09 15:59:09.268263+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Promoção', true),
+	('01a25b87-b1da-70c6-98fc-fc0ad81fbea0', 'https://picsum.photos/seed/selo-100-algodao/160/160', '2026-12-09 15:59:09.274089+00', '2026-12-09 15:59:09.274089+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', '100% algodão', true),
+	('01a25b87-b1de-72d3-ad2b-1ab878d8035f', 'https://picsum.photos/seed/selo-brilha-no-escuro/160/160', '2026-12-09 15:59:09.278385+00', '2026-12-09 15:59:09.278385+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Brilha no escuro', true),
+	('01a25b87-b1e1-740f-8dde-65bc19a6ef3e', 'https://picsum.photos/seed/selo-edicao-limitada/160/160', '2026-12-09 15:59:09.2815+00', '2026-12-09 15:59:09.2815+00', '01a25b87-ad2c-78e4-ae7d-a091982cf3a0', 'Edição limitada', true),
+	('01a25b87-dbd5-733b-a040-4ad3d3df57e1', 'https://picsum.photos/seed/selo-novidade/160/160', '2026-12-09 15:59:20.021826+00', '2026-12-09 15:59:20.021826+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Novidade', true),
+	('01a25b87-dbd8-7116-94e7-b12a3e627321', 'https://picsum.photos/seed/selo-promocao/160/160', '2026-12-09 15:59:20.024735+00', '2026-12-09 15:59:20.024735+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Promoção', true),
+	('01a25b87-dbdb-760b-9e7d-87507174a464', 'https://picsum.photos/seed/selo-100-algodao/160/160', '2026-12-09 15:59:20.027936+00', '2026-12-09 15:59:20.027936+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', '100% algodão', true),
+	('01a25b87-dbde-7f34-a678-38ae932b2eeb', 'https://picsum.photos/seed/selo-brilha-no-escuro/160/160', '2026-12-09 15:59:20.030921+00', '2026-12-09 15:59:20.030921+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Brilha no escuro', true),
+	('01a25b87-dbe2-7455-b733-14313af91e71', 'https://picsum.photos/seed/selo-edicao-limitada/160/160', '2026-12-09 15:59:20.034072+00', '2026-12-09 15:59:20.034072+00', '01a25b87-ad3a-7661-a22a-5ee95df237d1', 'Edição limitada', true),
+	('01a25b87-ec5e-7268-95d3-9388fb3aceb1', 'https://picsum.photos/seed/selo-novidade/160/160', '2026-12-09 15:59:24.254467+00', '2026-12-09 15:59:24.254467+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Novidade', true),
+	('01a25b87-ec60-7156-a171-a3b83cf5cb4d', 'https://picsum.photos/seed/selo-promocao/160/160', '2026-12-09 15:59:24.256197+00', '2026-12-09 15:59:24.256197+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Promoção', true),
+	('01a25b87-ec61-7b95-be04-cb264ebbe35f', 'https://picsum.photos/seed/selo-100-algodao/160/160', '2026-12-09 15:59:24.257862+00', '2026-12-09 15:59:24.257862+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', '100% algodão', true),
+	('01a25b87-ec63-73bf-93d6-1d012c078159', 'https://picsum.photos/seed/selo-brilha-no-escuro/160/160', '2026-12-09 15:59:24.259737+00', '2026-12-09 15:59:24.259737+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Brilha no escuro', true),
+	('01a25b87-ec65-7db2-b9cd-aa729b09106b', 'https://picsum.photos/seed/selo-edicao-limitada/160/160', '2026-12-09 15:59:24.261648+00', '2026-12-09 15:59:24.261648+00', '01a25b87-ad3f-7f16-8014-70ec145cb661', 'Edição limitada', true),
+	('01a25b87-f4b4-7648-ab7f-30fd570ccd02', 'https://picsum.photos/seed/selo-novidade/160/160', '2026-12-09 15:59:26.388409+00', '2026-12-09 15:59:26.388409+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Novidade', true),
+	('01a25b87-f4b6-727c-9926-cef9fe6bb1b2', 'https://picsum.photos/seed/selo-promocao/160/160', '2026-12-09 15:59:26.390288+00', '2026-12-09 15:59:26.390288+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Promoção', true),
+	('01a25b87-f4b8-7186-aac7-4527a0aa9030', 'https://picsum.photos/seed/selo-100-algodao/160/160', '2026-12-09 15:59:26.3922+00', '2026-12-09 15:59:26.3922+00', '01a25b87-ad42-7428-97fd-ce06000b217e', '100% algodão', true),
+	('01a25b87-f4ba-715e-aea0-4863216d0a01', 'https://picsum.photos/seed/selo-brilha-no-escuro/160/160', '2026-12-09 15:59:26.394881+00', '2026-12-09 15:59:26.394881+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Brilha no escuro', true),
+	('01a25b87-f4bd-7d00-83bf-35ba50ebe42a', 'https://picsum.photos/seed/selo-edicao-limitada/160/160', '2026-12-09 15:59:26.397769+00', '2026-12-09 15:59:26.397769+00', '01a25b87-ad42-7428-97fd-ce06000b217e', 'Edição limitada', true);
 
 
 ALTER TABLE public.selos ENABLE TRIGGER ALL;
