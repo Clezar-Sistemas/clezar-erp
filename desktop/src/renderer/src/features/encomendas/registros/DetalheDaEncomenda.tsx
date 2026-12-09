@@ -11,6 +11,8 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import type { AcaoNoDetalhe } from "./acoes";
+import { pedidoDaEncomenda } from "./pedido";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { cancelarEncomenda, iniciarProducao, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
 import { EntregarEncomenda } from "./EntregarEncomenda";
 import { ProducaoDaEncomenda } from "./ProducaoDaEncomenda";
@@ -42,6 +44,7 @@ export function DetalheDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial
 
 function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { encomendaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: AcaoNoDetalhe }) {
   const notificar = useNotificar();
+  const imprimir = useImprimirDocumento();
   const [encomenda, setEncomenda] = useState<Encomenda | null>(null);
   const [produzindo, setProduzindo] = useState(acaoInicial === "produzir");
   const [entregando, setEntregando] = useState(acaoInicial === "entregar");
@@ -248,6 +251,9 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
       ) : (
         <div className="flex flex-wrap justify-end gap-3">
           <VerHistorico entidade="Encomenda" id={encomenda.id} />
+          <Button type="button" variante="contorno" onClick={() => void imprimir(pedidoDaEncomenda(encomenda))}>
+            Pedido em PDF
+          </Button>
           {emAndamento && !temEntrega && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar encomenda

@@ -140,7 +140,7 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
   const salvar = useCallback(async () => {
     const hoje = new Date().toLocaleDateString("pt-BR").replaceAll("/", "-");
     try {
-      const resultado = await window.clezar.catalogo.salvarPdf(`Catálogo ${previa?.dados.empresa.nome ?? ""} ${hoje}`);
+      const resultado = await window.clezar.impressao.salvarPdf(`Catálogo ${previa?.dados.empresa.nome ?? ""} ${hoje}`);
       if (resultado.ok) notificar({ tipo: "sucesso", texto: "Catálogo salvo em PDF." });
       else if (!resultado.cancelado) notificar({ tipo: "erro", texto: resultado.erro ?? "Não foi possível salvar o PDF." });
     } finally {

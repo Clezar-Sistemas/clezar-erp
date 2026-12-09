@@ -2,14 +2,17 @@ import { useCallback, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir, IconeDocumento, IconeInativar, IconeRestaurar } from "@/shared/ui/icones";
+import { IconeAbrir, IconeDocumento, IconeImprimir, IconeInativar, IconeRestaurar } from "@/shared/ui/icones";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
 import { useNavegacao } from "@/app/navegacao";
-import { carregarTotaisDeVendas, carregarVendas, type StatusDaVenda, type TotaisDeVendas, type VendaResumo } from "./api";
+import { carregarTotaisDeVendas, carregarVendas, obterVenda, type StatusDaVenda, type TotaisDeVendas, type VendaResumo } from "./api";
 import { DetalheDaVenda } from "./DetalheDaVenda";
+import { reciboDaVenda } from "./recibo";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
+import { useNotificar } from "@/shared/ui/Toasts";
 import { TotaisDasVendas } from "./TotaisDasVendas";
 import { ORIGENS_DA_VENDA, RAIZ_DAS_VENDAS, rotuloDaOrigem, rotuloDoStatus, STATUS_DA_VENDA } from "./valores";
 
@@ -52,9 +55,17 @@ export function VendasLista() {
   }, []);
 
   const verHistorico = useVerHistorico();
+  const imprimir = useImprimirDocumento();
+  const notificar = useNotificar();
+  async function imprimirRecibo(id: string) {
+    const { registro } = await obterVenda(id);
+    if (registro) await imprimir(reciboDaVenda(registro));
+    else notificar({ tipo: "erro", texto: "Não foi possível abrir a venda." });
+  }
   const acoes = (venda: VendaResumo): AcaoDaGrid[] => [
     { id: "abrir", rotulo: `Abrir ${venda.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: venda.id }) },
     { id: "devolver", rotulo: "Trocar ou devolver", icone: <IconeRestaurar />, tom: "alerta", secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "devolver" }) },
+    { id: "recibo", rotulo: "Recibo em PDF", icone: <IconeImprimir />, secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo.", aoClicar: () => void imprimirRecibo(venda.id) },
     ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Venda", venda.id) }] : []),
     { id: "cancelar", rotulo: "Cancelar venda", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda já está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "cancelar" }) },
   ];

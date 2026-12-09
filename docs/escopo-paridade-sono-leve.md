@@ -19,7 +19,7 @@ Levantado em 2026-11-24 comparando o legado (`sono-leve`) com o ClezarERP. O que
 | 4 | Edição de ficha, encomenda e venda (venda: só dados sem dinheiro/estoque) | grande | 1 (para rastrear as edições) | a fazer |
 | 5 | Devolução parcial depois do acerto e da entrega | médio | 4 | feito (2026-12-08, com troca: [ADR 0021](adr/0021-troca-e-devolucao.md)) |
 | 6 | ~~Crédito do cliente~~ | — | — | **fora do escopo** (decidido em 2026-11-24) |
-| 7 | Romaneio da ficha (impressão) | pequeno | nada | a fazer |
+| 7 | Romaneio da ficha (impressão) | pequeno | nada | feito (2026-12-08, com pedido e recibo) |
 | 8 | Venda aplicar a taxa de cartão quando o meio diz que o cliente paga | pequeno | nada | feito (2026-11-24; só venda, acerto de ficha e entrega de encomenda) |
 | 9 | Encomendas de clientes diferentes numa entrega | médio | nada | feito (2026-11-24) |
 

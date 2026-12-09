@@ -144,6 +144,13 @@ function Aviso({ item, aoFechar }: { item: Item; aoFechar: () => void }) {
   );
 }
 
+/** Para peças de base (a grade, os documentos) que também se desenham sozinhas: sem o provedor, o aviso não sai. */
+export function useNotificarSeHouver(): (n: Notificacao) => void {
+  return useContext(Contexto) ?? semAviso;
+}
+
+const semAviso = () => undefined;
+
 export function useNotificar(): (n: Notificacao) => void {
   const notificar = useContext(Contexto);
   if (!notificar) throw new Error("useNotificar fora de ToastProvider");

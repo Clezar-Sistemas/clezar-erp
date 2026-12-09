@@ -34,6 +34,9 @@ import {
   type ParamsGrid,
   type Visao,
 } from "./logica";
+import { linhasParaExportar } from "./exportar";
+import { useNotificarSeHouver } from "@/shared/ui/Toasts";
+import { baixarCsv } from "@/shared/lib/exportar";
 import { PainelDeFiltros } from "./FiltrosDaGrid";
 import { OpcoesDaGrid } from "./OpcoesDaGrid";
 import { RodapeDaGrid } from "./RodapeDaGrid";
@@ -132,6 +135,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     gravarEstatisticasAbertas(chave, !comEstatisticas);
   }
   const corpo = useRef<HTMLTableSectionElement>(null);
+  const notificar = useNotificarSeHouver();
 
   // Busca digitada → params, depois de uma pausa (uma consulta por pausa, não por tecla).
   useEffect(() => {
@@ -157,6 +161,15 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
 
   const visiveis = useMemo(() => colunasVisiveis(colunas, config), [colunas, config]);
   const colunaDoGrupo = config.agrupar ? colunas.find((c) => c.id === config.agrupar && c.agrupavel) : undefined;
+
+  async function exportar() {
+    try {
+      const linhas = await linhasParaExportar(visiveis, carregar, params);
+      baixarCsv(titulo, linhas);
+    } catch {
+      notificar({ tipo: "erro", texto: "Não foi possível exportar a lista." });
+    }
+  }
 
   function agruparPor(id: string | null) {
     setConfig((c) => ({ ...c, agrupar: id }));
@@ -387,6 +400,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             aoAplicarVisao={aplicarVisao}
             carregando={carregando}
             aoAtualizar={recarregar}
+            aoExportar={() => void exportar()}
           />
         </div>
       </div>
