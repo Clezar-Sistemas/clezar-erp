@@ -50,6 +50,11 @@ export async function removerImagem(id: string, imagemId: string): Promise<Produ
   return data;
 }
 
+export async function reordenarImagens(id: string, imagemIds: string[]): Promise<ProdutoCompleto | undefined> {
+  const { data } = await clienteApi().PUT("/api/produtos/{id}/imagens/ordem", { params: { path: { id } }, body: { imagemIds } });
+  return data;
+}
+
 export async function tornarImagemPrincipal(id: string, imagemId: string): Promise<ProdutoCompleto | undefined> {
   const { data } = await clienteApi().POST("/api/produtos/{id}/imagens/{imagemId}/principal", { params: { path: { id, imagemId } } });
   return data;

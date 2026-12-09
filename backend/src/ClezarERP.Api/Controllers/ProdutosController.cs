@@ -47,7 +47,7 @@ public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdut
     [HttpPost("{id:guid}/reativar")]
     public async Task<ActionResult<ProdutoDto>> Reativar(Guid id, CancellationToken ct) => Responder(await produtos.AlterarSituacaoAsync(id, true, ct));
 
-    /// <summary>Adiciona uma foto ao produto (a primeira vira a principal; no máximo 5).</summary>
+    /// <summary>Adiciona uma foto ao produto (a primeira vira a principal; no máximo 10).</summary>
     [HttpPost("{id:guid}/imagens")]
     public async Task<ActionResult<ProdutoDto>> AdicionarImagem(Guid id, ImagemRequest dados, CancellationToken ct) => Responder(await imagens.AdicionarAsync(id, dados, ct));
 
@@ -56,6 +56,10 @@ public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdut
 
     [HttpPost("{id:guid}/imagens/{imagemId:guid}/principal")]
     public async Task<ActionResult<ProdutoDto>> TornarImagemPrincipal(Guid id, Guid imagemId, CancellationToken ct) => Responder(await imagens.TornarPrincipalAsync(id, imagemId, ct));
+
+    /// <summary>Muda a ordem das fotos; a primeira da lista é a principal.</summary>
+    [HttpPut("{id:guid}/imagens/ordem")]
+    public async Task<ActionResult<ProdutoDto>> ReordenarImagens(Guid id, OrdemDasImagensRequest dados, CancellationToken ct) => Responder(await imagens.ReordenarAsync(id, dados, ct));
 
     private ActionResult Responder(ResultadoDeProduto resultado)
     {
@@ -84,7 +88,7 @@ public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdut
                     FalhaDeProduto.SeloInvalido => ("seloIds", "Escolha selos ativos."),
                     FalhaDeProduto.GradeInvalida => ("gradeId", "Escolha uma grade ativa."),
                     FalhaDeProduto.ImagemInvalida => ("dadosBase64", "Envie uma foto JPEG, PNG ou WebP de até 3 MB."),
-                    FalhaDeProduto.LimiteDeImagens => ("imagens", "O produto já tem 5 fotos: uma principal e 4 extras."),
+                    FalhaDeProduto.LimiteDeImagens => ("imagens", "O produto já tem 10 fotos: uma principal e 9 extras."),
                     FalhaDeProduto.EstoqueInicialInvalido => ("estoqueInicial", "Há tamanho repetido ou que não é da grade escolhida."),
                     _ => ("gradeId", "A grade do produto não pode ser trocada."),
                 };

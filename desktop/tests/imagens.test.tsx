@@ -6,7 +6,7 @@ import { SomenteLeituraProvider } from "@/shared/form/contexto";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import type { ImagemDoProduto, ProdutoCompleto } from "@/features/estoque/produtos/api";
 
-const api = vi.hoisted(() => ({ adicionarImagem: vi.fn(), removerImagem: vi.fn(), tornarImagemPrincipal: vi.fn() }));
+const api = vi.hoisted(() => ({ adicionarImagem: vi.fn(), removerImagem: vi.fn(), tornarImagemPrincipal: vi.fn(), reordenarImagens: vi.fn() }));
 const imagem = vi.hoisted(() => ({ reduzirFoto: vi.fn(), paraBase64: vi.fn(), medidasReduzidas: vi.fn() }));
 
 vi.mock("@/features/estoque/produtos/api", () => api);
@@ -56,11 +56,11 @@ describe("medidas da foto reduzida", () => {
 describe("fotos do produto em cadastro", () => {
   it("começa sem fotos; ao escolher, a principal aparece em destaque e o arquivo espera para ser enviado", async () => {
     const { pendentes } = abrir();
-    expect(screen.getByText(/0 de 5/)).toBeInTheDocument();
+    expect(screen.getByText(/0 de 10/)).toBeInTheDocument();
 
     await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo("a.jpg"), arquivo("b.jpg")]);
 
-    expect(await screen.findByText(/2 de 5/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 de 10/)).toBeInTheDocument();
     expect(screen.getByAltText("Foto principal em destaque")).toHaveAttribute("src", "blob:previa-1");
     expect(screen.getByRole("button", { name: "Ver a foto 2" })).toBeInTheDocument();
     expect(pendentes.current).toHaveLength(2);
@@ -70,7 +70,7 @@ describe("fotos do produto em cadastro", () => {
   it("definir principal e remover mexem na lista de espera, na ordem certa", async () => {
     const { pendentes } = abrir();
     await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo("a.jpg"), arquivo("b.jpg")]);
-    await screen.findByText(/2 de 5/);
+    await screen.findByText(/2 de 10/);
     const [a, b] = pendentes.current;
 
     await userEvent.click(screen.getByRole("button", { name: "Ver a foto 2" }));
@@ -81,16 +81,15 @@ describe("fotos do produto em cadastro", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Remover" }));
     expect(pendentes.current).toEqual([a]);
-    expect(screen.getByText(/1 de 5/)).toBeInTheDocument();
+    expect(screen.getByText(/1 de 10/)).toBeInTheDocument();
     expect(URL.revokeObjectURL).toHaveBeenCalled();
   });
 
-  it("no máximo 5 fotos: as que sobram ficam de fora e o espaço de adicionar some", async () => {
+  it("no máximo 10 fotos: as que sobram ficam de fora e o espaço de adicionar some", async () => {
     abrir();
-    await userEvent.upload(screen.getByLabelText("Escolher fotos"), Array.from({ length: 7 }, (_, i) => arquivo(`${i}.jpg`)));
+    await userEvent.upload(screen.getByLabelText("Escolher fotos"), Array.from({ length: 12 }, (_, i) => arquivo(`${i}.jpg`)));
 
-    expect(await screen.findByText(/5 de 5/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Adicionar foto" })).toHaveAttribute("aria-disabled", "true");
+    expect(await screen.findByText(/10 de 10/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Espaço para uma nova foto" })).not.toBeInTheDocument();
   });
 
@@ -101,7 +100,7 @@ describe("fotos do produto em cadastro", () => {
     await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo("quebrada.jpg")]);
 
     expect(await screen.findByRole("alert")).toHaveTextContent('Não foi possível abrir "quebrada.jpg"');
-    expect(screen.getByText(/0 de 5/)).toBeInTheDocument();
+    expect(screen.getByText(/0 de 10/)).toBeInTheDocument();
   });
 });
 
@@ -138,7 +137,7 @@ describe("fotos do produto já cadastrado", () => {
     await userEvent.click(botao);
     expect(api.tornarImagemPrincipal).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Tornar principal" })).not.toBeInTheDocument();
-    expect(screen.getByText(/2 de 5/)).toBeInTheDocument();
+    expect(screen.getByText(/2 de 10/)).toBeInTheDocument();
   });
 
   it("adicionar envia a foto reduzida em base64 e passa a mostrar a lista nova", async () => {
@@ -148,7 +147,7 @@ describe("fotos do produto já cadastrado", () => {
     await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo()]);
 
     await waitFor(() => expect(api.adicionarImagem).toHaveBeenCalledWith("p1", "QUJD"));
-    expect(await screen.findByText(/2 de 5/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 de 10/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ver a foto 2" })).toBeInTheDocument();
   });
 
@@ -159,7 +158,7 @@ describe("fotos do produto já cadastrado", () => {
     await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo()]);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("já tem 5 fotos");
-    expect(screen.getByText(/1 de 5/)).toBeInTheDocument();
+    expect(screen.getByText(/1 de 10/)).toBeInTheDocument();
   });
 
   it("definir principal e remover gravam na hora", async () => {
@@ -176,11 +175,38 @@ describe("fotos do produto já cadastrado", () => {
     await waitFor(() => expect(api.removerImagem).toHaveBeenCalledWith("p1", "i2"));
   });
 
+  it("arrastar uma miniatura para outra posição muda a ordem e grava na hora", async () => {
+    api.reordenarImagens.mockResolvedValue(comImagens([foto("i1"), foto("i3"), foto("i2")]));
+    abrir({ produtoId: "p1", imagens: [foto("i1"), foto("i2"), foto("i3")] });
+    const miniatura = (n: number) => screen.getByRole("button", { name: `Ver a foto ${n}` }).closest("li")!;
+
+    fireEvent.dragStart(miniatura(2), { dataTransfer: { setData: vi.fn() } });
+    fireEvent.dragOver(miniatura(3));
+    fireEvent.drop(miniatura(3));
+
+    await waitFor(() => expect(api.reordenarImagens).toHaveBeenCalledWith("p1", ["i1", "i3", "i2"]));
+    expect(await screen.findByAltText("Foto em destaque")).toHaveAttribute("src", "https://fotos.exemplo/i2.jpg");
+  });
+
+  it("no cadastro novo, mover só muda a lista de espera, sem chamar o servidor", async () => {
+    const { pendentes } = abrir();
+    await userEvent.upload(screen.getByLabelText("Escolher fotos"), [arquivo("a.jpg"), arquivo("b.jpg")]);
+    await screen.findByText(/2 de 10/);
+    const [a, b] = pendentes.current;
+    const miniatura = (n: number) => screen.getByRole("button", { name: n === 1 ? "Ver a foto principal" : `Ver a foto ${n}` }).closest("li")!;
+
+    fireEvent.dragStart(miniatura(1), { dataTransfer: { setData: vi.fn() } });
+    fireEvent.drop(miniatura(2));
+
+    await waitFor(() => expect(pendentes.current).toEqual([b, a]));
+    expect(api.reordenarImagens).not.toHaveBeenCalled();
+  });
+
   it("na consulta só mostra: sem adicionar, trocar nem remover", () => {
     abrir({ produtoId: "p1", imagens: [foto("i1")], somenteLeitura: true });
 
     expect(screen.getByAltText("Foto principal em destaque")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Espaço para uma nova foto" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remover" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Escolher fotos")).not.toBeInTheDocument();
   });

@@ -7196,6 +7196,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/produtos/{id}/imagens/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OrdemDasImagensRequest"];
+                    "text/json": components["schemas"]["OrdemDasImagensRequest"];
+                    "application/*+json": components["schemas"]["OrdemDasImagensRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProdutoDto"];
+                        "application/json": components["schemas"]["ProdutoDto"];
+                        "text/json": components["schemas"]["ProdutoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/revendedores": {
         parameters: {
             query?: never;
@@ -10766,6 +10811,9 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        OrdemDasImagensRequest: {
+            imagemIds: string[];
         };
         /** @enum {unknown} */
         OrigemDaVenda: "Balcao" | "WhatsApp" | "Ficha" | "Encomenda";

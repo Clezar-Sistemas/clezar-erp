@@ -99,20 +99,20 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
-    public async Task Aceita_ate_cinco_fotos_e_recusa_a_sexta()
+    public async Task Aceita_ate_dez_fotos_e_recusa_a_decima_primeira()
     {
         var produto = await ProdutoAsync(_ana);
-        for (byte i = 1; i <= 5; i++)
+        for (byte i = 1; i <= 10; i++)
         {
             Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(_ana, produto, Foto(marca: i))).StatusCode);
         }
 
-        var sexta = await EnviarAsync(_ana, produto, Foto(marca: 6));
+        var excedente = await EnviarAsync(_ana, produto, Foto(marca: 11));
 
-        Assert.Equal(HttpStatusCode.BadRequest, sexta.StatusCode);
-        Assert.True((await CorpoAsync(sexta)).GetProperty("errors").TryGetProperty("imagens", out _));
+        Assert.Equal(HttpStatusCode.BadRequest, excedente.StatusCode);
+        Assert.True((await CorpoAsync(excedente)).GetProperty("errors").TryGetProperty("imagens", out _));
         var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
-        Assert.Equal(5, Imagens(lido).Count);
+        Assert.Equal(10, Imagens(lido).Count);
     }
 
     [Fact]
@@ -145,6 +145,25 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         var depois = Imagens(await CorpoAsync(r));
         Assert.Equal([ids[2], ids[0], ids[1]], depois.Select(Id));
         Assert.Equal([true, false, false], depois.Select(i => i.GetProperty("principal").GetBoolean()));
+    }
+
+    [Fact]
+    public async Task Reordenar_poe_as_fotos_na_ordem_pedida_e_recusa_lista_que_nao_e_a_do_produto()
+    {
+        var produto = await ProdutoAsync(_ana);
+        await EnviarAsync(_ana, produto, Foto(marca: 1));
+        await EnviarAsync(_ana, produto, Foto(marca: 2));
+        var ids = Imagens(await CorpoAsync(await EnviarAsync(_ana, produto, Foto(marca: 3)))).Select(Id).ToList();
+        var url = U($"/api/produtos/{Id(produto)}/imagens/ordem");
+
+        var r = await _ana.PutAsJsonAsync(url, new { imagemIds = new[] { ids[0], ids[2], ids[1] } });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal([ids[0], ids[2], ids[1]], Imagens(await CorpoAsync(r)).Select(Id));
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.PutAsJsonAsync(url, new { imagemIds = new[] { ids[0], ids[1] } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.PutAsJsonAsync(url, new { imagemIds = new[] { ids[0], ids[1], ids[1] } })).StatusCode);
+        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        Assert.Equal([ids[0], ids[2], ids[1]], Imagens(lido).Select(Id));
     }
 
     [Fact]
