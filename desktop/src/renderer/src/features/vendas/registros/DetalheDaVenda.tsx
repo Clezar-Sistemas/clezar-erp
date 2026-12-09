@@ -9,6 +9,8 @@ import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
+import { reciboDaVenda } from "./recibo";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { DevolverVenda } from "./DevolverVenda";
 import { cancelarVenda, obterVenda, type StatusDaVenda, type Venda } from "./api";
 import { rotuloDaOrigem, rotuloDoStatus } from "./valores";
@@ -40,6 +42,7 @@ export function DetalheDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: 
 
 function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vendaId: string; aoFechar: () => void; aoCancelada: () => void; acaoInicial?: "devolver" | "cancelar" }) {
   const notificar = useNotificar();
+  const imprimir = useImprimirDocumento();
   const [venda, setVenda] = useState<Venda | null>(null);
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [motivo, setMotivo] = useState("");
@@ -230,8 +233,11 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </div>
         </form>
       ) : (
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <VerHistorico entidade="Venda" id={venda.id} />
+          <Button type="button" variante="contorno" motivoDesabilitado={venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo."} onClick={() => void imprimir(reciboDaVenda(venda))}>
+            Recibo em PDF
+          </Button>
           {venda.status === "Gerada" && (
             <Button type="button" variante="contorno" motivoDesabilitado={venda.itens.some((i) => Number(i.quantidade) > Number(i.devolvida)) ? undefined : "Tudo já foi devolvido."} onClick={() => setDevolvendo(true)}>
               Trocar ou devolver

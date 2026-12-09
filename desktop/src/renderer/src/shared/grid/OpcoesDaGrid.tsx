@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Popover } from "@/shared/ui/Popover";
-import { IconeAgrupar, IconeArrastar, IconeAtualizar, IconeColunas, IconeLixeira, IconeOlho, IconeRestaurar, IconeSalvar } from "@/shared/ui/icones";
+import { IconeAgrupar, IconeArrastar, IconeAtualizar, IconeColunas, IconeExportar, IconeLixeira, IconeOlho, IconeRestaurar, IconeSalvar } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
 import {
   LARGURA_MAXIMA,
@@ -69,10 +69,12 @@ interface Props<T> {
   aoAplicarVisao: (visao: Visao) => void;
   carregando: boolean;
   aoAtualizar: () => void;
+  /** Baixa a lista (com a busca e os filtros de agora) como planilha. */
+  aoExportar: () => void;
 }
 
 /** Os ícones do fim da barra: atualizar, agrupar, visualizações salvas e colunas. */
-export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, aoAgrupar, configAtual, aoAplicarVisao, carregando, aoAtualizar }: Props<T>) {
+export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, aoAgrupar, configAtual, aoAplicarVisao, carregando, aoAtualizar, aoExportar }: Props<T>) {
   const [painel, setPainel] = useState<Painel | null>(null);
   const [visoes, setVisoes] = useState<Visao[]>(() => lerVisoes(chave));
   const [nomeDaVisao, setNomeDaVisao] = useState("");
@@ -96,6 +98,9 @@ export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, ao
     <>
       <button type="button" className={BOTAO} aria-label="Atualizar" title="Consultar de novo com os filtros atuais" disabled={carregando} onClick={aoAtualizar}>
         <IconeAtualizar width={18} height={18} className={cn(carregando && "animate-spin motion-reduce:animate-none")} />
+      </button>
+      <button type="button" className={BOTAO} aria-label="Exportar para planilha" title="Baixar a lista em CSV (abre no Excel)" onClick={aoExportar}>
+        <IconeExportar width={18} height={18} />
       </button>
       {agrupaveis.length > 0 && (
         <Popover aberto={painel === "agrupar"} aoFechar={fechar} titulo="Agrupar por" gatilho={botao("Agrupar", grupo ? `Agrupado por ${grupo.titulo}` : "Agrupar linhas", <IconeAgrupar width={18} height={18} className={cn(grupo && "text-primaria")} />, "agrupar")}>

@@ -1,9 +1,11 @@
 import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeEnviar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento } from "@/shared/ui/icones";
+import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeEnviar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento, IconeImprimir } from "@/shared/ui/icones";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { desfazerProducao, iniciarProducao, obterEncomenda, registrarProducao, type Encomenda, type EncomendaResumo, type ResultadoDaEncomenda } from "./api";
+import { pedidoDaEncomenda } from "./pedido";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { faltaFabricar, situacaoDaEncomenda } from "./valores";
 
 /** O que o detalhe já abre fazendo, quando a ação vem do menu da lista ou da fila. */
@@ -19,6 +21,13 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
   const notificar = useNotificar();
   const confirmar = useConfirmar();
   const verHistorico = useVerHistorico();
+  const imprimir = useImprimirDocumento();
+
+  async function imprimirPedido(id: string) {
+    const { registro } = await obterEncomenda(id);
+    if (registro) await imprimir(pedidoDaEncomenda(registro));
+    else notificar({ tipo: "erro", texto: "Não foi possível abrir a encomenda." });
+  }
 
   async function executar(chamada: () => Promise<ResultadoDaEncomenda<Encomenda>>, sucesso: string) {
     const resultado = await chamada();
@@ -54,6 +63,7 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
       secundaria({ id: "pronta", rotulo: "Marcar tudo como pronto", icone: <IconeConfirmar />, tom: "sucesso", indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => void marcarTudoComoPronto(e) }),
       secundaria({ id: "entregar", rotulo: "Entregar", icone: <IconeEnviar />, tom: "info", indisponivelPorque: s.motivoParaNaoEntregar, aoClicar: () => abrir(e.id, "entregar") }),
       secundaria({ id: "avisar", rotulo: "Avisar pelo WhatsApp", icone: <IconeWhatsapp />, indisponivelPorque: s.motivoParaNaoAvisar, aoClicar: () => abrir(e.id, "avisar") }),
+      secundaria({ id: "pedido", rotulo: "Pedido em PDF", icone: <IconeImprimir />, aoClicar: () => void imprimirPedido(e.id) }),
       ...(verHistorico ? [secundaria({ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, aoClicar: () => verHistorico("Encomenda", e.id) })] : []),
       secundaria({ id: "cancelar", rotulo: "Cancelar encomenda", icone: <IconeInativar />, tom: "perigo", indisponivelPorque: s.motivoParaNaoCancelar, aoClicar: () => abrir(e.id, "cancelar") }),
     ];

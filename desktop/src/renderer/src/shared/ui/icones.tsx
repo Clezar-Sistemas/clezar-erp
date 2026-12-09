@@ -266,6 +266,12 @@ export const IconeLapis = (p: Props) => (
     <path d="m13.5 6.5 4 4" />
   </Icone>
 );
+export const IconeExportar = (p: Props) => (
+  <Icone {...p}>
+    <path d="M12 3v12M7 10l5 5 5-5" />
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </Icone>
+);
 export const IconeImprimir = (p: Props) => (
   <Icone {...p}>
     <path d="M7 9V3h10v6" />

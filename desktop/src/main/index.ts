@@ -147,7 +147,7 @@ function registrarCanais(): void {
   canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
   canal("sessao:sair", () => sessao.sair());
   canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
-  canal("catalogo:salvar-pdf", (nome: unknown) =>
+  canal("impressao:salvar-pdf", (nome: unknown) =>
     salvarPdf(String(nome), {
       escolherDestino: async (sugerido) => {
         if (!janela) return null;

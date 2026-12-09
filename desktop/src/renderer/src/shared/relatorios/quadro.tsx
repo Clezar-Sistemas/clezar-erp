@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
+import { baixarCsv, textoDaCelula } from "@/shared/lib/exportar";
+import { Button } from "@/shared/ui/button";
+import { IconeExportar } from "@/shared/ui/icones";
 
 export const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
@@ -27,8 +30,13 @@ export interface ColunaDoQuadro<T> {
 /** Tabela só de leitura dos relatórios. A primeira coluna é o cabeçalho de cada linha. */
 export function Quadro<T>({ nome, colunas, linhas, chave, vazio }: { nome: string; colunas: ColunaDoQuadro<T>[]; linhas: readonly T[]; chave: (linha: T) => string; vazio: string }) {
   if (linhas.length === 0) return <p className="text-sm text-suave">{vazio}</p>;
+  const exportar = () => baixarCsv(nome, [colunas.map((c) => c.titulo), ...linhas.map((linha) => colunas.map((c) => textoDaCelula(c.valor(linha))))]);
   return (
-    <div className="overflow-x-auto rounded-xl border border-borda">
+    <div className="flex flex-col gap-1">
+      <Button type="button" variante="fantasma" className="self-end" aria-label={`Exportar ${nome}`} onClick={exportar}>
+        <IconeExportar width={16} height={16} /> Exportar
+      </Button>
+      <div className="overflow-x-auto rounded-xl border border-borda">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{nome}</caption>
         <thead className="text-left text-xs text-suave">
@@ -58,6 +66,7 @@ export function Quadro<T>({ nome, colunas, linhas, chave, vazio }: { nome: strin
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

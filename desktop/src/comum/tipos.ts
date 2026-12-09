@@ -51,7 +51,7 @@ export interface ClezarBridge {
   api: {
     requisitar(requisicao: RequisicaoApi): Promise<RespostaApi>;
   };
-  catalogo: {
+  impressao: {
     /** Pergunta onde salvar e grava em PDF o que a janela mostra na impressão. */
     salvarPdf(nomeSugerido: string): Promise<ResultadoDoPdf>;
   };

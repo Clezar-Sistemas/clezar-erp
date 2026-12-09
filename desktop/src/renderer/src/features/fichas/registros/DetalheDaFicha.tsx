@@ -12,6 +12,8 @@ import { formatarData } from "@/shared/lib/formatos";
 import { AcertarFicha } from "./AcertarFicha";
 import { cancelarFicha, obterFicha, type Ficha, type StatusDaFicha } from "./api";
 import { rotuloDoStatus } from "./valores";
+import { romaneioDaFicha } from "./romaneio";
+import { useImprimirDocumento } from "@/shared/impressao/documento";
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
@@ -38,6 +40,7 @@ export function DetalheDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: Prop
 
 function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: "acertar" | "cancelar" }) {
   const notificar = useNotificar();
+  const imprimir = useImprimirDocumento();
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [acertando, setAcertando] = useState(acaoInicial === "acertar");
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
@@ -191,8 +194,11 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
           </div>
         </form>
       ) : (
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <VerHistorico entidade="Ficha" id={ficha.id} />
+          <Button type="button" variante="contorno" onClick={() => void imprimir(romaneioDaFicha(ficha))}>
+            Romaneio em PDF
+          </Button>
           {ficha.status === "Aberta" && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar ficha
