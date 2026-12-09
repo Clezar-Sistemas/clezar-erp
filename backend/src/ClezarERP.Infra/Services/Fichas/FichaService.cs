@@ -145,7 +145,8 @@ public sealed class FichaService(
                 a.VendaId is { } vc && vendasDosAcertos.TryGetValue(vc, out var cancelada) && cancelada.Status == StatusDaVenda.Cancelada,
                 a.NovaFichaId,
                 a.NovaFichaId is { } n && novas.TryGetValue(n, out var nova) ? Referenciar(nova.Numero) : null,
-                a.Observacao))]));
+                a.Observacao))],
+            ficha.Version));
     }
 
     public async Task<ResultadoDeFicha<FichaDto>> RegistrarAsync(FichaRequest dados, CancellationToken ct)
@@ -492,7 +493,7 @@ public sealed class FichaService(
         return await db.Skus.AsNoTracking().Include(s => s.Produto).Include(s => s.Tamanho).Where(s => lista.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
     }
 
-    private static (string Campo, string Mensagem)? ValidarRemessa(FichaRequest dados, DateOnly hoje)
+    internal static (string Campo, string Mensagem)? ValidarRemessa(FichaRequest dados, DateOnly hoje)
     {
         if (dados.RevendedorId == Guid.Empty)
         {

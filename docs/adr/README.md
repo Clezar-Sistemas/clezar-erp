@@ -22,5 +22,6 @@
 - [0020 Catálogo em PDF](0020-catalogo-em-pdf.md)
 - [0021 Troca e devolução de venda](0021-troca-e-devolucao.md)
 - [0022 Margem e relatórios de gestão](0022-margem-e-relatorios.md)
+- [0023 Edição de ficha, encomenda e venda](0023-edicao-de-ficha-encomenda-e-venda.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

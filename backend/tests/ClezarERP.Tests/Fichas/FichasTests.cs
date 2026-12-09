@@ -399,4 +399,49 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         var cruzada = await _bia.PostAsJsonAsync(U("/api/fichas"), new { revendedorId = daBia.Revendedor, dataDeEnvio = Hoje, prazoDeAcerto = (string?)null, comissaoPercentual = 0m, itens = new[] { new { skuId = l.SkuP, quantidade = 1 } }, observacao = (string?)null });
         Assert.Equal(HttpStatusCode.BadRequest, cruzada.StatusCode);
     }
+
+    private static object Edicao(Loja l, JsonElement ficha, object[] itens, uint? versao = null) => new
+    {
+        revendedorId = l.Revendedor,
+        dataDeEnvio = Hoje,
+        prazoDeAcerto = (string?)null,
+        comissaoPercentual = 20m,
+        itens,
+        observacao = "corrigida",
+        versao = versao ?? ficha.GetProperty("versao").GetUInt32(),
+    };
+
+    [Fact]
+    public async Task Editar_a_ficha_move_so_a_diferenca_do_estoque_e_quem_estava_atrasado_recebe_conflito()
+    {
+        var l = await LojaAsync(_ana);
+        var ficha = await EnviarAsync(_ana, Ficha(l));
+        var id = ficha.GetProperty("id").GetGuid();
+        object[] itens = [new { skuId = l.SkuP, quantidade = 8 }, new { skuId = l.SkuOutro, quantidade = 2 }];
+
+        var resposta = await _ana.PutAsJsonAsync(U($"/api/fichas/{id}"), Edicao(l, ficha, itens));
+
+        Assert.True(resposta.StatusCode == HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        var editada = await CorpoAsync(resposta);
+        Assert.Equal((10, 20m, "corrigida"), (editada.GetProperty("emPoder").GetInt32(), editada.GetProperty("comissaoPercentual").GetDecimal(), editada.GetProperty("observacao").GetString()));
+        Assert.Equal(2, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(5, await SaldoAsync(_ana, l.SkuM));
+        Assert.Equal(18, await SaldoAsync(_ana, l.SkuOutro));
+        var atrasado = await _ana.PutAsJsonAsync(U($"/api/fichas/{id}"), Edicao(l, ficha, itens));
+        Assert.Equal(HttpStatusCode.Conflict, atrasado.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PutAsJsonAsync(U($"/api/fichas/{id}"), Edicao(l, ficha, itens))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Ficha_com_acerto_nao_se_edita()
+    {
+        var l = await LojaAsync(_ana);
+        var ficha = await EnviarAsync(_ana, Ficha(l));
+        var id = ficha.GetProperty("id").GetGuid();
+        await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 0, 1)]));
+
+        var resposta = await _ana.PutAsJsonAsync(U($"/api/fichas/{id}"), Edicao(l, await ObterAsync(_ana, id), [new { skuId = l.SkuP, quantidade = 1 }]));
+
+        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+    }
 }

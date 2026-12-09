@@ -100,7 +100,8 @@ public sealed record EncomendaDto(
     IReadOnlyList<ItemDeEncomendaDto> Itens,
     IReadOnlyList<RecebivelDaEncomendaDto> Recebiveis,
     IReadOnlyList<EntregaDaEncomendaDto> Entregas,
-    string MensagemParaOCliente);
+    string MensagemParaOCliente,
+    uint Versao);
 
 public sealed record ResultadoDaEntregaDto(Guid VendaId, string VendaReferencia, IReadOnlyList<Guid> Encomendas);
 

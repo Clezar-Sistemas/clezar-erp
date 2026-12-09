@@ -37,6 +37,7 @@ function Tela({ children }: { children: React.ReactNode }) {
 
 function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
   return {
+    versao: 1,
     id: "e1", numero: 1, referencia: "ENC-000001", dataDoPedido: "2026-11-16", previsaoDeEntrega: "2026-12-16", clienteId: "c1", cliente: "Ana Cliente", clienteTelefone: "41999990000",
     status: "Pronta", prazo: "NoPrazo", observacao: null, producaoIniciadaEm: null, canceladaEm: null, motivoDoCancelamento: null, total: 250, recebido: 100,
     itens: [

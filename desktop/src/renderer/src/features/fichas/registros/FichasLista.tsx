@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir, IconeConfirmar, IconeDocumento, IconeImprimir, IconeInativar } from "@/shared/ui/icones";
+import { IconeAbrir, IconeConfirmar, IconeDocumento, IconeImprimir, IconeInativar, IconeLapis } from "@/shared/ui/icones";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
@@ -45,7 +45,7 @@ const COLUNAS: ColunaGrid<FichaResumo>[] = [
 export function FichasLista() {
   const recarregar = useRef<(() => void) | null>(null);
   const { abrir } = useNavegacao();
-  const [aberta, setAberta] = useState<{ id: string; acao?: "acertar" | "cancelar" } | null>(null);
+  const [aberta, setAberta] = useState<{ id: string; acao?: "acertar" | "cancelar" | "editar" } | null>(null);
   const aoMudarAsFichas = useCallback(() => recarregar.current?.(), []);
   // Enviar na aba "Nova ficha" atualiza esta lista.
   useAoMudar(RAIZ_DAS_FICHAS, aoMudarAsFichas);
@@ -69,6 +69,7 @@ export function FichasLista() {
   const acoes = (ficha: FichaResumo): AcaoDaGrid[] => [
     { id: "abrir", rotulo: `Abrir ${ficha.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: ficha.id }) },
     { id: "acertar", rotulo: "Acertar", icone: <IconeConfirmar />, tom: "sucesso", secundaria: true, indisponivelPorque: ficha.status === "Aberta" || ficha.status === "Parcial" ? undefined : "A ficha não tem o que acertar.", aoClicar: () => setAberta({ id: ficha.id, acao: "acertar" }) },
+    { id: "editar", rotulo: "Editar", icone: <IconeLapis />, secundaria: true, indisponivelPorque: ficha.status === "Aberta" ? undefined : "Só se edita a ficha aberta, sem acerto.", aoClicar: () => setAberta({ id: ficha.id, acao: "editar" }) },
     { id: "romaneio", rotulo: "Romaneio em PDF", icone: <IconeImprimir />, secundaria: true, aoClicar: () => void imprimirRomaneio(ficha.id) },
     ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Ficha", ficha.id) }] : []),
     { id: "cancelar", rotulo: "Cancelar ficha", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: ficha.status === "Aberta" ? undefined : "Só se cancela a ficha aberta, sem acerto.", aoClicar: () => setAberta({ id: ficha.id, acao: "cancelar" }) },

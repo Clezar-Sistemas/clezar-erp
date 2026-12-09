@@ -4219,7 +4219,36 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EdicaoDeEncomendaRequest"];
+                    "text/json": components["schemas"]["EdicaoDeEncomendaRequest"];
+                    "application/*+json": components["schemas"]["EdicaoDeEncomendaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EncomendaDto"];
+                        "application/json": components["schemas"]["EncomendaDto"];
+                        "text/json": components["schemas"]["EncomendaDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -4935,7 +4964,36 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EdicaoDeFichaRequest"];
+                    "text/json": components["schemas"]["EdicaoDeFichaRequest"];
+                    "application/*+json": components["schemas"]["EdicaoDeFichaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FichaDto"];
+                        "application/json": components["schemas"]["FichaDto"];
+                        "text/json": components["schemas"]["FichaDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -8507,7 +8565,36 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EdicaoDeVendaRequest"];
+                    "text/json": components["schemas"]["EdicaoDeVendaRequest"];
+                    "application/*+json": components["schemas"]["EdicaoDeVendaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VendaDto"];
+                        "application/json": components["schemas"]["VendaDto"];
+                        "text/json": components["schemas"]["VendaDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -9702,6 +9789,43 @@ export interface components {
             /** Format: double */
             saldoAcumulado: number | string;
         };
+        EdicaoDeEncomendaRequest: {
+            /** Format: uuid */
+            clienteId: string;
+            /** Format: date */
+            dataDoPedido: string;
+            /** Format: date */
+            previsaoDeEntrega: string;
+            itens: components["schemas"]["ItemDeEncomendaRequest"][];
+            /** Format: date */
+            vencimentoDaDiferenca: null | string;
+            observacao: null | string;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        EdicaoDeFichaRequest: {
+            /** Format: uuid */
+            revendedorId: string;
+            /** Format: date */
+            dataDeEnvio: string;
+            /** Format: date */
+            prazoDeAcerto: null | string;
+            /** Format: double */
+            comissaoPercentual: number | string;
+            itens: components["schemas"]["ItemDeFichaRequest"][];
+            observacao: null | string;
+            /** Format: uint32 */
+            versao: number | string;
+        };
+        EdicaoDeVendaRequest: {
+            /** Format: uuid */
+            clienteId: null | string;
+            /** Format: date */
+            data: string;
+            observacao: null | string;
+            /** Format: uint32 */
+            versao: number | string;
+        };
         EmpresaDoCatalogoDto: {
             nome: string;
             logoUrl: null | string;
@@ -9770,6 +9894,8 @@ export interface components {
             recebiveis: components["schemas"]["RecebivelDaEncomendaDto"][];
             entregas: components["schemas"]["EntregaDaEncomendaDto"][];
             mensagemParaOCliente: string;
+            /** Format: uint32 */
+            versao: number | string;
         };
         EncomendaRequest: {
             /** Format: uuid */
@@ -9909,6 +10035,8 @@ export interface components {
             valorEmPoder: number | string;
             itens: components["schemas"]["ItemDeFichaDto"][];
             acertos: components["schemas"]["AcertoDeFichaDto"][];
+            /** Format: uint32 */
+            versao: number | string;
         };
         FichaRequest: {
             /** Format: uuid */
@@ -11419,6 +11547,8 @@ export interface components {
             /** Format: double */
             saldoAReceber: number | string;
             devolucoes: components["schemas"]["DevolucaoDto"][];
+            /** Format: uint32 */
+            versao: number | string;
         };
         VendaRequest: {
             /** Format: uuid */

@@ -12,6 +12,7 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import type { AcaoNoDetalhe } from "./acoes";
 import { pedidoDaEncomenda } from "./pedido";
+import { EditarEncomenda } from "./EditarEncomenda";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { cancelarEncomenda, iniciarProducao, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
 import { EntregarEncomenda } from "./EntregarEncomenda";
@@ -49,6 +50,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
   const [produzindo, setProduzindo] = useState(acaoInicial === "produzir");
   const [entregando, setEntregando] = useState(acaoInicial === "entregar");
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
+  const [editando, setEditando] = useState(acaoInicial === "editar");
   const [motivo, setMotivo] = useState("");
   const [gerarEstoque, setGerarEstoque] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -254,6 +256,9 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
           <Button type="button" variante="contorno" onClick={() => void imprimir(pedidoDaEncomenda(encomenda))}>
             Pedido em PDF
           </Button>
+          <Button type="button" variante="contorno" motivoDesabilitado={emAndamento ? undefined : "Só se edita a encomenda em andamento."} onClick={() => setEditando(true)}>
+            Editar
+          </Button>
           {emAndamento && !temEntrega && (
             <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
               Cancelar encomenda
@@ -285,6 +290,15 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
         </div>
       )}
 
+      <EditarEncomenda
+        encomenda={editando && emAndamento ? encomenda : null}
+        aoFechar={() => setEditando(false)}
+        aoAlterada={(atualizada) => {
+          setEncomenda(atualizada);
+          setEditando(false);
+          aoMudar();
+        }}
+      />
       <ProducaoDaEncomenda
         encomenda={produzindo ? encomenda : null}
         aoFechar={() => setProduzindo(false)}

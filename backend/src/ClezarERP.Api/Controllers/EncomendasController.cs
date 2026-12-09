@@ -39,6 +39,11 @@ public sealed class EncomendasController(IEncomendaService encomendas) : Control
         return resultado.Sucesso ? StatusCode(StatusCodes.Status201Created, resultado.Valor) : Responder(resultado);
     }
 
+    /// <summary>Corrige a encomenda: sem entrega, muda tudo; com entrega, só a previsão e a observação.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<EncomendaDto>> Editar(Guid id, EdicaoDeEncomendaRequest dados, [FromServices] IEdicaoDeEncomendaService edicao, CancellationToken ct) =>
+        Responder(await edicao.EditarAsync(id, dados, ct));
+
     /// <summary>Registra o que foi fabricado agora, por item (positivo soma; negativo corrige, nunca abaixo do já entregue).</summary>
     [HttpPost("{id:guid}/producao")]
     [Idempotente]

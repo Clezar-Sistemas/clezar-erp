@@ -240,4 +240,22 @@ public sealed class DevolucoesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(9, await SaldoAsync(_ana, l.SkuP));
         Assert.Equal(50m, await SaldoDaContaAsync(_ana, l.Conta));
     }
+
+    [Fact]
+    public async Task Editar_a_venda_corrige_cliente_e_observacao_sem_mover_estoque_nem_dinheiro()
+    {
+        var l = await LojaAsync(_ana);
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 1)], [Pago(l.Dinheiro, 50m)]));
+        object Edicao(JsonElement v) => new { clienteId = l.Cliente, data = Hoje, observacao = "era a Ana", versao = v.GetProperty("versao").GetUInt32() };
+        var url = U($"/api/vendas/{venda.GetProperty("id").GetGuid()}");
+
+        var resposta = await _ana.PutAsJsonAsync(url, Edicao(venda));
+
+        Assert.True(resposta.StatusCode == HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        var editada = await CorpoAsync(resposta);
+        Assert.Equal((l.Cliente, "era a Ana"), (editada.GetProperty("clienteId").GetGuid(), editada.GetProperty("observacao").GetString()));
+        Assert.Equal(9, await SaldoAsync(_ana, l.SkuP));
+        Assert.Equal(50m, await SaldoDaContaAsync(_ana, l.Conta));
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PutAsJsonAsync(url, Edicao(venda))).StatusCode);
+    }
 }

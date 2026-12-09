@@ -38,6 +38,11 @@ public sealed class FichasController(IFichaService fichas) : ControllerBase
         return resultado.Sucesso ? StatusCode(StatusCodes.Status201Created, resultado.Valor) : Responder(resultado);
     }
 
+    /// <summary>Corrige a ficha aberta, sem acerto; a diferença das peças sai do estoque ou volta para ele.</summary>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<FichaDto>> Editar(Guid id, EdicaoDeFichaRequest dados, [FromServices] IEdicaoDeFichaService edicao, CancellationToken ct) =>
+        Responder(await edicao.EditarAsync(id, dados, ct));
+
     /// <summary>Acerta a ficha: gera a venda do vendido, devolve ao estoque e, se pedido, abre uma nova ficha com o saldo mantido.</summary>
     [HttpPost("{id:guid}/acertos")]
     [Idempotente]

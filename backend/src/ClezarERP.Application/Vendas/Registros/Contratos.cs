@@ -101,7 +101,8 @@ public sealed record VendaDto(
     IReadOnlyList<PagamentoDaVendaDto> Pagamentos,
     ResumoDoRecebimentoDto Recebimento,
     decimal SaldoAReceber,
-    IReadOnlyList<DevolucaoDto> Devolucoes);
+    IReadOnlyList<DevolucaoDto> Devolucoes,
+    uint Versao);
 
 /// <summary>Uma devolução da venda: o que voltou, o que saiu do a receber, o que se devolveu em dinheiro e a venda de troca.</summary>
 public sealed record DevolucaoDto(

@@ -36,7 +36,7 @@ public enum OrigemDoItem
 /// <summary>
 /// Uma venda (<c>VEN</c>). Quem compra é um cliente <b>ou</b> um revendedor (o acerto de ficha); sem nenhum dos dois, é consumidor final.
 /// Os pagamentos não têm tabela: são as contas a receber da venda (origem <c>Venda</c>), que já guardam meio, parcelas, bandeira, taxa
-/// e líquido. Não se edita depois de registrada: cancela e refaz.
+/// e líquido. Só cliente, data e observação se editam (ADR 0023); o resto é cancelar e refazer, ou troca.
 /// </summary>
 public sealed class Venda : EntidadeTenant, IEntidadeNumerada
 {

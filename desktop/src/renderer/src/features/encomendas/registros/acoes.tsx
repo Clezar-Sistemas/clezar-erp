@@ -1,7 +1,7 @@
 import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeEnviar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento, IconeImprimir } from "@/shared/ui/icones";
+import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeEnviar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento, IconeImprimir, IconeLapis } from "@/shared/ui/icones";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { desfazerProducao, iniciarProducao, obterEncomenda, registrarProducao, type Encomenda, type EncomendaResumo, type ResultadoDaEncomenda } from "./api";
 import { pedidoDaEncomenda } from "./pedido";
@@ -9,7 +9,7 @@ import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { faltaFabricar, situacaoDaEncomenda } from "./valores";
 
 /** O que o detalhe já abre fazendo, quando a ação vem do menu da lista ou da fila. */
-export type AcaoNoDetalhe = "produzir" | "entregar" | "avisar" | "cancelar";
+export type AcaoNoDetalhe = "produzir" | "entregar" | "avisar" | "cancelar" | "editar";
 
 interface Opcoes {
   abrir: (id: string, acao?: AcaoNoDetalhe) => void;
@@ -62,6 +62,7 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
       secundaria({ id: "produzir", rotulo: "Registrar produção", icone: <IconeCaixa />, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => abrir(e.id, "produzir") }),
       secundaria({ id: "pronta", rotulo: "Marcar tudo como pronto", icone: <IconeConfirmar />, tom: "sucesso", indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => void marcarTudoComoPronto(e) }),
       secundaria({ id: "entregar", rotulo: "Entregar", icone: <IconeEnviar />, tom: "info", indisponivelPorque: s.motivoParaNaoEntregar, aoClicar: () => abrir(e.id, "entregar") }),
+      secundaria({ id: "editar", rotulo: "Editar", icone: <IconeLapis />, indisponivelPorque: e.status === "Cancelada" ? "A encomenda está cancelada." : e.status === "Entregue" ? "A encomenda já foi toda entregue." : undefined, aoClicar: () => abrir(e.id, "editar") }),
       secundaria({ id: "avisar", rotulo: "Avisar pelo WhatsApp", icone: <IconeWhatsapp />, indisponivelPorque: s.motivoParaNaoAvisar, aoClicar: () => abrir(e.id, "avisar") }),
       secundaria({ id: "pedido", rotulo: "Pedido em PDF", icone: <IconeImprimir />, aoClicar: () => void imprimirPedido(e.id) }),
       ...(verHistorico ? [secundaria({ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, aoClicar: () => verHistorico("Encomenda", e.id) })] : []),
