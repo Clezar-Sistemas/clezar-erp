@@ -10,6 +10,8 @@ export default defineConfig({
   main: { resolve: { alias } },
   preload: { resolve: { alias } },
   renderer: {
+    // O electron-vite não compacta por padrão: sem isto o app lê o dobro de JavaScript ao abrir.
+    build: { minify: true },
     resolve: { alias: { ...alias, "@": resolve("src/renderer/src") } },
     plugins: [
       react(),

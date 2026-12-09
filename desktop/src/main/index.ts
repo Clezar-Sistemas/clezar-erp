@@ -138,10 +138,14 @@ async function servidorDisponivel(): Promise<boolean> {
   return true;
 }
 
-function registrarCanais(): void {
+/** `restauracao`: a sessão anterior ainda sendo retomada. O renderer só recebe o estado depois, para não piscar o login. */
+function registrarCanais(restauracao: Promise<unknown>): void {
   canal("servidor:definir", (url: unknown) => definirServidor(url));
   canal("servidor:disponivel", () => servidorDisponivel());
-  canal("sessao:estado", () => sessao.estado());
+  canal("sessao:estado", async () => {
+    await restauracao;
+    return sessao.estado();
+  });
   canal("sessao:login", (login: unknown, senha: unknown) => sessao.login(String(login), String(senha)));
   canal("sessao:selecionar-empresa", (id: unknown) => sessao.selecionarEmpresa(String(id)));
   canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
@@ -243,8 +247,8 @@ app.whenReady().then(async () => {
   cofreDisponivel = await safeStorage.isAsyncEncryptionAvailable();
   sessao = criarSessao();
   protegerSessaoDoNavegador();
-  registrarCanais();
-  await sessao.restaurar();
+  // A janela não espera o servidor: com ele lento ou fora do ar, o app ficava até 30 s sem aparecer.
+  registrarCanais(sessao.restaurar().catch((erro: unknown) => console.warn("Não foi possível retomar a sessão.", erro)));
   if (iconeDeDesenvolvimento) app.dock?.setIcon(iconeDeDesenvolvimento);
   criarJanela();
   if (app.isPackaged) atualizacao.iniciar(config.servidor());

@@ -89,7 +89,7 @@ import { VendasDoDia } from "@/features/vendas/painel/VendasDoDia";
 import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
-import { ConectandoAoServidor, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
+import { ConectandoAoServidor, AbrindoOSistema, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
 import type { EstadoSessao } from "@comum/tipos";
 
 const DESENVOLVIMENTO = import.meta.env.DEV;
@@ -142,7 +142,7 @@ function Sessao() {
 
   const servidorNoAr = useServidorDisponivel(estado?.servidor ?? null, Boolean(estado && estado.servidor && !estado.autenticado && !editandoServidor));
 
-  if (!estado) return null;
+  if (!estado) return <AbrindoOSistema />;
 
   let tela;
   if (!estado.servidor || editandoServidor) {
