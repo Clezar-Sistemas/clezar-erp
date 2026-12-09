@@ -1,6 +1,7 @@
 using ClezarERP.Api.Infraestrutura.Idempotencia;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Estoque.Consultas;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Estoque.Produtos;
 using Microsoft.AspNetCore.Authorization;
@@ -11,12 +12,16 @@ namespace ClezarERP.Api.Controllers;
 [ApiController]
 [Route("api/estoque")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
-public sealed class EstoqueController(IEstoqueService estoque) : ControllerBase
+public sealed class EstoqueController(IEstoqueService estoque, IConsultasDeEstoqueService consultas) : ControllerBase
 {
     /// <summary>Saldo por produto, com o total e o saldo de cada tamanho (inclusive os que nunca se moveram, com saldo zero).</summary>
     [HttpGet("saldos")]
     public async Task<PaginaDeResultado<SaldoResumoDto>> Saldos([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
         await estoque.ListarSaldosAsync(consulta.ParaParametros(), ct);
+
+    /// <summary>Peças, valor ao custo e no varejo e há quanto tempo cada produto não vende.</summary>
+    [HttpGet("posicao")]
+    public async Task<PosicaoDoEstoqueDto> Posicao(CancellationToken ct) => await consultas.PosicaoAsync(ct);
 
     [HttpGet("movimentacoes")]
     public async Task<PaginaDeResultado<MovimentacaoResumoDto>> Movimentacoes([FromQuery] ListagemQuery consulta, CancellationToken ct) =>

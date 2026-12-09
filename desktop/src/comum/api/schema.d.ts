@@ -4481,6 +4481,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/estoque/posicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PosicaoDoEstoqueDto"];
+                        "application/json": components["schemas"]["PosicaoDoEstoqueDto"];
+                        "text/json": components["schemas"]["PosicaoDoEstoqueDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/estoque/movimentacoes": {
         parameters: {
             query?: never;
@@ -8360,6 +8397,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vendas/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    de?: string;
+                    ate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ResumoDeVendasDto"];
+                        "application/json": components["schemas"]["ResumoDeVendasDto"];
+                        "text/json": components["schemas"]["ResumoDeVendasDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vendas/pessoa/{pessoaId}/resumo": {
         parameters: {
             query?: never;
@@ -10193,6 +10270,22 @@ export interface components {
             /** Format: uuid */
             transferenciaId: null | string;
         };
+        LinhaDaPosicaoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            referencia: string;
+            produto: string;
+            /** Format: int32 */
+            pecas: number | string;
+            /** Format: double */
+            valorAoCusto: null | number | string;
+            /** Format: double */
+            valorNoVarejo: number | string;
+            /** Format: date */
+            ultimaVenda: null | string;
+            /** Format: int32 */
+            diasSemVender: number | string;
+        };
         LinhaDeFornecedorDto: {
             /** Format: uuid */
             fornecedorId: string;
@@ -10213,6 +10306,10 @@ export interface components {
             pecas: number | string;
             /** Format: double */
             total: number | string;
+            /** Format: double */
+            custo: null | number | string;
+            /** Format: double */
+            margem: null | number | string;
         };
         LinhaDeRevendedorDto: {
             /** Format: uuid */
@@ -10644,6 +10741,17 @@ export interface components {
             saldo: number | string;
             status: components["schemas"]["StatusDoTitulo"];
         };
+        PosicaoDoEstoqueDto: {
+            /** Format: int32 */
+            pecas: number | string;
+            /** Format: double */
+            valorAoCusto: number | string;
+            /** Format: double */
+            valorNoVarejo: number | string;
+            /** Format: int32 */
+            produtosSemCusto: number | string;
+            produtos: components["schemas"]["LinhaDaPosicaoDto"][];
+        };
         PosicaoFinanceiraDto: {
             /** Format: uuid */
             pessoaId: string;
@@ -10780,6 +10888,11 @@ export interface components {
         };
         /** @enum {unknown} */
         QuemPagaATaxa: "Empresa" | "Cliente";
+        RecebimentoPorMeioDto: {
+            meio: string;
+            /** Format: double */
+            total: number | string;
+        };
         RecebivelDaEncomendaDto: {
             /** Format: uuid */
             tituloId: string;
@@ -10870,6 +10983,21 @@ export interface components {
             resultado: number | string;
             receitas: components["schemas"]["LinhaDoResultadoDto"][];
             despesas: components["schemas"]["LinhaDoResultadoDto"][];
+        };
+        ResumoDeVendasDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: int32 */
+            vendas: number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: double */
+            ticketMedio: number | string;
+            porDia: components["schemas"]["VendasDoDiaDto"][];
+            porCliente: components["schemas"]["VendasDoClienteDto"][];
+            porMeio: components["schemas"]["RecebimentoPorMeioDto"][];
         };
         ResumoDoClienteDto: {
             /** Format: int32 */
@@ -11325,6 +11453,23 @@ export interface components {
             total: number | string;
             status: components["schemas"]["StatusDaVenda"];
         };
+        VendasDoClienteDto: {
+            /** Format: uuid */
+            pessoaId: null | string;
+            pessoa: string;
+            /** Format: int32 */
+            vendas: number | string;
+            /** Format: double */
+            total: number | string;
+        };
+        VendasDoDiaDto: {
+            /** Format: date */
+            data: string;
+            /** Format: int32 */
+            vendas: number | string;
+            /** Format: double */
+            total: number | string;
+        };
         VendasPorProdutoDto: {
             /** Format: date */
             de: string;
@@ -11334,6 +11479,10 @@ export interface components {
             pecas: number | string;
             /** Format: double */
             total: number | string;
+            /** Format: double */
+            margem: number | string;
+            /** Format: int32 */
+            produtosSemCusto: number | string;
             produtos: components["schemas"]["LinhaDeProdutoVendidoDto"][];
         };
         VincularRequest: {

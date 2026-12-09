@@ -50,6 +50,8 @@ import { ConfiguracoesDaEmpresa } from "@/app/ConfiguracoesDaEmpresa";
 import { NovaVendaNaAba } from "@/features/vendas/registros/NovaVendaNaAba";
 import { VendasLista } from "@/features/vendas/registros/VendasLista";
 import { VendasPorProduto } from "@/features/vendas/registros/VendasPorProduto";
+import { ResumoDeVendas } from "@/features/vendas/registros/ResumoDeVendas";
+import { PosicaoDoEstoque } from "@/features/estoque/posicao/PosicaoDoEstoque";
 import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
 import { ComprasLista } from "@/features/compras/registros/ComprasLista";
 import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
@@ -239,6 +241,8 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   }
   if (rota === "vendas/vendas") return <VendasLista />;
   if (relatorio === "relatorios/vendas-por-produto") return <VendasPorProduto />;
+  if (relatorio === "relatorios/resumo-de-vendas") return <ResumoDeVendas />;
+  if (relatorio === "relatorios/posicao-do-estoque") return <PosicaoDoEstoque />;
   if (rota === "compras/compras/nova") return <NovaCompraNaAba />;
   if (rota === "compras/compras") return <ComprasLista />;
   if (rota.startsWith("compras/compras/")) return <DetalheDaCompraNaAba key={rota} compraId={rota.slice("compras/compras/".length)} />;

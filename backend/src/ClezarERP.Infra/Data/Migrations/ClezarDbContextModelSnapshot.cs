@@ -3834,6 +3834,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
 
+                    b.Property<decimal?>("CustoUnitario")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("custo_unitario");
+
                     b.Property<decimal>("Desconto")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")

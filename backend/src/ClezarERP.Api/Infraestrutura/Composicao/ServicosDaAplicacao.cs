@@ -139,6 +139,7 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IDevolucaoDeVendaService, DevolucaoDeVendaService>();
         services.AddScoped<IRegistradorDeVendaDeDocumento>(sp => sp.GetRequiredService<VendaService>());
         services.AddScoped<IConsultasDeVendasService, ConsultasDeVendasService>();
+        services.AddScoped<ClezarERP.Application.Estoque.Consultas.IConsultasDeEstoqueService, ClezarERP.Infra.Services.Estoque.ConsultasDeEstoqueService>();
         services.AddScoped<IOrigemDosItensDeVenda, OrigemFichaDosItensDeVenda>();
         services.AddScoped<IFichaService, FichaService>();
         services.AddScoped<IOrigemDosItensDeVenda, OrigemEncomendaDosItensDeVenda>();

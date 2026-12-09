@@ -6153,6 +6153,35 @@
         }
       }
     },
+    "/api/estoque/posicao": {
+      "get": {
+        "tags": [
+          "Estoque"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosicaoDoEstoqueDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosicaoDoEstoqueDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosicaoDoEstoqueDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/estoque/movimentacoes": {
       "get": {
         "tags": [
@@ -11613,6 +11642,53 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VendasPorProdutoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vendas/resumo": {
+      "get": {
+        "tags": [
+          "Vendas"
+        ],
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDeVendasDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDeVendasDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDeVendasDto"
                 }
               }
             }
@@ -17892,6 +17968,71 @@
           }
         }
       },
+      "LinhaDaPosicaoDto": {
+        "required": [
+          "produtoId",
+          "referencia",
+          "produto",
+          "pecas",
+          "valorAoCusto",
+          "valorNoVarejo",
+          "ultimaVenda",
+          "diasSemVender"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "produto": {
+            "type": "string"
+          },
+          "pecas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorAoCusto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorNoVarejo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "ultimaVenda": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "diasSemVender": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LinhaDeFornecedorDto": {
         "required": [
           "fornecedorId",
@@ -17937,7 +18078,9 @@
           "referencia",
           "produto",
           "pecas",
-          "total"
+          "total",
+          "custo",
+          "margem"
         ],
         "type": "object",
         "properties": {
@@ -17962,6 +18105,24 @@
           "total": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "custo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "margem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
               "number",
               "string"
             ],
@@ -19764,6 +19925,56 @@
           }
         }
       },
+      "PosicaoDoEstoqueDto": {
+        "required": [
+          "pecas",
+          "valorAoCusto",
+          "valorNoVarejo",
+          "produtosSemCusto",
+          "produtos"
+        ],
+        "type": "object",
+        "properties": {
+          "pecas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorAoCusto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorNoVarejo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "produtosSemCusto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaPosicaoDto"
+            }
+          }
+        }
+      },
       "PosicaoFinanceiraDto": {
         "required": [
           "pessoaId",
@@ -20355,6 +20566,26 @@
           "Cliente"
         ]
       },
+      "RecebimentoPorMeioDto": {
+        "required": [
+          "meio",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "meio": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "RecebivelDaEncomendaDto": {
         "required": [
           "tituloId",
@@ -20713,6 +20944,71 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LinhaDoResultadoDto"
+            }
+          }
+        }
+      },
+      "ResumoDeVendasDto": {
+        "required": [
+          "de",
+          "ate",
+          "vendas",
+          "total",
+          "ticketMedio",
+          "porDia",
+          "porCliente",
+          "porMeio"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "vendas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "ticketMedio": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "porDia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VendasDoDiaDto"
+            }
+          },
+          "porCliente": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VendasDoClienteDto"
+            }
+          },
+          "porMeio": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecebimentoPorMeioDto"
             }
           }
         }
@@ -22654,12 +22950,81 @@
           }
         }
       },
+      "VendasDoClienteDto": {
+        "required": [
+          "pessoaId",
+          "pessoa",
+          "vendas",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "pessoaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "pessoa": {
+            "type": "string"
+          },
+          "vendas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "VendasDoDiaDto": {
+        "required": [
+          "data",
+          "vendas",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "vendas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "VendasPorProdutoDto": {
         "required": [
           "de",
           "ate",
           "pecas",
           "total",
+          "margem",
+          "produtosSemCusto",
           "produtos"
         ],
         "type": "object",
@@ -22687,6 +23052,22 @@
               "string"
             ],
             "format": "double"
+          },
+          "margem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "produtosSemCusto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "produtos": {
             "type": "array",

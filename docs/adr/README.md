@@ -21,5 +21,6 @@
 - [0019 Caixa de entrada do WhatsApp](0019-caixa-de-entrada-do-whatsapp.md)
 - [0020 Catálogo em PDF](0020-catalogo-em-pdf.md)
 - [0021 Troca e devolução de venda](0021-troca-e-devolucao.md)
+- [0022 Margem e relatórios de gestão](0022-margem-e-relatorios.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

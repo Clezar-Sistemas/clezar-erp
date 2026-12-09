@@ -1,108 +1,51 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/campos";
-import { Campo } from "@/shared/ui/Campo";
 import { Carregando } from "@/shared/ui/Estados";
-import { useNotificar } from "@/shared/ui/Toasts";
-import { formatarCentavos } from "@/shared/inputs/dinheiro";
-import { carregarVendasPorProduto, type VendasPorProduto as Consulta } from "./api";
 import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
+import { FiltroDePeriodo, usePeriodoDoRelatorio } from "@/shared/relatorios/periodo";
+import { emReais, Indicadores, Quadro } from "@/shared/relatorios/quadro";
+import { carregarVendasPorProduto } from "./api";
 
-const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
+const semCusto = (valor: number | string | null) => (valor === null ? "sem custo" : emReais(valor));
 
-function emTexto(dia: Date): string {
-  const dois = (n: number) => String(n).padStart(2, "0");
-  return `${dia.getFullYear()}-${dois(dia.getMonth() + 1)}-${dois(dia.getDate())}`;
-}
-
-/** O que se vendeu de cada produto no período, do maior total para o menor. Venda cancelada não conta. Começa no mês de hoje. */
+/** O que se vendeu de cada produto no período, do maior total para o menor, com a margem sobre o custo. Começa no mês de hoje. */
 export function VendasPorProduto() {
-  const notificar = useNotificar();
-  const [de, setDe] = useState(() => emTexto(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
-  const [ate, setAte] = useState(() => emTexto(new Date()));
-  const [dados, setDados] = useState<Consulta | null>(null);
-  const [carregando, setCarregando] = useState(true);
-
-  const atualizar = useCallback(async () => {
-    setCarregando(true);
-    try {
-      const resultado = await carregarVendasPorProduto(de, ate);
-      if (resultado.ok) setDados(resultado.dados);
-      else notificar({ tipo: "erro", texto: resultado.erro });
-    } finally {
-      setCarregando(false);
-    }
-  }, [de, ate, notificar]);
-
-  // Só a primeira carga é automática: depois, quem muda as datas decide quando atualizar.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => void atualizar(), []);
+  const periodo = usePeriodoDoRelatorio(carregarVendasPorProduto);
+  const { dados } = periodo;
 
   return (
     <div className="flex flex-col gap-5 p-6">
       <header className="flex items-center gap-2">
         <VoltarDoDesvio />
         <h1 className="text-lg font-semibold">Vendas por produto</h1>
-        <DicaDeAjuda texto="Quanto se vendeu de cada produto no período, pela data da venda e já com os descontos. As vendas canceladas não entram." />
+        <DicaDeAjuda texto="Quanto se vendeu de cada produto no período, já com descontos e devoluções. A margem usa o custo que o produto tinha no dia da venda." />
       </header>
 
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          void atualizar();
-        }}
-      >
-        <Campo rotulo="De">{(id) => <Input id={id} type="date" className="w-44" value={de} onChange={(e) => setDe(e.target.value)} />}</Campo>
-        <Campo rotulo="Até">{(id) => <Input id={id} type="date" className="w-44" value={ate} onChange={(e) => setAte(e.target.value)} />}</Campo>
-        <Button type="submit" variante="contorno" motivoDesabilitado={carregando ? "Carregando..." : de === "" || ate === "" ? "Informe as duas datas." : undefined}>
-          Atualizar
-        </Button>
-      </form>
+      <FiltroDePeriodo periodo={periodo} />
 
       {!dados ? (
         <Carregando rotulo="Carregando as vendas" linhas={4} />
       ) : (
         <>
-          <dl className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
-            <div className="flex flex-col gap-0.5 vidro rounded-padrao border px-4 py-3">
-              <dt className="text-xs text-suave">Peças vendidas</dt>
-              <dd className="text-lg font-semibold tabular-nums">{Number(dados.pecas)}</dd>
-            </div>
-            <div className="flex flex-col gap-0.5 vidro rounded-padrao border px-4 py-3">
-              <dt className="text-xs text-suave">Total vendido</dt>
-              <dd className="text-lg font-semibold tabular-nums">{emReais(dados.total)}</dd>
-            </div>
-          </dl>
-
-          {dados.produtos.length === 0 ? (
-            <p className="text-sm text-suave">Nenhuma venda neste período.</p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-borda">
-              <table className="w-full border-collapse text-sm">
-                <caption className="sr-only">Vendas por produto</caption>
-                <thead className="text-left text-xs text-suave">
-                  <tr>
-                    <th scope="col" className="px-3 py-2 font-normal">Produto</th>
-                    <th scope="col" className="px-3 py-2 text-right font-normal">Peças</th>
-                    <th scope="col" className="px-3 py-2 text-right font-normal">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dados.produtos.map((p) => (
-                    <tr key={p.produtoId} className="border-t border-borda">
-                      <th scope="row" className="px-3 py-1.5 text-left font-normal">
-                        {p.referencia} · {p.produto}
-                      </th>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{Number(p.pecas)}</td>
-                      <td className="px-3 py-1.5 text-right tabular-nums">{emReais(p.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <Indicadores
+            itens={[
+              ["Peças vendidas", Number(dados.pecas)],
+              ["Total vendido", emReais(dados.total)],
+              [Number(dados.produtosSemCusto) > 0 ? `Margem (${Number(dados.produtosSemCusto)} sem custo fora)` : "Margem", emReais(dados.margem)],
+            ]}
+          />
+          <Quadro
+            nome="Vendas por produto"
+            vazio="Nenhuma venda neste período."
+            linhas={dados.produtos}
+            chave={(p) => p.produtoId}
+            colunas={[
+              { titulo: "Produto", valor: (p) => `${p.referencia} · ${p.produto}` },
+              { titulo: "Peças", numero: true, valor: (p) => Number(p.pecas) },
+              { titulo: "Total", numero: true, valor: (p) => emReais(p.total) },
+              { titulo: "Custo", numero: true, valor: (p) => semCusto(p.custo) },
+              { titulo: "Margem", numero: true, valor: (p) => semCusto(p.margem) },
+            ]}
+          />
         </>
       )}
     </div>

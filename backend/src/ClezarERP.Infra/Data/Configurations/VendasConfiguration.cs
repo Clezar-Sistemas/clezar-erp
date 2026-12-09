@@ -60,6 +60,7 @@ internal sealed class ItemDeVendaConfiguration : IEntityTypeConfiguration<ItemDe
         });
 
         builder.Property(i => i.PrecoUnitario).HasPrecision(14, 2);
+        builder.Property(i => i.CustoUnitario).HasPrecision(14, 2);
         builder.Property(i => i.Desconto).HasPrecision(14, 2);
         builder.Property(i => i.Total).HasPrecision(14, 2);
         builder.Property(i => i.Origem).HasConversion<string>().HasMaxLength(20);

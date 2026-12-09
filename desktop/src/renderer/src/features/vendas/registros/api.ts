@@ -18,6 +18,7 @@ export type PagamentoDoPedido = components["schemas"]["PagamentoDaVendaRequest"]
 export type TotaisDeVendas = components["schemas"]["TotaisDeVendasDto"];
 export type ProdutoParaVenda = components["schemas"]["ProdutoParaVendaDto"];
 export type VendasPorProduto = components["schemas"]["VendasPorProdutoDto"];
+export type ResumoDeVendas = components["schemas"]["ResumoDeVendasDto"];
 export type ConfiguracaoDeVendas = components["schemas"]["ConfiguracaoDeVendasDto"];
 export type PedidoDeConfiguracao = components["schemas"]["ConfiguracaoDeVendasRequest"];
 export type MeioDePagamentoResumo = components["schemas"]["MeioDePagamentoResumoDto"];
@@ -84,6 +85,13 @@ export async function carregarVendasPorProduto(de: string, ate: string): Promise
   if (data) return { ok: true, dados: data };
   const corpo = error as CorpoDeErro;
   return { ok: false, erro: Object.values(corpo?.errors ?? {}).flat()[0] ?? corpo?.title ?? "Não foi possível carregar as vendas por produto." };
+}
+
+export async function carregarResumoDeVendas(de: string, ate: string): Promise<{ ok: true; dados: ResumoDeVendas } | { ok: false; erro: string }> {
+  const { data, error } = await clienteApi().GET("/api/vendas/resumo", { params: { query: { de, ate } } });
+  if (data) return { ok: true, dados: data };
+  const corpo = error as CorpoDeErro;
+  return { ok: false, erro: Object.values(corpo?.errors ?? {}).flat()[0] ?? corpo?.title ?? "Não foi possível carregar o resumo de vendas." };
 }
 
 export async function obterConfiguracaoDeVendas(): Promise<ConfiguracaoDeVendas | null> {

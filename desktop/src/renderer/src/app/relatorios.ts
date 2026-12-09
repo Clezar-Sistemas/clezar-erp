@@ -7,12 +7,14 @@ export interface Relatorio {
   chave: string;
   nome: string;
   /** Módulo de que o relatório trata (filtro do cadastro de relatórios). */
-  moduloId: "vendas" | "fichas" | "compras" | "financeiro";
+  moduloId: "vendas" | "fichas" | "compras" | "estoque" | "financeiro";
   tipo: "padrao" | "personalizado";
 }
 
 export const RELATORIOS: Relatorio[] = [
   { chave: "vendas-por-produto", nome: "Vendas por produto", moduloId: "vendas", tipo: "padrao" },
+  { chave: "resumo-de-vendas", nome: "Resumo de vendas", moduloId: "vendas", tipo: "padrao" },
+  { chave: "posicao-do-estoque", nome: "Posição do estoque e produtos parados", moduloId: "estoque", tipo: "padrao" },
   { chave: "fichas-em-aberto", nome: "Fichas em aberto por revendedor", moduloId: "fichas", tipo: "padrao" },
   { chave: "compras-por-fornecedor", nome: "Compras por fornecedor", moduloId: "compras", tipo: "padrao" },
   { chave: "resultado-por-categoria", nome: "Resultado por categoria", moduloId: "financeiro", tipo: "padrao" },

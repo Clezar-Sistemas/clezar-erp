@@ -33,6 +33,11 @@ public sealed class VendasController(IVendaService vendas, IConsultasDeVendasSer
     public async Task<ActionResult<VendasPorProdutoDto>> PorProduto([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, CancellationToken ct) =>
         Responder(await consultas.PorProdutoAsync(de, ate, ct));
 
+    /// <summary>As vendas do período por dia, por cliente e por meio de pagamento.</summary>
+    [HttpGet("resumo")]
+    public async Task<ActionResult<ResumoDeVendasDto>> Resumo([FromQuery] DateOnly? de, [FromQuery] DateOnly? ate, CancellationToken ct) =>
+        Responder(await consultas.ResumoAsync(de, ate, ct));
+
     /// <summary>Quanto o cliente (ou o revendedor) já comprou (vendas geradas).</summary>
     [HttpGet("pessoa/{pessoaId:guid}/resumo")]
     public async Task<ResumoDoClienteDto> ResumoDaPessoa(Guid pessoaId, CancellationToken ct) => await consultas.ResumoDoClienteAsync(pessoaId, ct);
