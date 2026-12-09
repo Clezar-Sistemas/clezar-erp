@@ -88,6 +88,7 @@ export const MODULOS: Modulo[] = [
     registros: [
       { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },
       { id: "estoque/movimentacoes", rotulo: "Movimentações de estoque", disponivel: true, icone: "documento" },
+      { id: "estoque/inventario", rotulo: "Inventário", disponivel: true, icone: "caixa" },
     ],
   }),
   modulo("financeiro", "Financeiro", {

@@ -52,6 +52,7 @@ import { VendasLista } from "@/features/vendas/registros/VendasLista";
 import { VendasPorProduto } from "@/features/vendas/registros/VendasPorProduto";
 import { ResumoDeVendas } from "@/features/vendas/registros/ResumoDeVendas";
 import { PosicaoDoEstoque } from "@/features/estoque/posicao/PosicaoDoEstoque";
+import { Inventario } from "@/features/estoque/inventario/Inventario";
 import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
 import { ComprasLista } from "@/features/compras/registros/ComprasLista";
 import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
@@ -217,6 +218,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
   if (rota === "estoque/saldos") return <SaldosLista />;
   if (rota === "estoque/movimentacoes") return <MovimentacoesLista />;
+  if (rota === "estoque/inventario") return <Inventario />;
   if (CADASTRO_DE_CATEGORIAS.ehRota(rota)) return <CategoriasRotas />;
   const cadastroComNome = CADASTROS_COM_NOME.find((c) => c.ehRota(rota));
   if (cadastroComNome) return <CadastroComNomeRotas cadastro={cadastroComNome} />;

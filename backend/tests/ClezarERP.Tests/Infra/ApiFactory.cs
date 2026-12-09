@@ -33,6 +33,7 @@ public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto 
         builder.UseSetting("Armazenamento:PastaLocal", PastaDeImagens);
         builder.UseSetting("Dados:Pasta", PastaDeDados);
         builder.UseSetting("Manutencao:FaxinaPeriodica", "false");
+        builder.UseSetting("Manutencao:ContasRecorrentes", "false");
         builder.UseSetting("RateLimit:Auth:PorMinuto", limiteAuthPorMinuto.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (pastaDeUpdates is not null)
         {
