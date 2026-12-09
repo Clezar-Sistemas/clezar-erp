@@ -23,5 +23,6 @@
 - [0021 Troca e devolução de venda](0021-troca-e-devolucao.md)
 - [0022 Margem e relatórios de gestão](0022-margem-e-relatorios.md)
 - [0023 Edição de ficha, encomenda e venda](0023-edicao-de-ficha-encomenda-e-venda.md)
+- [0024 Inventário em lote e contas recorrentes diárias](0024-inventario-e-recorrentes-diarias.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

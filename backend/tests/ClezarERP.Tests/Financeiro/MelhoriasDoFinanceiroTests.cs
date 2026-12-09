@@ -1,3 +1,5 @@
+using ClezarERP.Api.Infraestrutura.Manutencao;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -244,5 +246,20 @@ public sealed class MelhoriasDoFinanceiroTests(PostgresFixture postgres) : IAsyn
         Assert.Equal(2, geracao.GetProperty("titulosGerados").GetInt32());
 
         Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsync(U($"/api/contas-recorrentes/gerar?ate={primeiroDoMes.AddMonths(13):yyyy-MM-dd}"), null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Job_diario_gera_as_recorrentes_com_antecedencia_e_nao_repete()
+    {
+        var categoria = await CriarAsync(_ana, "/api/categorias-financeiras", new { nome = Nome("Aluguel"), natureza = "Despesa" });
+        var primeiroDoMes = new DateOnly(Hoje.Year, Hoje.Month, 1);
+        await CriarAsync(_ana, "/api/contas-recorrentes", new { nome = Nome("Contador"), valor = 300m, diaDoVencimento = 5, categoriaFinanceiraId = categoria, inicio = primeiroDoMes.ToString("yyyy-MM-dd") });
+        using var job = ActivatorUtilities.CreateInstance<GeracaoDiariaDeRecorrentes>(_api.Services);
+
+        await job.GerarTodasAsync(CancellationToken.None);
+        await job.GerarTodasAsync(CancellationToken.None);
+
+        var esperados = Hoje.AddDays(15).Month == Hoje.Month ? 1 : 2;
+        Assert.Equal(esperados, (await CorpoAsync(await _ana.GetAsync(U("/api/contas-a-pagar")))).GetProperty("total").GetInt32());
     }
 }

@@ -159,6 +159,13 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IIntegracoesAdminService, IntegracoesAdminService>();
         services.AddScoped<IContaBancariaService, ContaBancariaService>();
         services.AddScoped<IContaRecorrenteService, ContaRecorrenteService>();
+        // Desligável como a faxina: os testes geram à mão.
+        if (configuration.GetValue("Manutencao:ContasRecorrentes", true))
+        {
+            services.AddHostedService<ClezarERP.Api.Infraestrutura.Manutencao.GeracaoDiariaDeRecorrentes>();
+        }
+
+        services.AddScoped<ClezarERP.Application.Estoque.Inventario.IInventarioService, ClezarERP.Infra.Services.Estoque.InventarioService>();
         services.AddScoped<ICategoriaFinanceiraService, CategoriaFinanceiraService>();
         services.AddScoped<ICondicaoDePagamentoService, CondicaoDePagamentoService>();
         services.AddScoped<ICompraService, CompraService>();

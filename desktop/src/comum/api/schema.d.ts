@@ -4547,6 +4547,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/estoque/inventario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InventarioRequest"];
+                    "text/json": components["schemas"]["InventarioRequest"];
+                    "application/*+json": components["schemas"]["InventarioRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventarioDto"];
+                        "application/json": components["schemas"]["InventarioDto"];
+                        "text/json": components["schemas"]["InventarioDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/estoque/movimentacoes": {
         parameters: {
             query?: never;
@@ -10215,6 +10258,26 @@ export interface components {
             campos: components["schemas"]["CampoDaIntegracaoDto"][];
             /** Format: uint32 */
             versao: number | string;
+        };
+        InventarioDto: {
+            /** Format: int32 */
+            ajustados: number | string;
+            /** Format: int32 */
+            pecasAMais: number | string;
+            /** Format: int32 */
+            pecasAMenos: number | string;
+        };
+        InventarioRequest: {
+            itens: components["schemas"]["ItemContadoRequest"][];
+            observacao: null | string;
+        };
+        ItemContadoRequest: {
+            /** Format: uuid */
+            skuId: string;
+            /** Format: int32 */
+            contado: number | string;
+            /** Format: int32 */
+            saldoVisto: number | string;
         };
         ItemDaEntregaRequest: {
             /** Format: uuid */
