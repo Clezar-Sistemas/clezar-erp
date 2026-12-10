@@ -57,6 +57,8 @@ export interface AcaoDaGrid {
   secundaria?: boolean;
   tom?: "perigo" | "info" | "alerta" | "sucesso" | "amarelo";
   indisponivelPorque?: string;
+  /** No menu, a ação vira um grupo: ao passar o mouse, estas abrem ao lado. */
+  filhos?: Omit<AcaoDaGrid, "secundaria" | "filhos">[];
 }
 
 /** Ação sobre as linhas marcadas (barra que aparece em cima quando há seleção). `limpar` desmarca tudo. */
@@ -266,7 +268,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
    * Nos dois, nomes curtos (sem o do registro) e com o ícone de cada ação.
    */
   function abrirMenuDaLinha(x: number, y: number, acoesDoMenu: AcaoDaGrid[], origem: string, aoLado = false) {
-    const itens = acoesDoMenu.map((a) => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: a.icone, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque }));
+    const paraItem = (a: AcaoDaGrid): ItemDoMenu => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: a.icone, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque, filhos: a.filhos?.map(paraItem) });
+    const itens = acoesDoMenu.map(paraItem);
     setMenuDaLinha({ x, y, itens, origem, aoLado });
   }
 

@@ -159,7 +159,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
             Data = baixa.Data,
             Valor = SentidoNaConta * baixa.ValorMovimentado,
             Tipo = TipoDeLancamento.Baixa,
-            Descricao = Texto.Limitar($"{Referencia.Formatar(TipoDeNumeracao.PrefixoPadrao(), titulo.Numero)} · {titulo.Descricao}", 200),
+            Descricao = Texto.Limitar($"{Referencia.DaParcela(TipoDeNumeracao.PrefixoPadrao(), titulo.Numero, titulo.Parcela, titulo.TotalDeParcelas)} · {titulo.Descricao}", 200),
             OrigemTipo = typeof(TBaixa).Name,
             OrigemId = baixa.Id,
         });
@@ -280,9 +280,12 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
     {
         // Quem já abriu uma transação (a compra, que grava junto com as parcelas) confirma ou desfaz tudo; sem ela, abre a própria.
         await using var propria = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
+        // As parcelas seguidas de um lançamento dividem o número; quando a parcela volta a 1, começa outro título.
+        TTitulo? anterior = null;
         foreach (var titulo in titulos)
         {
-            titulo.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao, ct);
+            titulo.Numero = anterior is null || titulo.Parcela <= anterior.Parcela ? await numeracao.ProximoNumeroAsync(TipoDeNumeracao, ct) : anterior.Numero;
+            anterior = titulo;
             db.Add(titulo);
         }
 
@@ -340,7 +343,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
     /// <summary>Filtros comuns: status, situação (atrasado ou a vencer), período de vencimento e categoria.</summary>
     protected static MapaDeListagem<TTitulo> ComFiltrosDeTitulo(MapaDeListagem<TTitulo> mapa, DateOnly hoje) => mapa
         .Ordenavel("vencimento", t => t.Vencimento, padrao: true)
-        .Ordenavel("numero", t => t.Numero)
+        .Ordenavel("numero", t => (t.Numero * 1000) + t.Parcela)
         .Ordenavel("valor", t => t.Valor)
         .Ordenavel("saldo", t => t.Valor - t.ValorBaixado)
         .Ordenavel("status", t => t.Status)

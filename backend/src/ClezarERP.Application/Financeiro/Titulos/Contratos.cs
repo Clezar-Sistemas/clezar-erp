@@ -58,7 +58,8 @@ public sealed record ContaPagarDto(
     string? Categoria,
     string? OrigemTipo,
     Guid? OrigemId,
-    string? Observacao);
+    string? Observacao,
+    string? MeioDePagamento = null);
 
 /// <summary>
 /// Lança uma conta a receber, de um cliente <b>ou</b> de um revendedor. <c>Parcelas</c> é em quantas vezes o cliente combinou pagar.

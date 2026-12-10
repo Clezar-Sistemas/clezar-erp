@@ -15345,6 +15345,12 @@
               "null",
               "string"
             ]
+          },
+          "meioDePagamento": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16482,6 +16488,13 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -16996,6 +17009,13 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -17047,6 +17067,13 @@
               "null",
               "string"
             ]
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -17143,6 +17170,13 @@
               "string"
             ],
             "format": "date"
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },

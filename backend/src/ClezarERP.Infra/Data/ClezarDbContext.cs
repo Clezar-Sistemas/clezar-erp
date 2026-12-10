@@ -179,7 +179,11 @@ public class ClezarDbContext : DbContext
                 // Documento numerado: o banco impede dois documentos com o mesmo número na mesma empresa.
                 if (typeof(IEntidadeNumerada).IsAssignableFrom(tipo))
                 {
-                    modelBuilder.Entity(tipo).HasIndex(nameof(EntidadeTenant.EmpresaId), nameof(IEntidadeNumerada.Numero)).IsUnique();
+                    // As parcelas de um lançamento dividem o número do título.
+                    string[] colunas = typeof(Titulo).IsAssignableFrom(tipo)
+                        ? [nameof(EntidadeTenant.EmpresaId), nameof(IEntidadeNumerada.Numero), nameof(Titulo.Parcela)]
+                        : [nameof(EntidadeTenant.EmpresaId), nameof(IEntidadeNumerada.Numero)];
+                    modelBuilder.Entity(tipo).HasIndex(colunas).IsUnique();
                 }
             }
         }

@@ -107,7 +107,7 @@ public sealed class CompraService(ClezarDbContext db, INumeracao numeracao, ICon
             compra.CanceladaEm,
             compra.MotivoDoCancelamento,
             [.. compra.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeCompraDto(i.Id, i.Ordem, i.Descricao, i.Unidade, i.Quantidade, i.ValorUnitario, i.Total))],
-            [.. parcelas.Select(t => new ParcelaDaCompraDto(t.Id, Referencia.Formatar(prefixoDaParcela, t.Numero), t.Parcela, t.Vencimento, t.Valor, t.Saldo, t.Status))]));
+            [.. parcelas.Select(t => new ParcelaDaCompraDto(t.Id, Referencia.DaParcela(prefixoDaParcela, t.Numero, t.Parcela, t.TotalDeParcelas), t.Parcela, t.Vencimento, t.Valor, t.Saldo, t.Status))]));
     }
 
     public async Task<ResultadoDeCompra<CompraDto>> RegistrarAsync(CompraRequest dados, CancellationToken ct)

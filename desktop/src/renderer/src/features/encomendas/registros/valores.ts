@@ -1,3 +1,4 @@
+import { formatarData } from "@/shared/lib/formatos";
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
 import type { PagamentoEmEdicao, ProdutoParaPdv } from "@/shared/pdv/tipos";
 import type { Encomenda, EncomendaResumo, PedidoDeEncomenda, PedidoDeEntrega, StatusDaEncomenda } from "./api";
@@ -78,6 +79,8 @@ export interface DadosDoPedido {
   clienteId: string;
   dataDoPedido: string;
   previsaoDeEntrega: string;
+  /** "HH:mm"; vazia quando não se combinou hora. */
+  horaDeEntrega?: string;
   linhas: LinhaDaEncomenda[];
   pagamentos: PagamentoEmEdicao[];
   vencimentoDoRestante: string;
@@ -107,6 +110,7 @@ export function montarPedidoDeEncomenda(d: DadosDoPedido): PedidoDeEncomenda {
     clienteId: d.clienteId,
     dataDoPedido: d.dataDoPedido,
     previsaoDeEntrega: d.previsaoDeEntrega,
+    ...(d.horaDeEntrega ? { horaDeEntrega: d.horaDeEntrega } : {}),
     itens: d.linhas.map((l) => ({
       skuId: l.skuId,
       quantidade: l.quantidade,
@@ -216,4 +220,9 @@ export function situacaoDaEncomenda(e: Pick<EncomendaResumo, "status" | "pedidas
     motivoParaNaoAvisar: encerrada ?? (prontas && e.status !== "Aberta" ? undefined : "Ainda não há o que avisar."),
     motivoParaNaoCancelar: encerrada ?? (entregues ? "Só se cancela a encomenda sem nenhuma entrega." : undefined),
   };
+}
+
+/** "12/12/2026 às 15:30" (sem hora combinada, só a data). */
+export function quandoSeEntrega(data: string, hora: string | null | undefined): string {
+  return hora ? `${formatarData(data)} às ${hora.slice(0, 5)}` : formatarData(data);
 }

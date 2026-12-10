@@ -1,3 +1,6 @@
+using System.Linq.Expressions;
+using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Domain.Entities.Financeiro;
@@ -23,7 +26,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
 
     protected override IQueryable<ContaReceber> ParaLeitura => Contexto.ContasAReceber.AsNoTracking()
         .Include(t => t.Cliente).Include(t => t.Revendedor).Include(t => t.Operadora).Include(t => t.CategoriaFinanceira).Include(t => t.MeioDePagamento)
-        .Include(t => t.Substituicao).Include(t => t.SubstituicaoDeOrigem).Include(t => t.Baixas);
+        .Include(t => t.Substituicao).Include(t => t.SubstituicaoDeOrigem).Include(t => t.Baixas).ThenInclude(b => b.MeioDePagamento);
 
     protected override IQueryable<BaixaDeReceber> BaixasDo(Guid tituloId) =>
         Contexto.BaixasDeReceber.AsNoTracking().Include(b => b.ContaBancaria).Include(b => b.MeioDePagamento).Where(b => b.ContaReceberId == tituloId);
@@ -36,12 +39,28 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
             .Ordenavel("pagador", t => t.Operadora != null ? t.Operadora.Nome : t.Cliente != null ? t.Cliente.Nome : t.Revendedor != null ? t.Revendedor.Nome : "")
             .FiltroIgual("operadoraId", t => t.OperadoraId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
             .FiltroIgual("clienteId", t => t.ClienteId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
-            .FiltroIgual("revendedorId", t => t.RevendedorId, texto => (Guid.TryParse(texto, out var id), (Guid?)id));
+            .FiltroIgual("revendedorId", t => t.RevendedorId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
+            .Filtro("vendaId", DaVenda);
+
+    /// <summary>Os títulos da venda e os que os substituíram (até duas trocas em sequência: a da operadora e uma renegociação).</summary>
+    private Expression<Func<ContaReceber, bool>> DaVenda(string texto)
+    {
+        if (!Guid.TryParse(texto, out var id))
+        {
+            throw new ListagemInvalidaException("filtro.vendaId", $"Valor inválido para o filtro 'vendaId': {texto}.");
+        }
+
+        var daVenda = Contexto.ContasAReceber.Where(o => o.OrigemTipo == Venda.OrigemDosTitulos && o.OrigemId == id);
+        var trocados = Contexto.ContasAReceber.Where(o => daVenda.Any(v => v.SubstituicaoId != null && v.SubstituicaoId == o.SubstituicaoDeOrigemId));
+        return t => (t.OrigemTipo == Venda.OrigemDosTitulos && t.OrigemId == id)
+            || (t.SubstituicaoDeOrigemId != null
+                && (daVenda.Any(v => v.SubstituicaoId == t.SubstituicaoDeOrigemId) || trocados.Any(v => v.SubstituicaoId == t.SubstituicaoDeOrigemId)));
+    }
 
     protected override ContaReceberDto Mapear(ContaReceber t, DateOnly hoje) => new(
         t.Id,
         t.Numero,
-        Referencia.Formatar(TipoDeNumeracao.PrefixoPadrao(), t.Numero),
+        Referencia.DaParcela(TipoDeNumeracao.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
         t.Descricao,
         t.Parcela,
         t.TotalDeParcelas,
@@ -59,7 +78,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         t.CategoriaFinanceiraId,
         t.CategoriaFinanceira?.Nome,
         t.MeioDePagamentoId,
-        t.MeioDePagamento?.Nome,
+        // Sem meio no lançamento, vale o da baixa mais recente.
+        t.MeioDePagamento?.Nome ?? t.Baixas.Where(b => !b.Estornada).OrderByDescending(b => b.Data).Select(b => b.MeioDePagamento?.Nome).FirstOrDefault(n => n != null),
         t.Bandeira,
         t.ParcelasNoCartao,
         t.TaxaPercentual,

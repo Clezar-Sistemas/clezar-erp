@@ -104,7 +104,8 @@ public sealed class EncomendaService(
             e.Itens.Sum(i => i.Fabricada),
             e.Itens.Sum(i => i.Entregue),
             e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario),
-            e.ProducaoIniciadaEm);
+            e.ProducaoIniciadaEm,
+            e.HoraDeEntrega);
 
     public async Task<TotaisDeEncomendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
@@ -169,10 +170,11 @@ public sealed class EncomendaService(
             encomenda.Total,
             titulos.Where(t => t.Status != StatusDoTitulo.Cancelado).Sum(t => t.ValorBaixado),
             [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total, i.DoEstoque, i.Observacao))],
-            [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
+            [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
             [.. entregas.OrderBy(v => v.Data).ThenBy(v => v.Numero).Select(v => new EntregaDaEncomendaDto(v.VendaId, Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), v.Numero), v.Data, v.Pecas, v.Status == StatusDaVenda.Cancelada))],
             (modelo ?? "").Replace("{cliente}", encomenda.Cliente.Nome, StringComparison.Ordinal).Replace("{referencia}", referencia, StringComparison.Ordinal),
-            encomenda.Version));
+            encomenda.Version,
+            encomenda.HoraDeEntrega));
     }
 
     public async Task<ResultadoDeEncomenda<EncomendaDto>> RegistrarAsync(EncomendaRequest dados, CancellationToken ct)
@@ -208,7 +210,7 @@ public sealed class EncomendaService(
             return ResultadoDeEncomenda.Invalido<EncomendaDto>(meioInvalido.Campo, meioInvalido.Mensagem);
         }
 
-        var encomenda = new Encomenda { ClienteId = dados.ClienteId, DataDoPedido = dados.DataDoPedido, PrevisaoDeEntrega = dados.PrevisaoDeEntrega, Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim() };
+        var encomenda = new Encomenda { ClienteId = dados.ClienteId, DataDoPedido = dados.DataDoPedido, PrevisaoDeEntrega = dados.PrevisaoDeEntrega, HoraDeEntrega = dados.HoraDeEntrega, Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim() };
         var ordem = 1;
         foreach (var item in dados.Itens.GroupBy(ChaveDoItem.De))
         {

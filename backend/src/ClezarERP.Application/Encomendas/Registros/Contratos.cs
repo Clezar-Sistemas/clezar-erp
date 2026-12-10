@@ -21,7 +21,8 @@ public sealed record EncomendaRequest(
     IReadOnlyList<ItemDeEncomendaRequest> Itens,
     IReadOnlyList<PagamentoDaVendaRequest> Pagamentos,
     DateOnly? VencimentoDoRestante,
-    string? Observacao);
+    string? Observacao,
+    TimeOnly? HoraDeEntrega = null);
 
 /// <summary>Quanto de um item foi fabricado agora. Positivo soma; negativo corrige para menos (nunca abaixo do já entregue).</summary>
 public sealed record ItemDaProducaoRequest(Guid ItemDeEncomendaId, int Quantidade);
@@ -62,7 +63,8 @@ public sealed record EncomendaResumoDto(
     int Fabricadas,
     int Entregues,
     decimal Total,
-    DateOnly? ProducaoIniciadaEm);
+    DateOnly? ProducaoIniciadaEm,
+    TimeOnly? HoraDeEntrega = null);
 
 /// <summary>O prazo da encomenda em andamento: atrasada (previsão vencida), próxima do prazo (dentro dos dias de alerta) ou no prazo. Sem andamento (entregue, cancelada), no prazo.</summary>
 public enum SituacaoDoPrazo
@@ -101,7 +103,8 @@ public sealed record EncomendaDto(
     IReadOnlyList<RecebivelDaEncomendaDto> Recebiveis,
     IReadOnlyList<EntregaDaEncomendaDto> Entregas,
     string MensagemParaOCliente,
-    uint Versao);
+    uint Versao,
+    TimeOnly? HoraDeEntrega = null);
 
 public sealed record ResultadoDaEntregaDto(Guid VendaId, string VendaReferencia, IReadOnlyList<Guid> Encomendas);
 

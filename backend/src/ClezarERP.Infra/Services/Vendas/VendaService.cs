@@ -503,7 +503,7 @@ public sealed class VendaService(
             v.CanceladaEm,
             v.MotivoDoCancelamento,
             [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem, voltaram.GetValueOrDefault(i.Id), Math.Round(i.Total * fator, 2, MidpointRounding.AwayFromZero)))],
-            [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status, t.Operadora?.Nome ?? v.Cliente?.Nome ?? v.Revendedor?.Nome ?? "Consumidor final"))],
+            [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status, t.Operadora?.Nome ?? v.Cliente?.Nome ?? v.Revendedor?.Nome ?? "Consumidor final"))],
             new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento), vigentes.Where(t => t.TaxaRepassadaAoCliente).Sum(t => t.Valor - (t.ValorLiquidoPrevisto ?? t.Valor))),
             aReceber.Sum(t => t.Saldo),
             [.. devolucoes.Select(d => new DevolucaoDto(

@@ -371,7 +371,7 @@ describe("totais da lista de vendas", () => {
 });
 
 describe("configurações de venda", () => {
-  it("carrega, salva as escolhas e volta ao padrão com mensagem vazia", async () => {
+  it("carrega e salva as escolhas, sem mexer nos parâmetros das encomendas", async () => {
     api.salvarConfiguracaoDeVendas.mockResolvedValue({ ok: true, registro: { ...config, permitirVendaSemEstoque: true, diasDeAlertaDeEncomenda: 5 } });
     render(
       <Tela>
@@ -380,9 +380,6 @@ describe("configurações de venda", () => {
     );
 
     await userEvent.click(await screen.findByLabelText(/Permitir vender mais do que há em saldo/));
-    await userEvent.clear(screen.getByLabelText("Dias antes da entrega para marcar como próxima do prazo"));
-    await userEvent.type(screen.getByLabelText("Dias antes da entrega para marcar como próxima do prazo"), "5");
-    await userEvent.clear(screen.getByLabelText("Mensagem de WhatsApp: encomenda parcialmente pronta"));
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(api.salvarConfiguracaoDeVendas).toHaveBeenCalledOnce());
@@ -391,25 +388,10 @@ describe("configurações de venda", () => {
       identificacaoNoAviso: "Referencia",
       avisarVendaSemEstoque: true,
       destacarTamanhosSemEstoque: true,
-      diasDeAlertaDeEncomenda: 5,
-      mensagemDeEncomendaParcial: null,
-      mensagemDeEncomendaConcluida: "Pronta {referencia}",
+      diasDeAlertaDeEncomenda: config.diasDeAlertaDeEncomenda,
+      mensagemDeEncomendaParcial: config.mensagemDeEncomendaParcial,
+      mensagemDeEncomendaConcluida: config.mensagemDeEncomendaConcluida,
     });
     expect(await screen.findByText("Configuração salva.")).toBeInTheDocument();
-  });
-
-  it("não salva com o alerta fora da faixa", async () => {
-    render(
-      <Tela>
-        <ConfiguracaoDeVendas />
-      </Tela>,
-    );
-
-    await userEvent.clear(await screen.findByLabelText("Dias antes da entrega para marcar como próxima do prazo"));
-
-    const salvar = screen.getByRole("button", { name: "Salvar" });
-    expect(salvar).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(salvar);
-    expect(api.salvarConfiguracaoDeVendas).not.toHaveBeenCalled();
   });
 });

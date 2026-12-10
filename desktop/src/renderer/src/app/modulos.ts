@@ -130,6 +130,7 @@ export const MODULOS: Modulo[] = [
       // Uma operação por módulo; as que ainda não têm parâmetros aparecem esmaecidas.
       operacoes: [
         { id: "vendas/configuracao", rotulo: "Parametrizar vendas", disponivel: true, dialogo: true, icone: "prancheta" },
+        { id: "encomendas/configuracao", rotulo: "Parametrizar encomendas", disponivel: true, dialogo: true, icone: "prancheta" },
         { id: "whatsapp/numeros", rotulo: "Números de WhatsApp", disponivel: true, dialogo: true, icone: "prancheta" },
         { id: "empresa/parametros-de-compras", rotulo: "Parametrizar compras", disponivel: false, icone: "prancheta" },
         { id: "empresa/parametros-de-estoque", rotulo: "Parametrizar estoque", disponivel: false, icone: "prancheta" },
@@ -232,8 +233,25 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "empresa/modelos-de-catalogo": { plural: "Modelos de catálogo", cadastro: "Modelo de catálogo" },
 };
 
+/** "financeiro/contas-a-receber/venda/{id}/{referencia}": as contas a receber de uma venda só. */
+export const ROTA_DOS_TITULOS_DA_VENDA = "financeiro/contas-a-receber/venda";
+
+/** A venda de uma rota de títulos; nulo para as outras rotas. */
+export function vendaDaRota(rota: string): { id: string; referencia: string } | null {
+  if (!rota.startsWith(`${ROTA_DOS_TITULOS_DA_VENDA}/`)) return null;
+  const [id, referencia] = rota.slice(ROTA_DOS_TITULOS_DA_VENDA.length + 1).split("/");
+  return id ? { id, referencia: referencia ?? "venda" } : null;
+}
+
+function tituloDosTitulosDaVenda(rota: string): string | null {
+  const venda = vendaDaRota(rota);
+  return venda && `Títulos da ${venda.referencia}`;
+}
+
 /** Título de aba para uma rota: "Vendas", "Clientes", "Cadastro de cliente". */
 export function tituloDaRota(rota: string): string {
+  const daVenda = tituloDosTitulosDaVenda(rota);
+  if (daVenda) return daVenda;
   const base = semContato(rota);
   if (base !== rota) return tituloDaRota(base);
   const raiz = Object.keys(RECURSOS).find((r) => rota === r || rota.startsWith(`${r}/`));
@@ -272,6 +290,8 @@ export function rotaCanonica(rota: string): string {
  * ("cadastros/clientes#registro"); qualquer outra rota é um tipo só dela (a lista, a tela do módulo, uma consulta...).
  */
 export function tipoDaRota(rota: string): string {
+  // Os títulos de uma venda têm a própria aba: não disputam a do lançamento novo.
+  if (rota.startsWith(`${ROTA_DOS_TITULOS_DA_VENDA}/`)) return ROTA_DOS_TITULOS_DA_VENDA;
   const base = semContato(rota);
   if (base !== rota) return tipoDaRota(base);
   const canonica = rotaCanonica(rota);

@@ -40,6 +40,9 @@ public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
 
     public DateOnly PrevisaoDeEntrega { get; set; }
 
+    /// <summary>A hora combinada no dia da previsão; vazia quando não se combinou. O prazo (atrasada, perto) conta pela data.</summary>
+    public TimeOnly? HoraDeEntrega { get; set; }
+
     public string? Observacao { get; set; }
 
     public StatusDaEncomenda Status { get; private set; } = StatusDaEncomenda.Aberta;

@@ -41,14 +41,6 @@ export async function obterVenda(id: string): Promise<{ registro?: Venda; status
   return { registro: data, status: response.status };
 }
 
-export type TituloDaVenda = components["schemas"]["ContaReceberDto"];
-
-/** O rastreio: os títulos da venda e os que os substituíram. */
-export async function carregarTitulosDaVenda(id: string): Promise<TituloDaVenda[] | null> {
-  const { data } = await clienteApi().GET("/api/vendas/{id}/titulos", { params: { path: { id } } });
-  return data ?? null;
-}
-
 export async function registrarVenda(pedido: PedidoDeVenda): Promise<ResultadoDeVenda> {
   // A chave de idempotência evita venda duplicada se a resposta se perder e a pessoa tentar de novo.
   const { data, error, response } = await clienteApi().POST("/api/vendas", { body: pedido, headers: { "Idempotency-Key": crypto.randomUUID() } });

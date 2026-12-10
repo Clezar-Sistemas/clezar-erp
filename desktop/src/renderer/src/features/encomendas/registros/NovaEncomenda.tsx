@@ -42,6 +42,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
   const [clienteId, setClienteId] = useState<string | null>(editando?.clienteId ?? null);
   const [data, setData] = useState(editando?.dataDoPedido ?? hojeEmTexto());
   const [previsao, setPrevisao] = useState(editando?.previsaoDeEntrega ?? "");
+  const [hora, setHora] = useState(editando?.horaDeEntrega?.slice(0, 5) ?? "");
   // O calendário do Início abre esta tela já com a data em que a pessoa clicou.
   useSugestao("encomenda.previsao", setPrevisao);
   const [linhas, setLinhas] = useState<LinhaDaEncomenda[]>(() => (editando ? linhasDaEncomenda(editando) : []));
@@ -97,9 +98,9 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
     if (motivoDeNaoRegistrar || salvando || !clienteId) return;
     setSalvando(true);
     try {
-      const pedido = montarPedidoDeEncomenda({ clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, linhas, pagamentos, vencimentoDoRestante: restante > 0 ? vencimento : "", observacao, meiosComParcelas, meiosDeCartao });
+      const pedido = montarPedidoDeEncomenda({ clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, horaDeEntrega: hora, linhas, pagamentos, vencimentoDoRestante: restante > 0 ? vencimento : "", observacao, meiosComParcelas, meiosDeCartao });
       const resultado = editando
-        ? await editarEncomenda(editando.id, { clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, itens: pedido.itens, vencimentoDaDiferenca: vencimento || null, observacao: pedido.observacao, versao: editando.versao })
+        ? await editarEncomenda(editando.id, { clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, ...(hora ? { horaDeEntrega: hora } : {}), itens: pedido.itens, vencimentoDaDiferenca: vencimento || null, observacao: pedido.observacao, versao: editando.versao })
         : await registrarEncomenda(pedido);
       if (resultado.ok) {
         notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} ${editando ? "alterada" : "registrada"}.` });
@@ -118,7 +119,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
 
   const diferenca = editando ? total - Math.round(Number(editando.total) * 100) : 0;
   const imprimirDocumento = useImprimirDocumento();
-  const imprimir = () => void imprimirDocumento(encomendaEmElaboracao({ data, previsao, linhas, total, pagamentos, nomeDoMeio, observacao }));
+  const imprimir = () => void imprimirDocumento(encomendaEmElaboracao({ data, previsao, hora, linhas, total, pagamentos, nomeDoMeio, observacao }));
 
   const lateral = (
     <>
@@ -127,6 +128,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
           {seletorDeCliente(setClienteId)}
           <Campo rotulo="Data do pedido">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
+          <Campo rotulo="Hora da entrega (opcional)">{(id) => <Input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}</Campo>
           <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
         </div>
       </BlocoLateral>

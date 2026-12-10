@@ -462,6 +462,10 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         var rastreio = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{segunda}/titulos")));
         Assert.Equal("Cancelado", Assert.Single(rastreio.EnumerateArray()).GetProperty("status").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/vendas/{segunda}/titulos"))).StatusCode);
+
+        var daVenda = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=vendaId:{segunda}")));
+        Assert.Equal("Cancelado", Assert.Single(daVenda.GetProperty("itens").EnumerateArray()).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.GetAsync(U("/api/contas-a-receber?filtro=vendaId:abc"))).StatusCode);
         Assert.Equal("VEN-000002", Assert.Single(porNumero.GetProperty("itens").EnumerateArray()).GetProperty("referencia").GetString());
         Assert.Equal(1, porCliente.GetProperty("total").GetInt32());
         Assert.Equal(1, canceladas.GetProperty("total").GetInt32());

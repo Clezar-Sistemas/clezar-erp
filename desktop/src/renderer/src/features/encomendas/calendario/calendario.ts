@@ -97,3 +97,26 @@ export function pontosDoDia(itens: EncomendaNoDia[]): SituacaoNoCalendario[] {
   const presentes = new Set(itens.map((i) => i.situacao));
   return ordem.filter((s) => presentes.has(s));
 }
+
+/** O domingo da semana de `iso`. */
+export function inicioDaSemana(iso: string): string {
+  return somarDias(iso, -deIso(iso).getDay());
+}
+
+/** A hora cheia combinada para a entrega; nulo quando não se combinou. */
+export function horaCheia(e: Pick<EncomendaResumo, "horaDeEntrega">): number | null {
+  return e.horaDeEntrega ? Number(e.horaDeEntrega.slice(0, 2)) : null;
+}
+
+/** As linhas da semana: o horário comercial (8h às 18h), esticado até o que houver antes ou depois. */
+export function horasDaSemana(itens: EncomendaNoDia[]): number[] {
+  const marcadas = itens.map((i) => horaCheia(i.encomenda)).filter((h): h is number => h !== null);
+  const primeira = Math.min(8, ...marcadas);
+  const ultima = Math.max(18, ...marcadas);
+  return Array.from({ length: ultima - primeira + 1 }, (_, i) => primeira + i);
+}
+
+/** Na ordem do relógio; o que não tem hora vai para o fim. */
+export function porHorario(itens: EncomendaNoDia[]): EncomendaNoDia[] {
+  return [...itens].sort((a, b) => (a.encomenda.horaDeEntrega ?? "99").localeCompare(b.encomenda.horaDeEntrega ?? "99"));
+}

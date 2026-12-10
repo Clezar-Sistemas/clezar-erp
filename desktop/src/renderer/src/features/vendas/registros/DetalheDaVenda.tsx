@@ -4,6 +4,7 @@ import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
+import { TelaDeConsulta } from "@/shared/pdv/TelaDeConsulta";
 import { Carregando } from "@/shared/ui/Estados";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -36,7 +37,7 @@ interface Props {
 /** A venda por inteiro (dados, itens, pagamentos e o resumo do recebimento) e o cancelamento, que pede o motivo. */
 export function DetalheDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: Props) {
   return (
-    <Dialogo aberto={vendaId !== null} aoFechar={aoFechar} titulo="Venda" largura="max-w-3xl">
+    <Dialogo aberto={vendaId !== null} aoFechar={aoFechar} titulo="Venda" telaCheia>
       {vendaId && <ConteudoDaVenda key={vendaId} vendaId={vendaId} aoFechar={aoFechar} aoCancelada={aoCancelada} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
@@ -90,56 +91,9 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
   if (!venda) return <Carregando rotulo="Carregando a venda" linhas={5} />;
 
   const recebimento = venda.recebimento;
-  return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {venda.referencia} · {venda.pessoa}
-          </h2>
-          <p className="text-sm text-suave">
-            {formatarData(venda.data)} · {rotuloDaOrigem(venda.origem)} · preço de {venda.tipoDePreco === "Atacado" ? "atacado" : "varejo"}
-          </p>
-        </div>
-        <Selo tom={TOM_DO_STATUS[venda.status]}>{rotuloDoStatus(venda.status)}</Selo>
-      </header>
-
-      {venda.status === "Cancelada" && (
-        <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
-          Cancelada{venda.canceladaEm ? ` em ${formatarData(venda.canceladaEm)}` : ""}: {venda.motivoDoCancelamento}
-        </p>
-      )}
-
-      <div className="max-h-60 overflow-auto rounded-padrao border border-borda">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">Itens da venda</caption>
-          <thead className="sticky top-0 bg-fundo text-left text-xs text-suave">
-            <tr>
-              <th scope="col" className="px-3 py-1.5 font-normal">Produto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Qtd.</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Preço</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Desconto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {venda.itens.map((i) => (
-              <tr key={i.id} className="border-t border-borda">
-                <td className="px-3 py-1.5">
-                  {i.referencia} · {i.produto} · {i.tamanho}
-                  {Number(i.devolvida) > 0 && <span className="ml-2 text-xs text-suave">{Number(i.devolvida)} devolvida(s)</span>}
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.quantidade)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.precoUnitario)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.desconto) > 0 ? emReais(i.desconto) : "—"}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <dl className="ml-auto grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
+  const lateral = (
+    <>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
         <dt className="text-suave">Itens</dt>
         <dd className="text-right">{emReais(venda.subtotal)}</dd>
         {Number(venda.desconto) > 0 && (
@@ -157,7 +111,6 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </>
         )}
       </dl>
-
       <section aria-label="Pagamentos" className="flex flex-col gap-1">
         <h3 className="text-sm font-medium">Pagamentos</h3>
         <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-2xl border border-borda text-sm">
@@ -186,7 +139,7 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           ))}
         </ul>
         {venda.status === "Gerada" && (
-          <dl aria-label="Resumo do recebimento" className="ml-auto mt-1 grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
+          <dl aria-label="Resumo do recebimento" className="mt-1 grid grid-cols-[1fr_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
             <dt className="text-suave">Bruto</dt>
             <dd className="text-right">{emReais(recebimento.bruto)}</dd>
             <dt className="text-suave">Taxa das operadoras</dt>
@@ -208,30 +161,21 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </dl>
         )}
       </section>
+    </>
+  );
 
-      {venda.devolucoes.length > 0 && (
-        <section aria-label="Devoluções" className="flex flex-col gap-1">
-          <h3 className="text-sm font-medium">Devoluções</h3>
-          <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
-            {venda.devolucoes.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-                <span>
-                  {d.referencia} · {formatarData(d.data)} · {Number(d.pecas)} {Number(d.pecas) === 1 ? "peça" : "peças"} · {d.motivo}
-                  {d.vendaDeTrocaReferencia ? ` · trocada na ${d.vendaDeTrocaReferencia}` : ""}
-                </span>
-                <span className="text-suave tabular-nums">
-                  {emReais(d.valorDasPecas)}
-                  {Number(d.valorEstornado) > 0 ? ` · devolvido ${emReais(d.valorEstornado)}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {venda.observacao && <p className="text-sm text-suave">{venda.observacao}</p>}
-
-      {cancelando ? (
+  return (
+    <>
+      <TelaDeConsulta
+        titulo={`${venda.referencia} · ${venda.pessoa}`}
+        subtitulo={<>
+          {formatarData(venda.data)} · {rotuloDaOrigem(venda.origem)} · preço de {venda.tipoDePreco === "Atacado" ? "atacado" : "varejo"}
+        </>}
+        selos={<>
+          <Selo tom={TOM_DO_STATUS[venda.status]}>{rotuloDoStatus(venda.status)}</Selo>
+        </>}
+        lateral={lateral}
+        rodape={cancelando ? (
         <form
           className="flex flex-col gap-3 rounded-padrao border border-perigo px-3 py-3"
           noValidate
@@ -275,6 +219,68 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </Button>
         </div>
       )}
+      >
+
+
+      {venda.status === "Cancelada" && (
+        <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
+          Cancelada{venda.canceladaEm ? ` em ${formatarData(venda.canceladaEm)}` : ""}: {venda.motivoDoCancelamento}
+        </p>
+      )}
+
+      <div className="overflow-x-auto rounded-2xl border border-borda bg-cartao">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">Itens da venda</caption>
+          <thead className="sticky top-0 bg-fundo text-left text-xs text-suave">
+            <tr>
+              <th scope="col" className="px-3 py-1.5 font-normal">Produto</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-normal">Qtd.</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-normal">Preço</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-normal">Desconto</th>
+              <th scope="col" className="px-3 py-1.5 text-right font-normal">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {venda.itens.map((i) => (
+              <tr key={i.id} className="border-t border-borda">
+                <td className="px-3 py-1.5">
+                  {i.referencia} · {i.produto} · {i.tamanho}
+                  {Number(i.devolvida) > 0 && <span className="ml-2 text-xs text-suave">{Number(i.devolvida)} devolvida(s)</span>}
+                </td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.quantidade)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.precoUnitario)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.desconto) > 0 ? emReais(i.desconto) : "—"}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+
+
+      {venda.devolucoes.length > 0 && (
+        <section aria-label="Devoluções" className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">Devoluções</h3>
+          <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
+            {venda.devolucoes.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                <span>
+                  {d.referencia} · {formatarData(d.data)} · {Number(d.pecas)} {Number(d.pecas) === 1 ? "peça" : "peças"} · {d.motivo}
+                  {d.vendaDeTrocaReferencia ? ` · trocada na ${d.vendaDeTrocaReferencia}` : ""}
+                </span>
+                <span className="text-suave tabular-nums">
+                  {emReais(d.valorDasPecas)}
+                  {Number(d.valorEstornado) > 0 ? ` · devolvido ${emReais(d.valorEstornado)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {venda.observacao && <p className="text-sm text-suave">{venda.observacao}</p>}
+      </TelaDeConsulta>
       <EditarVenda
         venda={editando && venda.status === "Gerada" ? venda : null}
         aoFechar={() => setEditando(false)}
@@ -292,6 +298,6 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           setVenda(atualizada);
         }}
       />
-    </div>
+    </>
   );
 }

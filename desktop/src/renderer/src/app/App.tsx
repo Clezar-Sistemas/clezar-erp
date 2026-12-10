@@ -8,7 +8,7 @@ import { UsuarioDasPreferencias } from "@/app/ordemDasColunas";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
-import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial } from "@/app/modulos";
+import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial, vendaDaRota } from "@/app/modulos";
 import { RelatoriosLista } from "@/features/relatorios/RelatoriosLista";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
@@ -186,8 +186,11 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
         {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
         {abas.map((aba) => (
           <PainelDaAba key={aba.id} abaId={aba.id}>
-            <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
-              <Conteudo rota={aba.rota} estado={estado} />
+            {/* Quem não rola: as telas cheias (consulta, impressão) se prendem a ele, sobre o conteúdo da aba. */}
+            <div hidden={aba.id !== ativaId} data-anfitriao-de-tela="" data-ativa={aba.id === ativaId} className="relative h-full">
+              <div data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
+                <Conteudo rota={aba.rota} estado={estado} />
+              </div>
             </div>
           </PainelDaAba>
         ))}
@@ -261,6 +264,8 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
   if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;
   if (rota === "financeiro/contas-a-receber") return <ContasAReceberLista />;
+  const daVenda = vendaDaRota(rota);
+  if (daVenda) return <ContasAReceberLista key={rota} daVenda={daVenda} />;
   if (rota === "financeiro/contas-a-pagar") return <ContasAPagarLista />;
   if (rota === "financeiro/saldos") return <SaldosDasContas />;
   if (rota === "financeiro/extrato") return <ExtratoLista />;

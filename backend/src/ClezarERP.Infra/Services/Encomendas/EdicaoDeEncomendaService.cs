@@ -135,6 +135,7 @@ public sealed class EdicaoDeEncomendaService(
             encomenda.ClienteId = dados.ClienteId;
             encomenda.DataDoPedido = dados.DataDoPedido;
             encomenda.PrevisaoDeEntrega = dados.PrevisaoDeEntrega;
+            encomenda.HoraDeEntrega = dados.HoraDeEntrega;
             encomenda.Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim();
             // Mesmo que só os itens mudem, a encomenda muda de versão.
             db.Entry(encomenda).Property(e => e.Observacao).IsModified = true;

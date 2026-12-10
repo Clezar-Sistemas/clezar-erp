@@ -524,6 +524,10 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
 
+                    b.Property<TimeOnly?>("HoraDeEntrega")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("hora_de_entrega");
+
                     b.Property<string>("MotivoDoCancelamento")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -2153,9 +2157,9 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.HasIndex("FornecedorId")
                         .HasDatabaseName("ix_contas_a_pagar_fornecedor_id");
 
-                    b.HasIndex("EmpresaId", "Numero")
+                    b.HasIndex("EmpresaId", "Numero", "Parcela")
                         .IsUnique()
-                        .HasDatabaseName("ix_contas_a_pagar_empresa_id_numero");
+                        .HasDatabaseName("ix_contas_a_pagar_empresa_id_numero_parcela");
 
                     b.HasIndex("EmpresaId", "OrigemTipo", "OrigemId")
                         .HasDatabaseName("ix_contas_a_pagar_empresa_id_origem_tipo_origem_id");
@@ -2341,9 +2345,9 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.HasIndex("SubstituicaoId")
                         .HasDatabaseName("ix_contas_a_receber_substituicao_id");
 
-                    b.HasIndex("EmpresaId", "Numero")
+                    b.HasIndex("EmpresaId", "Numero", "Parcela")
                         .IsUnique()
-                        .HasDatabaseName("ix_contas_a_receber_empresa_id_numero");
+                        .HasDatabaseName("ix_contas_a_receber_empresa_id_numero_parcela");
 
                     b.HasIndex("EmpresaId", "OrigemTipo", "OrigemId")
                         .HasDatabaseName("ix_contas_a_receber_empresa_id_origem_tipo_origem_id");

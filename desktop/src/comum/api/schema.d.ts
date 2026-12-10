@@ -9980,6 +9980,7 @@ export interface components {
             /** Format: uuid */
             origemId: null | string;
             observacao: null | string;
+            meioDePagamento?: null | string;
         };
         ContaPagarRequest: {
             /** Format: uuid */
@@ -10256,6 +10257,8 @@ export interface components {
             observacao: null | string;
             /** Format: uint32 */
             versao: number | string;
+            /** Format: time */
+            horaDeEntrega?: null | string;
         };
         EdicaoDeFichaRequest: {
             /** Format: uuid */
@@ -10364,6 +10367,8 @@ export interface components {
             mensagemParaOCliente: string;
             /** Format: uint32 */
             versao: number | string;
+            /** Format: time */
+            horaDeEntrega?: null | string;
         };
         EncomendaRequest: {
             /** Format: uuid */
@@ -10377,6 +10382,8 @@ export interface components {
             /** Format: date */
             vencimentoDoRestante: null | string;
             observacao: null | string;
+            /** Format: time */
+            horaDeEntrega?: null | string;
         };
         EncomendaResumoDto: {
             /** Format: uuid */
@@ -10403,6 +10410,8 @@ export interface components {
             total: number | string;
             /** Format: date */
             producaoIniciadaEm: null | string;
+            /** Format: time */
+            horaDeEntrega?: null | string;
         };
         EntregaDaEncomendaDto: {
             /** Format: uuid */
