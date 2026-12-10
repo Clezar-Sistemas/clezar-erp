@@ -163,6 +163,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
               <tr key={i.id} className="border-t border-borda">
                 <td className="px-3 py-1.5">
                   {i.referencia} · {i.produto} · {i.tamanho}
+                  {i.observacao && <span className="block text-xs text-suave">{i.observacao}</span>}
                   {i.doEstoque && <span className="ml-2 text-xs text-suave">do estoque</span>}
                 </td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.solicitada)}</td>

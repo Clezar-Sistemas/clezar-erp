@@ -102,9 +102,16 @@ public sealed class ItemDeVenda : EntidadeTenant
 
     public int Ordem { get; set; }
 
-    public Guid SkuId { get; set; }
+    public const string ReferenciaSobMedida = "Sob medida";
 
-    public Sku Sku { get; set; } = null!;
+    /// <summary>Nulo na peça sob medida (encomenda de algo que não está no cadastro), que se identifica pela <see cref="Descricao"/>.</summary>
+    public Guid? SkuId { get; set; }
+
+    public Sku? Sku { get; set; }
+
+    public string? Descricao { get; set; }
+
+    public string? TamanhoLivre { get; set; }
 
     public int Quantidade { get; set; }
 

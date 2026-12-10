@@ -55,7 +55,7 @@ internal sealed class ContaReceberConfiguration() : TituloConfiguration<ContaRec
     protected override void ConfigurarTabela(TableBuilder<ContaReceber> tabela)
     {
         // Quem deve é um só: cliente, revendedor ou operadora. Sem nenhum só o que nasce de um documento (a venda de consumidor final).
-        tabela.HasCheckConstraint("ck_contas_a_receber_pessoa", "num_nonnulls(cliente_id, revendedor_id, operadora_id) <= 1");
+        tabela.HasCheckConstraint("ck_contas_a_receber_pessoa", "num_nonnulls(cliente_id, revendedor_id) <= 1");
         // O título trocado aponta para a substituição que o trocou, e só ele.
         tabela.HasCheckConstraint("ck_contas_a_receber_substituicao", "(status = 'Substituido') = (substituicao_id IS NOT NULL) OR status = 'Cancelado'");
         tabela.HasCheckConstraint("ck_contas_a_receber_taxa", "taxa_percentual IS NULL OR taxa_percentual BETWEEN 0 AND 100");
@@ -63,6 +63,10 @@ internal sealed class ContaReceberConfiguration() : TituloConfiguration<ContaRec
 
     protected override void ConfigurarCampos(EntityTypeBuilder<ContaReceber> builder)
     {
+        // Preenchidos pelo trigger: o EF nunca envia, só lê de volta.
+        builder.Property(t => t.PagadorId).ValueGeneratedOnAddOrUpdate();
+        builder.Property(t => t.PagadorNome).HasDefaultValue("").ValueGeneratedOnAddOrUpdate();
+
         builder.Property(c => c.Bandeira).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.TaxaPercentual).HasPrecision(5, 2);
         builder.Property(c => c.ValorLiquidoPrevisto).HasPrecision(14, 2);
@@ -127,8 +131,11 @@ internal sealed class BaixaDeReceberConfiguration() : BaixaConfiguration<BaixaDe
     protected override void ConfigurarTabela(TableBuilder<BaixaDeReceber> tabela) =>
         tabela.HasCheckConstraint("ck_baixas_de_receber_taxa", "taxa >= 0");
 
-    protected override void ConfigurarCampos(EntityTypeBuilder<BaixaDeReceber> builder) =>
+    protected override void ConfigurarCampos(EntityTypeBuilder<BaixaDeReceber> builder)
+    {
         builder.Property(b => b.Taxa).HasPrecision(14, 2);
+        builder.Property(b => b.Troco).HasPrecision(14, 2);
+    }
 }
 
 internal sealed class BaixaDePagarConfiguration() : BaixaConfiguration<BaixaDePagar>("baixas_de_pagar");

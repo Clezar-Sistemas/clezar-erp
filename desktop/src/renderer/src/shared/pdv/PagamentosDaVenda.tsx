@@ -29,6 +29,8 @@ function detalhe(p: PagamentoEmEdicao, meio: MeioParaPdv | undefined): string {
   const n = Math.max(Number(p.parcelas) || 1, 1);
   if (meio.aceitaParcelas) partes.push(n > 1 ? `${n}× de ${formatarCentavos(Math.round(p.valor / n))}` : "À vista");
   if (ehCartao(meio) && p.bandeira !== "Qualquer") partes.push(BANDEIRAS.find((b) => b.valor === p.bandeira)?.rotulo ?? p.bandeira);
+  if (ehCartao(meio) && meio.operadora) partes.push(`paga ${meio.operadora}`);
+  if (p.troco) partes.push(`recebido ${formatarCentavos(p.valor + p.troco)}, troco ${formatarCentavos(p.troco)}`);
   return partes.join(" · ") || "À vista";
 }
 

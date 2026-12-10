@@ -69,7 +69,7 @@ interface Props<T> {
   aoAplicarVisao: (visao: Visao) => void;
   carregando: boolean;
   aoAtualizar: () => void;
-  /** Baixa a lista (com a busca e os filtros de agora) como planilha. */
+  /** Abre a lista (com a busca e os filtros de agora) na pré-visualização de impressão. */
   aoExportar: () => void;
 }
 
@@ -99,7 +99,7 @@ export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, ao
       <button type="button" className={BOTAO} aria-label="Atualizar" title="Consultar de novo com os filtros atuais" disabled={carregando} onClick={aoAtualizar}>
         <IconeAtualizar width={18} height={18} className={cn(carregando && "animate-spin motion-reduce:animate-none")} />
       </button>
-      <button type="button" className={BOTAO} aria-label="Exportar para planilha" title="Baixar a lista em CSV (abre no Excel)" onClick={aoExportar}>
+      <button type="button" className={BOTAO} aria-label="Imprimir ou exportar" title="Imprimir, PDF, Excel ou CSV" onClick={aoExportar}>
         <IconeExportar width={18} height={18} />
       </button>
       {agrupaveis.length > 0 && (

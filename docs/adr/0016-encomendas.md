@@ -53,3 +53,7 @@ Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e d
 
 ## Fora de escopo por ora
 Edição da encomenda, entrega com sinal maior que a venda (o excedente ficaria como crédito do cliente, que está fora de escopo: o sinal só passa para a venda quando cabe), taxa paga pelo cliente, devolução parcial depois da entrega e consolidar encomendas de clientes diferentes.
+
+## Peça sob medida e observação por item
+
+O cliente pode pedir o que não está no cadastro (um tecido próprio, por exemplo). O item fica **sem SKU**, com descrição, tamanho livre (opcional) e preço obrigatório; é sempre para produzir e **nunca movimenta estoque** (nem na entrega, no cancelamento ou na devolução). A venda da entrega copia a descrição e o tamanho, e a peça fica fora do relatório por produto. Todo item (do cadastro ou não) aceita uma observação de até 300 letras, mostrada na produção, na entrega e no pedido impresso. Não se cria produto genérico para isso, para não sujar o catálogo.

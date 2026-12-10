@@ -19,6 +19,7 @@ export function encomendaEmElaboracao({ data, previsao, linhas, total, pagamento
   const sinal = pagamentos.filter((p) => p.valor > 0).map((p) => `${nomeDoMeio(p.meioId)} ${formatarCentavos(p.valor)}`).join("; ");
   const recebido = pagamentos.reduce((soma, p) => soma + p.valor, 0);
   return {
+    tipo: "encomenda",
     titulo: "Pedido de encomenda",
     campos: [
       ["Pedido em", formatarData(data)],
@@ -26,7 +27,7 @@ export function encomendaEmElaboracao({ data, previsao, linhas, total, pagamento
       ["Sinal", sinal || "—"],
     ],
     colunas: [{ titulo: "Produto" }, { titulo: "Tamanho" }, { titulo: "Qtd.", numero: true }, { titulo: "Preço", numero: true }, { titulo: "Total", numero: true }],
-    linhas: linhas.map((l) => [`${l.referencia} · ${l.nome}`, l.tamanho, String(l.quantidade), formatarCentavos(l.preco), formatarCentavos(valorDaLinha(l))]),
+    linhas: linhas.map((l) => [`${l.referencia} · ${l.nome}${l.observacao?.trim() ? ` (${l.observacao.trim()})` : ""}`, l.tamanho, String(l.quantidade), formatarCentavos(l.preco), formatarCentavos(valorDaLinha(l))]),
     totais: [
       ["Total", formatarCentavos(total)],
       ["Sinal", formatarCentavos(recebido)],

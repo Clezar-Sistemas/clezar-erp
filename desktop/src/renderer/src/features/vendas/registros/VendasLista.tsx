@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir, IconeDocumento, IconeImprimir, IconeInativar, IconeRestaurar, IconeLapis } from "@/shared/ui/icones";
+import { IconeAbrir, IconeDocumento, IconeReceber, IconeImprimir, IconeInativar, IconeRestaurar, IconeLapis } from "@/shared/ui/icones";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
@@ -10,6 +10,7 @@ import { useAoMudar } from "@/shared/lib/mudancas";
 import { useNavegacao } from "@/app/navegacao";
 import { carregarTotaisDeVendas, carregarVendas, obterVenda, type StatusDaVenda, type TotaisDeVendas, type VendaResumo } from "./api";
 import { DetalheDaVenda } from "./DetalheDaVenda";
+import { RastrearTitulos } from "./RastrearTitulos";
 import { reciboDaVenda } from "./recibo";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -42,6 +43,7 @@ export function VendasLista() {
   const recarregar = useRef<(() => void) | null>(null);
   const { abrir } = useNavegacao();
   const [aberta, setAberta] = useState<{ id: string; acao?: "devolver" | "cancelar" | "editar" } | null>(null);
+  const [rastreada, setRastreada] = useState<VendaResumo | null>(null);
   const aoMudarAsVendas = useCallback(() => recarregar.current?.(), []);
   // Registrar na aba "Nova venda" atualiza esta lista.
   useAoMudar(RAIZ_DAS_VENDAS, aoMudarAsVendas);
@@ -64,11 +66,12 @@ export function VendasLista() {
   }
   const acoes = (venda: VendaResumo): AcaoDaGrid[] => [
     { id: "abrir", rotulo: `Abrir ${venda.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: venda.id }) },
-    { id: "editar", rotulo: "Editar", icone: <IconeLapis />, secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "editar" }) },
-    { id: "devolver", rotulo: "Trocar ou devolver", icone: <IconeRestaurar />, tom: "alerta", secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "devolver" }) },
-    { id: "recibo", rotulo: "Recibo em PDF", icone: <IconeImprimir />, secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo.", aoClicar: () => void imprimirRecibo(venda.id) },
-    ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Venda", venda.id) }] : []),
-    { id: "cancelar", rotulo: "Cancelar venda", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda já está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "cancelar" }) },
+    { id: "editar", secundaria: true, rotulo: "Editar", icone: <IconeLapis />, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "editar" }) },
+    { id: "devolver", secundaria: true, rotulo: "Trocar ou devolver", icone: <IconeRestaurar />, tom: "alerta", indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "devolver" }) },
+    { id: "titulos", secundaria: true, rotulo: "Rastrear títulos", icone: <IconeReceber />, aoClicar: () => setRastreada(venda) },
+    { id: "recibo", secundaria: true, rotulo: "Recibo em PDF", icone: <IconeImprimir />, indisponivelPorque: venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo.", aoClicar: () => void imprimirRecibo(venda.id) },
+    ...(verHistorico ? [{ id: "historico", secundaria: true, rotulo: "Ver histórico", icone: <IconeDocumento />, aoClicar: () => verHistorico("Venda", venda.id) }] : []),
+    { id: "cancelar", secundaria: true, rotulo: "Cancelar venda", icone: <IconeInativar />, tom: "perigo", indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda já está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "cancelar" }) },
   ];
 
   return (
@@ -87,6 +90,7 @@ export function VendasLista() {
         recarregarRef={recarregar}
         mensagemVazia="Nenhuma venda registrada ainda. Use o botão + para vender."
       />
+      <RastrearTitulos venda={rastreada} aoFechar={() => setRastreada(null)} />
       <DetalheDaVenda vendaId={aberta?.id ?? null} acaoInicial={aberta?.acao} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
     </>
   );

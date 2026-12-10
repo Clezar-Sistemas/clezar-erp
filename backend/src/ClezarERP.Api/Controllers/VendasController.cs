@@ -1,6 +1,7 @@
 using ClezarERP.Api.Infraestrutura.Idempotencia;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Vendas.Consultas;
 using ClezarERP.Application.Vendas.Registros;
 using Microsoft.AspNetCore.Authorization;
@@ -44,6 +45,10 @@ public sealed class VendasController(IVendaService vendas, IConsultasDeVendasSer
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<VendaDto>> Obter(Guid id, CancellationToken ct) => Responder(await vendas.ObterAsync(id, ct));
+
+    /// <summary>Os títulos da venda e os que os substituíram, para rastrear o recebimento.</summary>
+    [HttpGet("{id:guid}/titulos")]
+    public async Task<ActionResult<IReadOnlyList<ContaReceberDto>>> Titulos(Guid id, CancellationToken ct) => Responder(await vendas.TitulosAsync(id, ct));
 
     /// <summary>Registra a venda: itens, saída de estoque, contas a receber e o recebimento na hora (dinheiro e PIX), tudo ou nada.</summary>
     [HttpPost]

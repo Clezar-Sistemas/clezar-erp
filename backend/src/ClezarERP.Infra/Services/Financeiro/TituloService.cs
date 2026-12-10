@@ -134,6 +134,11 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
             return ResultadoDeTitulo.Invalido<TDto>("meioDePagamentoId", "O meio de pagamento não foi encontrado.");
         }
 
+        if (await RecusaDoTrocoAsync(dados, ct) is { } trocoInvalido)
+        {
+            return ResultadoDeTitulo.Invalido<TDto>("troco", trocoInvalido);
+        }
+
         var (baixa, campo, erro) = NovaBaixa(titulo, dados);
         if (baixa is null)
         {
@@ -165,6 +170,29 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
         }
 
         return await ObterAsync(id, ct);
+    }
+
+    /// <summary>Troco só existe no que se recebe em dinheiro. Sem meio informado, vale (o caixa).</summary>
+    private async Task<string?> RecusaDoTrocoAsync(BaixaRequest dados, CancellationToken ct)
+    {
+        if (dados.Troco is not { } troco || troco == 0)
+        {
+            return null;
+        }
+
+        if (troco < 0 || troco > 100_000m || troco != decimal.Round(troco, 2))
+        {
+            return "O troco não pode ser negativo e tem no máximo 2 casas.";
+        }
+
+        if (SentidoNaConta < 0)
+        {
+            return "Só há troco no recebimento.";
+        }
+
+        return dados.MeioDePagamentoId is { } meio && await db.MeiosDePagamento.AnyAsync(m => m.Id == meio && m.Tipo != MetodoDePagamento.Dinheiro, ct)
+            ? "Só há troco em dinheiro."
+            : null;
     }
 
     public async Task<ResultadoDeTitulo<TDto>> EstornarBaixaAsync(Guid id, Guid baixaId, EstornoRequest dados, CancellationToken ct)

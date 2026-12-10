@@ -122,11 +122,13 @@ internal static class ServicosDaAplicacao
         services.AddScoped<ClezarERP.Application.Estoque.Selos.ISeloService, SeloService>();
         services.AddScoped<ClezarERP.Application.Estoque.Selos.IImagemDoSeloService, ImagemDoSeloService>();
         services.AddScoped<ClezarERP.Application.Catalogo.IModeloDeCatalogoService, ClezarERP.Infra.Services.Catalogo.ModeloDeCatalogoService>();
+        services.AddScoped<ClezarERP.Application.Impressao.IEspelhoDeImpressaoService, ClezarERP.Infra.Services.Impressao.EspelhoDeImpressaoService>();
         services.AddScoped<ClezarERP.Application.Catalogo.IImagemDoModeloService, ClezarERP.Infra.Services.Catalogo.ImagemDoModeloService>();
         services.AddScoped<ClezarERP.Application.Catalogo.IDadosDoCatalogoService, ClezarERP.Infra.Services.Catalogo.DadosDoCatalogoService>();
         services.AddScoped<ICategoriaService, CategoriaService>();
         services.AddScoped<IGradeService, GradeService>();
         services.AddScoped<IProdutoService, ProdutoService>();
+        services.AddScoped<IEdicaoEmLoteDeProdutoService, EdicaoEmLoteDeProdutoService>();
         services.AddScoped<IEstoqueService, EstoqueService>();
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
         services.AddScoped<IReservasDeEstoque, ReservasDasEncomendas>();

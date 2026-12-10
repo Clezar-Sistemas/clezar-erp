@@ -188,7 +188,7 @@ public sealed class DevolucaoDeVendaService(
     private async Task<ResultadoDeVenda<VendaDto>?> VoltarPecasAsync(Guid vendaId, List<(ItemDeVenda Item, int Quantidade)> voltam, bool voltarParaEncomenda, string referencia, CancellationToken ct)
     {
         var doEstoque = await estoque.AplicarAsync(
-            [.. voltam.Where(v => v.Item.Origem == OrigemDoItem.Estoque).Select(v => new MovimentoDeSku(v.Item.SkuId, TipoDeMovimentacao.Devolucao, v.Quantidade))],
+            [.. voltam.Where(v => v.Item.Origem == OrigemDoItem.Estoque).Select(v => new MovimentoDeSku(v.Item.SkuId!.Value, TipoDeMovimentacao.Devolucao, v.Quantidade))],
             Venda.OrigemDosTitulos,
             vendaId,
             $"Devolução {referencia}",

@@ -82,6 +82,7 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
     ],
     operacoes: [
+      { id: "estoque/editar-produtos-em-lote", rotulo: "Editar produtos em lote", disponivel: true, icone: "produto" },
       { id: "estoque/gerar-catalogo", rotulo: "Gerar catálogo", disponivel: true, icone: "documento" },
       { id: "estoque/importar-produtos", rotulo: "Importar produtos", disponivel: true, icone: "documento" },
       { id: "estoque/carga-inicial", rotulo: "Carga inicial", disponivel: true, icone: "documento" },
@@ -137,6 +138,7 @@ export const MODULOS: Modulo[] = [
       registros: [{ id: "empresa/auditoria", rotulo: "Auditoria", disponivel: true, icone: "documento" }],
       cadastros: [
         { id: "empresa/empresas", rotulo: "Cadastro de empresa", disponivel: true, icone: "caixa" },
+        { id: "empresa/espelhos-de-impressao", rotulo: "Espelhos de impressão", disponivel: true, icone: "documento" },
         { id: "empresa/modelos-de-catalogo", rotulo: "Modelos de catálogo", disponivel: true, icone: "documento" },
       ],
     }),
@@ -226,6 +228,7 @@ const RECURSOS: Record<string, { plural: string; cadastro: string }> = {
   "administracao/jobs": { plural: "Jobs", cadastro: "Jobs" },
   "empresa/auditoria": { plural: "Auditoria", cadastro: "Auditoria" },
   "empresa/empresas": { plural: "Minhas empresas", cadastro: "Cadastro de empresa" },
+  "empresa/espelhos-de-impressao": { plural: "Espelhos de impressão", cadastro: "Espelho de impressão" },
   "empresa/modelos-de-catalogo": { plural: "Modelos de catálogo", cadastro: "Modelo de catálogo" },
 };
 

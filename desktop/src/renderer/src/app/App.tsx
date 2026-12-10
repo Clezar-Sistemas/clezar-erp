@@ -52,6 +52,9 @@ import { VendasLista } from "@/features/vendas/registros/VendasLista";
 import { VendasPorProduto } from "@/features/vendas/registros/VendasPorProduto";
 import { ResumoDeVendas } from "@/features/vendas/registros/ResumoDeVendas";
 import { PosicaoDoEstoque } from "@/features/estoque/posicao/PosicaoDoEstoque";
+import { EditarProdutosEmLote } from "@/features/estoque/edicao-em-lote/EditarProdutosEmLote";
+import { EspelhosDeImpressao } from "@/features/impressao/EspelhosDeImpressao";
+import { VisualizadorDeImpressao } from "@/shared/impressao/VisualizadorDeImpressao";
 import { Inventario } from "@/features/estoque/inventario/Inventario";
 import { CargaInicial } from "@/features/carga-inicial/CargaInicial";
 import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
@@ -118,6 +121,7 @@ export function App() {
         <AtalhosProvider>
           <Sessao />
         </AtalhosProvider>
+        <VisualizadorDeImpressao />
       </ConfirmacaoProvider>
     </ToastProvider>
   );
@@ -216,6 +220,8 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
     return <GerarCatalogo key={rota} produtosIniciais={rota.slice(ROTA_DE_GERAR_CATALOGO.length + 1).split(",").filter(Boolean)} />;
   }
   if (CADASTRO_DE_PRODUTOS.ehRota(rota)) return <ProdutosRotas />;
+  if (rota === "estoque/editar-produtos-em-lote") return <EditarProdutosEmLote />;
+  if (rota === "empresa/espelhos-de-impressao") return <EspelhosDeImpressao />;
   if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
   if (rota === "estoque/carga-inicial") return <CargaInicial />;
   if (rota === "estoque/saldos") return <SaldosLista />;

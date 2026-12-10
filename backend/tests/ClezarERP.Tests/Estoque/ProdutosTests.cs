@@ -93,6 +93,26 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     private static async Task<JsonElement> ErrosAsync(HttpResponseMessage r) => (await CorpoAsync(r)).GetProperty("errors");
 
     [Fact]
+    public async Task Edicao_em_lote_muda_precos_e_situacao_de_varios_produtos_de_uma_vez_so_na_empresa()
+    {
+        var b = await BaseAsync(_ana);
+        var um = Id(await CriarAsync(_ana, Dados(b, "L1", "Pijama um")));
+        var dois = Id(await CriarAsync(_ana, Dados(b, "L2", "Pijama dois")));
+        var pedido = new { produtoIds = new[] { um, dois }, precoVarejo = new { tipo = "Percentual", valor = 10m }, precoAtacado = new { tipo = "ValorNovo", valor = 65m }, ativo = false };
+
+        var recusada = await _bia.PostAsJsonAsync(U("/api/produtos/edicao-em-lote"), pedido);
+        var semMudanca = await _ana.PostAsJsonAsync(U("/api/produtos/edicao-em-lote"), new { produtoIds = new[] { um } });
+        var r = await _ana.PostAsJsonAsync(U("/api/produtos/edicao-em-lote"), pedido);
+
+        Assert.Equal(HttpStatusCode.BadRequest, recusada.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, semMudanca.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(2, (await CorpoAsync(r)).GetProperty("alterados").GetInt32());
+        var lido = await CorpoAsync(await _ana.GetAsync(U($"/api/produtos/{dois}")));
+        Assert.Equal((98.89m, 65m, false), (lido.GetProperty("precoVarejo").GetDecimal(), lido.GetProperty("precoAtacado").GetDecimal(), lido.GetProperty("ativo").GetBoolean()));
+    }
+
+    [Fact]
     public async Task Cria_o_produto_com_um_sku_por_tamanho_da_grade_na_ordem_da_grade()
     {
         var b = await BaseAsync(_ana);

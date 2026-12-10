@@ -23,6 +23,8 @@ interface Props {
   total: ReactNode;
   totalNegativo?: boolean;
   aoRemover: () => void;
+  /** Uma linha própria embaixo do cartão (a observação da peça). */
+  rodape?: ReactNode;
 }
 
 const MAXIMO = 99_999;
@@ -31,7 +33,7 @@ const MAXIMO = 99_999;
  * Um item do carrinho (venda, encomenda, ficha) como cartão: a foto, o nome com a referência e o tamanho em chips, a quantidade com
  * − e +, o que mais se edita, o total e o botão de remover. Os rótulos acessíveis são os mesmos da antiga tabela.
  */
-export function ItemDoCarrinho({ imagemUrl = null, produtoId, nome, referencia, tamanho, rotuloAcessivel, quantidade, aoMudarQuantidade, semSaldo, children, total, totalNegativo, aoRemover }: Props) {
+export function ItemDoCarrinho({ imagemUrl = null, produtoId, nome, referencia, tamanho, rotuloAcessivel, quantidade, aoMudarQuantidade, semSaldo, children, total, totalNegativo, aoRemover, rodape }: Props) {
   const [vendoFotos, setVendoFotos] = useState(false);
   const mudar = (q: number) => aoMudarQuantidade(Math.max(0, Math.min(MAXIMO, q)));
   const botao = "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-realce text-base leading-none transition-colors hover:bg-borda-forte focus-visible:outline-2 focus-visible:outline-foco";
@@ -89,6 +91,7 @@ export function ItemDoCarrinho({ imagemUrl = null, produtoId, nome, referencia, 
       <button type="button" className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-suave transition-colors hover:bg-realce hover:text-perigo focus-visible:outline-2 focus-visible:outline-foco" aria-label={`Remover ${rotuloAcessivel}`} title="Remover" onClick={aoRemover}>
         <IconeFechar className="size-4" />
       </button>
+      {rodape && <div className="basis-full">{rodape}</div>}
     </li>
   );
 }

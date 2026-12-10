@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { hojeEmTexto } from "@/shared/lib/datas";
 import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { useSugestao } from "@/shared/lib/sugestoes";
-import { Button } from "@/shared/ui/button";
 import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
-import { IconeFechar } from "@/shared/ui/icones";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
@@ -15,12 +13,13 @@ import { CampoDoItem, ItemDoCarrinho } from "@/shared/pdv/ItemDoCarrinho";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
 import { avisosDeSaldoPorLinha, motivoDeSaldoInsuficiente } from "@/shared/pdv/saldo";
 import { Segmentado } from "@/shared/ui/Segmentado";
-import { IconeAgenda, IconeCalendario, IconeCartao, IconeNota, IconeUsuario } from "@/shared/ui/icones";
+import { IconeCalendario, IconeCartao, IconeNota, IconeUsuario } from "@/shared/ui/icones";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao, motivoDosMeios } from "@/shared/pdv/tipos";
 import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, editarEncomenda, registrarEncomenda, type ConfiguracaoDeVendas, type Encomenda } from "./api";
 import { encomendaEmElaboracao } from "./impressao";
+import { PecaSobMedida } from "./PecaSobMedida";
 import { adicionarAoPedido, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, linhasDaEncomenda, type LinhaDaEncomenda } from "./valores";
 
 interface Props {
@@ -123,6 +122,14 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
 
   const lateral = (
     <>
+      <BlocoLateral fixo titulo="Encomenda" icone={<IconeUsuario />}>
+        <div className="flex flex-col gap-3">
+          {seletorDeCliente(setClienteId)}
+          <Campo rotulo="Data do pedido">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
+          <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        </div>
+      </BlocoLateral>
       <BlocoLateral iniciaAberto={false} titulo="Resumo" icone={<IconeNota />}>
         <dl className="flex flex-col gap-1.5">
           <LinhaDoResumo rotulo="Peças" valor={pecas} />
@@ -175,13 +182,8 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
       aoRegistrar={() => void registrar()}
       aoCancelar={aoCancelar}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
-        {seletorDeCliente(setClienteId)}
-        <Campo rotulo="Data do pedido">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-        <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
-      </div>
-
       <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => trocarLinhas(adicionarAoPedido(linhas, produto, quantidades))} />
+      <PecaSobMedida aoAdicionar={(linha) => trocarLinhas([...linhas, linha])} />
 
       {linhas.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-borda px-3 py-8 text-center text-sm text-suave">Nenhuma peça ainda. Busque um produto acima.</p>
@@ -203,8 +205,14 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
                 semSaldo={l.doEstoque && l.quantidade > l.saldo && (configuracao?.destacarTamanhosSemEstoque ?? true)}
                 total={formatarCentavos(valorDaLinha(l))}
                 aoRemover={() => setLinhas((c) => c.filter((x) => x.chave !== l.chave))}
+                rodape={
+                  <label className="flex items-center gap-2 text-xs text-suave">
+                    Observação
+                    <Input aria-label={`Observação de ${nome}`} className="h-9 flex-1 text-sm text-texto" maxLength={300} value={l.observacao ?? ""} onChange={(e) => alterar(l.chave, { observacao: e.target.value })} />
+                  </label>
+                }
               >
-                <div className="flex flex-col gap-1 text-[0.6875rem] text-suave">
+                {l.skuId && <div className="flex flex-col gap-1 text-[0.6875rem] text-suave">
                   Sai de
                   <Segmentado
                     rotulo={`De onde sai ${nome}`}
@@ -213,7 +221,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
                     valor={l.doEstoque ? "estoque" : "producao"}
                     aoMudar={(valor) => alterar(l.chave, { doEstoque: valor === "estoque" })}
                   />
-                </div>
+                </div>}
                 <CampoDoItem rotulo="Preço">
                   <CampoMoeda aria-label={`Preço de ${nome}`} valor={l.preco} aoMudar={(preco) => alterar(l.chave, { preco })} />
                 </CampoDoItem>

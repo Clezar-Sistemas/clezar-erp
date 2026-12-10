@@ -22,15 +22,17 @@ public sealed class ConsultasDeVendasService(ClezarDbContext db, TimeProvider re
         }
 
         var itens = await db.ItensDeVenda.AsNoTracking()
-            .Where(i => i.Venda.Status == StatusDaVenda.Gerada && i.Venda.Data >= inicio && i.Venda.Data <= fim)
-            .Select(i => new { i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Quantidade, i.Total, i.CustoUnitario, TotalDaVenda = i.Venda.Total, DescontoDaVenda = i.Venda.Desconto })
+            // A peça sob medida não é um produto do cadastro: fica fora do relatório por produto.
+            .Where(i => i.SkuId != null && i.Venda.Status == StatusDaVenda.Gerada && i.Venda.Data >= inicio && i.Venda.Data <= fim)
+            .Select(i => new { i.Sku!.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Quantidade, i.Total, i.CustoUnitario, TotalDaVenda = i.Venda.Total, DescontoDaVenda = i.Venda.Desconto })
             .ToListAsync(ct);
 
         // O que voltou sai das peças vendidas daquele produto, pelo valor que teve na venda.
         var voltaram = (await db.DevolucoesDeVenda.AsNoTracking()
                 .Where(d => d.Venda.Status == StatusDaVenda.Gerada && d.Venda.Data >= inicio && d.Venda.Data <= fim)
                 .SelectMany(d => d.Itens)
-                .Select(i => new { i.ItemDeVenda.Sku.ProdutoId, i.Quantidade, i.Valor, i.ItemDeVenda.CustoUnitario })
+                .Where(i => i.ItemDeVenda.SkuId != null)
+                .Select(i => new { i.ItemDeVenda.Sku!.ProdutoId, i.Quantidade, i.Valor, i.ItemDeVenda.CustoUnitario })
                 .ToListAsync(ct))
             .ToLookup(i => i.ProdutoId);
 

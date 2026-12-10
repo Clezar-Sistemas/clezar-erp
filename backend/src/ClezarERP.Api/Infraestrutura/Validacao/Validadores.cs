@@ -189,6 +189,24 @@ internal sealed class GradeRequestValidator : AbstractValidator<GradeRequest>
     }
 }
 
+internal sealed class EdicaoEmLoteRequestValidator : AbstractValidator<EdicaoEmLoteRequest>
+{
+    private const decimal ValorMaximo = 9_999_999_999.99m;
+
+    public EdicaoEmLoteRequestValidator()
+    {
+        RuleFor(x => x.ProdutoIds).NotEmpty().WithMessage("Escolha ao menos um produto.").Must(i => i is null || i.Count <= 500).WithMessage("No máximo 500 produtos por vez.");
+        RuleFor(x => x.PrecoVarejo).Must(Vale).WithMessage("Informe um valor de zero em diante, ou um percentual de -99 a 1000.");
+        RuleFor(x => x.PrecoAtacado).Must(Vale).WithMessage("Informe um valor de zero em diante, ou um percentual de -99 a 1000.");
+        RuleFor(x => x)
+            .Must(x => x.PrecoVarejo is not null || x.PrecoAtacado is not null || x.CategoriaId is not null || x.SelosAAdicionar?.Count > 0 || x.SelosARemover?.Count > 0 || x.Ativo is not null)
+            .WithName("alteracoes").WithMessage("Informe o que mudar.");
+    }
+
+    private static bool Vale(AjusteDePreco? a) => a is null
+        || (a.Tipo == TipoDeAjusteDePreco.ValorNovo ? a.Valor is >= 0 and <= ValorMaximo : a.Tipo == TipoDeAjusteDePreco.Percentual && a.Valor is >= -99 and <= 1000);
+}
+
 internal sealed class ProdutoRequestValidator : AbstractValidator<ProdutoRequest>
 {
     private const decimal ValorMaximo = 9_999_999_999.99m;
@@ -263,6 +281,37 @@ internal sealed class ModeloDeCatalogoRequestValidator : CadastroComNomeRequestV
     public ModeloDeCatalogoRequestValidator() => RuleFor(x => x.Documento)
         .Must(d => d.ValueKind == System.Text.Json.JsonValueKind.Object && d.GetRawText().Length <= TamanhoMaximo)
         .WithMessage("O desenho do modelo é inválido ou grande demais.");
+}
+
+internal sealed class EspelhoDeImpressaoRequestValidator : CadastroComNomeRequestValidator<ClezarERP.Application.Impressao.EspelhoDeImpressaoRequest>
+{
+    private const int TamanhoMaximo = 8000;
+
+    private static readonly string[] Tipos = ["venda", "encomenda", "ficha", "relatorio"];
+
+    public EspelhoDeImpressaoRequestValidator()
+    {
+        RuleFor(x => x.Tipo).Must(t => Tipos.Contains(t)).WithMessage("Tipo de impressão desconhecido.");
+        RuleFor(x => x.Configuracao).Must(EhObjetoJson).WithMessage("A configuração do espelho é inválida ou grande demais.");
+    }
+
+    private static bool EhObjetoJson(string? texto)
+    {
+        if (texto is null || texto.Length > TamanhoMaximo)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(texto);
+            return json.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
+    }
 }
 
 internal sealed class SelecaoDoCatalogoRequestValidator : AbstractValidator<ClezarERP.Application.Catalogo.SelecaoDoCatalogoRequest>

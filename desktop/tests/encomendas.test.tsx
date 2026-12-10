@@ -41,8 +41,8 @@ function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
     id: "e1", numero: 1, referencia: "ENC-000001", dataDoPedido: "2026-11-16", previsaoDeEntrega: "2026-12-16", clienteId: "c1", cliente: "Ana Cliente", clienteTelefone: "41999990000",
     status: "Pronta", prazo: "NoPrazo", observacao: null, producaoIniciadaEm: null, canceladaEm: null, motivoDoCancelamento: null, total: 250, recebido: 100,
     itens: [
-      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 3, fabricada: 3, entregue: 0, disponivel: 3, precoUnitario: 50, total: 150, doEstoque: false },
-      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", solicitada: 2, fabricada: 2, entregue: 0, disponivel: 2, precoUnitario: 50, total: 100, doEstoque: false },
+      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 3, fabricada: 3, entregue: 0, disponivel: 3, precoUnitario: 50, total: 150, doEstoque: false, observacao: null },
+      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", solicitada: 2, fabricada: 2, entregue: 0, disponivel: 2, precoUnitario: 50, total: 100, doEstoque: false, observacao: null },
     ],
     recebiveis: [
       { tituloId: "t1", referencia: "CR-000001", meio: "Dinheiro", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-16", valor: 100, valorBaixado: 100, status: "Quitado", origem: "Encomenda" },
@@ -205,7 +205,7 @@ describe("entrega", () => {
     api.entregarEncomendas.mockResolvedValue({ ok: true, registro: { vendaId: "v1", vendaReferencia: "VEN-000008", encomendas: ["e1", "e2"] } });
     const deOutro = umaEncomenda({
       id: "e2", numero: 2, referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [],
-      itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false }],
+      itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false, observacao: null }],
     });
     api.carregarProntasDeOutrosClientes.mockResolvedValue([{ id: "e2", numero: 2, referencia: "ENC-000002", dataDoPedido: "2026-11-17", clienteId: "c2", cliente: "Bia Cliente", status: "Pronta", fabricadas: 1, entregues: 0 }]);
     api.obterEncomenda.mockResolvedValue({ registro: deOutro, status: 200 });
@@ -230,7 +230,7 @@ describe("entrega", () => {
   });
 
   it("desmarcar a encomenda de outro cliente tira os itens dela da entrega", async () => {
-    const deOutro = umaEncomenda({ id: "e2", referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [], itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false }] });
+    const deOutro = umaEncomenda({ id: "e2", referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [], itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false, observacao: null }] });
     api.carregarProntasDeOutrosClientes.mockResolvedValue([{ id: "e2", numero: 2, referencia: "ENC-000002", dataDoPedido: "2026-11-17", clienteId: "c2", cliente: "Bia Cliente", status: "Pronta", fabricadas: 1, entregues: 0 }]);
     api.obterEncomenda.mockResolvedValue({ registro: deOutro, status: 200 });
     render(

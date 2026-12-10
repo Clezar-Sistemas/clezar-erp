@@ -34,10 +34,11 @@ const config = { permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, de
 function umaVenda(sobre: Partial<Venda> = {}): Venda {
   return {
     versao: 1,
+    troco: 0,
     id: "v1", numero: 1, referencia: "VEN-000001", data: "2026-11-16", clienteId: null, revendedorId: null, pessoa: "Consumidor final", origem: "Balcao", tipoDePreco: "Varejo",
     subtotal: 100, desconto: 0, total: 100, observacao: null, status: "Gerada", canceladaEm: null, motivoDoCancelamento: null,
     itens: [{ id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", quantidade: 2, precoUnitario: 50, desconto: 0, total: 100, origem: "Estoque", devolvida: 0, valorNaVenda: 0 }],
-    pagamentos: [{ tituloId: "t1", referencia: "CR-000001", meio: "Crédito Stone", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-18", valor: 100, taxaPercentual: 3, valorLiquido: 97, status: "Aberto" }],
+    pagamentos: [{ tituloId: "t1", referencia: "CR-000001", meio: "Crédito Stone", parcela: 1, totalDeParcelas: 1, vencimento: "2026-11-18", valor: 100, taxaPercentual: 3, valorLiquido: 97, status: "Aberto", pagador: "Ana" }],
     recebimento: { bruto: 100, taxa: 3, liquido: 97, previsaoDeRecebimento: "2026-11-18", acrescimoDaTaxa: 0 },
     saldoAReceber: 0,
     devolucoes: [],
@@ -175,7 +176,7 @@ describe("nova venda (PDV)", () => {
     expect(aoRegistrada).toHaveBeenCalledOnce();
   });
 
-  it("na janela, valor menor que o total lança um pagamento parcial e volta para escolher o próximo meio; maior que o total não passa", async () => {
+  it("na janela, valor menor que o total lança um pagamento parcial e volta para escolher o próximo meio; maior que o total, em dinheiro, vira troco", async () => {
     abrirPdv();
     await escolherEPor("2");
 
@@ -188,7 +189,8 @@ describe("nova venda (PDV)", () => {
     const campo = within(janela).getByLabelText("Valor recebido");
     await userEvent.clear(campo);
     await userEvent.type(campo, "150");
-    expect(within(janela).getByRole("button", { name: "Lançar e escolher o próximo" })).toBeDisabled();
+    expect(janela).toHaveTextContent("Troco R$ 50,00");
+    expect(within(janela).getByRole("button", { name: "Concluir venda" })).toBeEnabled();
 
     await userEvent.clear(campo);
     await userEvent.type(campo, "60");
@@ -198,6 +200,23 @@ describe("nova venda (PDV)", () => {
     expect(janela).toHaveTextContent("Falta R$ 40,00");
     expect(within(janela).getByLabelText("Pagamentos lançados")).toHaveTextContent("Dinheiro R$ 60,00");
     expect(api.registrarVenda).not.toHaveBeenCalled();
+  });
+
+  it("dinheiro a mais registra o valor do total e o troco", async () => {
+    abrirPdv();
+    await escolherEPor("2");
+    await userEvent.click(screen.getByRole("button", { name: "Registrar venda" }));
+    let janela = await screen.findByRole("dialog", { name: "Meio de pagamento" });
+    await userEvent.click(within(janela).getByRole("radio", { name: "Dinheiro" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Avançar para valor" }));
+    janela = screen.getByRole("dialog", { name: "Valor recebido" });
+    const campo = within(janela).getByLabelText("Valor recebido");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "150");
+    api.registrarVenda.mockResolvedValue({ ok: true, registro: umaVenda() });
+    await userEvent.click(within(janela).getByRole("button", { name: "Concluir venda" }));
+
+    expect(api.registrarVenda).toHaveBeenCalledWith(expect.objectContaining({ pagamentos: [expect.objectContaining({ valor: "100.00", troco: "50.00" })] }));
   });
 
   it("meio recebido na hora e sem conta de destino já aparece indisponível na escolha, com o motivo", async () => {

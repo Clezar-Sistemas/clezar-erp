@@ -23,7 +23,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
 
     protected override IQueryable<ContaReceber> ParaLeitura => Contexto.ContasAReceber.AsNoTracking()
         .Include(t => t.Cliente).Include(t => t.Revendedor).Include(t => t.Operadora).Include(t => t.CategoriaFinanceira).Include(t => t.MeioDePagamento)
-        .Include(t => t.Substituicao).Include(t => t.SubstituicaoDeOrigem);
+        .Include(t => t.Substituicao).Include(t => t.SubstituicaoDeOrigem).Include(t => t.Baixas);
 
     protected override IQueryable<BaixaDeReceber> BaixasDo(Guid tituloId) =>
         Contexto.BaixasDeReceber.AsNoTracking().Include(b => b.ContaBancaria).Include(b => b.MeioDePagamento).Where(b => b.ContaReceberId == tituloId);
@@ -33,6 +33,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
     protected override MapaDeListagem<ContaReceber> CriarMapa(DateOnly hoje) =>
         ComFiltrosDeTitulo(new MapaDeListagem<ContaReceber>(t => t.Id).Busca(t => t.Descricao, t => t.Cliente!.Nome, t => t.Revendedor!.Nome, t => t.Operadora!.Nome), hoje)
             .Ordenavel("pessoa", t => t.Cliente != null ? t.Cliente.Nome : t.Revendedor != null ? t.Revendedor.Nome : t.Operadora != null ? t.Operadora.Nome : "")
+            .Ordenavel("pagador", t => t.Operadora != null ? t.Operadora.Nome : t.Cliente != null ? t.Cliente.Nome : t.Revendedor != null ? t.Revendedor.Nome : "")
             .FiltroIgual("operadoraId", t => t.OperadoraId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
             .FiltroIgual("clienteId", t => t.ClienteId, texto => (Guid.TryParse(texto, out var id), (Guid?)id))
             .FiltroIgual("revendedorId", t => t.RevendedorId, texto => (Guid.TryParse(texto, out var id), (Guid?)id));
@@ -53,7 +54,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         t.ClienteId,
         t.RevendedorId,
         t.OperadoraId,
-        t.Cliente?.Nome ?? t.Revendedor?.Nome ?? t.Operadora?.Nome ?? "Consumidor final",
+        // De documento (venda, encomenda), sem cliente é consumidor final; lançado à mão para a operadora, a pessoa é ela.
+        t.Cliente?.Nome ?? t.Revendedor?.Nome ?? (t.OrigemTipo is null ? t.Operadora?.Nome : null) ?? "Consumidor final",
         t.CategoriaFinanceiraId,
         t.CategoriaFinanceira?.Nome,
         t.MeioDePagamentoId,
@@ -68,12 +70,14 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         t.SubstituicaoId,
         t.Substituicao is null ? null : ReferenciaDaSubstituicao(t.Substituicao.Numero),
         t.SubstituicaoDeOrigemId,
-        t.SubstituicaoDeOrigem is null ? null : ReferenciaDaSubstituicao(t.SubstituicaoDeOrigem.Numero));
+        t.SubstituicaoDeOrigem is null ? null : ReferenciaDaSubstituicao(t.SubstituicaoDeOrigem.Numero),
+        t.Operadora?.Nome ?? t.Cliente?.Nome ?? t.Revendedor?.Nome ?? "Consumidor final",
+        t.Baixas.Where(b => !b.Estornada).Sum(b => b.Troco));
 
     private static string ReferenciaDaSubstituicao(long numero) => Referencia.Formatar(Domain.Numeracao.TipoDeNumeracao.Substituicao.PrefixoPadrao(), numero);
 
     protected override BaixaDto Mapear(BaixaDeReceber b) => new(
-        b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, b.Taxa, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao, b.EstornadaEm, b.MotivoDoEstorno);
+        b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, b.Taxa, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao, b.EstornadaEm, b.MotivoDoEstorno, b.Troco);
 
     protected override (BaixaDeReceber? Baixa, string? Campo, string? Erro) NovaBaixa(ContaReceber titulo, BaixaRequest dados)
     {
@@ -82,6 +86,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         var baixa = new BaixaDeReceber
         {
             ContaReceberId = titulo.Id,
+            Troco = dados.Troco ?? 0m,
             Data = dados.Data,
             Valor = dados.Valor,
             Juros = dados.Juros,
@@ -279,6 +284,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         {
             ClienteId = dados.ClienteId,
             RevendedorId = dados.RevendedorId,
+            // No cartão com operadora, quem paga é ela.
+            OperadoraId = ehCartao ? meio!.OperadoraId : null,
             Descricao = dados.Descricao.Trim(),
             Parcela = p.Numero,
             TotalDeParcelas = parcelas.Count,
@@ -338,6 +345,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         }
 
         var daOperadora = NovoTitulo(dados, origemTipo, origemId);
+        daOperadora.ClienteId = dados.ClienteId;
+        daOperadora.RevendedorId = dados.RevendedorId;
         daOperadora.OperadoraId = meio.OperadoraId;
         daOperadora.Vencimento = vencimento;
         daOperadora.Valor = valorDoTitulo;
@@ -401,7 +410,8 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
             return ResultadoDeTitulo.NaoPermitido<SubstituicaoDto>("Só se substitui título aberto ou parcial.");
         }
 
-        if (antigos.Select(t => (t.ClienteId, t.RevendedorId, t.OperadoraId)).Distinct().Count() > 1)
+        // Os da operadora podem ser de compras de clientes diferentes: quem paga é um só.
+        if (antigos.Select(t => t.OperadoraId is { } o ? (Cliente: (Guid?)null, Revendedor: (Guid?)null, Operadora: (Guid?)o) : (Cliente: t.ClienteId, Revendedor: t.RevendedorId, Operadora: (Guid?)null)).Distinct().Count() > 1)
         {
             return ResultadoDeTitulo.NaoPermitido<SubstituicaoDto>("Os títulos substituídos precisam ser da mesma pessoa.");
         }
@@ -421,6 +431,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         var valorNovo = dados.Novos.Sum(n => n.Valor);
         var primeiro = antigos[0];
         var mesmaOrigem = antigos.Select(t => (t.OrigemTipo, t.OrigemId)).Distinct().Count() == 1;
+        var mesmoComprador = antigos.Select(t => (t.ClienteId, t.RevendedorId)).Distinct().Count() == 1;
         var mesmaCategoria = antigos.Select(t => t.CategoriaFinanceiraId).Distinct().Count() == 1;
 
         await using var transacao = Contexto.Database.CurrentTransaction is null ? await Contexto.Database.BeginTransactionAsync(ct) : null;
@@ -436,6 +447,11 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         Contexto.Add(substituicao);
         foreach (var titulo in antigos)
         {
+            if (titulo.Status == StatusDoTitulo.Parcial)
+            {
+                await SepararORecebidoAsync(titulo, substituicao.Id, ct);
+            }
+
             titulo.Substituir();
             titulo.SubstituicaoId = substituicao.Id;
         }
@@ -448,8 +464,9 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         var referencia = ReferenciaDaSubstituicao(substituicao.Numero);
         var novos = dados.Novos.Select((n, i) => new ContaReceber
         {
-            ClienteId = operadoraNova is null ? primeiro.ClienteId : null,
-            RevendedorId = operadoraNova is null ? primeiro.RevendedorId : null,
+            // De quem foi a compra continua no título quando é uma pessoa só.
+            ClienteId = mesmoComprador ? primeiro.ClienteId : null,
+            RevendedorId = mesmoComprador ? primeiro.RevendedorId : null,
             OperadoraId = operadoraNova ?? primeiro.OperadoraId,
             Descricao = string.IsNullOrWhiteSpace(n.Descricao) ? $"Substituição {referencia}" : n.Descricao.Trim(),
             Parcela = i + 1,
@@ -487,6 +504,71 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
             substituicao.Observacao,
             [.. trocados.Select(t => Mapear(t, hoje))],
             gravados.Valor!));
+    }
+
+    /// <summary>
+    /// O que o título parcial já recebeu vira um título quitado, com as baixas (o extrato e a conciliação seguem apontando para elas). O
+    /// original fica só com o saldo, que é o que a substituição troca.
+    /// </summary>
+    private async Task SepararORecebidoAsync(ContaReceber titulo, Guid substituicaoId, CancellationToken ct)
+    {
+        var baixas = await Contexto.BaixasDeReceber.Where(b => b.ContaReceberId == titulo.Id && b.EstornadaEm == null).ToListAsync(ct);
+        var recebido = titulo.SepararBaixado();
+        // Entra na mesma gravação da substituição: as baixas só podem apontar para um título que está indo junto.
+        var quitado = new ContaReceber
+        {
+            Numero = await Numeracao.ProximoNumeroAsync(TipoDeNumeracao, ct),
+            ClienteId = titulo.ClienteId,
+            RevendedorId = titulo.RevendedorId,
+            OperadoraId = titulo.OperadoraId,
+            Descricao = titulo.Descricao,
+            Parcela = titulo.Parcela,
+            TotalDeParcelas = titulo.TotalDeParcelas,
+            Vencimento = titulo.Vencimento,
+            Valor = recebido,
+            CategoriaFinanceiraId = titulo.CategoriaFinanceiraId,
+            MeioDePagamentoId = titulo.MeioDePagamentoId,
+            Bandeira = titulo.Bandeira,
+            ParcelasNoCartao = titulo.ParcelasNoCartao,
+            TaxaPercentual = titulo.TaxaPercentual,
+            TaxaRepassadaAoCliente = titulo.TaxaRepassadaAoCliente,
+            ValorLiquidoPrevisto = Liquido(recebido, titulo.TaxaPercentual),
+            OrigemTipo = titulo.OrigemTipo,
+            OrigemId = titulo.OrigemId,
+            Observacao = titulo.Observacao,
+            SubstituicaoDeOrigemId = substituicaoId,
+        };
+        titulo.ValorLiquidoPrevisto = Liquido(titulo.Valor, titulo.TaxaPercentual);
+        quitado.AbaterSaldo(recebido);
+        foreach (var baixa in baixas)
+        {
+            baixa.ContaReceberId = quitado.Id;
+            quitado.Baixas.Add(baixa);
+        }
+
+        Contexto.Add(quitado);
+    }
+
+    private static decimal? Liquido(decimal valor, decimal? taxa) => taxa is { } t ? valor - Arredondar(valor * t / 100m) : null;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ContaReceberDto>> RastrearDaOrigemAsync(string origemTipo, Guid origemId, CancellationToken ct)
+    {
+        var titulos = await ParaLeitura.Where(t => t.OrigemTipo == origemTipo && t.OrigemId == origemId).ToListAsync(ct);
+
+        // Uma troca que juntou documentos diferentes não tem origem: o fio é a substituição, seguida até o fim.
+        var vistos = titulos.Select(t => t.Id).ToHashSet();
+        var trocas = titulos.Where(t => t.SubstituicaoId != null).Select(t => t.SubstituicaoId!.Value).ToHashSet();
+        while (trocas.Count > 0)
+        {
+            var seguintes = await ParaLeitura.Where(t => t.SubstituicaoDeOrigemId != null && trocas.Contains(t.SubstituicaoDeOrigemId.Value) && !vistos.Contains(t.Id)).ToListAsync(ct);
+            titulos.AddRange(seguintes);
+            vistos.UnionWith(seguintes.Select(t => t.Id));
+            trocas = [.. seguintes.Where(t => t.SubstituicaoId != null).Select(t => t.SubstituicaoId!.Value)];
+        }
+
+        var hoje = Hoje;
+        return [.. titulos.OrderBy(t => t.Numero).Select(t => Mapear(t, hoje))];
     }
 
     /// <summary>A taxa da bandeira para as parcelas; sem ela, a da bandeira "Qualquer"; sem nenhuma, não há taxa cadastrada.</summary>

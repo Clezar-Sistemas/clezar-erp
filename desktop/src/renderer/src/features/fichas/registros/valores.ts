@@ -146,7 +146,7 @@ export interface DadosDoAcerto {
   meiosComParcelas: ReadonlySet<string>;
   meiosDeCartao: ReadonlySet<string>;
   observacao: string;
-  novaFicha: { prazoDeAcerto: string; comissao: string; carrinho: LinhaDaFicha[] } | null;
+  novaFicha: { prazoDeAcerto: string; carrinho: LinhaDaFicha[] } | null;
 }
 
 export function montarPedidoDeAcerto(d: DadosDoAcerto): PedidoDeAcerto {
@@ -159,12 +159,13 @@ export function montarPedidoDeAcerto(d: DadosDoAcerto): PedidoDeAcerto {
       parcelas: d.meiosComParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
       bandeira: d.meiosDeCartao.has(p.meioId) ? p.bandeira : null,
       primeiroVencimento: null,
+      ...(p.troco ? { troco: centavosParaDecimal(p.troco) } : {}),
     })),
     vencimentoDoRestante: d.vencimentoDoRestante || null,
     novaFicha: d.novaFicha
       ? {
           prazoDeAcerto: d.novaFicha.prazoDeAcerto || null,
-          comissaoPercentual: d.novaFicha.comissao.trim() === "" ? null : comissaoDoTexto(d.novaFicha.comissao),
+          comissaoPercentual: 0,
           itens: d.novaFicha.carrinho.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade })),
         }
       : null,

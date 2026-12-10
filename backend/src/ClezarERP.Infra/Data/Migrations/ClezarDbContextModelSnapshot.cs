@@ -597,6 +597,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
 
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
                     b.Property<bool>("DoEstoque")
                         .HasColumnType("boolean")
                         .HasColumnName("do_estoque");
@@ -617,6 +622,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("fabricada");
 
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("observacao");
+
                     b.Property<int>("Ordem")
                         .HasColumnType("integer")
                         .HasColumnName("ordem");
@@ -626,13 +636,18 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("preco_unitario");
 
-                    b.Property<Guid>("SkuId")
+                    b.Property<Guid?>("SkuId")
                         .HasColumnType("uuid")
                         .HasColumnName("sku_id");
 
                     b.Property<int>("Solicitada")
                         .HasColumnType("integer")
                         .HasColumnName("solicitada");
+
+                    b.Property<string>("TamanhoLivre")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("tamanho_livre");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -659,6 +674,8 @@ namespace ClezarERP.Infra.Data.Migrations
                             t.HasCheckConstraint("ck_itens_de_encomenda_preco", "preco_unitario >= 0");
 
                             t.HasCheckConstraint("ck_itens_de_encomenda_quantidades", "solicitada > 0 AND fabricada >= 0 AND entregue >= 0 AND entregue <= fabricada AND fabricada <= solicitada");
+
+                            t.HasCheckConstraint("ck_itens_de_encomenda_sob_medida", "sku_id IS NOT NULL OR (descricao IS NOT NULL AND NOT do_estoque)");
                         });
                 });
 
@@ -1820,6 +1837,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("taxa");
 
+                    b.Property<decimal>("Troco")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("troco");
+
                     b.Property<decimal>("Valor")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
@@ -2217,6 +2239,18 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("origem_tipo");
 
+                    b.Property<Guid?>("PagadorId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uuid")
+                        .HasColumnName("pagador_id");
+
+                    b.Property<string>("PagadorNome")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("pagador_nome");
+
                     b.Property<int>("Parcela")
                         .HasColumnType("integer")
                         .HasColumnName("parcela");
@@ -2323,7 +2357,7 @@ namespace ClezarERP.Infra.Data.Migrations
 
                             t.HasCheckConstraint("ck_contas_a_receber_parcela", "total_de_parcelas >= 1 AND parcela BETWEEN 1 AND total_de_parcelas");
 
-                            t.HasCheckConstraint("ck_contas_a_receber_pessoa", "num_nonnulls(cliente_id, revendedor_id, operadora_id) <= 1");
+                            t.HasCheckConstraint("ck_contas_a_receber_pessoa", "num_nonnulls(cliente_id, revendedor_id) <= 1");
 
                             t.HasCheckConstraint("ck_contas_a_receber_status", "status IN ('Aberto', 'Parcial', 'Quitado', 'Cancelado', 'Substituido')");
 
@@ -3139,6 +3173,62 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("usuarios_empresas", (string)null);
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Impressao.EspelhoDeImpressao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("Configuracao")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("configuracao");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<bool>("Padrao")
+                        .HasColumnType("boolean")
+                        .HasColumnName("padrao");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("tipo");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_espelhos_de_impressao");
+
+                    b.ToTable("espelhos_de_impressao", (string)null);
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Pessoas.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3858,6 +3948,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("desconto");
 
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
@@ -3885,9 +3980,14 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
 
-                    b.Property<Guid>("SkuId")
+                    b.Property<Guid?>("SkuId")
                         .HasColumnType("uuid")
                         .HasColumnName("sku_id");
+
+                    b.Property<string>("TamanhoLivre")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("tamanho_livre");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(14, 2)
@@ -3917,6 +4017,8 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("itens_de_venda", null, t =>
                         {
                             t.HasCheckConstraint("ck_itens_de_venda_ordem", "ordem >= 1");
+
+                            t.HasCheckConstraint("ck_itens_de_venda_sob_medida", "sku_id IS NOT NULL OR (origem = 'Encomenda' AND descricao IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_itens_de_venda_valores", "quantidade > 0 AND preco_unitario >= 0 AND desconto >= 0 AND total >= 0");
                         });
@@ -4423,7 +4525,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SkuId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_itens_de_encomenda_skus_sku_id");
 
                     b.Navigation("Encomenda");
@@ -4966,7 +5067,6 @@ namespace ClezarERP.Infra.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SkuId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_itens_de_venda_skus_sku_id");
 
                     b.HasOne("ClezarERP.Domain.Entities.Vendas.Venda", "Venda")

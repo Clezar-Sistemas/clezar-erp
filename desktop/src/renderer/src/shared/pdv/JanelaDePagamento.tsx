@@ -47,15 +47,18 @@ export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConclui
   const [fechados, setFechados] = useState<PagamentoEmEdicao[]>(modo === "registrar" && total - soma <= 0 ? [] : lancados);
   const [etapa, setEtapa] = useState<"meio" | "valor">(emEdicao?.meioId ? "valor" : "meio");
   const [meioId, setMeioId] = useState(emEdicao?.meioId ?? "");
-  const [valor, setValor] = useState(emEdicao?.valor ?? 0);
+  const [valor, setValor] = useState((emEdicao?.valor ?? 0) + (emEdicao?.troco ?? 0));
   const [parcelas, setParcelas] = useState(emEdicao?.parcelas ?? "1");
   const [bandeira, setBandeira] = useState<BandeiraDeCartao>(emEdicao?.bandeira ?? "Qualquer");
 
   const restante = total - fechados.reduce((s, p) => s + p.valor, 0);
   const ativos = meios.filter((m) => m.ativo);
   const meio = meios.find((m) => m.id === meioId);
-  const completa = modo === "lancar" || valor === restante;
-  const motivoDoValor = valor <= 0 ? "Informe o valor recebido." : valor > restante ? `O valor passa do que falta em ${formatarCentavos(valor - restante)}.` : undefined;
+  // Em dinheiro se pode receber a mais: o pagamento vale o que falta e o resto é troco.
+  const troco = meio?.tipo === "Dinheiro" && restante > 0 ? Math.max(valor - restante, 0) : 0;
+  const aplicado = valor - troco;
+  const completa = modo === "lancar" || aplicado === restante;
+  const motivoDoValor = valor <= 0 ? "Informe o valor recebido." : aplicado > restante ? `O valor passa do que falta em ${formatarCentavos(aplicado - restante)}.` : undefined;
 
   function avancar() {
     if (!meio) return;
@@ -70,7 +73,7 @@ export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConclui
     // O evento de envio sobe pela árvore do React, atravessando o portal, até o formulário da tela: sem isto, confirmar o pagamento registraria o documento.
     e?.stopPropagation();
     if (!meio || motivoDoValor || salvando) return;
-    const novo = [...fechados, { chave: editar ?? crypto.randomUUID(), meioId: meio.id, valor, parcelas: String(Math.max(Number(parcelas) || 1, 1)), bandeira }];
+    const novo = [...fechados, { chave: editar ?? crypto.randomUUID(), meioId: meio.id, valor: aplicado, parcelas: String(Math.max(Number(parcelas) || 1, 1)), bandeira, ...(troco > 0 ? { troco } : {}) }];
     if (modo === "registrar") aoMudar(novo);
     if (completa) {
       aoConcluir(novo);
@@ -162,6 +165,11 @@ export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConclui
             <CampoMoeda aria-label="Valor recebido" data-foco-inicial="" className="!text-center h-14 !text-3xl font-semibold" valor={valor} aoMudar={setValor} />
           </label>
           <div className="flex min-h-[7rem] w-full flex-col gap-2">
+            {meio?.operadora && ehCartao(meio) && (
+              <p className="text-center text-xs text-suave">
+                Quem paga: <strong className="text-texto">{meio.operadora}</strong>
+              </p>
+            )}
             {meio?.aceitaParcelas && (
               <div className={cn("grid w-full gap-2", ehCartao(meio) ? "grid-cols-[6rem_1fr]" : "grid-cols-[6rem]")}>
                 <label className="flex flex-col gap-1 text-xs text-suave">
@@ -185,6 +193,8 @@ export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConclui
           <div className="mt-auto flex min-h-14 w-full items-center rounded-xl bg-realce px-4 py-2 text-sm text-suave">
             {motivoDoValor
               ? motivoDoValor
+              : troco > 0
+                ? <p className="w-full text-center text-base">Troco <strong className="text-xl text-texto tabular-nums">{formatarCentavos(troco)}</strong></p>
               : modo === "lancar"
                 ? valor < restante ? `${restanteFicaAReceber ? "Fica a receber" : "Falta"} ${formatarCentavos(restante - valor)} do total.` : "Este pagamento fecha o total."
                 : !completa

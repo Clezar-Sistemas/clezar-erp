@@ -578,7 +578,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
             }
 
             var titulos = await consulta.OrderBy(t => t.Vencimento).Take(MaximoDeCandidatos)
-                .Select(t => new { t.Id, t.Numero, t.Descricao, Cliente = t.Cliente != null ? t.Cliente.Nome : null, Revendedor = t.Revendedor != null ? t.Revendedor.Nome : null, t.Vencimento, t.Valor, t.ValorBaixado, t.ValorLiquidoPrevisto, Meio = t.MeioDePagamento != null ? t.MeioDePagamento.Nome : null, MeioDaConta = t.MeioDePagamento != null ? t.MeioDePagamento.ContaBancariaId : null })
+                .Select(t => new { t.Id, t.Numero, t.Descricao, Cliente = t.Operadora != null ? t.Operadora.Nome : t.Cliente != null ? t.Cliente.Nome : null, Revendedor = t.Revendedor != null ? t.Revendedor.Nome : null, t.Vencimento, t.Valor, t.ValorBaixado, t.ValorLiquidoPrevisto, Meio = t.MeioDePagamento != null ? t.MeioDePagamento.Nome : null, MeioDaConta = t.MeioDePagamento != null ? t.MeioDePagamento.ContaBancariaId : null })
                 .ToListAsync(ct);
             // Meio que cai em outra conta não entra: o dinheiro dele aparece no extrato de outra conta.
             return [.. titulos.Where(t => t.MeioDaConta is null || t.MeioDaConta == transacao.ContaBancariaId).Select(t => new CandidatoDeConciliacaoDto(

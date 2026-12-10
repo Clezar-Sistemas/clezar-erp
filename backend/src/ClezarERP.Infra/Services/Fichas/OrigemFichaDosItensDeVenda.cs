@@ -16,7 +16,7 @@ public sealed class OrigemFichaDosItensDeVenda(ClezarDbContext db, IMovimentador
     public OrigemDoItem Origem => OrigemDoItem.Ficha;
 
     /// <summary>A peça deixa de constar como vendida e passa a devolvida: o revendedor não a tem mais, ela está no estoque.</summary>
-    public async Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid SkuId, int Quantidade)> itens, CancellationToken ct)
+    public async Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid? SkuId, int Quantidade)> itens, CancellationToken ct)
     {
         var ids = itens.Select(i => i.ItemDeOrigemId).ToList();
         var daFicha = await db.Fichas.Include(f => f.Itens).Where(f => f.Itens.Any(i => ids.Contains(i.Id))).SelectMany(f => f.Itens).ToDictionaryAsync(i => i.Id, ct);
@@ -32,7 +32,7 @@ public sealed class OrigemFichaDosItensDeVenda(ClezarDbContext db, IMovimentador
             item.Devolvida += quantidade;
         }
 
-        var entrada = await estoque.AplicarAsync([.. itens.Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Devolucao, i.Quantidade))], Venda.OrigemDosTitulos, vendaId, "Devolução de peça de ficha", ExigenciaDeSaldo.Nenhuma, ct);
+        var entrada = await estoque.AplicarAsync([.. itens.Select(i => new MovimentoDeSku(i.SkuId!.Value, TipoDeMovimentacao.Devolucao, i.Quantidade))], Venda.OrigemDosTitulos, vendaId, "Devolução de peça de ficha", ExigenciaDeSaldo.Nenhuma, ct);
         if (!entrada.Sucesso)
         {
             return ResultadoDeVenda.Conflito<bool>();

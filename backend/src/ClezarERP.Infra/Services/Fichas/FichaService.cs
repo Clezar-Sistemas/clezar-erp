@@ -100,8 +100,8 @@ public sealed class FichaService(
     {
         var ficha = await db.Fichas.AsNoTracking()
             .Include(f => f.Revendedor)
-            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Produto)
-            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Tamanho)
+            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Produto)
+            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Tamanho)
             .Include(f => f.Acertos).ThenInclude(a => a.Itens)
             .AsSplitQuery()
             .FirstOrDefaultAsync(f => f.Id == id, ct);

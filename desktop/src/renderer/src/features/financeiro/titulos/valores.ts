@@ -119,4 +119,4 @@ export function dividirEmParcelas(totalEmCentavos: number, quantidade: number, p
 }
 
 /** Quem deve o título, para conferir que os escolhidos para substituir são todos da mesma pessoa. */
-export const devedorDoTitulo = (t: { clienteId?: string | null; revendedorId?: string | null; operadoraId?: string | null }) => `${t.clienteId ?? ""}|${t.revendedorId ?? ""}|${t.operadoraId ?? ""}`;
+export const devedorDoTitulo = (t: { clienteId?: string | null; revendedorId?: string | null; operadoraId?: string | null }) => (t.operadoraId ? `o:${t.operadoraId}` : `${t.clienteId ?? ""}|${t.revendedorId ?? ""}`);

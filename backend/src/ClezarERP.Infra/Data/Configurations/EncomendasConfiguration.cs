@@ -36,9 +36,13 @@ internal sealed class ItemDeEncomendaConfiguration : IEntityTypeConfiguration<It
             t.HasCheckConstraint("ck_itens_de_encomenda_do_estoque", "NOT do_estoque OR fabricada = solicitada");
             t.HasCheckConstraint("ck_itens_de_encomenda_preco", "preco_unitario >= 0");
             t.HasCheckConstraint("ck_itens_de_encomenda_ordem", "ordem >= 1");
+            t.HasCheckConstraint("ck_itens_de_encomenda_sob_medida", "sku_id IS NOT NULL OR (descricao IS NOT NULL AND NOT do_estoque)");
         });
 
         builder.Property(i => i.PrecoUnitario).HasPrecision(14, 2);
+        builder.Property(i => i.Descricao).HasMaxLength(200);
+        builder.Property(i => i.TamanhoLivre).HasMaxLength(40);
+        builder.Property(i => i.Observacao).HasMaxLength(300);
         builder.Ignore(i => i.Disponivel);
         builder.Ignore(i => i.Total);
 

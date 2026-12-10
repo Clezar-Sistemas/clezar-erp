@@ -20,7 +20,8 @@ const emCentavos = (valor: number | string) => Math.round(Number(valor) * 100);
 /** Um item do pedido. Todo dinheiro em centavos. O preço se pode combinar (o de varejo do produto é o ponto de partida). */
 export interface LinhaDaEncomenda {
   chave: string;
-  skuId: string;
+  /** Nulo na peça sob medida, que não está no cadastro: o nome é a descrição dela. */
+  skuId: string | null;
   referencia: string;
   nome: string;
   imagemUrl?: string | null;
@@ -32,6 +33,16 @@ export interface LinhaDaEncomenda {
   doEstoque: boolean;
   /** As peças livres no estoque quando foi buscada (o servidor é quem decide). */
   saldo: number;
+  /** O que esta peça tem de diferente. */
+  observacao?: string;
+}
+
+export const REFERENCIA_SOB_MEDIDA = "Sob medida";
+const SEM_TAMANHO = "—";
+
+/** Uma peça que não está no cadastro (um tecido do cliente, por exemplo): sempre para produzir, com o preço combinado. */
+export function pecaSobMedida(dados: { descricao: string; tamanho: string; quantidade: number; preco: number }): LinhaDaEncomenda {
+  return { chave: crypto.randomUUID(), skuId: null, referencia: REFERENCIA_SOB_MEDIDA, nome: dados.descricao.trim(), tamanho: dados.tamanho.trim() || SEM_TAMANHO, quantidade: dados.quantidade, preco: dados.preco, doEstoque: false, saldo: 0 };
 }
 
 /**
@@ -82,12 +93,13 @@ export function pagamentosDoPedido(pagamentos: PagamentoEmEdicao[], comParcelas:
     parcelas: comParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
     bandeira: deCartao.has(p.meioId) ? p.bandeira : null,
     primeiroVencimento: null,
+    ...(p.troco ? { troco: centavosParaDecimal(p.troco) } : {}),
   }));
 }
 
 /** As peças de uma encomenda de volta ao pedido, para corrigir. O que já está separado não conta como falta de saldo. */
 export function linhasDaEncomenda(encomenda: Pick<Encomenda, "itens">): LinhaDaEncomenda[] {
-  return encomenda.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId, tamanho: i.tamanho, quantidade: Number(i.solicitada), preco: Math.round(Number(i.precoUnitario) * 100), doEstoque: i.doEstoque, saldo: Number(i.solicitada) }));
+  return encomenda.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId ?? undefined, tamanho: i.tamanho, quantidade: Number(i.solicitada), preco: Math.round(Number(i.precoUnitario) * 100), doEstoque: i.doEstoque, saldo: Number(i.solicitada), observacao: i.observacao ?? "" }));
 }
 
 export function montarPedidoDeEncomenda(d: DadosDoPedido): PedidoDeEncomenda {
@@ -95,7 +107,14 @@ export function montarPedidoDeEncomenda(d: DadosDoPedido): PedidoDeEncomenda {
     clienteId: d.clienteId,
     dataDoPedido: d.dataDoPedido,
     previsaoDeEntrega: d.previsaoDeEntrega,
-    itens: d.linhas.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco), doEstoque: l.doEstoque })),
+    itens: d.linhas.map((l) => ({
+      skuId: l.skuId,
+      quantidade: l.quantidade,
+      precoUnitario: centavosParaDecimal(l.preco),
+      doEstoque: l.doEstoque,
+      ...(l.skuId ? {} : { descricao: l.nome, tamanho: l.tamanho === SEM_TAMANHO ? null : l.tamanho }),
+      ...(l.observacao?.trim() ? { observacao: l.observacao.trim() } : {}),
+    })),
     pagamentos: pagamentosDoPedido(d.pagamentos, d.meiosComParcelas, d.meiosDeCartao),
     vencimentoDoRestante: d.vencimentoDoRestante || null,
     observacao: d.observacao.trim() || null,

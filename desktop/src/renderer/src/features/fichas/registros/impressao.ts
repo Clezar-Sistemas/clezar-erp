@@ -7,7 +7,6 @@ interface Entrada {
   revendedor: string;
   data: string;
   prazo: string;
-  comissao: string;
   carrinho: LinhaDaFicha[];
   pecas: number;
   valor: number;
@@ -15,14 +14,14 @@ interface Entrada {
 }
 
 /** A ficha como está na tela, antes de enviar: o romaneio para conferir, com onde o revendedor assina. */
-export function fichaEmElaboracao({ revendedor, data, prazo, comissao, carrinho, pecas, valor, observacao }: Entrada): DocumentoImpresso {
+export function fichaEmElaboracao({ revendedor, data, prazo, carrinho, pecas, valor, observacao }: Entrada): DocumentoImpresso {
   return {
+    tipo: "ficha",
     titulo: "Romaneio da ficha",
     campos: [
       ["Revendedor", revendedor || "—"],
       ["Envio em", formatarData(data)],
       ["Acerto até", prazo ? formatarData(prazo) : "sem prazo"],
-      ["Comissão", `${comissao || "0"}%`],
     ],
     colunas: [{ titulo: "Produto" }, { titulo: "Tamanho" }, { titulo: "Qtd.", numero: true }, { titulo: "Preço", numero: true }, { titulo: "Total", numero: true }],
     linhas: carrinho.map((l) => [`${l.referencia} · ${l.nome}`, l.tamanho, String(l.quantidade), formatarCentavos(l.preco), formatarCentavos(l.quantidade * l.preco)]),

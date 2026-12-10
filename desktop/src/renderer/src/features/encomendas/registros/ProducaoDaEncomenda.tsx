@@ -81,6 +81,7 @@ function FormularioDaProducao({ encomenda, aoFechar, aoRegistrada }: Props & { e
                 <tr key={i.id} className="border-t border-borda">
                   <td className="px-2 py-1">
                     <span className="font-medium">{i.referencia}</span> · {i.produto} · <span className="font-medium">{i.tamanho}</span>
+                    {i.observacao && <span className="block text-xs text-suave">{i.observacao}</span>}
                   </td>
                   <td className="px-2 py-1 text-right tabular-nums">{Number(i.solicitada)}</td>
                   <td className="px-2 py-1 text-right tabular-nums">{Number(i.fabricada)}</td>

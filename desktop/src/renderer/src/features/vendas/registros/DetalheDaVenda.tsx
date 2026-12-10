@@ -150,6 +150,12 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
         )}
         <dt className="font-medium">Total</dt>
         <dd className="text-right font-semibold">{emReais(venda.total)}</dd>
+        {Number(venda.troco) > 0 && (
+          <>
+            <dt className="text-suave">Troco</dt>
+            <dd className="text-right">{emReais(venda.troco)}</dd>
+          </>
+        )}
       </dl>
 
       <section aria-label="Pagamentos" className="flex flex-col gap-1">
@@ -166,6 +172,7 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
                   {Number(p.totalDeParcelas) > 1 ? <span className="font-normal text-suave"> · parcela {p.parcela}/{p.totalDeParcelas}</span> : null}
                 </span>
                 <span className="text-xs text-suave">
+                  {p.pagador !== venda.pessoa ? `paga ${p.pagador} · ` : ""}
                   {p.referencia} · {p.status === "Quitado" ? "recebido" : `vence ${formatarData(p.vencimento)}`}
                   {p.taxaPercentual != null ? ` · taxa ${String(Number(p.taxaPercentual)).replace(".", ",")}%` : ""}
                   {p.taxaPercentual != null ? ` · líquido ${emReais(p.valorLiquido)}` : ""}

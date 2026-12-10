@@ -61,10 +61,17 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
     };
   }, [lado, titulo.id]);
 
-  const taxaPrevista = !receber ? 0 : taxa ?? taxaPeloPercentual(valor, (titulo as ContaAReceber).taxaPercentual);
-  const movimentado = valorMovimentado({ valor, juros, multa, desconto, taxa: taxaPrevista });
+  // Com o meio em dinheiro se pode entregar mais que o devido: abate o saldo e o resto é troco.
+  const meio = meios.registros?.find((m) => m.id === meioId);
+  const sobraEmDinheiro = receber && valor > saldo && meio?.tipo === "Dinheiro";
+  const devido = saldo + juros + multa - desconto;
+  const abatido = sobraEmDinheiro ? saldo : valor;
+  const troco = sobraEmDinheiro ? Math.max(valor - devido, 0) : 0;
+  const taxaPrevista = !receber ? 0 : taxa ?? taxaPeloPercentual(abatido, (titulo as ContaAReceber).taxaPercentual);
+  const movimentado = valorMovimentado({ valor: abatido, juros, multa, desconto, taxa: taxaPrevista });
   const motivoDeNaoBaixar = valor <= 0 ? "Informe o valor."
-    : valor > saldo ? `O valor passa do saldo (${reais(titulo.saldo)}).`
+    : abatido > saldo ? `O valor passa do saldo (${reais(titulo.saldo)}).${receber ? " Para dar troco, escolha o meio em dinheiro." : ""}`
+    : sobraEmDinheiro && valor < devido ? `Para quitar com juros e multa são ${reais(devido / 100)}.`
     : contaId === "" ? "Escolha a conta."
     : data === "" ? "Informe a data."
     : undefined;
@@ -75,7 +82,8 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
     try {
       const resultado = await baixarTitulo(lado, titulo.id, {
         data,
-        valor: centavosParaDecimal(valor),
+        valor: centavosParaDecimal(abatido),
+        ...(troco > 0 ? { troco: centavosParaDecimal(troco) } : {}),
         juros: centavosParaDecimal(juros),
         multa: centavosParaDecimal(multa),
         desconto: centavosParaDecimal(desconto),
@@ -126,7 +134,9 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
                 <tr key={b.id} className="border-t border-borda">
                   <td className={cn("py-1", b.estornadaEm && "text-suave line-through")}>{formatarData(b.data)}</td>
                   <td className={cn("py-1", b.estornadaEm && "text-suave line-through")}>{b.conta}</td>
-                  <td className={cn("py-1 text-right tabular-nums", b.estornadaEm && "text-suave line-through")}>{reais(b.valor)}</td>
+                  <td className={cn("py-1 text-right tabular-nums", b.estornadaEm && "text-suave line-through")}>{reais(b.valor)}
+                    {Number(b.troco) > 0 && <span className="block text-xs text-suave">troco {reais(b.troco!)}</span>}
+                  </td>
                   <td className="py-1 text-right">
                     {b.estornadaEm ? (
                       <span className="text-xs text-suave" title={b.motivoDoEstorno ?? undefined}>
@@ -166,6 +176,12 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
         </div>
 
         <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={500} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+
+        {troco > 0 && (
+          <p className="text-base" role="status">
+            Troco: <strong className="tabular-nums">{reais(troco / 100)}</strong>
+          </p>
+        )}
 
         <p className="text-sm" aria-live="polite">
           {receber ? "Entra na conta" : "Sai da conta"}: <strong className="tabular-nums">{reais(movimentado / 100)}</strong>

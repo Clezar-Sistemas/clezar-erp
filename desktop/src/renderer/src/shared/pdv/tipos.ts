@@ -37,6 +37,8 @@ export interface MeioParaPdv {
   aguardaConciliacao?: boolean;
   /** Nome da conta em que o dinheiro cai (vazio: nenhuma configurada). */
   contaBancaria?: string | null;
+  /** A operadora do cartão: quando há, é ela quem paga (o cliente continua sendo quem comprou). */
+  operadora?: string | null;
 }
 
 /**
@@ -58,9 +60,13 @@ export interface PagamentoEmEdicao {
   valor: number;
   parcelas: string;
   bandeira: BandeiraDeCartao;
+  /** Troco devolvido neste pagamento em dinheiro (centavos). O `valor` já é o líquido. */
+  troco?: number;
 }
 
 export const pagamentoEmBranco = (valor: number): PagamentoEmEdicao => ({ chave: crypto.randomUUID(), meioId: "", valor, parcelas: "1", bandeira: "Qualquer" });
+
+export const trocoDosPagamentos = (pagamentos: PagamentoEmEdicao[]) => pagamentos.reduce((soma, p) => soma + (p.troco ?? 0), 0);
 
 /** Quanto falta pagar (positivo) ou sobra (negativo). */
 export const restanteDosPagamentos = (total: number, pagamentos: PagamentoEmEdicao[]) => total - pagamentos.reduce((soma, p) => soma + p.valor, 0);

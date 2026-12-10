@@ -97,7 +97,8 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
           </h2>
           <p className="text-sm text-suave">
             Enviada em {formatarData(ficha.dataDeEnvio)}
-            {ficha.prazoDeAcerto ? ` · acerto até ${formatarData(ficha.prazoDeAcerto)}` : ""} · comissão de {String(Number(ficha.comissaoPercentual)).replace(".", ",")}%
+            {ficha.prazoDeAcerto ? ` · acerto até ${formatarData(ficha.prazoDeAcerto)}` : ""}
+            {Number(ficha.comissaoPercentual) > 0 && ` · comissão de ${String(Number(ficha.comissaoPercentual)).replace(".", ",")}%`}
           </p>
         </div>
         <span className="flex items-center gap-2">

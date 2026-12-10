@@ -57,10 +57,14 @@ internal sealed class ItemDeVendaConfiguration : IEntityTypeConfiguration<ItemDe
         {
             t.HasCheckConstraint("ck_itens_de_venda_valores", "quantidade > 0 AND preco_unitario >= 0 AND desconto >= 0 AND total >= 0");
             t.HasCheckConstraint("ck_itens_de_venda_ordem", "ordem >= 1");
+            // Sem SKU, só a peça sob medida entregue por uma encomenda.
+            t.HasCheckConstraint("ck_itens_de_venda_sob_medida", "sku_id IS NOT NULL OR (origem = 'Encomenda' AND descricao IS NOT NULL)");
         });
 
         builder.Property(i => i.PrecoUnitario).HasPrecision(14, 2);
         builder.Property(i => i.CustoUnitario).HasPrecision(14, 2);
+        builder.Property(i => i.Descricao).HasMaxLength(200);
+        builder.Property(i => i.TamanhoLivre).HasMaxLength(40);
         builder.Property(i => i.Desconto).HasPrecision(14, 2);
         builder.Property(i => i.Total).HasPrecision(14, 2);
         builder.Property(i => i.Origem).HasConversion<string>().HasMaxLength(20);

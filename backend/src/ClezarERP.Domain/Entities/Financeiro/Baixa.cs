@@ -53,6 +53,12 @@ public sealed class BaixaDeReceber : Baixa
     /// <summary>O que a operadora do cartão reteve nesta baixa. Sai do que entra na conta.</summary>
     public decimal Taxa { get; set; }
 
+    /// <summary>
+    /// O que se devolveu a quem pagou a mais em dinheiro. O <see cref="Baixa.Valor"/> é o líquido (o que abate o título e entra no caixa):
+    /// o entregue foi o movimentado mais este troco.
+    /// </summary>
+    public decimal Troco { get; set; }
+
     public override decimal ValorMovimentado => base.ValorMovimentado - Taxa;
 }
 

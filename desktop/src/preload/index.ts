@@ -30,6 +30,7 @@ const bridge: ClezarBridge = {
   },
   impressao: {
     salvarPdf: (nome) => ipcRenderer.invoke("impressao:salvar-pdf", nome),
+    imprimir: () => ipcRenderer.invoke("impressao:imprimir"),
   },
   endereco: {
     consultarCep: (cep) => ipcRenderer.invoke("endereco:cep", cep),

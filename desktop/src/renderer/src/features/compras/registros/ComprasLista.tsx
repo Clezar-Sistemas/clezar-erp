@@ -7,9 +7,9 @@ import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
+import { useNavegacao } from "@/app/navegacao";
 import { carregarCompras, carregarTotaisDeCompras, type CompraResumo, type StatusDaCompra, type TotaisDeCompras } from "./api";
 import { DetalheDaCompra } from "./DetalheDaCompra";
-import { NovaCompra } from "./NovaCompra";
 import { TotaisDasCompras } from "./TotaisDasCompras";
 import { RAIZ_DAS_COMPRAS, rotuloDoStatus, STATUS_DA_COMPRA } from "./valores";
 
@@ -36,7 +36,7 @@ const COLUNAS: ColunaGrid<CompraResumo>[] = [
 /** A lista de compras: busca por fornecedor e documento, filtros por período e situação, registro e consulta (com cancelamento). */
 export function ComprasLista() {
   const recarregar = useRef<(() => void) | null>(null);
-  const [registrando, setRegistrando] = useState(false);
+  const { abrir } = useNavegacao();
   const [aberta, setAberta] = useState<{ id: string; acao?: "cancelar" } | null>(null);
   const aoMudarAsCompras = useCallback(() => recarregar.current?.(), []);
   // Registrar numa aba "Nova compra" atualiza esta lista.
@@ -53,8 +53,8 @@ export function ComprasLista() {
   const verHistorico = useVerHistorico();
   const acoes = (compra: CompraResumo): AcaoDaGrid[] => [
     { id: "abrir", rotulo: `Abrir ${compra.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: compra.id }) },
-    ...(verHistorico ? [{ id: "historico", rotulo: "Ver histórico", icone: <IconeDocumento />, secundaria: true, aoClicar: () => verHistorico("Compra", compra.id) }] : []),
-    { id: "cancelar", rotulo: "Cancelar compra", icone: <IconeInativar />, tom: "perigo", secundaria: true, indisponivelPorque: compra.status === "Registrada" ? undefined : "A compra já está cancelada.", aoClicar: () => setAberta({ id: compra.id, acao: "cancelar" }) },
+    ...(verHistorico ? [{ id: "historico", secundaria: true, rotulo: "Ver histórico", icone: <IconeDocumento />, aoClicar: () => verHistorico("Compra", compra.id) }] : []),
+    { id: "cancelar", secundaria: true, rotulo: "Cancelar compra", icone: <IconeInativar />, tom: "perigo", indisponivelPorque: compra.status === "Registrada" ? undefined : "A compra já está cancelada.", aoClicar: () => setAberta({ id: compra.id, acao: "cancelar" }) },
   ];
 
   return (
@@ -68,12 +68,11 @@ export function ComprasLista() {
         idDaLinha={(c) => c.id}
         aoAbrir={(c) => setAberta({ id: c.id })}
         acoes={acoes}
-        novo={{ rotulo: "Nova compra", aoClicar: () => setRegistrando(true) }}
+        novo={{ rotulo: "Nova compra", aoClicar: () => void abrir("compras/compras/nova") }}
         estatisticas={<TotaisDasCompras totais={totais} />}
         recarregarRef={recarregar}
         mensagemVazia="Nenhuma compra registrada ainda. Use o botão + para registrar."
       />
-      <NovaCompra aberto={registrando} aoFechar={() => setRegistrando(false)} aoRegistrada={() => recarregar.current?.()} />
       <DetalheDaCompra compraId={aberta?.id ?? null} acaoInicial={aberta?.acao} aoFechar={() => setAberta(null)} aoCancelada={() => recarregar.current?.()} />
     </>
   );

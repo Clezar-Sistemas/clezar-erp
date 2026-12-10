@@ -6,9 +6,9 @@ namespace ClezarERP.Application.Encomendas.Registros;
 
 /// <summary>
 /// Uma peça pedida. Sem <c>PrecoUnitario</c>, vale o de varejo do produto, copiado. <c>DoEstoque</c>: a peça já existe, não vai para a
-/// produção e fica separada até a entrega.
+/// produção e fica separada até a entrega. Sem <c>SkuId</c>, é a peça sob medida: pede <c>Descricao</c> e preço. <c>Observacao</c> é o que a peça tem de diferente.
 /// </summary>
-public sealed record ItemDeEncomendaRequest(Guid SkuId, int Quantidade, decimal? PrecoUnitario, bool DoEstoque = false);
+public sealed record ItemDeEncomendaRequest(Guid? SkuId, int Quantidade, decimal? PrecoUnitario, bool DoEstoque = false, string? Descricao = null, string? Tamanho = null, string? Observacao = null);
 
 /// <summary>
 /// Registra a encomenda. Os <c>Pagamentos</c> são o sinal (podem ser nenhum, ou cobrir tudo); dinheiro e PIX são recebidos na hora, e o que
@@ -72,7 +72,7 @@ public enum SituacaoDoPrazo
     Atrasada,
 }
 
-public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque);
+public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid? SkuId, Guid? ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque, string? Observacao);
 
 /// <summary>Uma conta a receber da encomenda (sinal e restante), ou da venda para onde ela foi transferida.</summary>
 public sealed record RecebivelDaEncomendaDto(Guid TituloId, string Referencia, string? Meio, int Parcela, int TotalDeParcelas, DateOnly Vencimento, decimal Valor, decimal ValorBaixado, string Status, string Origem);

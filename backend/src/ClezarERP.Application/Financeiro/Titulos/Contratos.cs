@@ -35,7 +35,9 @@ public sealed record ContaReceberDto(
     Guid? SubstituicaoId,
     string? SubstituicaoReferencia,
     Guid? SubstituicaoDeOrigemId,
-    string? SubstituicaoDeOrigemReferencia);
+    string? SubstituicaoDeOrigemReferencia,
+    string Pagador = "",
+    decimal Troco = 0m);
 
 public sealed record ContaPagarDto(
     Guid Id,
@@ -135,7 +137,8 @@ public sealed record BaixaRequest(
     decimal? Taxa,
     Guid ContaBancariaId,
     Guid? MeioDePagamentoId,
-    string? Observacao);
+    string? Observacao,
+    decimal? Troco = null);
 
 public sealed record BaixaDto(
     Guid Id,
@@ -152,7 +155,8 @@ public sealed record BaixaDto(
     string? MeioDePagamento,
     string? Observacao,
     DateOnly? EstornadaEm,
-    string? MotivoDoEstorno);
+    string? MotivoDoEstorno,
+    decimal Troco = 0m);
 
 /// <summary>Estorna uma baixa: o título volta a dever o valor dela e a conta ganha o lançamento contrário. O motivo é obrigatório; sem data, vale hoje.</summary>
 public sealed record EstornoRequest(string Motivo, DateOnly? Data);
@@ -249,6 +253,9 @@ public interface IContaReceberService : ITituloService<ContaReceberDto, ContaRec
     /// só esses; sem, todos os que não estão cancelados. Devolve quantos foram passados.
     /// </summary>
     Task<ResultadoDeTitulo<int>> TransferirOrigemAsync(string deTipo, Guid deId, string paraTipo, Guid paraId, IReadOnlyCollection<Guid>? soOsTitulos, CancellationToken ct);
+
+    /// <summary>Todos os títulos que um documento gerou, mais os que vieram deles por substituição, em ordem de número (rastreio).</summary>
+    Task<IReadOnlyList<ContaReceberDto>> RastrearDaOrigemAsync(string origemTipo, Guid origemId, CancellationToken ct);
 
     /// <summary>Troca os títulos por outros (ver <see cref="SubstituicaoRequest"/>) e devolve a substituição com os dois lados.</summary>
     Task<ResultadoDeTitulo<SubstituicaoDto>> SubstituirAsync(SubstituicaoRequest dados, CancellationToken ct);

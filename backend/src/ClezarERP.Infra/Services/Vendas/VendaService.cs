@@ -36,8 +36,8 @@ public sealed class VendaService(
 
     private static readonly MapaDeListagem<Venda> Mapa = new MapaDeListagem<Venda>(v => v.Id)
         .Busca(v => v.Cliente!.Nome, v => v.Revendedor!.Nome)
-        .Ordenavel("data", v => v.Data, padrao: true, direcaoPadrao: DirecaoDeOrdem.Desc)
-        .Ordenavel("numero", v => v.Numero)
+        .Ordenavel("data", v => v.Data)
+        .Ordenavel("numero", v => v.Numero, padrao: true, direcaoPadrao: DirecaoDeOrdem.Desc)
         .Ordenavel("pessoa", v => v.Cliente != null ? v.Cliente.Nome : v.Revendedor != null ? v.Revendedor.Nome : "")
         .Ordenavel("total", v => v.Total)
         .Ordenavel("status", v => v.Status)
@@ -95,13 +95,18 @@ public sealed class VendaService(
             await canceladas.CountAsync(ct));
     }
 
+    public async Task<ResultadoDeVenda<IReadOnlyList<ContaReceberDto>>> TitulosAsync(Guid id, CancellationToken ct) =>
+        await db.Vendas.AnyAsync(v => v.Id == id, ct)
+            ? ResultadoDeVenda.Ok(await receber.RastrearDaOrigemAsync(Venda.OrigemDosTitulos, id, ct))
+            : ResultadoDeVenda.NaoEncontrado<IReadOnlyList<ContaReceberDto>>();
+
     public async Task<ResultadoDeVenda<VendaDto>> ObterAsync(Guid id, CancellationToken ct)
     {
         var venda = await db.Vendas.AsNoTracking()
             .Include(v => v.Cliente)
             .Include(v => v.Revendedor)
-            .Include(v => v.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Produto)
-            .Include(v => v.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Tamanho)
+            .Include(v => v.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Produto)
+            .Include(v => v.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Tamanho)
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id, ct);
         if (venda is null)
@@ -111,6 +116,8 @@ public sealed class VendaService(
 
         var titulos = await db.ContasAReceber.AsNoTracking()
             .Include(t => t.MeioDePagamento)
+            .Include(t => t.Operadora)
+            .Include(t => t.Baixas)
             .Where(t => t.OrigemTipo == Venda.OrigemDosTitulos && t.OrigemId == id)
             .OrderBy(t => t.Numero)
             .ToListAsync(ct);
@@ -198,7 +205,7 @@ public sealed class VendaService(
             return ResultadoDeVenda.Invalido<VendaDto>("revendedorId", "O revendedor não foi encontrado ou está desativado.");
         }
 
-        var skuIds = dados.Itens.Select(i => i.SkuId).Distinct().ToList();
+        var skuIds = dados.Itens.Where(i => i.SkuId is not null).Select(i => i.SkuId!.Value).Distinct().ToList();
         var skus = await db.Skus.AsNoTracking().Include(s => s.Produto).Include(s => s.Tamanho).Where(s => skuIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         if (skus.Count != skuIds.Count)
         {
@@ -229,7 +236,7 @@ public sealed class VendaService(
         // Só a peça que sai do estoque dá saída: a da ficha e a da encomenda já saíram quando foram enviadas e fabricadas.
         var politica = await configuracao.ObterAsync(ct);
         var lote = await estoque.AplicarAsync(
-            [.. venda.Itens.Where(i => i.Origem == OrigemDoItem.Estoque).Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Saida, i.Quantidade))],
+            [.. venda.Itens.Where(i => i.Origem == OrigemDoItem.Estoque).Select(i => new MovimentoDeSku(i.SkuId!.Value, TipoDeMovimentacao.Saida, i.Quantidade))],
             Venda.OrigemDosTitulos,
             venda.Id,
             $"Venda {referencia}",
@@ -324,7 +331,7 @@ public sealed class VendaService(
         }
 
         var devolucao = await estoque.AplicarAsync(
-            [.. existente.Itens.Where(i => i.Origem == OrigemDoItem.Estoque).Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Devolucao, i.Quantidade))],
+            [.. existente.Itens.Where(i => i.Origem == OrigemDoItem.Estoque && i.SkuId != null).Select(i => new MovimentoDeSku(i.SkuId!.Value, TipoDeMovimentacao.Devolucao, i.Quantidade))],
             Venda.OrigemDosTitulos,
             id,
             $"Cancelamento da venda {Referenciar(existente.Numero)}",
@@ -442,17 +449,20 @@ public sealed class VendaService(
         for (var i = 0; i < dados.Itens.Count; i++)
         {
             var item = dados.Itens[i];
-            var sku = skus[item.SkuId];
-            var produto = sku.Produto;
+            // Sem SKU, é a peça sob medida de uma encomenda: preço vem do pedido e não há custo cadastrado.
+            var sku = item.SkuId is { } id ? skus[id] : null;
+            var produto = sku?.Produto;
             var novo = new ItemDeVenda
             {
                 VendaId = venda.Id,
                 Ordem = i + 1,
                 SkuId = item.SkuId,
+                Descricao = item.Descricao,
+                TamanhoLivre = item.Tamanho,
                 Quantidade = item.Quantidade,
-                PrecoUnitario = item.PrecoUnitario ?? (dados.TipoDePreco == TipoDePreco.Atacado ? sku.PrecoAtacadoEfetivo : sku.PrecoVarejoEfetivo),
+                PrecoUnitario = item.PrecoUnitario ?? (dados.TipoDePreco == TipoDePreco.Atacado ? sku!.PrecoAtacadoEfetivo : sku!.PrecoVarejoEfetivo),
                 Desconto = item.Desconto,
-                CustoUnitario = produto.Custo is > 0 ? produto.Custo : null,
+                CustoUnitario = produto?.Custo is > 0 ? produto.Custo : null,
                 Origem = item.Origem,
                 OrigemItemId = item.OrigemItemId,
             };
@@ -492,8 +502,8 @@ public sealed class VendaService(
             v.Status,
             v.CanceladaEm,
             v.MotivoDoCancelamento,
-            [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem, voltaram.GetValueOrDefault(i.Id), Math.Round(i.Total * fator, 2, MidpointRounding.AwayFromZero)))],
-            [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status))],
+            [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem, voltaram.GetValueOrDefault(i.Id), Math.Round(i.Total * fator, 2, MidpointRounding.AwayFromZero)))],
+            [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status, t.Operadora?.Nome ?? v.Cliente?.Nome ?? v.Revendedor?.Nome ?? "Consumidor final"))],
             new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento), vigentes.Where(t => t.TaxaRepassadaAoCliente).Sum(t => t.Valor - (t.ValorLiquidoPrevisto ?? t.Valor))),
             aReceber.Sum(t => t.Saldo),
             [.. devolucoes.Select(d => new DevolucaoDto(
@@ -507,7 +517,8 @@ public sealed class VendaService(
                 d.Devolucao.ValorEstornado,
                 d.Devolucao.VendaDeTrocaId,
                 d.NumeroDaTroca is { } n ? Referenciar(n) : null))],
-            v.Version);
+            v.Version,
+            vigentes.Sum(t => t.Baixas.Where(b => !b.Estornada).Sum(b => b.Troco)));
     }
 
     private static string Referenciar(long numero) => Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), numero);

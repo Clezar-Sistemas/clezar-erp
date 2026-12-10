@@ -17,7 +17,6 @@ const api = vi.hoisted(() => ({
   carregarMeiosParaFicha: vi.fn(),
   buscarProdutosParaFicha: vi.fn(),
   obterConfiguracaoParaFicha: vi.fn(),
-  obterComissaoPadraoDoRevendedor: vi.fn(),
 }));
 
 vi.mock("@/features/fichas/registros/api", () => api);
@@ -50,7 +49,6 @@ beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
   api.obterConfiguracaoParaFicha.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarRevendedoresParaFicha.mockResolvedValue({ itens: [{ id: "r1", nome: "Maria Revendedora", ativo: true }], total: 1 });
-  api.obterComissaoPadraoDoRevendedor.mockResolvedValue(null);
   api.carregarMeiosParaFicha.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
   api.buscarProdutosParaFicha.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 10 }, { skuId: "s-m", tamanho: "M", saldo: 5 }] },
@@ -74,7 +72,7 @@ async function lancarItem(tamanho: string, quantidade: string) {
 }
 
 describe("nova ficha", () => {
-  it("escolhe o revendedor, busca o produto, digita as quantidades e envia com a comissão", async () => {
+  it("escolhe o revendedor, busca o produto, digita as quantidades e envia sem comissão", async () => {
     api.registrarFicha.mockResolvedValue({ ok: true, registro: umaFicha() });
     const aoRegistrada = vi.fn();
     render(
@@ -88,8 +86,7 @@ describe("nova ficha", () => {
     await lancarItem("M", "4");
     expect(await screen.findByLabelText("Quantidade de R1 P")).toHaveValue("6");
     expect(screen.getByText("R$ 400,00", { selector: "dd" })).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Comissão do revendedor (%)"));
-    await userEvent.type(screen.getByLabelText("Comissão do revendedor (%)"), "7,5");
+    expect(screen.queryByLabelText(/Comissão/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
 
@@ -97,27 +94,11 @@ describe("nova ficha", () => {
     expect(api.registrarFicha).toHaveBeenCalledWith(
       expect.objectContaining({
         revendedorId: "r1",
-        comissaoPercentual: 7.5,
+        comissaoPercentual: 0,
         itens: [{ skuId: "s-p", quantidade: 6 }, { skuId: "s-m", quantidade: 4 }],
       }),
     );
     expect(aoRegistrada).toHaveBeenCalledOnce();
-  });
-
-  it("a comissão já vem com o padrão do revendedor e continua editável", async () => {
-    api.obterComissaoPadraoDoRevendedor.mockResolvedValue(12.5);
-    render(
-      <Tela>
-        <NovaFicha aoRegistrada={vi.fn()} />
-      </Tela>,
-    );
-
-    await escolher("Revendedor", "Maria Revendedora");
-
-    await waitFor(() => expect(screen.getByLabelText("Comissão do revendedor (%)")).toHaveValue("12,5"));
-    await userEvent.clear(screen.getByLabelText("Comissão do revendedor (%)"));
-    await userEvent.type(screen.getByLabelText("Comissão do revendedor (%)"), "9");
-    expect(screen.getByLabelText("Comissão do revendedor (%)")).toHaveValue("9");
   });
 
   it("não envia sem revendedor nem peça, e diz o que falta", async () => {
@@ -219,7 +200,7 @@ describe("acerto da ficha", () => {
     await userEvent.click(screen.getByRole("button", { name: "Registrar acerto" }));
 
     await waitFor(() => expect(api.acertarFicha).toHaveBeenCalledOnce());
-    expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ novaFicha: { prazoDeAcerto: null, comissaoPercentual: null, itens: [] } }));
+    expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ novaFicha: { prazoDeAcerto: null, comissaoPercentual: 0, itens: [] } }));
   });
 
   it("a recusa do servidor aparece como aviso", async () => {

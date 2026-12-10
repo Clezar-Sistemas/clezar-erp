@@ -53,7 +53,7 @@ public sealed class EdicaoDeVendaService(ClezarDbContext db, IVendaService venda
             }
 
             var titulos = await db.ContasAReceber.Where(t => t.OrigemTipo == Venda.OrigemDosTitulos && t.OrigemId == id).ToListAsync(ct);
-            if (dados.ClienteId is null && titulos.Any(t => t.Status is StatusDoTitulo.Aberto or StatusDoTitulo.Parcial))
+            if (dados.ClienteId is null && titulos.Any(t => t.OperadoraId == null && t.Status is StatusDoTitulo.Aberto or StatusDoTitulo.Parcial))
             {
                 return ResultadoDeVenda.Invalido<VendaDto>("clienteId", "Há valor a receber desta venda: informe de quem.");
             }

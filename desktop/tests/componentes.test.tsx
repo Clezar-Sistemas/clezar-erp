@@ -546,12 +546,13 @@ describe("DataGrid · ações da linha", () => {
   function montar() {
     const ver = vi.fn();
     const duplicar = vi.fn();
+    const abrir = vi.fn();
     const acoes = (l: { id: string; nome: string }) => [
       { id: "ver", rotulo: `Ver ${l.nome}`, rotuloDoMenu: "Ver", icone: <i data-testid="icone" />, aoClicar: () => ver(l.id) },
       { id: "dup", rotulo: "Duplicar", icone: <i />, secundaria: true, aoClicar: () => duplicar(l.id) },
     ];
-    render(<DataGrid chave="acoes" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(2), total: 2 })} idDaLinha={(l) => l.id} acoes={acoes} />);
-    return { ver, duplicar };
+    render(<DataGrid chave="acoes" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(2), total: 2 })} idDaLinha={(l) => l.id} acoes={acoes} aoAbrir={(l) => abrir(l.id)} />);
+    return { ver, duplicar, abrir };
   }
 
   it("mostra a ação principal numa coluna e o menu de três pontos, com as secundárias, na outra", async () => {
@@ -565,6 +566,17 @@ describe("DataGrid · ações da linha", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Duplicar" }));
     expect(duplicar).toHaveBeenCalledWith("Pessoa0");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("clicar no espaço livre da linha abre; clicar no texto não, para dar para selecionar e copiar", async () => {
+    const { abrir } = montar();
+    const texto = await screen.findByText("Pessoa 0");
+
+    await userEvent.dblClick(texto);
+    expect(abrir).not.toHaveBeenCalled();
+
+    await userEvent.click(texto.closest("td")!);
+    expect(abrir).toHaveBeenCalledWith("Pessoa0");
   });
 
   it("as ações da linha ficam sempre à mostra, sem depender do hover ou do foco", async () => {

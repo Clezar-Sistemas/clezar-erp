@@ -4510,6 +4510,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/espelhos-de-impressao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string;
+                    pagina?: number | string;
+                    tamanho?: number | string;
+                    ordenar?: string;
+                    filtro?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PaginaDeResultadoOfEspelhoDeImpressaoDto"];
+                        "application/json": components["schemas"]["PaginaDeResultadoOfEspelhoDeImpressaoDto"];
+                        "text/json": components["schemas"]["PaginaDeResultadoOfEspelhoDeImpressaoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EspelhoDeImpressaoRequest"];
+                    "text/json": components["schemas"]["EspelhoDeImpressaoRequest"];
+                    "application/*+json": components["schemas"]["EspelhoDeImpressaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "application/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "text/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espelhos-de-impressao/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "application/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "text/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EspelhoDeImpressaoRequest"];
+                    "text/json": components["schemas"]["EspelhoDeImpressaoRequest"];
+                    "application/*+json": components["schemas"]["EspelhoDeImpressaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "application/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "text/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espelhos-de-impressao/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "application/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "text/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espelhos-de-impressao/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "application/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                        "text/json": components["schemas"]["EspelhoDeImpressaoDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/estoque/saldos": {
         parameters: {
             query?: never;
@@ -6993,6 +7209,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/produtos/edicao-em-lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EdicaoEmLoteRequest"];
+                    "text/json": components["schemas"]["EdicaoEmLoteRequest"];
+                    "application/*+json": components["schemas"]["EdicaoEmLoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EdicaoEmLoteDto"];
+                        "application/json": components["schemas"]["EdicaoEmLoteDto"];
+                        "text/json": components["schemas"]["EdicaoEmLoteDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/produtos/{id}/desativar": {
         parameters: {
             query?: never;
@@ -8733,6 +8992,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vendas/{id}/titulos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ContaReceberDto"][];
+                        "application/json": components["schemas"]["ContaReceberDto"][];
+                        "text/json": components["schemas"]["ContaReceberDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vendas/{id}/cancelar": {
         parameters: {
             query?: never;
@@ -9146,6 +9444,11 @@ export interface components {
             totalLiquido: number | string;
             dias: components["schemas"]["DiaDaAgendaDoCartaoDto"][];
         };
+        AjusteDePreco: {
+            tipo: components["schemas"]["TipoDeAjusteDePreco"];
+            /** Format: double */
+            valor: number | string;
+        };
         AjusteRequest: {
             /** Format: uuid */
             contaBancariaId: string;
@@ -9193,6 +9496,11 @@ export interface components {
             /** Format: date */
             estornadaEm: null | string;
             motivoDoEstorno: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            troco: number | string;
         };
         BaixaExistenteDto: {
             /** Format: uuid */
@@ -9226,6 +9534,8 @@ export interface components {
             /** Format: uuid */
             meioDePagamentoId: null | string;
             observacao: null | string;
+            /** Format: double */
+            troco?: null | number | string;
         };
         BalaoDaConversaDto: {
             /** Format: uuid */
@@ -9740,6 +10050,13 @@ export interface components {
             /** Format: uuid */
             substituicaoDeOrigemId: null | string;
             substituicaoDeOrigemReferencia: null | string;
+            /** @default  */
+            pagador: string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            troco: number | string;
         };
         ContaReceberRequest: {
             /** Format: uuid */
@@ -9963,6 +10280,20 @@ export interface components {
             /** Format: uint32 */
             versao: number | string;
         };
+        EdicaoEmLoteDto: {
+            /** Format: int32 */
+            alterados: number | string;
+        };
+        EdicaoEmLoteRequest: {
+            produtoIds: string[];
+            precoVarejo: null | components["schemas"]["AjusteDePreco"];
+            precoAtacado: null | components["schemas"]["AjusteDePreco"];
+            /** Format: uuid */
+            categoriaId: null | string;
+            selosAAdicionar: null | string[];
+            selosARemover: null | string[];
+            ativo: null | boolean;
+        };
         EmpresaDoCatalogoDto: {
             nome: string;
             logoUrl: null | string;
@@ -10102,6 +10433,25 @@ export interface components {
             linha: number | string;
             coluna: null | string;
             mensagem: string;
+        };
+        EspelhoDeImpressaoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            /** Format: uint32 */
+            versao: number | string;
+            tipo: string;
+            padrao: boolean;
+            configuracao: string;
+        };
+        EspelhoDeImpressaoRequest: {
+            nome: string;
+            /** Format: uint32 */
+            versao: null | number | string;
+            tipo: string;
+            padrao: boolean;
+            configuracao: string;
         };
         EstoqueInicialRequest: {
             tamanho: string;
@@ -10413,9 +10763,9 @@ export interface components {
             /** Format: int32 */
             ordem: number | string;
             /** Format: uuid */
-            skuId: string;
+            skuId: null | string;
             /** Format: uuid */
-            produtoId: string;
+            produtoId: null | string;
             referencia: string;
             produto: string;
             tamanho: string;
@@ -10432,16 +10782,20 @@ export interface components {
             /** Format: double */
             total: number | string;
             doEstoque: boolean;
+            observacao: null | string;
         };
         ItemDeEncomendaRequest: {
             /** Format: uuid */
-            skuId: string;
+            skuId: null | string;
             /** Format: int32 */
             quantidade: number | string;
             /** Format: double */
             precoUnitario: null | number | string;
             /** @default false */
             doEstoque: boolean;
+            descricao?: null | string;
+            tamanho?: null | string;
+            observacao?: null | string;
         };
         ItemDeFichaDto: {
             /** Format: uuid */
@@ -10486,9 +10840,9 @@ export interface components {
             /** Format: int32 */
             ordem: number | string;
             /** Format: uuid */
-            skuId: string;
+            skuId: null | string;
             /** Format: uuid */
-            produtoId: string;
+            produtoId: null | string;
             referencia: string;
             produto: string;
             tamanho: string;
@@ -10838,6 +11192,7 @@ export interface components {
             /** Format: double */
             valorLiquido: number | string;
             status: components["schemas"]["StatusDoTitulo"];
+            pagador: string;
         };
         PagamentoDaVendaRequest: {
             /** Format: uuid */
@@ -10849,6 +11204,8 @@ export interface components {
             bandeira: null | components["schemas"]["BandeiraDeCartao"];
             /** Format: date */
             primeiroVencimento: null | string;
+            /** Format: double */
+            troco?: null | number | string;
         };
         PagamentoNaHoraRequest: {
             /** Format: uuid */
@@ -10923,6 +11280,11 @@ export interface components {
         };
         PaginaDeResultadoOfEncomendaResumoDto: {
             itens: components["schemas"]["EncomendaResumoDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PaginaDeResultadoOfEspelhoDeImpressaoDto: {
+            itens: components["schemas"]["EspelhoDeImpressaoDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -11593,6 +11955,8 @@ export interface components {
             taxaPercentual: number | string;
         };
         /** @enum {unknown} */
+        TipoDeAjusteDePreco: "ValorNovo" | "Percentual";
+        /** @enum {unknown} */
         TipoDeCarga: "Clientes" | "Revendedores" | "ContasAReceber" | "ContasAPagar" | "Fichas" | "Encomendas";
         /** @enum {unknown} */
         TipoDeConta: "Caixa" | "ContaCorrente";
@@ -11739,6 +12103,8 @@ export interface components {
             devolucoes: components["schemas"]["DevolucaoDto"][];
             /** Format: uint32 */
             versao: number | string;
+            /** Format: double */
+            troco: number | string;
         };
         VendaRequest: {
             /** Format: uuid */

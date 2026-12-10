@@ -28,6 +28,21 @@ public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdut
         return resultado.Sucesso ? CreatedAtAction(nameof(Obter), new { id = resultado.Valor!.Id }, resultado.Valor) : Responder(resultado);
     }
 
+    /// <summary>Muda preço, categoria, selos ou situação de vários produtos de uma vez: tudo ou nada.</summary>
+    [HttpPost("edicao-em-lote")]
+    [Idempotente]
+    public async Task<ActionResult<EdicaoEmLoteDto>> EditarEmLote(EdicaoEmLoteRequest dados, [FromServices] IEdicaoEmLoteDeProdutoService edicao, CancellationToken ct)
+    {
+        var resultado = await edicao.AplicarAsync(dados, ct);
+        if (resultado.Sucesso)
+        {
+            return Ok(resultado.Valor);
+        }
+
+        ModelState.AddModelError(resultado.Campo!, resultado.Mensagem!);
+        return ValidationProblem(ModelState);
+    }
+
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ProdutoDto>> Atualizar(Guid id, ProdutoRequest dados, CancellationToken ct)
     {

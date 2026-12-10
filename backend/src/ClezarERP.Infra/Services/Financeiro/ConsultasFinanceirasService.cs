@@ -154,7 +154,8 @@ public sealed class ConsultasFinanceirasService(ClezarDbContext db, TimeProvider
         var hoje = Hoje;
         var receber = await db.ContasAReceber.AsNoTracking()
             .Where(t => t.ClienteId == pessoaId || t.RevendedorId == pessoaId)
-            .Select(t => new { t.Status, t.Vencimento, t.Valor, t.ValorBaixado })
+            // O que a operadora paga não é dívida da pessoa.
+            .Select(t => new { t.Status, t.Vencimento, t.Valor, t.ValorBaixado, DaOperadora = t.OperadoraId != null })
             .ToListAsync(ct);
         var pagar = await db.ContasAPagar.AsNoTracking()
             .Where(t => t.FornecedorId == pessoaId)
@@ -165,8 +166,8 @@ public sealed class ConsultasFinanceirasService(ClezarDbContext db, TimeProvider
 
         return new PosicaoFinanceiraDto(
             pessoaId,
-            receber.Where(t => EmAberto(t.Status)).Sum(t => t.Valor - t.ValorBaixado),
-            receber.Where(t => EmAberto(t.Status) && t.Vencimento < hoje).Sum(t => t.Valor - t.ValorBaixado),
+            receber.Where(t => !t.DaOperadora && EmAberto(t.Status)).Sum(t => t.Valor - t.ValorBaixado),
+            receber.Where(t => !t.DaOperadora && EmAberto(t.Status) && t.Vencimento < hoje).Sum(t => t.Valor - t.ValorBaixado),
             receber.Where(t => t.Status != StatusDoTitulo.Cancelado).Sum(t => t.ValorBaixado),
             pagar.Where(t => EmAberto(t.Status)).Sum(t => t.Valor - t.ValorBaixado),
             pagar.Where(t => EmAberto(t.Status) && t.Vencimento < hoje).Sum(t => t.Valor - t.ValorBaixado),

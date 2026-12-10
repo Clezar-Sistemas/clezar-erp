@@ -192,6 +192,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
                 <tr key={i.id} className="border-t border-borda">
                   <td className="px-2 py-1">
                     <span className="text-suave">{e.referencia} ·</span> <span className="font-medium">{i.referencia}</span> · {i.produto} · <span className="font-medium">{i.tamanho}</span>
+                    {i.observacao && <span className="block text-xs text-suave">{i.observacao}</span>}
                   </td>
                   <td className="px-2 py-1 text-right tabular-nums">{Number(i.disponivel)}</td>
                   <td className="px-2 py-1 text-right tabular-nums">{formatarCentavos(emCentavos(i.precoUnitario))}</td>
