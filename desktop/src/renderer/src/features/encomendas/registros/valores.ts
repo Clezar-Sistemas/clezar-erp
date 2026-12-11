@@ -102,7 +102,7 @@ export function pagamentosDoPedido(pagamentos: PagamentoEmEdicao[], comParcelas:
 
 /** As peças de uma encomenda de volta ao pedido, para corrigir. O que já está separado não conta como falta de saldo. */
 export function linhasDaEncomenda(encomenda: Pick<Encomenda, "itens">): LinhaDaEncomenda[] {
-  return encomenda.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId ?? undefined, tamanho: i.tamanho, quantidade: Number(i.solicitada), preco: Math.round(Number(i.precoUnitario) * 100), doEstoque: i.doEstoque, saldo: Number(i.solicitada), observacao: i.observacao ?? "" }));
+  return encomenda.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId ?? undefined, imagemUrl: i.imagemUrl, tamanho: i.tamanho, quantidade: Number(i.solicitada), preco: Math.round(Number(i.precoUnitario) * 100), doEstoque: i.doEstoque, saldo: Number(i.solicitada), observacao: i.observacao ?? "" }));
 }
 
 export function montarPedidoDeEncomenda(d: DadosDoPedido): PedidoDeEncomenda {

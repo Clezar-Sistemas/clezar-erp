@@ -1163,55 +1163,6 @@
         }
       }
     },
-    "/api/carga-inicial": {
-      "post": {
-        "tags": [
-          "CargaInicial"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CargaRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CargaRequest"
-              }
-            },
-            "application/*\u002Bjson": {
-              "schema": {
-                "$ref": "#/components/schemas/CargaRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultadoDaCargaDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultadoDaCargaDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultadoDaCargaDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/catalogo/dados": {
       "post": {
         "tags": [
@@ -13756,29 +13707,6 @@
           }
         }
       },
-      "CargaRequest": {
-        "required": [
-          "tipo",
-          "nomeDoArquivo",
-          "dadosBase64",
-          "apenasValidar"
-        ],
-        "type": "object",
-        "properties": {
-          "tipo": {
-            "$ref": "#/components/schemas/TipoDeCarga"
-          },
-          "nomeDoArquivo": {
-            "type": "string"
-          },
-          "dadosBase64": {
-            "type": "string"
-          },
-          "apenasValidar": {
-            "type": "boolean"
-          }
-        }
-      },
       "CategoriaDto": {
         "required": [
           "id",
@@ -18675,7 +18603,8 @@
           "precoUnitario",
           "total",
           "doEstoque",
-          "observacao"
+          "observacao",
+          "imagemUrl"
         ],
         "type": "object",
         "properties": {
@@ -18770,6 +18699,12 @@
               "null",
               "string"
             ]
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18843,7 +18778,8 @@
           "devolvida",
           "transferida",
           "saldo",
-          "precoUnitario"
+          "precoUnitario",
+          "imagemUrl"
         ],
         "type": "object",
         "properties": {
@@ -18923,6 +18859,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18983,7 +18925,8 @@
           "total",
           "origem",
           "devolvida",
-          "valorNaVenda"
+          "valorNaVenda",
+          "imagemUrl"
         ],
         "type": "object",
         "properties": {
@@ -19072,6 +19015,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -22140,42 +22089,6 @@
           }
         }
       },
-      "ResultadoDaCargaDto": {
-        "required": [
-          "linhas",
-          "importados",
-          "aplicada",
-          "erros"
-        ],
-        "type": "object",
-        "properties": {
-          "linhas": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "importados": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "aplicada": {
-            "type": "boolean"
-          },
-          "erros": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ErroDaImportacaoDto"
-            }
-          }
-        }
-      },
       "ResultadoDaConciliacaoDto": {
         "required": [
           "transacaoId",
@@ -23703,16 +23616,6 @@
           "Percentual"
         ]
       },
-      "TipoDeCarga": {
-        "enum": [
-          "Clientes",
-          "Revendedores",
-          "ContasAReceber",
-          "ContasAPagar",
-          "Fichas",
-          "Encomendas"
-        ]
-      },
       "TipoDeConta": {
         "enum": [
           "Caixa",
@@ -24610,9 +24513,6 @@
     },
     {
       "name": "Bancos"
-    },
-    {
-      "name": "CargaInicial"
     },
     {
       "name": "Catalogo"

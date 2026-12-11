@@ -3,8 +3,9 @@ import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
-import { IconeUsuario } from "@/shared/ui/icones";
-import { BlocoLateral, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
+import { IconeCarteira, IconeUsuario } from "@/shared/ui/icones";
+import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
+import { TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
@@ -36,7 +37,7 @@ interface Props {
 
 const MAXIMO_DE_PARCELAS = 120;
 
-/** O lançamento de um título numa tela inteira: o que se cobra à esquerda; de quem, categoria e observação no painel da direita. */
+/** O lançamento de um título numa tela inteira, no formato dos cadastros: seções centralizadas, de quem é a conta e depois o que se cobra. */
 export function NovoTitulo({ lado, aoFechar, aoLancado }: Props) {
   const notificar = useNotificar();
   const receber = lado === "receber";
@@ -116,11 +117,20 @@ export function NovoTitulo({ lado, aoFechar, aoLancado }: Props) {
 
   const pessoas = receber ? (tipoDePessoa === "cliente" ? clientes.opcoes : revendedores.opcoes) : fornecedores.opcoes;
 
-  const lateral = (
-    <BlocoLateral fixo titulo="Conta" icone={<IconeUsuario />}>
-      <div className="flex flex-col gap-3">
+  return (
+    <TelaDeLancamento
+      titulo={receber ? "Nova conta a receber" : "Nova conta a pagar"}
+      rotuloDoRegistrar={quantidade > 1 ? `Lançar ${quantidade} parcelas` : "Lançar"}
+      rotuloRegistrando="Lançando..."
+      motivoDeNaoRegistrar={motivoDeNaoLancar}
+      salvando={salvando}
+      alterado={pessoaId !== "" || descricao !== "" || valor > 0}
+      aoRegistrar={() => void lancar()}
+      aoCancelar={aoFechar}
+    >
+      <SecaoDoFormulario icone={<IconeUsuario />} titulo="Conta">
         {receber && (
-          <div role="group" aria-label="Quem vai pagar" className="flex items-center gap-2">
+          <div role="group" aria-label="Quem vai pagar" className="flex items-center gap-2 sm:col-span-2">
             {(["cliente", "revendedor"] as const).map((t) => (
               <Button
                 key={t}
@@ -140,56 +150,43 @@ export function NovoTitulo({ lado, aoFechar, aoLancado }: Props) {
         <Campo rotulo={receber ? (tipoDePessoa === "cliente" ? "Cliente" : "Revendedor") : "Fornecedor (opcional)"}>
           {(id) => <Combobox id={id} valor={pessoaId} aoMudar={setPessoaId} opcoes={pessoas} digitavel somenteDaLista vazioSemTexto />}
         </Campo>
-        <Campo rotulo="Data de emissão">{(id) => <CampoDeData id={id} value={emissao} onChange={(e) => setEmissao(e.target.value)} />}</Campo>
         <Campo rotulo={receber ? "Categoria (opcional)" : "Categoria"}>
           {(id) => <Combobox id={id} valor={categoriaId} aoMudar={setCategoriaId} opcoes={receber ? [{ valor: "", rotulo: "Sem categoria" }, ...categorias.opcoes] : categorias.opcoes} digitavel somenteDaLista vazioSemTexto />}
         </Campo>
-        <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-      </div>
-    </BlocoLateral>
-  );
-
-  return (
-    <TelaDeLancamento
-      titulo={receber ? "Nova conta a receber" : "Nova conta a pagar"}
-      lateral={lateral}
-      rotuloDoRegistrar={quantidade > 1 ? `Lançar ${quantidade} parcelas` : "Lançar"}
-      rotuloRegistrando="Lançando..."
-      motivoDeNaoRegistrar={motivoDeNaoLancar}
-      salvando={salvando}
-      alterado={pessoaId !== "" || descricao !== "" || valor > 0}
-      aoRegistrar={() => void lancar()}
-      aoCancelar={aoFechar}
-    >
-      <div className="flex w-full max-w-2xl flex-col gap-4">
-        <Campo rotulo="Descrição">{(id) => <Input id={id} data-foco-inicial maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />}</Campo>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Campo rotulo="Valor total">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
-          {receber ? (
-            <Campo rotulo="Meio de pagamento">
-              {(id) => <Combobox id={id} valor={meioId} aoMudar={(v) => { setMeioId(v); setParcelas("1"); }} opcoes={[{ valor: "", rotulo: "Não definido" }, ...meios.opcoes]} somenteDaLista />}
-            </Campo>
-          ) : (
-            <Campo rotulo="Condição de pagamento (opcional)">
-              {(id) => <Combobox id={id} valor={condicaoId} aoMudar={setCondicaoId} opcoes={[{ valor: "", rotulo: "Sem condição (informar parcelas e vencimento)" }, ...condicoes.opcoes]} somenteDaLista />}
-            </Campo>
-          )}
-          {receber && comBandeira && (
-            <Campo rotulo="Bandeira">{(id) => <Combobox id={id} valor={bandeira} aoMudar={(v) => setBandeira(v as BandeiraDeCartao)} opcoes={BANDEIRAS.map((b) => ({ valor: b.valor, rotulo: b.rotulo }))} somenteDaLista />}</Campo>
-          )}
-          {parcelavel && (
-            <Campo rotulo="Parcelas">
-              {(id) => <Input id={id} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={parcelas} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setParcelas(e.target.value.replace(/\D/g, "").slice(0, 3))} />}
-            </Campo>
-          )}
-          {!(!receber && condicaoId) && (
-            <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"} ajuda={receber ? "Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis)." : undefined}>
-              {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
-            </Campo>
-          )}
+        <div className="sm:col-span-2">
+          <Campo rotulo="Descrição">{(id) => <Input id={id} data-foco-inicial maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />}</Campo>
         </div>
-      </div>
+        <Campo rotulo="Data de emissão">{(id) => <CampoDeData id={id} value={emissao} onChange={(e) => setEmissao(e.target.value)} />}</Campo>
+        <div className="sm:col-span-2">
+          <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        </div>
+      </SecaoDoFormulario>
+
+      <SecaoDoFormulario icone={<IconeCarteira />} titulo="Pagamento">
+        <Campo rotulo="Valor total">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
+        {receber ? (
+          <Campo rotulo="Meio de pagamento">
+            {(id) => <Combobox id={id} valor={meioId} aoMudar={(v) => { setMeioId(v); setParcelas("1"); }} opcoes={[{ valor: "", rotulo: "Não definido" }, ...meios.opcoes]} somenteDaLista />}
+          </Campo>
+        ) : (
+          <Campo rotulo="Condição de pagamento (opcional)">
+            {(id) => <Combobox id={id} valor={condicaoId} aoMudar={setCondicaoId} opcoes={[{ valor: "", rotulo: "Sem condição (informar parcelas e vencimento)" }, ...condicoes.opcoes]} somenteDaLista />}
+          </Campo>
+        )}
+        {receber && comBandeira && (
+          <Campo rotulo="Bandeira">{(id) => <Combobox id={id} valor={bandeira} aoMudar={(v) => setBandeira(v as BandeiraDeCartao)} opcoes={BANDEIRAS.map((b) => ({ valor: b.valor, rotulo: b.rotulo }))} somenteDaLista />}</Campo>
+        )}
+        {parcelavel && (
+          <Campo rotulo="Parcelas">
+            {(id) => <Input id={id} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={parcelas} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setParcelas(e.target.value.replace(/\D/g, "").slice(0, 3))} />}
+          </Campo>
+        )}
+        {!(!receber && condicaoId) && (
+          <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"} ajuda={receber ? "Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis)." : undefined}>
+            {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+          </Campo>
+        )}
+      </SecaoDoFormulario>
     </TelaDeLancamento>
   );
 }

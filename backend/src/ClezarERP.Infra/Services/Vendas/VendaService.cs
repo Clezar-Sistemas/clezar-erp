@@ -1,5 +1,6 @@
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Vendas.Configuracao;
@@ -11,6 +12,7 @@ using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using ClezarERP.Infra.Services.Comum;
+using ClezarERP.Infra.Services.Estoque;
 using ClezarERP.Infra.Services.Financeiro;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,6 +32,7 @@ public sealed class VendaService(
     IConfiguracaoDeVendasService configuracao,
     IEstoqueService saldos,
     IEnumerable<IOrigemDosItensDeVenda> origens,
+    IArmazenamentoDeImagens armazenamento,
     TimeProvider relogio) : IVendaService, IRegistradorDeVendaDeDocumento
 {
     private const int MaximoDeProdutosNaBusca = 30;
@@ -122,7 +125,8 @@ public sealed class VendaService(
             .OrderBy(t => t.Numero)
             .ToListAsync(ct);
 
-        return ResultadoDeVenda.Ok(Mapear(venda, titulos, await DevolucoesAsync(id, ct)));
+        var fotos = await FotosPrincipais.DosProdutosAsync(db, armazenamento, venda.Itens.Where(i => i.Sku != null).Select(i => i.Sku!.ProdutoId), ct);
+        return ResultadoDeVenda.Ok(Mapear(venda, titulos, await DevolucoesAsync(id, ct), fotos));
     }
 
     private async Task<List<(DevolucaoDeVenda Devolucao, long? NumeroDaTroca)>> DevolucoesAsync(Guid vendaId, CancellationToken ct)
@@ -474,7 +478,7 @@ public sealed class VendaService(
         return venda;
     }
 
-    private static VendaDto Mapear(Venda v, IReadOnlyList<ContaReceber> titulos, IReadOnlyList<(DevolucaoDeVenda Devolucao, long? NumeroDaTroca)> devolucoes)
+    private static VendaDto Mapear(Venda v, IReadOnlyList<ContaReceber> titulos, IReadOnlyList<(DevolucaoDeVenda Devolucao, long? NumeroDaTroca)> devolucoes, IReadOnlyDictionary<Guid, string> fotos)
     {
         var voltaram = devolucoes.SelectMany(d => d.Devolucao.Itens).GroupBy(i => i.ItemDeVendaId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
         var fator = v.Subtotal == 0 ? 0 : v.Total / v.Subtotal;
@@ -502,7 +506,7 @@ public sealed class VendaService(
             v.Status,
             v.CanceladaEm,
             v.MotivoDoCancelamento,
-            [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem, voltaram.GetValueOrDefault(i.Id), Math.Round(i.Total * fator, 2, MidpointRounding.AwayFromZero)))],
+            [.. v.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeVendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Quantidade, i.PrecoUnitario, i.Desconto, i.Total, i.Origem, voltaram.GetValueOrDefault(i.Id), Math.Round(i.Total * fator, 2, MidpointRounding.AwayFromZero), i.Sku is null ? null : fotos.GetValueOrDefault(i.Sku.ProdutoId)))],
             [.. titulos.Select(t => new PagamentoDaVendaDto(t.Id, Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.TaxaPercentual, t.ValorLiquidoPrevisto ?? t.Valor, t.Status, t.Operadora?.Nome ?? v.Cliente?.Nome ?? v.Revendedor?.Nome ?? "Consumidor final"))],
             new ResumoDoRecebimentoDto(bruto, bruto - liquido, liquido, aReceber.Count == 0 ? null : aReceber.Max(t => t.Vencimento), vigentes.Where(t => t.TaxaRepassadaAoCliente).Sum(t => t.Valor - (t.ValorLiquidoPrevisto ?? t.Valor))),
             aReceber.Sum(t => t.Saldo),

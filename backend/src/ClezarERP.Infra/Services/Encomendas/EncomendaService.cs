@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Encomendas.Registros;
+using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Vendas.Configuracao;
@@ -14,6 +15,7 @@ using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using ClezarERP.Infra.Services.Comum;
+using ClezarERP.Infra.Services.Estoque;
 using ClezarERP.Infra.Services.Financeiro;
 using ClezarERP.Infra.Services.Vendas;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +35,7 @@ public sealed class EncomendaService(
     IRegistradorDeVendaDeDocumento vendas,
     IConfiguracaoDeVendasService configuracao,
     IReservasDeEstoque reservas,
+    IArmazenamentoDeImagens armazenamento,
     TimeProvider relogio) : IEncomendaService
 {
     private DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
@@ -146,6 +149,8 @@ public sealed class EncomendaService(
             .Select(g => new { g.Key.VendaId, g.Key.Numero, g.Key.Data, g.Key.Status, Pecas = g.Sum(i => i.Quantidade) })
             .ToListAsync(ct);
 
+        var fotos = await FotosPrincipais.DosProdutosAsync(db, armazenamento, encomenda.Itens.Where(i => i.Sku != null).Select(i => i.Sku!.ProdutoId), ct);
+
         var config = await configuracao.ObterAsync(ct);
         var hoje = Hoje;
         var limite = hoje.AddDays(config.DiasDeAlertaDeEncomenda);
@@ -169,7 +174,7 @@ public sealed class EncomendaService(
             encomenda.MotivoDoCancelamento,
             encomenda.Total,
             titulos.Where(t => t.Status != StatusDoTitulo.Cancelado).Sum(t => t.ValorBaixado),
-            [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total, i.DoEstoque, i.Observacao))],
+            [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total, i.DoEstoque, i.Observacao, i.Sku is null ? null : fotos.GetValueOrDefault(i.Sku.ProdutoId)))],
             [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
             [.. entregas.OrderBy(v => v.Data).ThenBy(v => v.Numero).Select(v => new EntregaDaEncomendaDto(v.VendaId, Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), v.Numero), v.Data, v.Pecas, v.Status == StatusDaVenda.Cancelada))],
             (modelo ?? "").Replace("{cliente}", encomenda.Cliente.Nome, StringComparison.Ordinal).Replace("{referencia}", referencia, StringComparison.Ordinal),

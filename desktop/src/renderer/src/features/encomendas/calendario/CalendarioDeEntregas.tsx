@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { IconeDireita, IconeEsquerda, IconeMais } from "@/shared/ui/icones";
@@ -7,10 +7,12 @@ import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
 import { sugerir } from "@/shared/lib/sugestoes";
 import { cn } from "@/shared/lib/utils";
+import { useRolagemContinua } from "@/shared/lib/useRolagemContinua";
 import { useNavegacao } from "@/app/navegacao";
 import { carregarEncomendas, type EncomendaResumo } from "@/features/encomendas/registros/api";
+import { DetalheDaEncomenda } from "@/features/encomendas/registros/DetalheDaEncomenda";
 import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus } from "@/features/encomendas/registros/valores";
-import { agruparPorDia, diasDaJanela, faixaDaJanela, inicioDaJanela, inicioDaSemana, paraIso, pontosDoDia, porHorario, SEMANAS_DA_JANELA, siglaDoMes, SITUACOES_DO_CALENDARIO, somarDias, type SituacaoNoCalendario } from "./calendario";
+import { agruparPorDia, diasDaJanela, faixaDaJanela, inicioDaJanela, inicioDaSemana, paraIso, pontosDoDia, porHorario, DIAS_DE_FOLGA, SEMANAS_DA_JANELA, SEMANAS_DE_FOLGA, siglaDoMes, SITUACOES_DO_CALENDARIO, somarDias, type SituacaoNoCalendario } from "./calendario";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 import { MenuDeAcoes } from "@/shared/ui/MenuDeAcoes";
@@ -30,6 +32,18 @@ const VISOES = [
   { id: "semana", rotulo: "Semana" },
 ] as const;
 
+const POR_PAGINA = 100;
+
+/** Todas as encomendas previstas no período: com a folga da rolagem, ele pode passar de uma página. */
+async function carregarTodas(de: string, ate: string): Promise<EncomendaResumo[]> {
+  const itens: EncomendaResumo[] = [];
+  for (let pagina = 1; ; pagina++) {
+    const resposta = await carregarEncomendas({ busca: "", filtros: { previsao: valorDePeriodo(de, ate) }, ordenar: [{ coluna: "previsao", direcao: "asc" }], pagina, tamanho: POR_PAGINA });
+    itens.push(...resposta.itens);
+    if (resposta.itens.length < POR_PAGINA || itens.length >= Number(resposta.total)) return itens;
+  }
+}
+
 /**
  * Calendário de entregas do Início: cinco semanas com um marcador por situação (com a quantidade) das encomendas de cada dia, ou uma
  * semana por horário. Clicar
@@ -45,20 +59,25 @@ export function CalendarioDeEntregas() {
   const [falhou, setFalhou] = useState(false);
   const [visao, setVisao] = useState<"mes" | "semana">("mes");
   const [semana, setSemana] = useState(() => inicioDaSemana(hoje));
+  const [aberta, setAberta] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ dia: string; x: number; y: number } | null>(null);
 
-  const dias = useMemo(() => diasDaJanela(inicio), [inicio]);
+  const dias = useMemo(() => diasDaJanela(somarDias(inicio, -SEMANAS_DE_FOLGA * 7), SEMANAS_DA_JANELA + 2 * SEMANAS_DE_FOLGA), [inicio]);
   const doDia = useMemo(() => agruparPorDia(encomendas), [encomendas]);
 
+  // Rolando, os pedidos saem um atrás do outro: só a resposta do último vale.
+  const ultimoPedido = useRef(0);
   const carregar = useCallback(() => {
-    const de = visao === "mes" ? inicio : semana;
-    const ate = somarDias(de, (visao === "mes" ? SEMANAS_DA_JANELA : 1) * 7 - 1);
-    carregarEncomendas({ busca: "", filtros: { previsao: valorDePeriodo(de, ate) }, ordenar: [{ coluna: "previsao", direcao: "asc" }], pagina: 1, tamanho: 100 })
-      .then((pagina) => {
-        setEncomendas(pagina.itens);
+    const pedido = ++ultimoPedido.current;
+    const de = visao === "mes" ? somarDias(inicio, -SEMANAS_DE_FOLGA * 7) : somarDias(semana, -DIAS_DE_FOLGA);
+    const ate = somarDias(de, (visao === "mes" ? (SEMANAS_DA_JANELA + 2 * SEMANAS_DE_FOLGA) * 7 : 7 + 2 * DIAS_DE_FOLGA) - 1);
+    carregarTodas(de, ate)
+      .then((itens) => {
+        if (pedido !== ultimoPedido.current) return;
+        setEncomendas(itens);
         setFalhou(false);
       })
-      .catch(() => setFalhou(true));
+      .catch(() => pedido === ultimoPedido.current && setFalhou(true));
   }, [inicio, semana, visao]);
   useEffect(carregar, [carregar]);
   useAoMudar(RAIZ_DAS_ENCOMENDAS, carregar);
@@ -76,8 +95,16 @@ export function CalendarioDeEntregas() {
   }
 
   const itensDoSelecionado = porHorario(doDia.get(selecionado) ?? []);
-  const naHoje = visao === "mes" ? inicio === inicioDaJanela(hoje) : semana === inicioDaSemana(hoje);
+  /** Volta a janela (do mês e da semana) para hoje e já escolhe o dia. */
+  function irParaHoje() {
+    setInicio(inicioDaJanela(hoje));
+    setSemana(inicioDaSemana(hoje));
+    setSelecionado(hoje);
+  }
   const andar = (sentido: 1 | -1) => (visao === "mes" ? setInicio((i) => somarDias(i, sentido * SEMANAS_DA_JANELA * 7)) : setSemana((s) => somarDias(s, sentido * 7)));
+  // Rolando, o mês corre por linhas (semanas) e a semana, por colunas (dias); as setas continuam pulando a janela toda.
+  const rolarMes = useRolagemContinua("y", SEMANAS_DE_FOLGA, (semanas) => setInicio((i) => somarDias(i, semanas * 7)));
+  const rolarSemana = useRolagemContinua("x", DIAS_DE_FOLGA, (n) => setSemana((s) => somarDias(s, n)));
   function verPor(nova: "mes" | "semana") {
     // A semana aberta é a do dia escolhido.
     if (nova === "semana") setSemana(inicioDaSemana(selecionado));
@@ -85,12 +112,16 @@ export function CalendarioDeEntregas() {
   }
 
   return (
-    // O calendário leva a maior parte da largura (o dia ganha espaço para os pontos); a lista do dia fica ao lado.
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    // No mês, o calendário leva a maior parte da largura e a lista do dia fica ao lado; na semana, as encomendas já aparecem nos dias, e
+    // ele ocupa tudo.
+    <div className={cn("grid grid-cols-1 gap-8", visao === "mes" && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
       <section aria-label="Calendário de entregas" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="whitespace-nowrap text-lg font-semibold">Calendário de entregas</h2>
-          <div className="flex flex-wrap items-center justify-end gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <button type="button" className="mr-2 rounded-full border border-borda px-4 py-1.5 text-sm hover:bg-realce" onClick={irParaHoje}>
+              Hoje
+            </button>
             <div role="group" aria-label="Ver por" className="mr-2 flex rounded-full border border-borda p-0.5 text-sm">
               {VISOES.map((v) => (
                 <button key={v.id} type="button" aria-pressed={visao === v.id} className={cn("rounded-full px-3 py-1", visao === v.id ? "bg-realce font-medium" : "text-suave")} onClick={() => verPor(v.id)}>
@@ -107,38 +138,31 @@ export function CalendarioDeEntregas() {
             </button>
           </div>
         </div>
-        {!naHoje && (
-          <Button variante="fantasma" tamanho="pequeno" className="self-start" onClick={() => {
-              setInicio(inicioDaJanela(hoje));
-              setSemana(inicioDaSemana(hoje));
-            }}>
-            Voltar para hoje
-          </Button>
-        )}
-
         {visao === "semana" ? (
-          <SemanaDeEntregas inicio={semana} hoje={hoje} selecionado={selecionado} doDia={doDia} aoSelecionar={setSelecionado} aoCriar={abrirMenu} />
+          <SemanaDeEntregas inicio={semana} hoje={hoje} selecionado={selecionado} doDia={doDia} aoSelecionar={setSelecionado} aoAbrir={setAberta} aoCriar={abrirMenu} rolagem={rolarSemana} />
         ) : (
-        <div className="grid grid-cols-7 gap-1">
+        <div className="flex flex-col gap-1 [--linha:clamp(3.5rem,calc((100vh-28rem)/5),8rem)]">
+        <div className="grid grid-cols-7 gap-1 px-0.5">
           {DIAS_DA_SEMANA.map((nome) => (
             <span key={nome} className="py-1 text-center text-xs text-suave">
               {nome}
             </span>
           ))}
-          {dias.map((d) => {
+        </div>
+        <div ref={rolarMes} className="relative grid h-[calc(var(--linha)*5+1.25rem)] grid-cols-7 content-start gap-1 overflow-y-auto overscroll-contain p-0.5 [overflow-anchor:none] [scrollbar-width:none]">
+          {dias.map((d, i) => {
             const itens = doDia.get(d.iso) ?? [];
             const pontos = pontosDoDia(itens);
             const ehHoje = d.iso === hoje;
             const ativo = d.iso === selecionado;
             return (
-              <div key={d.iso} className="group relative">
+              <div key={d.iso} data-passo={i % 7 === 0 ? "" : undefined} className="group relative">
                 <button
                   type="button"
                   aria-pressed={ativo}
                   aria-label={`${formatarData(d.iso)}${itens.length > 0 ? `, ${itens.length === 1 ? "1 encomenda" : `${itens.length} encomendas`}` : ""}`}
                   className={cn(
-                    // Altura folgada para os marcadores; a tela rola quando não couber.
-                    "flex h-32 w-full flex-col items-center justify-center gap-1.5 rounded-xl text-base font-medium transition-colors hover:bg-realce",
+                    "flex h-[var(--linha)] w-full flex-col items-center justify-center gap-1 rounded-xl text-base font-medium group-hover:bg-realce",
                     ativo && "bg-realce",
                     ehHoje && "ring-2 ring-primaria",
                     itens.length === 0 && "text-suave",
@@ -163,7 +187,7 @@ export function CalendarioDeEntregas() {
                   data-menu-gatilho=""
                   aria-haspopup="menu"
                   aria-expanded={menu?.dia === d.iso}
-                  className="absolute right-0.5 top-0.5 inline-flex size-7 items-center justify-center rounded-full bg-primaria text-primaria-texto opacity-0 transition-opacity hover:brightness-110 focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+                  className="absolute right-0.5 top-0.5 inline-flex size-7 items-center justify-center rounded-full bg-primaria text-primaria-texto opacity-0 hover:brightness-110 focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
                   onClick={(e) => abrirMenu(d.iso, e)}
                 >
                   <IconeMais width={16} height={16} />
@@ -171,6 +195,7 @@ export function CalendarioDeEntregas() {
               </div>
             );
           })}
+        </div>
         </div>
         )}
         {menu && (
@@ -207,6 +232,7 @@ export function CalendarioDeEntregas() {
         )}
       </section>
 
+      {visao === "mes" && (
       <section aria-label="Encomendas do dia" className="flex min-h-64 flex-col gap-3 lg:border-l lg:border-borda lg:pl-6">
         <div className="flex items-center gap-1.5">
           <h2 className="text-lg font-semibold">Encomendas do dia</h2>
@@ -235,6 +261,8 @@ export function CalendarioDeEntregas() {
           Ver todas as encomendas
         </Button>
       </section>
+      )}
+      <DetalheDaEncomenda encomendaId={aberta} aoFechar={() => setAberta(null)} aoMudar={carregar} />
     </div>
   );
 }

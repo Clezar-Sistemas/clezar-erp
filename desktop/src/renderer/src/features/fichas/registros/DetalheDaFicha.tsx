@@ -4,11 +4,13 @@ import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
-import { TelaDeConsulta } from "@/shared/pdv/TelaDeConsulta";
-import { Carregando } from "@/shared/ui/Estados";
+import { CarregandoConsulta, TelaDeConsulta } from "@/shared/pdv/TelaDeConsulta";
+import { IconeNota, IconeUsuario } from "@/shared/ui/icones";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { formatarCentavos } from "@/shared/inputs/dinheiro";
+import { BlocoLateral, LinhaDoResumo } from "@/shared/pdv/TelaDeLancamento";
+import { ItemDaConsulta, ValorDoItem } from "@/shared/pdv/ItemDaConsulta";
+import { emReais } from "@/shared/relatorios/quadro";
 import { formatarData } from "@/shared/lib/formatos";
 import { AcertarFicha } from "./AcertarFicha";
 import { NovaFicha } from "./NovaFicha";
@@ -16,8 +18,6 @@ import { cancelarFicha, obterFicha, type Ficha, type StatusDaFicha } from "./api
 import { rotuloDoStatus } from "./valores";
 import { romaneioDaFicha } from "./romaneio";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
-
-const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
 const TOM_DO_STATUS: Record<StatusDaFicha, TomDoSelo> = { Aberta: "neutro", Parcial: "alerta", Finalizada: "sucesso", Cancelada: "neutro" };
 
@@ -34,7 +34,7 @@ interface Props {
 /** A ficha por inteiro (itens e acertos), o acerto e o cancelamento (que pede o motivo). */
 export function DetalheDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: Props) {
   return (
-    <Dialogo aberto={fichaId !== null} aoFechar={aoFechar} titulo="Ficha" telaCheia>
+    <Dialogo aberto={fichaId !== null} aoFechar={aoFechar} titulo="Ficha" telaCheia semCabecalho>
       {fichaId && <ConteudoDaFicha key={fichaId} fichaId={fichaId} aoFechar={aoFechar} aoMudar={aoMudar} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
@@ -85,16 +85,27 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
     }
   }
 
-  if (!ficha) return <Carregando rotulo="Carregando a ficha" linhas={5} />;
+  if (!ficha) return <CarregandoConsulta rotulo="Carregando a ficha" aoVoltar={aoFechar} />;
 
   const motivoParaNaoEditar = ficha.status === "Aberta" && ficha.acertos.length === 0 ? undefined : "Só se edita a ficha aberta, sem acerto.";
   const aceitaAcerto = ficha.status === "Aberta" || ficha.status === "Parcial";
   const lateral = (
     <>
-      <p className="text-sm">
-        Com o revendedor: <span className="font-semibold tabular-nums">{Number(ficha.emPoder)} {Number(ficha.emPoder) === 1 ? "peça" : "peças"}</span>
-        <span className="text-suave"> · {emReais(ficha.valorEmPoder)} no atacado</span>
-      </p>
+      <BlocoLateral fixo titulo="Ficha" icone={<IconeUsuario />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Revendedor" valor={ficha.revendedor} />
+          <LinhaDoResumo rotulo="Enviada em" valor={formatarData(ficha.dataDeEnvio)} />
+          {ficha.prazoDeAcerto && <LinhaDoResumo rotulo="Acerto até" valor={formatarData(ficha.prazoDeAcerto)} />}
+          {Number(ficha.comissaoPercentual) > 0 && <LinhaDoResumo rotulo="Comissão" valor={`${String(Number(ficha.comissaoPercentual)).replace(".", ",")}%`} />}
+        </dl>
+        {ficha.observacao && <p className="mt-2 text-sm text-suave">{ficha.observacao}</p>}
+      </BlocoLateral>
+      <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Com o revendedor" valor={`${Number(ficha.emPoder)} ${Number(ficha.emPoder) === 1 ? "peça" : "peças"}`} />
+          <LinhaDoResumo rotulo="Valor no atacado" valor={emReais(ficha.valorEmPoder)} forte />
+        </dl>
+      </BlocoLateral>
     </>
   );
 
@@ -111,6 +122,8 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
           {ficha.atrasada && <Selo tom="perigo">Atrasada</Selo>}
           <Selo tom={TOM_DO_STATUS[ficha.status]}>{rotuloDoStatus(ficha.status)}</Selo>
         </>}
+        aoVoltar={aoFechar}
+        imprimir={{ aoClicar: () => void imprimir(romaneioDaFicha(ficha)) }}
         lateral={lateral}
         rodape={cancelando ? (
         <form
@@ -135,9 +148,6 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
       ) : (
         <div className="flex flex-wrap justify-end gap-3">
           <VerHistorico entidade="Ficha" id={ficha.id} />
-          <Button type="button" variante="contorno" onClick={() => void imprimir(romaneioDaFicha(ficha))}>
-            Romaneio em PDF
-          </Button>
           <Button type="button" variante="contorno" motivoDesabilitado={motivoParaNaoEditar} onClick={() => setEditando(true)}>
             Editar
           </Button>
@@ -151,52 +161,27 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
               Acertar
             </Button>
           )}
-          <Button type="button" variante="fantasma" onClick={aoFechar}>
-            Fechar
-          </Button>
         </div>
       )}
       >
-
-
       {ficha.status === "Cancelada" && (
         <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
           Cancelada{ficha.canceladaEm ? ` em ${formatarData(ficha.canceladaEm)}` : ""}: {ficha.motivoDoCancelamento}
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-borda bg-cartao">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">Itens da ficha</caption>
-          <thead className="sticky top-0 bg-fundo text-left text-xs text-suave">
-            <tr>
-              <th scope="col" className="px-3 py-1.5 font-normal">Produto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Enviou</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Vendeu</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Devolveu</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Passou</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Com ele</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Atacado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ficha.itens.map((i) => (
-              <tr key={i.id} className="border-t border-borda">
-                <td className="px-3 py-1.5">
-                  {i.referencia} · {i.produto} · {i.tamanho}
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.enviada)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.vendida)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.devolvida)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.transferida)}</td>
-                <td className="px-3 py-1.5 text-right font-medium tabular-nums">{ficha.status === "Cancelada" ? 0 : Number(i.saldo)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.precoUnitario)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
+      <ul aria-label="Peças da ficha" className="flex flex-col gap-2">
+        {ficha.itens.map((i) => (
+          <ItemDaConsulta key={i.id} imagemUrl={i.imagemUrl} produtoId={i.produtoId} nome={i.produto} referencia={i.referencia} tamanho={i.tamanho}>
+            <ValorDoItem rotulo="Enviou">{Number(i.enviada)}</ValorDoItem>
+            <ValorDoItem rotulo="Vendeu">{Number(i.vendida)}</ValorDoItem>
+            <ValorDoItem rotulo="Devolveu">{Number(i.devolvida)}</ValorDoItem>
+            <ValorDoItem rotulo="Passou">{Number(i.transferida)}</ValorDoItem>
+            <ValorDoItem rotulo="Com ele">{ficha.status === "Cancelada" ? 0 : Number(i.saldo)}</ValorDoItem>
+            <ValorDoItem rotulo="Atacado">{emReais(i.precoUnitario)}</ValorDoItem>
+          </ItemDaConsulta>
+        ))}
+      </ul>
 
       {ficha.acertos.length > 0 && (
         <section aria-label="Acertos" className="flex flex-col gap-1">
@@ -222,8 +207,6 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
           </ul>
         </section>
       )}
-
-      {ficha.observacao && <p className="text-sm text-suave">{ficha.observacao}</p>}
       </TelaDeConsulta>
 
       <Dialogo aberto={editando && !motivoParaNaoEditar} aoFechar={() => setEditando(false)} titulo={`Editar ${ficha.referencia}`} telaCheia>

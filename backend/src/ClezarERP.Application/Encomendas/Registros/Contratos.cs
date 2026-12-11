@@ -74,7 +74,7 @@ public enum SituacaoDoPrazo
     Atrasada,
 }
 
-public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid? SkuId, Guid? ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque, string? Observacao);
+public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid? SkuId, Guid? ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque, string? Observacao, string? ImagemUrl);
 
 /// <summary>Uma conta a receber da encomenda (sinal e restante), ou da venda para onde ela foi transferida.</summary>
 public sealed record RecebivelDaEncomendaDto(Guid TituloId, string Referencia, string? Meio, int Parcela, int TotalDeParcelas, DateOnly Vencimento, decimal Valor, decimal ValorBaixado, string Status, string Origem);

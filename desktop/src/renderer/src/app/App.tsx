@@ -56,7 +56,6 @@ import { EditarProdutosEmLote } from "@/features/estoque/edicao-em-lote/EditarPr
 import { EspelhosDeImpressao } from "@/features/impressao/EspelhosDeImpressao";
 import { VisualizadorDeImpressao } from "@/shared/impressao/VisualizadorDeImpressao";
 import { Inventario } from "@/features/estoque/inventario/Inventario";
-import { CargaInicial } from "@/features/carga-inicial/CargaInicial";
 import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
 import { ComprasLista } from "@/features/compras/registros/ComprasLista";
 import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
@@ -226,7 +225,6 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "estoque/editar-produtos-em-lote") return <EditarProdutosEmLote />;
   if (rota === "empresa/espelhos-de-impressao") return <EspelhosDeImpressao />;
   if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
-  if (rota === "estoque/carga-inicial") return <CargaInicial />;
   if (rota === "estoque/saldos") return <SaldosLista />;
   if (rota === "estoque/movimentacoes") return <MovimentacoesLista />;
   if (rota === "estoque/inventario") return <Inventario />;

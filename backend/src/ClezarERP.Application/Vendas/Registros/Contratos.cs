@@ -60,7 +60,8 @@ public sealed record ItemDeVendaDto(
     decimal Total,
     OrigemDoItem Origem,
     int Devolvida,
-    decimal ValorNaVenda);
+    decimal ValorNaVenda,
+    string? ImagemUrl);
 
 /// <summary>Uma parcela a receber (ou já recebida) que a venda gerou, com a taxa e o líquido previsto.</summary>
 public sealed record PagamentoDaVendaDto(

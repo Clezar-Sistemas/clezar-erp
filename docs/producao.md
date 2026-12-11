@@ -19,8 +19,6 @@ Detalhes e restauração em [backup.md](backup.md).
 Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md); copie os arquivos do release para `infra/updates/`. Em cada computador, instale e informe o endereço do Tailscale.
 
 ## 4. Dados
-Cadastre a empresa, os usuários, as contas bancárias (com o saldo de hoje), os meios de pagamento e as categorias. Depois, nesta ordem:
-1. Estoque → Importar produtos (com o saldo contado, sem as peças que estão com revendedores).
-2. Estoque → Carga inicial: clientes, revendedores, contas a receber, contas a pagar, fichas abertas e encomendas.
+Cadastre a empresa, os usuários, as contas bancárias (com o saldo de hoje), os meios de pagamento e as categorias. Depois, traga os produtos em Estoque → Importar produtos (com o saldo contado, sem as peças que estão com revendedores).
 
-Use "Conferir" antes de "Importar"; cada planilha entra por inteiro ou não entra.
+Clientes, revendedores, contas, fichas e encomendas em aberto são lançados pelas telas do sistema.

@@ -22,7 +22,7 @@ export function DicaDeAjuda({ texto, id }: { texto: string; id?: string }) {
       <span
         id={idDoTexto}
         role="tooltip"
-        className="pointer-events-none invisible absolute left-0 top-full z-20 mt-1 w-max max-w-64 rounded-padrao border border-borda bg-cartao px-2 py-1 text-xs font-normal normal-case text-texto shadow-md group-focus-within:visible group-hover:visible"
+        className="pointer-events-none invisible absolute left-0 top-full z-20 mt-1 w-max max-w-64 whitespace-normal rounded-padrao border border-borda bg-cartao px-2 py-1 text-xs font-normal normal-case text-texto shadow-md group-focus-within:visible group-hover:visible"
       >
         {texto}
       </span>

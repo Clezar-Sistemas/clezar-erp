@@ -12,6 +12,8 @@ interface Props {
   largura?: string;
   /** Ocupa a área de conteúdo, como uma tela: o conteúdo cuida das próprias margens e da rolagem. */
   telaCheia?: boolean;
+  /** Na tela cheia, o conteúdo traz o próprio cabeçalho (com o voltar): o título fica só para leitores de tela. */
+  semCabecalho?: boolean;
   children: ReactNode;
 }
 
@@ -20,7 +22,7 @@ interface Props {
  * Ao abrir, o foco vai para o primeiro elemento marcado com `data-foco-inicial` (se houver; senão, para o primeiro foco do
  * diálogo, como o navegador faz). Clicar fora da caixa fecha; clicar em qualquer parte dela, não.
  */
-export function Dialogo({ aberto, aoFechar, titulo, largura, telaCheia = false, children }: Props) {
+export function Dialogo({ aberto, aoFechar, titulo, largura, telaCheia = false, semCabecalho = false, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
 
@@ -62,6 +64,11 @@ export function Dialogo({ aberto, aoFechar, titulo, largura, telaCheia = false, 
           : cn("m-auto w-full max-w-md rounded-padrao border border-borda bg-cartao p-6 shadow-lg", largura),
       )}
     >
+      {semCabecalho ? (
+        <h2 id={idTitulo} className="sr-only">
+          {titulo}
+        </h2>
+      ) : (
       <div className={cn("flex items-start justify-between gap-4", telaCheia && "items-center border-b border-borda bg-cartao px-6 py-3")}>
         <h2 id={idTitulo} className="text-lg font-semibold">
           {titulo}
@@ -76,6 +83,7 @@ export function Dialogo({ aberto, aoFechar, titulo, largura, telaCheia = false, 
           <IconeFechar />
         </button>
       </div>
+      )}
       <div className={telaCheia ? "min-h-0 flex-1" : "mt-3"}>{children}</div>
     </dialog>,
     telaCheia ? tela.destino : document.body,

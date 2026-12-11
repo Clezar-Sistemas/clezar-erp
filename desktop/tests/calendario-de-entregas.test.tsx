@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { agruparPorDia, diasDaJanela, faixaDaJanela, inicioDaJanela, pontosDoDia, situacaoNoCalendario, somarDias } from "@/features/encomendas/calendario/calendario";
@@ -104,6 +104,39 @@ describe("CalendarioDeEntregas", () => {
     const painel = screen.getByRole("region", { name: "Encomendas do dia" });
     expect(within(painel).getByText(/ENC-000001 · Maria/)).toBeInTheDocument();
     expect(within(painel).getByText("Fabricado parcialmente")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("rolar corre as semanas no mês e os dias na semana, a cada linha ou coluna inteira que passa", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 24, 10));
+    // O jsdom não calcula posições: cada linha mede 100 e cada coluna, 80.
+    const medida = (propriedade: "offsetTop" | "offsetLeft", tamanho: number) =>
+      vi.spyOn(HTMLElement.prototype, propriedade, "get").mockImplementation(function (this: HTMLElement) {
+        return [...(this.closest(".overflow-auto, .overflow-y-auto")?.querySelectorAll("[data-passo]") ?? [])].indexOf(this) * tamanho;
+      });
+    const topo = medida("offsetTop", 100);
+    const lado = medida("offsetLeft", 80);
+    montar([]);
+    const grade = (await screen.findByRole("button", { name: "15/11/2026" })).closest<HTMLElement>(".overflow-y-auto")!;
+    expect(grade.scrollTop).toBe(200); // parada nas semanas visíveis, com duas de folga em cima
+    grade.scrollTop = 250;
+    fireEvent.scroll(grade);
+    expect(screen.getByText("15 de nov – 19 de dez de 2026")).toBeInTheDocument(); // meia linha ainda não troca
+    grade.scrollTop = 330;
+    fireEvent.scroll(grade);
+    expect(screen.getByText("22 de nov – 26 de dez de 2026")).toBeInTheDocument();
+    expect(grade.scrollTop).toBe(230); // o que passou da linha continua à vista
+
+    await userEvent.setup({ advanceTimers: () => undefined }).click(screen.getByRole("button", { name: "Semana" }));
+    expect(screen.getByText("22 de nov – 28 de nov de 2026")).toBeInTheDocument();
+    const quadro = screen.getByRole("table").parentElement!;
+    quadro.scrollLeft = 240;
+    fireEvent.scroll(quadro);
+    expect(screen.getByText("23 de nov – 29 de nov de 2026")).toBeInTheDocument();
+    expect(quadro.scrollLeft).toBe(160);
+    topo.mockRestore();
+    lado.mockRestore();
     vi.useRealTimers();
   });
 

@@ -37,8 +37,8 @@ function umaFicha(sobre: Partial<Ficha> = {}): Ficha {
     id: "f1", numero: 1, referencia: "FIC-000001", dataDeEnvio: "2026-11-16", prazoDeAcerto: "2026-12-16", comissaoPercentual: 10, revendedorId: "r1", revendedor: "Maria Revendedora", status: "Aberta",
     atrasada: false, observacao: null, canceladaEm: null, motivoDoCancelamento: null, emPoder: 10, valorEmPoder: 400,
     itens: [
-      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", enviada: 6, vendida: 0, devolvida: 0, transferida: 0, saldo: 6, precoUnitario: 40 },
-      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", enviada: 4, vendida: 0, devolvida: 0, transferida: 0, saldo: 4, precoUnitario: 40 },
+      { id: "i1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", enviada: 6, vendida: 0, devolvida: 0, transferida: 0, saldo: 6, precoUnitario: 40, imagemUrl: null },
+      { id: "i2", ordem: 2, skuId: "s-m", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "M", enviada: 4, vendida: 0, devolvida: 0, transferida: 0, saldo: 4, precoUnitario: 40, imagemUrl: null },
     ],
     acertos: [],
     ...sobre,

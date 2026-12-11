@@ -47,6 +47,10 @@ export function inicioDaJanela(hoje: string): string {
 
 export const SEMANAS_DA_JANELA = 5;
 
+/** O que se desenha (e se carrega) a mais de cada lado da janela, para a rolagem já ter o que mostrar. */
+export const SEMANAS_DE_FOLGA = 2;
+export const DIAS_DE_FOLGA = 2;
+
 export interface DiaDoCalendario {
   iso: string;
   dia: number;
@@ -108,12 +112,21 @@ export function horaCheia(e: Pick<EncomendaResumo, "horaDeEntrega">): number | n
   return e.horaDeEntrega ? Number(e.horaDeEntrega.slice(0, 2)) : null;
 }
 
-/** As linhas da semana: o horário comercial (8h às 18h), esticado até o que houver antes ou depois. */
+/** A última linha de hora da semana; o que for combinado depois dela vai para o pós-expediente. */
+const ULTIMA_HORA = 18;
+export const POS_EXPEDIENTE = "pos";
+
+/** A linha da semana em que a encomenda aparece: a hora cheia, o pós-expediente ou, sem hora combinada, nulo. */
+export function linhaDaSemana(e: Pick<EncomendaResumo, "horaDeEntrega">): number | typeof POS_EXPEDIENTE | null {
+  const hora = horaCheia(e);
+  return hora !== null && hora > ULTIMA_HORA ? POS_EXPEDIENTE : hora;
+}
+
+/** As horas da semana: o horário comercial (8h às 18h), começando antes se houver entrega mais cedo. */
 export function horasDaSemana(itens: EncomendaNoDia[]): number[] {
   const marcadas = itens.map((i) => horaCheia(i.encomenda)).filter((h): h is number => h !== null);
   const primeira = Math.min(8, ...marcadas);
-  const ultima = Math.max(18, ...marcadas);
-  return Array.from({ length: ultima - primeira + 1 }, (_, i) => primeira + i);
+  return Array.from({ length: ULTIMA_HORA - primeira + 1 }, (_, i) => primeira + i);
 }
 
 /** Na ordem do relógio; o que não tem hora vai para o fim. */

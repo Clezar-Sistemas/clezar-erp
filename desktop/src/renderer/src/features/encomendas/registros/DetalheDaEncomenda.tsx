@@ -5,11 +5,13 @@ import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
-import { TelaDeConsulta } from "@/shared/pdv/TelaDeConsulta";
-import { Carregando } from "@/shared/ui/Estados";
+import { IconeCartao, IconeImprimir, IconeNota, IconeUsuario, IconeEsquerda } from "@/shared/ui/icones";
+import { BlocoLateral, LinhaDoResumo } from "@/shared/pdv/TelaDeLancamento";
+import { emReais } from "@/shared/relatorios/quadro";
+import { useBloqueioDeNavegacao } from "@/app/navegacao";
+import { CarregandoConsulta, TelaDeConsulta } from "@/shared/pdv/TelaDeConsulta";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import type { AcaoNoDetalhe } from "./acoes";
 import { pedidoDaEncomenda } from "./pedido";
@@ -17,10 +19,9 @@ import { EditarEncomenda } from "./EditarEncomenda";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { cancelarEncomenda, iniciarProducao, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
 import { EntregarEncomenda } from "./EntregarEncomenda";
-import { ProducaoDaEncomenda } from "./ProducaoDaEncomenda";
+import { ItemDaConsultaDaEncomenda } from "./ItemDaConsultaDaEncomenda";
+import { useProducaoDaEncomenda } from "./useProducaoDaEncomenda";
 import { quandoSeEntrega, rotuloDoStatus } from "./valores";
-
-const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
 const TOM_DO_STATUS: Record<StatusDaEncomenda, TomDoSelo> = { Aberta: "neutro", EmProducao: "alerta", Pronta: "sucesso", Entregue: "sucesso", Cancelada: "neutro" };
 const ROTULO_DO_RECEBIVEL: Record<string, string> = { Aberto: "A receber", Parcial: "Parcial", Quitado: "Recebido", Cancelado: "Cancelado", Substituido: "Substituído" };
@@ -38,7 +39,7 @@ interface Props {
 /** A encomenda por inteiro (itens, recebíveis e entregas) e as operações: produção, entrega, aviso por WhatsApp e cancelamento. */
 export function DetalheDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: Props) {
   return (
-    <Dialogo aberto={encomendaId !== null} aoFechar={aoFechar} titulo="Encomenda" telaCheia>
+    <Dialogo aberto={encomendaId !== null} aoFechar={aoFechar} titulo="Encomenda" telaCheia semCabecalho>
       {encomendaId && <ConteudoDaEncomenda key={encomendaId} encomendaId={encomendaId} aoFechar={aoFechar} aoMudar={aoMudar} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
@@ -48,7 +49,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
   const notificar = useNotificar();
   const imprimir = useImprimirDocumento();
   const [encomenda, setEncomenda] = useState<Encomenda | null>(null);
-  const [produzindo, setProduzindo] = useState(acaoInicial === "produzir");
   const [entregando, setEntregando] = useState(acaoInicial === "entregar");
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [editando, setEditando] = useState(acaoInicial === "editar");
@@ -56,6 +56,12 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
   const [gerarEstoque, setGerarEstoque] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [avisando, setAvisando] = useState(acaoInicial === "avisar");
+
+  const producao = useProducaoDaEncomenda(encomenda, (atualizada) => {
+    aoMudar();
+    setEncomenda(atualizada);
+  });
+  useBloqueioDeNavegacao(producao.digitando);
 
   function recarregar() {
     void obterEncomenda(encomendaId).then(({ registro }) => registro && setEncomenda(registro));
@@ -113,27 +119,39 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
     }
   }
 
-  if (!encomenda) return <Carregando rotulo="Carregando a encomenda" linhas={5} />;
+  if (!encomenda) return <CarregandoConsulta rotulo="Carregando a encomenda" aoVoltar={aoFechar} />;
 
   const emAndamento = encomenda.status === "Aberta" || encomenda.status === "EmProducao" || encomenda.status === "Pronta";
   const temEntrega = encomenda.itens.some((i) => Number(i.entregue) > 0);
   const temPronta = encomenda.itens.some((i) => Number(i.disponivel) > 0);
   const temFabricado = encomenda.itens.some((i) => !i.doEstoque && Number(i.fabricada) > 0);
   const temProducao = encomenda.itens.some((i) => !i.doEstoque);
+  const primeiroAProduzir = encomenda.itens.find((i) => !i.doEstoque)?.id;
+  const pecas = encomenda.itens.reduce((soma, i) => soma + Number(i.solicitada), 0);
   const podeAvisar = (encomenda.status === "EmProducao" || encomenda.status === "Pronta") && temPronta;
 
   const lateral = (
     <>
-      <p className="text-sm">
-        Total <span className="font-semibold tabular-nums">{emReais(encomenda.total)}</span>
-        <span className="text-suave"> · já recebido {emReais(encomenda.recebido)}</span>
-      </p>
+      <BlocoLateral fixo titulo="Encomenda" icone={<IconeUsuario />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Cliente" valor={encomenda.cliente} />
+          <LinhaDoResumo rotulo="Data do pedido" valor={formatarData(encomenda.dataDoPedido)} />
+          <LinhaDoResumo rotulo="Entrega" valor={quandoSeEntrega(encomenda.previsaoDeEntrega, encomenda.horaDeEntrega)} />
+        </dl>
+        {encomenda.observacao && <p className="mt-2 text-sm text-suave">{encomenda.observacao}</p>}
+      </BlocoLateral>
+      <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Peças" valor={pecas} />
+          <LinhaDoResumo rotulo="Já recebido" valor={emReais(encomenda.recebido)} />
+          <LinhaDoResumo rotulo="Total da encomenda" valor={emReais(encomenda.total)} forte />
+        </dl>
+      </BlocoLateral>
       {encomenda.recebiveis.length > 0 && (
-        <section aria-label="Recebíveis" className="flex flex-col gap-1">
-          <h3 className="text-sm font-medium">Contas a receber</h3>
-          <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
+        <BlocoLateral titulo="Contas a receber" icone={<IconeCartao />}>
+          <ul aria-label="Recebíveis" className="flex flex-col divide-y divide-borda text-sm">
             {encomenda.recebiveis.map((r) => (
-              <li key={r.tituloId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+              <li key={r.tituloId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
                   {r.meio ?? "Restante"} · {r.referencia} · {r.status === "Quitado" ? "recebido" : `vence ${formatarData(r.vencimento)}`}
                 </span>
@@ -144,7 +162,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
               </li>
             ))}
           </ul>
-        </section>
+        </BlocoLateral>
       )}
     </>
   );
@@ -153,6 +171,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
     <>
       <TelaDeConsulta
         titulo={`${encomenda.referencia} · ${encomenda.cliente}`}
+        aoVoltar={aoFechar}
         subtitulo={<>
           Pedida em {formatarData(encomenda.dataDoPedido)} · entrega prevista para {quandoSeEntrega(encomenda.previsaoDeEntrega, encomenda.horaDeEntrega)}
         </>}
@@ -194,9 +213,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
       ) : (
         <div className="flex flex-wrap justify-end gap-3">
           <VerHistorico entidade="Encomenda" id={encomenda.id} />
-          <Button type="button" variante="contorno" onClick={() => void imprimir(pedidoDaEncomenda(encomenda))}>
-            Pedido em PDF
-          </Button>
           <Button type="button" variante="contorno" motivoDesabilitado={emAndamento ? undefined : "Só se edita a encomenda em andamento."} onClick={() => setEditando(true)}>
             Editar
           </Button>
@@ -216,8 +232,8 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" variante="contorno" motivoDesabilitado={temProducao ? undefined : "Todas as peças saem do estoque: não há o que produzir."} onClick={() => setProduzindo(true)}>
-              Registrar produção
+            <Button type="button" variante="contorno" motivoDesabilitado={!temProducao ? "Todas as peças saem do estoque: não há o que produzir." : producao.salvando ? "Registrando..." : producao.motivo} onClick={() => void producao.registrar()}>
+              {producao.salvando ? "Registrando..." : "Registrar produção"}
             </Button>
           )}
           {emAndamento && (
@@ -225,53 +241,25 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
               Entregar
             </Button>
           )}
-          <Button type="button" variante="fantasma" onClick={aoFechar}>
-            Fechar
-          </Button>
         </div>
       )}
+        imprimir={{ aoClicar: () => void imprimir(pedidoDaEncomenda(encomenda)) }}
       >
-
-
       {encomenda.status === "Cancelada" && (
         <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
           Cancelada{encomenda.canceladaEm ? ` em ${formatarData(encomenda.canceladaEm)}` : ""}: {encomenda.motivoDoCancelamento}
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-borda bg-cartao">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">Itens da encomenda</caption>
-          <thead className="sticky top-0 bg-fundo text-left text-xs text-suave">
-            <tr>
-              <th scope="col" className="px-3 py-1.5 font-normal">Produto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Pedido</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Pronto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Entregue</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">A entregar</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Preço</th>
-            </tr>
-          </thead>
-          <tbody>
-            {encomenda.itens.map((i) => (
-              <tr key={i.id} className="border-t border-borda">
-                <td className="px-3 py-1.5">
-                  {i.referencia} · {i.produto} · {i.tamanho}
-                  {i.observacao && <span className="block text-xs text-suave">{i.observacao}</span>}
-                  {i.doEstoque && <span className="ml-2 text-xs text-suave">do estoque</span>}
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.solicitada)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.fabricada)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.entregue)}</td>
-                <td className="px-3 py-1.5 text-right font-medium tabular-nums">{Number(i.disponivel)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.precoUnitario)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-
+      <ul aria-label="Peças da encomenda" className="flex flex-col gap-2">
+        {encomenda.itens.map((i) => (
+          <ItemDaConsultaDaEncomenda
+            key={i.id}
+            item={i}
+            producao={emAndamento && !i.doEstoque ? { valor: producao.valor(i.id), focar: acaoInicial === "produzir" && i.id === primeiroAProduzir, aoMudar: (valor) => producao.mudar(i.id, valor) } : undefined}
+          />
+        ))}
+      </ul>
 
       {encomenda.entregas.length > 0 && (
         <section aria-label="Entregas" className="flex flex-col gap-1">
@@ -291,8 +279,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
           </ul>
         </section>
       )}
-
-      {encomenda.observacao && <p className="text-sm text-suave">{encomenda.observacao}</p>}
       </TelaDeConsulta>
 
       <EditarEncomenda
@@ -302,14 +288,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
           setEncomenda(atualizada);
           setEditando(false);
           aoMudar();
-        }}
-      />
-      <ProducaoDaEncomenda
-        encomenda={produzindo ? encomenda : null}
-        aoFechar={() => setProduzindo(false)}
-        aoRegistrada={(atualizada) => {
-          aoMudar();
-          setEncomenda(atualizada);
         }}
       />
       <EnviarPorWhatsapp

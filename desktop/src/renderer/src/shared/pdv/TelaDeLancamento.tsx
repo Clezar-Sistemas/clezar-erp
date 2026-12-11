@@ -11,8 +11,8 @@ interface Props {
   titulo: string;
   /** O que se preenche: dados, busca de produtos e itens. */
   children: ReactNode;
-  /** A coluna da direita, sempre à vista: totais e pagamentos. */
-  lateral: ReactNode;
+  /** A coluna da direita, sempre à vista: totais e pagamentos. Sem ela, os campos ficam centralizados, como nos cadastros. */
+  lateral?: ReactNode;
   rotuloDoRegistrar: string;
   rotuloRegistrando: string;
   /** Por que registrar ainda não pode; vazio quando pode. */
@@ -41,7 +41,7 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
 
   return (
     <form className="flex min-h-full flex-col bg-fundo-suave" noValidate aria-label={titulo} aria-busy={salvando} onSubmit={aoEnviar}>
-      <div className={cn("flex-1", colunasComPainel(lateralRecolhida))}>
+      <div className={cn("flex-1", lateral ? colunasComPainel(lateralRecolhida) : "flex flex-col")}>
         <div className="flex min-w-0 flex-col">
           {/* No alto da coluna da esquerda, como nos cadastros: voltar, o título e o estado. O painel da direita sobe até o topo. */}
           <div className="superficie-de-trabalho sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-3">
@@ -54,20 +54,22 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
               </span>
             )}
           </div>
-          <div className="min-w-0 flex-1 px-6 pb-6 pt-2">
-            <div className="passo-de-lancamento flex w-full flex-col gap-6">{children}</div>
+          <div className={cn("min-w-0 flex-1 px-6", lateral ? "pb-6 pt-2" : "py-8")}>
+            <div className={cn("flex w-full flex-col gap-6", lateral ? "passo-de-lancamento" : "mx-auto max-w-[46.5rem]")}>{children}</div>
           </div>
         </div>
-        <PainelLateral titulo="Resumo" semCabecalho recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
-          {/* Os blocos do resumo são faixas soltas no painel, separadas por uma linha fina: sem cartões dentro do painel. */}
-          <div className="flex flex-col [&>section:first-child]:pt-0 [&>section:last-child]:border-b-0 [&>section]:border-b [&>section]:border-borda [&>section]:py-6">{lateral}</div>
-          {imprimir && (
-            <Button type="button" variante="contorno" className="h-11 w-full gap-2 rounded-full [&_svg]:size-4" lado="acima" motivoDesabilitado={imprimir.motivoDesabilitado} onClick={imprimir.aoClicar}>
-              <IconeImprimir />
-              Imprimir
-            </Button>
-          )}
-        </PainelLateral>
+        {lateral && (
+          <PainelLateral titulo="Resumo" semCabecalho recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
+            {/* Os blocos do resumo são faixas soltas no painel, separadas por uma linha fina: sem cartões dentro do painel. */}
+            <div className="flex flex-col [&>section:first-child]:pt-0 [&>section:last-child]:border-b-0 [&>section]:border-b [&>section]:border-borda [&>section]:py-6">{lateral}</div>
+            {imprimir && (
+              <Button type="button" variante="contorno" className="h-11 w-full gap-2 rounded-full [&_svg]:size-4" lado="acima" motivoDesabilitado={imprimir.motivoDesabilitado} onClick={imprimir.aoClicar}>
+                <IconeImprimir />
+                Imprimir
+              </Button>
+            )}
+          </PainelLateral>
+        )}
       </div>
 
       <div data-rodape-do-formulario="" className="superficie-de-trabalho sticky bottom-0 z-10 border-t border-borda bg-cartao">
