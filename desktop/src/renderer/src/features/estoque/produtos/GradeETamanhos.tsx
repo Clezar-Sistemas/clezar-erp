@@ -44,6 +44,13 @@ export function GradeETamanhos({ form, registro, atualizando, tamanhosDaGrade, c
     <SecaoDoFormulario icone={<IconeGrade />} titulo="Grade e tamanhos" className="items-start sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
       <div className="flex flex-col items-start gap-3">
         {campoDaGrade}
+        {/* Nomeiam as duas linhas de preço da direita: cada uma na altura do seu campo (o mt-0.5 completa o cartão do tamanho, mais alto que o campo da grade). */}
+        {comPrecoPorTamanho && tamanhos.length > 0 && (
+          <div aria-hidden="true" className="mt-0.5 flex flex-col gap-2 text-[0.8125rem] font-medium text-texto">
+            <span className="flex h-[2.875rem] items-center">Varejo</span>
+            <span className="flex h-[2.875rem] items-center">Atacado</span>
+          </div>
+        )}
         {existente && (
           <Button type="button" variante="fantasma" tamanho="pequeno" onClick={() => setMovimentando(true)}>
             <IconeCaixa aria-hidden="true" className="size-4" />
@@ -99,7 +106,6 @@ export function GradeETamanhos({ form, registro, atualizando, tamanhosDaGrade, c
             ))}
           </ul>
         )}
-        {comPrecoPorTamanho && tamanhos.length > 0 && <p className="text-xs text-suave">Em cada tamanho: preço de varejo e, abaixo, o de atacado. Em branco (R$ 0,00), vale o preço do produto.</p>}
       </div>
 
       {existente && registro && <MovimentarEstoque produtoId={movimentando ? registro.id : null} aoFechar={() => setMovimentando(false)} aoMovimentar={(p) => setSkus(p.skus)} />}

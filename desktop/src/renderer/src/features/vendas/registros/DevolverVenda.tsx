@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { motivoDosMeios } from "@/shared/pdv/tipos";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -54,6 +55,7 @@ function FormularioDaDevolucao({ venda, aoFechar, aoDevolvida }: Props & { venda
   const motivoDeNaoDevolver = !algum ? "Informe o que voltou."
     : acima ? `${acima.referencia} ${acima.tamanho}: só dá para devolver ${disponivel(acima)}.`
     : aPagar > 0 && pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de cada pagamento."
+    : aPagar > 0 && motivoDosMeios(pagamentos, meiosRegistrados) ? motivoDosMeios(pagamentos, meiosRegistrados)
     : aPagar > 0 && restanteDosPagamentos(aPagar, pagamentos) !== 0 ? "Os pagamentos precisam fechar a diferença."
     : emDinheiro > 0 && contaId === "" ? "Escolha de qual conta sai o dinheiro."
     : motivo.trim().length < 3 ? "Explique o motivo."

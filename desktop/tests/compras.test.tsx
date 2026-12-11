@@ -77,7 +77,7 @@ describe("nova compra", () => {
     const aoRegistrada = vi.fn();
     render(
       <Tela>
-        <NovaCompra aberto aoFechar={vi.fn()} aoRegistrada={aoRegistrada} />
+        <NovaCompra aoFechar={vi.fn()} aoRegistrada={aoRegistrada} />
       </Tela>,
     );
 
@@ -104,7 +104,7 @@ describe("nova compra", () => {
   it("mostra o total e a prévia das parcelas enquanto se digita", async () => {
     render(
       <Tela>
-        <NovaCompra aberto aoFechar={vi.fn()} aoRegistrada={vi.fn()} />
+        <NovaCompra aoFechar={vi.fn()} aoRegistrada={vi.fn()} />
       </Tela>,
     );
 
@@ -120,7 +120,7 @@ describe("nova compra", () => {
     api.registrarCompra.mockResolvedValue({ ok: true, registro: umaCompra() });
     render(
       <Tela>
-        <NovaCompra aberto aoFechar={vi.fn()} aoRegistrada={vi.fn()} />
+        <NovaCompra aoFechar={vi.fn()} aoRegistrada={vi.fn()} />
       </Tela>,
     );
 
@@ -143,7 +143,7 @@ describe("nova compra", () => {
   it("não registra sem item, e Enter no último campo abre outra linha", async () => {
     render(
       <Tela>
-        <NovaCompra aberto aoFechar={vi.fn()} aoRegistrada={vi.fn()} />
+        <NovaCompra aoFechar={vi.fn()} aoRegistrada={vi.fn()} />
       </Tela>,
     );
 
@@ -159,7 +159,7 @@ describe("nova compra", () => {
     const aoRegistrada = vi.fn();
     render(
       <Tela>
-        <NovaCompra aberto aoFechar={vi.fn()} aoRegistrada={aoRegistrada} />
+        <NovaCompra aoFechar={vi.fn()} aoRegistrada={aoRegistrada} />
       </Tela>,
     );
 

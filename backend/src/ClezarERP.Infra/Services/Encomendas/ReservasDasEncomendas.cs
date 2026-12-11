@@ -14,8 +14,8 @@ public sealed class ReservasDasEncomendas(ClezarDbContext db) : IReservasDeEstoq
 {
     public async Task<IReadOnlyDictionary<Guid, int>> PorSkuAsync(IReadOnlyCollection<Guid> skuIds, CancellationToken ct) =>
         await db.ItensDeEncomenda
-            .Where(i => i.DoEstoque && i.Encomenda.Status != StatusDaEncomenda.Cancelada && i.Entregue < i.Solicitada && skuIds.Contains(i.SkuId))
-            .GroupBy(i => i.SkuId)
+            .Where(i => i.DoEstoque && i.Encomenda.Status != StatusDaEncomenda.Cancelada && i.Entregue < i.Solicitada && skuIds.Contains(i.SkuId!.Value))
+            .GroupBy(i => i.SkuId!.Value)
             .Select(g => new { g.Key, Quantidade = g.Sum(i => i.Solicitada - i.Entregue) })
             .ToDictionaryAsync(x => x.Key, x => x.Quantidade, ct);
 

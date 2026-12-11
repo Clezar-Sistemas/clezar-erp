@@ -26,3 +26,9 @@ export async function salvarPdf(nomeSugerido: string, deps: DependenciasDoPdf): 
   deps.mostrar(destino);
   return { ok: true };
 }
+
+/** O que a janela de impressão do sistema respondeu; desistir não é erro. */
+export function resultadoDaImpressao(ok: boolean, motivo: string): ResultadoDoPdf {
+  if (ok) return { ok: true };
+  return /cancel/i.test(motivo) ? { ok: false, cancelado: true } : { ok: false, erro: "Não foi possível imprimir. Confira a impressora." };
+}

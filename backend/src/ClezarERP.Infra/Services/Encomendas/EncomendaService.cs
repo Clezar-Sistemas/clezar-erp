@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Encomendas.Registros;
+using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Vendas.Configuracao;
@@ -14,6 +15,7 @@ using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using ClezarERP.Infra.Services.Comum;
+using ClezarERP.Infra.Services.Estoque;
 using ClezarERP.Infra.Services.Financeiro;
 using ClezarERP.Infra.Services.Vendas;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +35,7 @@ public sealed class EncomendaService(
     IRegistradorDeVendaDeDocumento vendas,
     IConfiguracaoDeVendasService configuracao,
     IReservasDeEstoque reservas,
+    IArmazenamentoDeImagens armazenamento,
     TimeProvider relogio) : IEncomendaService
 {
     private DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
@@ -104,7 +107,8 @@ public sealed class EncomendaService(
             e.Itens.Sum(i => i.Fabricada),
             e.Itens.Sum(i => i.Entregue),
             e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario),
-            e.ProducaoIniciadaEm);
+            e.ProducaoIniciadaEm,
+            e.HoraDeEntrega);
 
     public async Task<TotaisDeEncomendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
@@ -125,8 +129,8 @@ public sealed class EncomendaService(
     {
         var encomenda = await db.Encomendas.AsNoTracking()
             .Include(e => e.Cliente)
-            .Include(e => e.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Produto)
-            .Include(e => e.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Tamanho)
+            .Include(e => e.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Produto)
+            .Include(e => e.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Tamanho)
             .AsSplitQuery()
             .FirstOrDefaultAsync(e => e.Id == id, ct);
         if (encomenda is null)
@@ -144,6 +148,8 @@ public sealed class EncomendaService(
             .GroupBy(i => new { i.VendaId, i.Venda.Numero, i.Venda.Data, i.Venda.Status })
             .Select(g => new { g.Key.VendaId, g.Key.Numero, g.Key.Data, g.Key.Status, Pecas = g.Sum(i => i.Quantidade) })
             .ToListAsync(ct);
+
+        var fotos = await FotosPrincipais.DosProdutosAsync(db, armazenamento, encomenda.Itens.Where(i => i.Sku != null).Select(i => i.Sku!.ProdutoId), ct);
 
         var config = await configuracao.ObterAsync(ct);
         var hoje = Hoje;
@@ -168,11 +174,12 @@ public sealed class EncomendaService(
             encomenda.MotivoDoCancelamento,
             encomenda.Total,
             titulos.Where(t => t.Status != StatusDoTitulo.Cancelado).Sum(t => t.ValorBaixado),
-            [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total, i.DoEstoque))],
-            [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
+            [.. encomenda.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeEncomendaDto(i.Id, i.Ordem, i.SkuId, i.Sku?.ProdutoId, i.Sku?.Produto.Referencia ?? ItemDeVenda.ReferenciaSobMedida, i.Sku?.Produto.Nome ?? i.Descricao!, i.Sku?.Tamanho.Nome ?? i.TamanhoLivre ?? "—", i.Solicitada, i.Fabricada, i.Entregue, i.Disponivel, i.PrecoUnitario, i.Total, i.DoEstoque, i.Observacao, i.Sku is null ? null : fotos.GetValueOrDefault(i.Sku.ProdutoId)))],
+            [.. titulos.Where(t => t.Status != StatusDoTitulo.Substituido).Select(t => new RecebivelDaEncomendaDto(t.Id, Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas), t.MeioDePagamento?.Nome, t.Parcela, t.TotalDeParcelas, t.Vencimento, t.Valor, t.ValorBaixado, t.Status.ToString(), t.OrigemTipo ?? ""))],
             [.. entregas.OrderBy(v => v.Data).ThenBy(v => v.Numero).Select(v => new EntregaDaEncomendaDto(v.VendaId, Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), v.Numero), v.Data, v.Pecas, v.Status == StatusDaVenda.Cancelada))],
             (modelo ?? "").Replace("{cliente}", encomenda.Cliente.Nome, StringComparison.Ordinal).Replace("{referencia}", referencia, StringComparison.Ordinal),
-            encomenda.Version));
+            encomenda.Version,
+            encomenda.HoraDeEntrega));
     }
 
     public async Task<ResultadoDeEncomenda<EncomendaDto>> RegistrarAsync(EncomendaRequest dados, CancellationToken ct)
@@ -189,7 +196,7 @@ public sealed class EncomendaService(
             return ResultadoDeEncomenda.Invalido<EncomendaDto>("clienteId", "O cliente não foi encontrado ou está desativado.");
         }
 
-        var skuIds = dados.Itens.Select(i => i.SkuId).Distinct().ToList();
+        var skuIds = dados.Itens.Where(i => i.SkuId is not null).Select(i => i.SkuId!.Value).Distinct().ToList();
         var skus = await db.Skus.AsNoTracking().Include(s => s.Produto).Where(s => skuIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         if (skus.Count != skuIds.Count)
         {
@@ -208,13 +215,26 @@ public sealed class EncomendaService(
             return ResultadoDeEncomenda.Invalido<EncomendaDto>(meioInvalido.Campo, meioInvalido.Mensagem);
         }
 
-        var encomenda = new Encomenda { ClienteId = dados.ClienteId, DataDoPedido = dados.DataDoPedido, PrevisaoDeEntrega = dados.PrevisaoDeEntrega, Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim() };
+        var encomenda = new Encomenda { ClienteId = dados.ClienteId, DataDoPedido = dados.DataDoPedido, PrevisaoDeEntrega = dados.PrevisaoDeEntrega, HoraDeEntrega = dados.HoraDeEntrega, Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim() };
         var ordem = 1;
-        foreach (var item in dados.Itens.GroupBy(i => (i.SkuId, i.DoEstoque)))
+        foreach (var item in dados.Itens.GroupBy(ChaveDoItem.De))
         {
             var primeiro = item.First();
+            var chave = item.Key;
             var quantidade = item.Sum(i => i.Quantidade);
-            encomenda.Itens.Add(new ItemDeEncomenda { EncomendaId = encomenda.Id, Ordem = ordem++, SkuId = item.Key.SkuId, Solicitada = quantidade, Fabricada = item.Key.DoEstoque ? quantidade : 0, DoEstoque = item.Key.DoEstoque, PrecoUnitario = primeiro.PrecoUnitario ?? skus[item.Key.SkuId].PrecoVarejoEfetivo });
+            encomenda.Itens.Add(new ItemDeEncomenda
+            {
+                EncomendaId = encomenda.Id,
+                Ordem = ordem++,
+                SkuId = chave.SkuId,
+                Descricao = chave.Descricao,
+                TamanhoLivre = chave.Tamanho,
+                Observacao = ChaveDoItem.Observacoes(item),
+                Solicitada = quantidade,
+                Fabricada = chave.DoEstoque ? quantidade : 0,
+                DoEstoque = chave.DoEstoque,
+                PrecoUnitario = primeiro.PrecoUnitario ?? skus[chave.SkuId!.Value].PrecoVarejoEfetivo,
+            });
         }
 
         encomenda.Reavaliar();
@@ -418,7 +438,7 @@ public sealed class EncomendaService(
         }
 
         var itensDaVenda = new List<ItemDeVendaDeDocumento>();
-        itensDaVenda.AddRange(dados.Itens.Select(p => new ItemDeVendaDeDocumento(itens[p.ItemDeEncomendaId].SkuId, p.Quantidade, itens[p.ItemDeEncomendaId].PrecoUnitario, 0m, OrigemDoItem.Encomenda, p.ItemDeEncomendaId)));
+        itensDaVenda.AddRange(dados.Itens.Select(p => new ItemDeVendaDeDocumento(itens[p.ItemDeEncomendaId].SkuId, p.Quantidade, itens[p.ItemDeEncomendaId].PrecoUnitario, 0m, OrigemDoItem.Encomenda, p.ItemDeEncomendaId, itens[p.ItemDeEncomendaId].Descricao, itens[p.ItemDeEncomendaId].TamanhoLivre)));
         itensDaVenda.AddRange(dados.ItensDeEstoque.Select(e => new ItemDeVendaDeDocumento(e.SkuId, e.Quantidade, e.PrecoUnitario ?? skusDoEstoque[e.SkuId].PrecoVarejoEfetivo, e.Desconto, OrigemDoItem.Estoque, null)));
 
         var total = itensDaVenda.Sum(i => decimal.Round(i.Quantidade * i.PrecoUnitario!.Value, 2, MidpointRounding.AwayFromZero) - i.Desconto) - dados.Desconto;
@@ -475,7 +495,7 @@ public sealed class EncomendaService(
         }
 
         // As peças separadas saem do estoque agora, na venda. Vêm depois das avulsas, que não podem levar o que está separado.
-        if (await TirarSeparadasAsync([.. dados.Itens.Where(p => itens[p.ItemDeEncomendaId].DoEstoque).Select(p => new MovimentoDeSku(itens[p.ItemDeEncomendaId].SkuId, TipoDeMovimentacao.Saida, p.Quantidade))], venda.Valor!, ct) is { } semSaida)
+        if (await TirarSeparadasAsync([.. dados.Itens.Where(p => itens[p.ItemDeEncomendaId].DoEstoque).Select(p => new MovimentoDeSku(itens[p.ItemDeEncomendaId].SkuId!.Value, TipoDeMovimentacao.Saida, p.Quantidade))], venda.Valor!, ct) is { } semSaida)
         {
             return semSaida;
         }
@@ -543,11 +563,11 @@ public sealed class EncomendaService(
         }
 
         // A peça do estoque nunca saiu dele: cancelar só a libera. Só o produzido pode virar entrada.
-        var produzidos = existente.Itens.Where(i => !i.DoEstoque && i.Fabricada > 0).ToList();
+        var produzidos = existente.Itens.Where(i => !i.DoEstoque && i.SkuId != null && i.Fabricada > 0).ToList();
         if (dados.GerarEstoque && produzidos.Count > 0)
         {
             var entrada = await estoque.AplicarAsync(
-                [.. produzidos.Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Entrada, i.Fabricada))],
+                [.. produzidos.Select(i => new MovimentoDeSku(i.SkuId!.Value, TipoDeMovimentacao.Entrada, i.Fabricada))],
                 Encomenda.OrigemDosTitulos,
                 id,
                 $"Cancelamento da encomenda {Referenciar(existente.Numero)}: peças fabricadas viram estoque",
@@ -583,7 +603,7 @@ public sealed class EncomendaService(
     /// </summary>
     private async Task<string?> ConferirSePodeSepararAsync(Encomenda encomenda, CancellationToken ct)
     {
-        var pedidas = encomenda.Itens.Where(i => i.DoEstoque).ToDictionary(i => i.SkuId, i => i.Solicitada);
+        var pedidas = encomenda.Itens.Where(i => i.DoEstoque).ToDictionary(i => i.SkuId!.Value, i => i.Solicitada);
         if (pedidas.Count == 0 || (await configuracao.ObterAsync(ct)).PermitirVendaSemEstoque)
         {
             return null;
@@ -674,9 +694,9 @@ public sealed class EncomendaService(
         for (var i = 0; i < dados.Itens.Count; i++)
         {
             var item = dados.Itens[i];
-            if (item.SkuId == Guid.Empty)
+            if (ValidacaoDoItem.Conferir(item, i) is { } recusado)
             {
-                return ($"itens[{i}].skuId", "Escolha o produto e o tamanho.");
+                return recusado;
             }
 
             if (item.Quantidade is < 1 or > 99_999)

@@ -337,6 +337,9 @@ def popular(s, idx, cfg, base, n):
             pags = [{"meioDePagamentoId": dinheiro_m["id"], "valor": metade, "parcelas": 1, "bandeira": None, "primeiroVencimento": None}, {"meioDePagamentoId": pix["id"], "valor": round(total - metade, 2), "parcelas": 1, "bandeira": None, "primeiroVencimento": None}]
         else:
             pags = [{"meioDePagamentoId": (dinheiro_m or pix)["id"], "valor": total, "parcelas": 1, "bandeira": None, "primeiroVencimento": None}]
+        # Parte de quem paga em dinheiro entrega uma nota maior e leva troco.
+        if forma == "dinheiro" and dinheiro_m and i % 2 == 0 and total % 50:
+            pags[0]["troco"] = round(50 - total % 50, 2)
         v = tentar("venda", s, "POST", "/api/vendas", {
             "clienteId": rnd.choice(clientes) if i % 4 else None, "data": dia(rnd.randint(0, 75)), "origem": rnd.choice(["Balcao", "Balcao", "WhatsApp"]), "tipoDePreco": "Atacado" if atacado else "Varejo",
             "itens": itens, "desconto": desconto, "pagamentos": pags, "observacao": rnd.choice([None, None, None, "Presente", "Entrega combinada"])})
@@ -363,9 +366,15 @@ def popular(s, idx, cfg, base, n):
             q = rnd.randint(2, 6)
             itens.append({"skuId": k["id"], "quantidade": q, "precoUnitario": None, "doEstoque": False})
             total += q * d["precoVarejo"]
+        if itens and i % 3 == 0:
+            itens[0]["observacao"] = "Sem bolso e com a barra mais curta"
+        # De vez em quando, uma peça que não está no cadastro.
+        if i % 4 == 1:
+            itens.append({"skuId": None, "quantidade": 1, "precoUnitario": 189.9, "doEstoque": False, "descricao": "Pijama no tecido da cliente", "tamanho": "Sob medida", "observacao": "A cliente traz o tecido"})
+            total += 189.9
         sinal = round(total * 0.3, 2)
         e = tentar("encomenda", s, "POST", "/api/encomendas", {
-            "clienteId": rnd.choice(clientes), "dataDoPedido": dia(rnd.randint(5, 40)), "previsaoDeEntrega": dia_a_frente(rnd.randint(-5, 25)), "itens": itens,
+            "clienteId": rnd.choice(clientes), "dataDoPedido": dia(rnd.randint(5, 40)), "previsaoDeEntrega": dia_a_frente(rnd.randint(-5, 25)), "horaDeEntrega": rnd.choice([None, "09:00", "10:30", "14:00", "15:30", "17:00"]), "itens": itens,
             "pagamentos": [{"meioDePagamentoId": pix["id"], "valor": sinal, "parcelas": 1, "bandeira": None, "primeiroVencimento": None}] if pix else [], "vencimentoDoRestante": dia_a_frente(rnd.randint(10, 30)), "observacao": "Estampa personalizada" if i % 3 == 0 else None})
         if e:
             encomendas.append(e)
@@ -418,15 +427,19 @@ def popular(s, idx, cfg, base, n):
     for i, (desc, cat, valor) in enumerate([("Aluguel da loja", "Aluguel", 2800), ("Conta de energia", "Energia e água", 640), ("Folha de pagamento", "Salários", 7200), ("Campanha no Instagram", "Marketing", 450),
                                              ("Frete de matéria-prima", "Fretes", 310), ("Facção de costura", "Costura terceirizada", 1900), ("Aluguel da loja", "Aluguel", 2800), ("Conta de energia", "Energia e água", 702)]):
         p = tentar("conta a pagar", s, "POST", "/api/contas-a-pagar", {
-            "fornecedorId": rnd.choice(fornecedores), "descricao": desc, "valor": valor, "parcelas": 1, "emissao": dia(rnd.randint(5, 70)), "primeiroVencimento": dia(rnd.randint(-15, 60)) if i % 2 else dia_a_frente(rnd.randint(1, 25)),
+            "fornecedorId": rnd.choice(fornecedores), "descricao": desc, "valor": valor, "parcelas": 3 if cat in ("Fretes", "Marketing") else 1, "emissao": dia(rnd.randint(5, 70)), "primeiroVencimento": dia(rnd.randint(-15, 60)) if i % 2 else dia_a_frente(rnd.randint(1, 25)),
             "condicaoDePagamentoId": None, "categoriaFinanceiraId": cat_fin[cat], "observacao": None})
         if p:
             pagar += p if isinstance(p, list) else [p]
     for caminho, lista in (("contas-a-receber", receber), ("contas-a-pagar", pagar)):
-        for t in lista[::2]:
+        for i, t in enumerate(lista[::2]):
             valor = t["saldo"]
             if valor:
-                tentar("baixa", s, "POST", f"/api/{caminho}/{t['id']}/baixas", {"data": dia(rnd.randint(0, 20)), "valor": valor, "juros": 0, "multa": 0, "desconto": 0, "taxa": None, "contaBancariaId": conta["id"], "meioDePagamentoId": pix["id"] if pix else None, "observacao": None})
+                meio = dinheiro_m if dinheiro_m and i % 3 == 0 else pix
+                baixa = {"data": dia(rnd.randint(0, 20)), "valor": valor, "juros": 0, "multa": 0, "desconto": 0, "taxa": None, "contaBancariaId": conta["id"], "meioDePagamentoId": meio["id"] if meio else None, "observacao": None}
+                if caminho == "contas-a-receber" and meio is dinheiro_m and valor % 50:
+                    baixa["troco"] = round(50 - valor % 50, 2)
+                tentar("baixa", s, "POST", f"/api/{caminho}/{t['id']}/baixas", baixa)
     for nome_r, valor, dv in [("Aluguel da loja", 2800, 5), ("Internet e telefone", 190, 10), ("Contador", 650, 15)]:
         tentar("recorrente", s, "POST", "/api/contas-recorrentes", {"nome": nome_r, "valor": valor, "diaDoVencimento": dv, "fornecedorId": rnd.choice(fornecedores), "categoriaFinanceiraId": cat_fin["Aluguel"], "inicio": dia(120), "fim": None, "observacao": None, "versao": None})
     tentar("gerar recorrentes", s, "POST", "/api/contas-recorrentes/gerar")

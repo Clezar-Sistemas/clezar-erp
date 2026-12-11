@@ -86,3 +86,18 @@ export function IconeDoMeio({ tipo, ...props }: { tipo: string } & Props) {
   const Icone = (ICONES as Record<string, (p: Props) => React.JSX.Element>)[tipo] ?? Cartao;
   return <Icone {...props} />;
 }
+
+/**
+ * O tipo do meio a partir do nome, para telas cujo dado não traz o tipo (o pagamento de uma venda já registrada só guarda o nome do
+ * meio). Nome que não lembra nenhum tipo fica sem tipo e ganha o cartão genérico.
+ */
+export function tipoDoMeioPeloNome(nome: string | null): string {
+  const n = (nome ?? "").toLowerCase();
+  if (n.includes("pix")) return "Pix";
+  if (n.includes("dinheiro")) return "Dinheiro";
+  if (n.includes("boleto")) return "Boleto";
+  if (n.includes("transfer") || n.includes("ted") || n.includes("doc")) return "Transferencia";
+  if (n.includes("déb") || n.includes("deb")) return "CartaoDeDebito";
+  if (n.includes("créd") || n.includes("cred") || n.includes("cartão") || n.includes("cartao")) return "CartaoDeCredito";
+  return "";
+}

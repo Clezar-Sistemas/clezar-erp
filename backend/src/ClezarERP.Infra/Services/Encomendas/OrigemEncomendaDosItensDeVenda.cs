@@ -16,9 +16,9 @@ public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db, IMoviment
     public OrigemDoItem Origem => OrigemDoItem.Encomenda;
 
     /// <summary>A encomenda continua entregue: só a peça entra no estoque.</summary>
-    public async Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid SkuId, int Quantidade)> itens, CancellationToken ct)
+    public async Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid? SkuId, int Quantidade)> itens, CancellationToken ct)
     {
-        var entrada = await estoque.AplicarAsync([.. itens.Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Devolucao, i.Quantidade))], Venda.OrigemDosTitulos, vendaId, "Devolução de peça de encomenda", ExigenciaDeSaldo.Nenhuma, ct);
+        var entrada = await estoque.AplicarAsync([.. itens.Where(i => i.SkuId != null).Select(i => new MovimentoDeSku(i.SkuId!.Value, TipoDeMovimentacao.Devolucao, i.Quantidade))], Venda.OrigemDosTitulos, vendaId, "Devolução de peça de encomenda", ExigenciaDeSaldo.Nenhuma, ct);
         return entrada.Sucesso ? ResultadoDeVenda.Ok(true) : ResultadoDeVenda.Conflito<bool>();
     }
 
@@ -39,7 +39,7 @@ public sealed class OrigemEncomendaDosItensDeVenda(ClezarDbContext db, IMoviment
             item.Entregue -= quantidade;
             if (item.DoEstoque)
             {
-                aoEstoque.Add(new MovimentoDeSku(item.SkuId, TipoDeMovimentacao.Devolucao, quantidade));
+                aoEstoque.Add(new MovimentoDeSku(item.SkuId!.Value, TipoDeMovimentacao.Devolucao, quantidade));
             }
         }
 

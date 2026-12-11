@@ -36,7 +36,7 @@ import {
 } from "./logica";
 import { linhasParaExportar } from "./exportar";
 import { useNotificarSeHouver } from "@/shared/ui/Toasts";
-import { baixarCsv } from "@/shared/lib/exportar";
+import { abrirImpressao } from "@/shared/impressao/fila";
 import { PainelDeFiltros } from "./FiltrosDaGrid";
 import { OpcoesDaGrid } from "./OpcoesDaGrid";
 import { RodapeDaGrid } from "./RodapeDaGrid";
@@ -57,6 +57,8 @@ export interface AcaoDaGrid {
   secundaria?: boolean;
   tom?: "perigo" | "info" | "alerta" | "sucesso" | "amarelo";
   indisponivelPorque?: string;
+  /** No menu, a ação vira um grupo: ao passar o mouse, estas abrem ao lado. */
+  filhos?: Omit<AcaoDaGrid, "secundaria" | "filhos">[];
 }
 
 /** Ação sobre as linhas marcadas (barra que aparece em cima quando há seleção). `limpar` desmarca tudo. */
@@ -74,7 +76,7 @@ interface Props<T> {
   colunas: ColunaGrid<T>[];
   carregar: (params: ParamsGrid, sinal: AbortSignal) => Promise<PaginaGrid<T>>;
   idDaLinha: (linha: T) => string;
-  /** Enter na linha abre o registro. Não há duplo clique: ele seleciona a palavra, para quem quer copiar (Ctrl+C). */
+  /** Enter, ou o clique no espaço livre da linha, abre o registro. Clicar no texto não abre: dá para selecionar e copiar. */
   aoAbrir?: (linha: T) => void;
   /** Ações da linha: primeira coluna da grid e menu do botão direito. `recarregar` atualiza a página atual. */
   acoes?: (linha: T, recarregar: () => void) => AcaoDaGrid[];
@@ -165,7 +167,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   async function exportar() {
     try {
       const linhas = await linhasParaExportar(visiveis, carregar, params);
-      baixarCsv(titulo, linhas);
+      abrirImpressao({
+        tipo: "relatorio",
+        titulo,
+        campos: [],
+        colunas: visiveis.map((c) => ({ titulo: c.titulo, numero: c.alinharDireita })),
+        linhas: linhas.slice(1),
+        totais: [["Registros", String(linhas.length - 1)]],
+      });
     } catch {
       notificar({ tipo: "erro", texto: "Não foi possível exportar a lista." });
     }
@@ -259,7 +268,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
    * Nos dois, nomes curtos (sem o do registro) e com o ícone de cada ação.
    */
   function abrirMenuDaLinha(x: number, y: number, acoesDoMenu: AcaoDaGrid[], origem: string, aoLado = false) {
-    const itens = acoesDoMenu.map((a) => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: a.icone, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque }));
+    const paraItem = (a: AcaoDaGrid): ItemDoMenu => ({ id: a.id, rotulo: a.rotuloDoMenu ?? a.rotulo, icone: a.icone, aoClicar: a.aoClicar, tom: a.tom, indisponivelPorque: a.indisponivelPorque, filhos: a.filhos?.map(paraItem) });
+    const itens = acoesDoMenu.map(paraItem);
     setMenuDaLinha({ x, y, itens, origem, aoLado });
   }
 
@@ -271,6 +281,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     setConfig(visao.config);
     setBuscaDigitada("");
     setParams({ ...paramsIniciais(visao.config), pagina: 1 });
+  }
+
+  /** Abre pelo clique no espaço livre da linha: não no conteúdo (que se seleciona), nem em controles, nem ao terminar de selecionar um texto. */
+  function aoClicarNaLinha(evento: MouseEvent, linha: T) {
+    const alvo = evento.target as Element;
+    if (!evento.currentTarget.contains(alvo) || alvo.closest("[data-conteudo], button, a, input, label") || window.getSelection()?.toString()) return;
+    aoAbrir?.(linha);
   }
 
   function aoTeclarNaLinha(evento: KeyboardEvent<HTMLTableRowElement>, linha: T) {
@@ -631,6 +648,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   key={idDaLinha(linha)}
                   tabIndex={aoAbrir ? 0 : undefined}
                   onKeyDown={(e) => aoTeclarNaLinha(e, linha)}
+                  onClick={aoAbrir ? (e: MouseEvent) => aoClicarNaLinha(e, linha) : undefined}
                   onContextMenu={
                     daLinha.length > 0
                       ? (e: MouseEvent) => {
@@ -642,7 +660,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   className="group h-12 border-t border-borda"
                 >
                   {selecao && (
-                    <td className={cn(CELULA_FIXA, "left-0 px-3 shadow-[inset_-1px_0_0_var(--borda)]")}>
+                    <td data-conteudo="" className={cn(CELULA_FIXA, "left-0 px-3 shadow-[inset_-1px_0_0_var(--borda)]")}>
                       <input
                         type="checkbox"
                         aria-label={selecao.rotulo(linha)}
@@ -656,7 +674,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                     <>
                       {/* Presas à esquerda, com fundo opaco para a rolagem não passar por baixo (o realce da linha vai por cima). */}
                       {temMenu && (
-                      <td className={cn(CELULA_FIXA, "left-0 px-1 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: larguraDaSelecao }}>
+                      <td data-conteudo="" className={cn(CELULA_FIXA, "left-0 px-1 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: larguraDaSelecao }}>
                         <AcoesDaLinha centralizada>
                           {secundarias.length > 0 && (
                             <AcaoDaLinha
@@ -675,7 +693,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                         </AcoesDaLinha>
                       </td>
                       )}
-                      <td className={cn(CELULA_FIXA, "px-3 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: larguraDaSelecao + larguraDoMenu }}>
+                      <td data-conteudo="" className={cn(CELULA_FIXA, "px-3 shadow-[inset_-1px_0_0_var(--borda)]")} style={{ left: larguraDaSelecao + larguraDoMenu }}>
                         <AcoesDaLinha centralizada>
                           {principais.map((a) => (
                             <AcaoDaLinha key={a.id} icone={a.icone} rotulo={a.rotulo} aoClicar={a.aoClicar} tom={a.tom} indisponivelPorque={a.indisponivelPorque} />
@@ -686,7 +704,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   )}
                   {visiveis.map((coluna) => (
                     <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
-                      {coluna.celula(linha, ramo)}
+                      {/* O conteúdo é para ler e copiar: clicar nele não abre o registro; o resto da célula e da linha, sim. */}
+                      <span data-conteudo="" className="-m-0.5 inline-block max-w-full overflow-hidden text-ellipsis p-0.5 align-middle">
+                        {coluna.celula(linha, ramo)}
+                      </span>
                     </td>
                   ))}
                   <td aria-hidden="true" className="p-0" />

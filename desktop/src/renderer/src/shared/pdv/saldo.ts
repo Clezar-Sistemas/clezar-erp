@@ -44,3 +44,15 @@ function textoDoAviso(l: LinhaComSaldo, permitirSaldoNegativo: boolean, identifi
 export function avisosDeSaldo(antes: LinhaComSaldo[], depois: LinhaComSaldo[], permitirSaldoNegativo: boolean, identificacao: IdentificacaoNoAviso = "Referencia"): string[] {
   return avisosDeSaldoPorLinha(antes, depois, permitirSaldoNegativo, identificacao).map((a) => a.texto);
 }
+
+/**
+ * O que impede de registrar por falta de saldo: só quando a empresa não permite vender sem estoque. É o mesmo que o servidor recusaria
+ * no fim; dizer já evita a pessoa preencher tudo para só então descobrir. Nada quando a configuração ainda não chegou.
+ */
+export function motivoDeSaldoInsuficiente(linhas: LinhaComSaldo[], permitirSaldoNegativo: boolean | undefined, identificacao: IdentificacaoNoAviso = "Referencia"): string | undefined {
+  if (permitirSaldoNegativo !== false) return undefined;
+  const l = linhas.find((x) => x.quantidade > x.saldo);
+  if (!l) return undefined;
+  const produto = identificacao === "Referencia" ? l.referencia : identificacao === "Descricao" ? l.nome : "Produto";
+  return l.saldo <= 0 ? `${produto} sem estoque no tamanho ${l.tamanho}. Remova o item.` : `${produto} com só ${l.saldo} em estoque no tamanho ${l.tamanho}. Reduza a quantidade.`;
+}

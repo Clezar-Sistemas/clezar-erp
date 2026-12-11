@@ -41,6 +41,12 @@ internal static class RecebimentoDoDocumento
             {
                 return (campo, $"O meio {meio.Nome} é recebido na hora, mas não tem a conta em que o dinheiro cai. Configure no cadastro do meio.");
             }
+
+            var troco = pagamentos[i].Troco ?? 0m;
+            if (troco != 0 && (troco < 0 || troco != decimal.Round(troco, 2) || meio.Tipo != MetodoDePagamento.Dinheiro || meio.AguardaConciliacao))
+            {
+                return ($"pagamentos[{i}].troco", "Só há troco em dinheiro recebido na hora, com no máximo 2 casas e sem ser negativo.");
+            }
         }
 
         return null;
@@ -76,9 +82,11 @@ internal static class RecebimentoDoDocumento
             return null;
         }
 
+        var troco = pagamento.Troco;
         foreach (var titulo in titulos.Valor!.Where(t => t.Status != StatusDoTitulo.Substituido))
         {
-            var baixa = await receber.BaixarDaOrigemAsync(titulo.Id, new BaixaRequest(data, titulo.Valor, 0m, 0m, 0m, null, meio.ContaBancariaId!.Value, meio.Id, null), ct);
+            var baixa = await receber.BaixarDaOrigemAsync(titulo.Id, new BaixaRequest(data, titulo.Valor, 0m, 0m, 0m, null, meio.ContaBancariaId!.Value, meio.Id, null, troco), ct);
+            troco = 0m;
             if (!baixa.Sucesso)
             {
                 return Recusa(baixa.Falha!.Value, baixa.Campo, baixa.Mensagem, indice, "O recebimento não pôde ser lançado.");

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -19,12 +20,12 @@ interface Props {
 export function EditarEncomenda({ encomenda, aoFechar, aoAlterada }: Props) {
   const teveEntrega = encomenda?.itens.some((i) => Number(i.entregue) > 0) ?? false;
   return (
-    <Dialogo aberto={encomenda !== null} aoFechar={aoFechar} titulo={`Editar ${encomenda?.referencia ?? "encomenda"}`} largura={teveEntrega ? "max-w-md" : "max-w-6xl"}>
+    <Dialogo aberto={encomenda !== null} aoFechar={aoFechar} titulo={`Editar ${encomenda?.referencia ?? "encomenda"}`} largura="max-w-md" telaCheia={!teveEntrega}>
       {encomenda &&
         (teveEntrega ? (
           <PrevisaoEObservacao encomenda={encomenda} aoFechar={aoFechar} aoAlterada={aoAlterada} />
         ) : (
-          <div className="h-[75vh] overflow-auto">
+          <div className="h-full overflow-auto">
             <NovaEncomenda
               editando={encomenda}
               aoCancelar={aoFechar}
@@ -57,6 +58,7 @@ function ClienteDaEncomenda({ encomenda, aoEscolher }: { encomenda: Encomenda; a
 function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: Encomenda; aoFechar: () => void; aoAlterada: (e: Encomenda) => void }) {
   const notificar = useNotificar();
   const [previsao, setPrevisao] = useState(encomenda.previsaoDeEntrega);
+  const [hora, setHora] = useState(encomenda.horaDeEntrega?.slice(0, 5) ?? "");
   const [observacao, setObservacao] = useState(encomenda.observacao ?? "");
   const [salvando, setSalvando] = useState(false);
 
@@ -65,8 +67,16 @@ function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: E
     if (salvando || previsao === "") return;
     setSalvando(true);
     try {
-      const itens = encomenda.itens.map((i) => ({ skuId: i.skuId, quantidade: i.solicitada, precoUnitario: i.precoUnitario, doEstoque: i.doEstoque }));
-      const resultado = await editarEncomenda(encomenda.id, { clienteId: encomenda.clienteId, dataDoPedido: encomenda.dataDoPedido, previsaoDeEntrega: previsao, itens, vencimentoDaDiferenca: null, observacao: observacao.trim() || null, versao: encomenda.versao });
+      const itens = encomenda.itens.map((i) => ({
+        skuId: i.skuId,
+        quantidade: i.solicitada,
+        precoUnitario: i.precoUnitario,
+        doEstoque: i.doEstoque,
+        // A peça sob medida não tem cadastro: sem a descrição, o servidor a recusaria.
+        ...(i.skuId ? {} : { descricao: i.produto, tamanho: i.tamanho }),
+        ...(i.observacao ? { observacao: i.observacao } : {}),
+      }));
+      const resultado = await editarEncomenda(encomenda.id, { clienteId: encomenda.clienteId, dataDoPedido: encomenda.dataDoPedido, previsaoDeEntrega: previsao, ...(hora ? { horaDeEntrega: hora } : {}), itens, vencimentoDaDiferenca: null, observacao: observacao.trim() || null, versao: encomenda.versao });
       if (resultado.ok) {
         notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} alterada.` });
         aoAlterada(resultado.registro);
@@ -79,7 +89,8 @@ function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: E
   return (
     <form className="flex flex-col gap-3" noValidate onSubmit={(e) => void salvar(e)}>
       <p className="text-sm text-suave">A encomenda já teve entrega: só a previsão e a observação mudam.</p>
-      <Campo rotulo="Previsão de entrega">{(id) => <Input id={id} data-foco-inicial type="date" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
+      <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} data-foco-inicial value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
+      <Campo rotulo="Hora da entrega (opcional)">{(id) => <Input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}</Campo>
       <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       <div className="flex justify-end gap-3">
         <Button type="button" variante="fantasma" onClick={aoFechar}>

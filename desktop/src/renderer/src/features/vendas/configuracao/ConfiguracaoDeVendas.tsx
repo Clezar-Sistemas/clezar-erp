@@ -25,7 +25,7 @@ const IDENTIFICACOES: { valor: IdentificacaoNoAviso; rotulo: string }[] = [
   { valor: "Nenhuma", rotulo: "Nenhum (aparece “Produto”)" },
 ];
 
-/** As escolhas da empresa para vender: o que fazer com venda sem saldo, o alerta de prazo das encomendas e as mensagens de WhatsApp. */
+/** As escolhas da empresa para vender: o que fazer com venda sem saldo. */
 export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {}) {
   const notificar = useNotificar();
   const [original, setOriginal] = useState<Configuracao | null>(null);
@@ -33,9 +33,6 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
   const [avisar, setAvisar] = useState(true);
   const [destacar, setDestacar] = useState(true);
   const [identificacao, setIdentificacao] = useState<IdentificacaoNoAviso>("Referencia");
-  const [dias, setDias] = useState("3");
-  const [parcial, setParcial] = useState("");
-  const [concluida, setConcluida] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   function aplicar(c: Configuracao) {
@@ -44,9 +41,6 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
     setAvisar(c.avisarVendaSemEstoque);
     setDestacar(c.destacarTamanhosSemEstoque);
     setIdentificacao(c.identificacaoNoAviso ?? "Referencia");
-    setDias(String(Number(c.diasDeAlertaDeEncomenda)));
-    setParcial(c.mensagemDeEncomendaParcial);
-    setConcluida(c.mensagemDeEncomendaConcluida);
   }
 
   useEffect(() => {
@@ -61,11 +55,9 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
     };
   }, [notificar]);
 
-  const diasNumero = /^\d{1,2}$/.test(dias) ? Number(dias) : Number.NaN;
-  const motivoDeNaoSalvar = Number.isNaN(diasNumero) || diasNumero > 60 ? "O alerta vai de 0 a 60 dias." : undefined;
 
   async function salvar() {
-    if (motivoDeNaoSalvar || salvando) return;
+    if (!original || salvando) return;
     setSalvando(true);
     try {
       const resultado = await salvarConfiguracaoDeVendas({
@@ -73,9 +65,10 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
         avisarVendaSemEstoque: avisar,
         destacarTamanhosSemEstoque: destacar,
         identificacaoNoAviso: identificacao,
-        diasDeAlertaDeEncomenda: diasNumero,
-        mensagemDeEncomendaParcial: parcial.trim() || null,
-        mensagemDeEncomendaConcluida: concluida.trim() || null,
+        // Os parâmetros das encomendas têm tela própria: aqui voltam como estavam.
+        diasDeAlertaDeEncomenda: original.diasDeAlertaDeEncomenda,
+        mensagemDeEncomendaParcial: original.mensagemDeEncomendaParcial,
+        mensagemDeEncomendaConcluida: original.mensagemDeEncomendaConcluida,
       });
       if (resultado.ok) {
         aplicar(resultado.registro);
@@ -119,18 +112,8 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
         <Opcao rotulo="Destacar os tamanhos sem saldo" ajuda="Pinta de vermelho o tamanho sem saldo na escolha das quantidades." marcada={destacar} aoMudar={setDestacar} />
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-medium">Encomendas</legend>
-        <Campo rotulo="Dias antes da entrega para marcar como próxima do prazo" className="flex max-w-xs flex-col gap-1.5">
-          {(id) => <Input id={id} inputMode="numeric" className="text-right tabular-nums" value={dias} onChange={(e) => setDias(e.target.value.replace(/\D/g, "").slice(0, 2))} />}
-        </Campo>
-        <Campo rotulo="Mensagem de WhatsApp: encomenda parcialmente pronta">{(id) => <Input id={id} maxLength={500} value={parcial} onChange={(e) => setParcial(e.target.value)} />}</Campo>
-        <Campo rotulo="Mensagem de WhatsApp: encomenda pronta">{(id) => <Input id={id} maxLength={500} value={concluida} onChange={(e) => setConcluida(e.target.value)} />}</Campo>
-        <p className="text-xs text-suave">Use {"{cliente}"} e {"{referencia}"} onde quiser o nome do cliente e o número da encomenda. Vazio volta ao texto padrão.</p>
-      </fieldset>
-
       <div className="flex justify-end">
-        <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : motivoDeNaoSalvar}>
+        <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : undefined}>
           {salvando ? "Salvando..." : "Salvar"}
         </Button>
       </div>

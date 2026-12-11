@@ -51,17 +51,17 @@ public sealed class EdicaoDeEncomendaService(
             return ResultadoDeEncomenda.Invalido<EncomendaDto>("clienteId", "O cliente não foi encontrado ou está desativado.");
         }
 
-        var ids = dados.Itens.Select(i => i.SkuId).Distinct().ToList();
+        var ids = dados.Itens.Where(i => i.SkuId is not null).Select(i => i.SkuId!.Value).Distinct().ToList();
         var skus = await db.Skus.AsNoTracking().Include(s => s.Produto).Include(s => s.Tamanho).Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         if (skus.Count != ids.Count)
         {
             return ResultadoDeEncomenda.Invalido<EncomendaDto>("itens", "Há produto ou tamanho que não existe.");
         }
 
-        var antigos = atual.Itens.ToDictionary(i => (i.SkuId, i.DoEstoque));
+        var antigos = atual.Itens.ToDictionary(ChaveDoItem.De);
         var novos = dados.Itens
-            .GroupBy(i => (i.SkuId, i.DoEstoque))
-            .Select(g => (g.Key, Quantidade: g.Sum(i => i.Quantidade), Preco: g.First().PrecoUnitario ?? (antigos.TryGetValue(g.Key, out var a) ? a.PrecoUnitario : skus[g.Key.SkuId].PrecoVarejoEfetivo)))
+            .GroupBy(ChaveDoItem.De)
+            .Select(g => (g.Key, Quantidade: g.Sum(i => i.Quantidade), Preco: g.First().PrecoUnitario ?? (antigos.TryGetValue(g.Key, out var a) ? a.PrecoUnitario : skus[g.Key.SkuId!.Value].PrecoVarejoEfetivo), Observacao: ChaveDoItem.Observacoes(g)))
             .ToList();
 
         var teveEntrega = atual.Itens.Any(i => i.Entregue > 0);
@@ -72,7 +72,7 @@ public sealed class EdicaoDeEncomendaService(
             return ResultadoDeEncomenda.NaoPermitido<EncomendaDto>("A encomenda já teve entrega: só a previsão e a observação podem mudar.");
         }
 
-        if (antigos.Values.Where(a => !a.DoEstoque && a.Fabricada > 0).FirstOrDefault(a => novos.Where(n => n.Key == (a.SkuId, false)).Sum(n => n.Quantidade) < a.Fabricada) is { } fabricado)
+        if (antigos.Values.Where(a => !a.DoEstoque && a.Fabricada > 0).FirstOrDefault(a => novos.Where(n => n.Key == ChaveDoItem.De(a)).Sum(n => n.Quantidade) < a.Fabricada) is { } fabricado)
         {
             return ResultadoDeEncomenda.Invalido<EncomendaDto>("itens", $"Há {fabricado.Fabricada} peça(s) já fabricada(s) de um item: a quantidade não pode ficar abaixo disso.");
         }
@@ -85,7 +85,7 @@ public sealed class EdicaoDeEncomendaService(
 
         await using var transacao = await db.Database.BeginTransactionAsync(ct);
 
-        if (await ConferirSeparadasAsync(atual, [.. novos.Where(n => n.Key.DoEstoque).Select(n => (n.Key.SkuId, n.Quantidade))], ct) is { } semPeca)
+        if (await ConferirSeparadasAsync(atual, [.. novos.Where(n => n.Key.DoEstoque).Select(n => (n.Key.SkuId!.Value, n.Quantidade))], ct) is { } semPeca)
         {
             return ResultadoDeEncomenda.NaoPermitido<EncomendaDto>(semPeca);
         }
@@ -135,19 +135,20 @@ public sealed class EdicaoDeEncomendaService(
             encomenda.ClienteId = dados.ClienteId;
             encomenda.DataDoPedido = dados.DataDoPedido;
             encomenda.PrevisaoDeEntrega = dados.PrevisaoDeEntrega;
+            encomenda.HoraDeEntrega = dados.HoraDeEntrega;
             encomenda.Observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? null : dados.Observacao.Trim();
             // Mesmo que só os itens mudem, a encomenda muda de versão.
             db.Entry(encomenda).Property(e => e.Observacao).IsModified = true;
 
             if (!teveEntrega)
             {
-                var porChave = encomenda.Itens.ToDictionary(i => (i.SkuId, i.DoEstoque));
+                var porChave = encomenda.Itens.ToDictionary(ChaveDoItem.De);
                 var ordem = 1;
-                foreach (var (chave, quantidade, preco) in novos)
+                foreach (var (chave, quantidade, preco, observacao) in novos)
                 {
                     if (!porChave.Remove(chave, out var item))
                     {
-                        item = new ItemDeEncomenda { EncomendaId = id, SkuId = chave.SkuId, DoEstoque = chave.DoEstoque };
+                        item = new ItemDeEncomenda { EncomendaId = id, SkuId = chave.SkuId, Descricao = chave.Descricao, TamanhoLivre = chave.Tamanho, DoEstoque = chave.DoEstoque };
                         db.ItensDeEncomenda.Add(item);
                         encomenda.Itens.Add(item);
                     }
@@ -155,6 +156,7 @@ public sealed class EdicaoDeEncomendaService(
                     item.Ordem = ordem++;
                     item.Solicitada = quantidade;
                     item.PrecoUnitario = preco;
+                    item.Observacao = observacao;
                     item.Fabricada = chave.DoEstoque ? quantidade : item.Fabricada;
                 }
 
@@ -190,7 +192,7 @@ public sealed class EdicaoDeEncomendaService(
         await reservas.TravarAsync(ct);
         var ids = pedidas.Select(p => p.SkuId).ToList();
         var separadas = await reservas.PorSkuAsync(ids, ct);
-        var minhas = atual.Itens.Where(i => i.DoEstoque).ToDictionary(i => i.SkuId, i => i.Solicitada - i.Entregue);
+        var minhas = atual.Itens.Where(i => i.DoEstoque).ToDictionary(i => i.SkuId!.Value, i => i.Solicitada - i.Entregue);
         var saldos = await db.Skus.AsNoTracking().Where(s => ids.Contains(s.Id))
             .Select(s => new { s.Id, Nome = s.Produto.Referencia + " " + s.Tamanho.Nome, Saldo = s.Saldo == null ? 0 : s.Saldo.Quantidade })
             .ToDictionaryAsync(s => s.Id, ct);

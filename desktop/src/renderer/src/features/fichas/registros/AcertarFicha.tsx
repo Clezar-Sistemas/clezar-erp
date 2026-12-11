@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { hojeEmTexto } from "@/shared/lib/datas";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -8,11 +10,11 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
-import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao } from "@/shared/pdv/tipos";
+import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao, motivoDosMeios } from "@/shared/pdv/tipos";
 import { cn } from "@/shared/lib/utils";
 import { acertarFicha, buscarProdutosParaFicha, carregarMeiosParaFicha, type Ficha, type ResultadoDoAcerto } from "./api";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
-import { adicionarAFicha, comissaoDoTexto, montarPedidoDeAcerto, quantidadeDoAcerto, resumoDoAcerto, sobraDoItem, type LinhaDaFicha, type LinhaDoAcerto } from "./valores";
+import { adicionarAFicha, montarPedidoDeAcerto, quantidadeDoAcerto, resumoDoAcerto, sobraDoItem, type LinhaDaFicha, type LinhaDoAcerto } from "./valores";
 import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 interface Props {
@@ -20,11 +22,6 @@ interface Props {
   aoFechar: () => void;
   /** Depois de acertar: a ficha e a lista se atualizam. */
   aoAcertada: (resultado: ResultadoDoAcerto) => void;
-}
-
-function hojeEmTexto(agora = new Date()): string {
-  const dois = (n: number) => String(n).padStart(2, "0");
-  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
 }
 
 /** Os campos só existem enquanto o diálogo está aberto: cada abertura começa do zero. */
@@ -42,7 +39,6 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
   const [observacao, setObservacao] = useState("");
   const [manter, setManter] = useState(false);
   const [prazoNova, setPrazoNova] = useState("");
-  const [comissaoNova, setComissaoNova] = useState("");
   const [novos, setNovos] = useState<LinhaDaFicha[]>([]);
   const [salvando, setSalvando] = useState(false);
 
@@ -62,14 +58,15 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
   const confuso = itens.some((i) => Number.isNaN(quantidadeDoAcerto(linhaDe(i.id).vendida)) || Number.isNaN(quantidadeDoAcerto(linhaDe(i.id).devolvida)));
   const passaDoSaldo = itens.some((i) => Number.isNaN(sobraDoItem(i, linhaDe(i.id))));
   const motivoDeNaoAcertar = data === "" ? "Informe a data do acerto."
+    : data > hojeEmTexto() ? "A data do acerto não pode ser no futuro."
     : confuso ? "Confira as quantidades."
     : passaDoSaldo ? "Vendida mais devolvida passa do que está com o revendedor."
     : resumo.vendidas === 0 && resumo.devolvidas === 0 && !manter ? "Informe o que foi vendido ou devolvido."
     : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de cada pagamento."
+    : motivoDosMeios(pagamentos, meiosRegistrados) ? motivoDosMeios(pagamentos, meiosRegistrados)
     : pagamentos.some((p) => p.valor <= 0) ? "Há pagamento sem valor."
     : restante < 0 ? "Os pagamentos passam do total da venda."
     : resumo.vendidas > 0 && restante > 0 && vencimento === "" ? "Informe até quando o restante será pago."
-    : manter && Number.isNaN(comissaoDoTexto(comissaoNova)) ? "A comissão da nova ficha vai de 0 a 100%."
     : manter && resumo.mantidas === 0 && novos.length === 0 ? "A nova ficha ficaria sem peça: não sobra saldo nem há item novo."
     : undefined;
 
@@ -87,7 +84,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
           meiosComParcelas,
           meiosDeCartao,
           observacao,
-          novaFicha: manter ? { prazoDeAcerto: prazoNova, comissao: comissaoNova, carrinho: novos } : null,
+          novaFicha: manter ? { prazoDeAcerto: prazoNova, carrinho: novos } : null,
         }),
       );
       if (resultado.ok) {
@@ -114,7 +111,8 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
         }}
       >
         <p className="text-sm text-suave">
-          {ficha.revendedor} · comissão de {String(Number(ficha.comissaoPercentual)).replace(".", ",")}% sobre o que vendeu. <DicaDeAjuda texto="Digite o que foi vendido e o que voltou; o que sobra continua com o revendedor." />
+          {ficha.revendedor}
+          {Number(ficha.comissaoPercentual) > 0 && ` · comissão de ${String(Number(ficha.comissaoPercentual)).replace(".", ",")}% sobre o que vendeu`}. <DicaDeAjuda texto="Digite o que foi vendido e o que voltou; o que sobra continua com o revendedor." />
         </p>
 
         <div className="max-h-72 overflow-auto rounded-padrao border border-borda">
@@ -155,12 +153,16 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <Campo rotulo="Data do acerto">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data do acerto">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <dl aria-label="Resumo do acerto" className="grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums sm:col-span-3 sm:ml-auto">
             <dt className="text-suave">Vendido ({resumo.vendidas} {resumo.vendidas === 1 ? "peça" : "peças"})</dt>
             <dd className="text-right">{formatarCentavos(resumo.bruto)}</dd>
-            <dt className="text-suave">Comissão</dt>
-            <dd className="text-right">-{formatarCentavos(resumo.comissao)}</dd>
+            {resumo.comissao > 0 && (
+              <>
+                <dt className="text-suave">Comissão</dt>
+                <dd className="text-right">-{formatarCentavos(resumo.comissao)}</dd>
+              </>
+            )}
             <dt className="font-medium">Total da venda</dt>
             <dd className="text-right font-semibold">{formatarCentavos(resumo.total)}</dd>
             <dt className="text-suave">Devolvido ao estoque</dt>
@@ -175,7 +177,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
             <PagamentosDaVenda total={resumo.total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber repassaTaxa />
             {restante > 0 && (
               <Campo rotulo="O restante será pago até" className="flex max-w-xs flex-col gap-1.5">
-                {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+                {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
               </Campo>
             )}
           </>
@@ -191,12 +193,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
 
         {manter && (
           <div className="flex flex-col gap-3 rounded-padrao border border-borda p-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Campo rotulo="Prazo de acerto da nova ficha (opcional)">{(id) => <Input id={id} type="date" value={prazoNova} onChange={(e) => setPrazoNova(e.target.value)} />}</Campo>
-              <Campo rotulo="Comissão da nova ficha (%)" ajuda="Vazio mantém a atual.">
-                {(id) => <Input id={id} inputMode="decimal" autoComplete="off" className="text-right tabular-nums" value={comissaoNova} onChange={(e) => setComissaoNova(e.target.value.replace(/[^\d,.]/g, "").slice(0, 6))} />}
-              </Campo>
-            </div>
+            <Campo rotulo="Prazo de acerto da nova ficha (opcional)" className="flex max-w-xs flex-col gap-1.5">{(id) => <CampoDeData id={id} value={prazoNova} onChange={(e) => setPrazoNova(e.target.value)} />}</Campo>
             <BuscaDeProdutos tipoDePreco="Atacado" buscar={buscarProdutosParaFicha} aoAdicionar={(produto, quantidades) => setNovos((c) => adicionarAFicha(c, produto, quantidades))} />
             <CarrinhoDaFicha linhas={novos} aoMudar={setNovos} destacarSemSaldo vazio="Sem peças novas: a nova ficha leva só o saldo mantido." />
           </div>

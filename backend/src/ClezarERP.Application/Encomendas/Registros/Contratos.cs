@@ -6,9 +6,9 @@ namespace ClezarERP.Application.Encomendas.Registros;
 
 /// <summary>
 /// Uma peça pedida. Sem <c>PrecoUnitario</c>, vale o de varejo do produto, copiado. <c>DoEstoque</c>: a peça já existe, não vai para a
-/// produção e fica separada até a entrega.
+/// produção e fica separada até a entrega. Sem <c>SkuId</c>, é a peça sob medida: pede <c>Descricao</c> e preço. <c>Observacao</c> é o que a peça tem de diferente.
 /// </summary>
-public sealed record ItemDeEncomendaRequest(Guid SkuId, int Quantidade, decimal? PrecoUnitario, bool DoEstoque = false);
+public sealed record ItemDeEncomendaRequest(Guid? SkuId, int Quantidade, decimal? PrecoUnitario, bool DoEstoque = false, string? Descricao = null, string? Tamanho = null, string? Observacao = null);
 
 /// <summary>
 /// Registra a encomenda. Os <c>Pagamentos</c> são o sinal (podem ser nenhum, ou cobrir tudo); dinheiro e PIX são recebidos na hora, e o que
@@ -21,7 +21,8 @@ public sealed record EncomendaRequest(
     IReadOnlyList<ItemDeEncomendaRequest> Itens,
     IReadOnlyList<PagamentoDaVendaRequest> Pagamentos,
     DateOnly? VencimentoDoRestante,
-    string? Observacao);
+    string? Observacao,
+    TimeOnly? HoraDeEntrega = null);
 
 /// <summary>Quanto de um item foi fabricado agora. Positivo soma; negativo corrige para menos (nunca abaixo do já entregue).</summary>
 public sealed record ItemDaProducaoRequest(Guid ItemDeEncomendaId, int Quantidade);
@@ -62,7 +63,8 @@ public sealed record EncomendaResumoDto(
     int Fabricadas,
     int Entregues,
     decimal Total,
-    DateOnly? ProducaoIniciadaEm);
+    DateOnly? ProducaoIniciadaEm,
+    TimeOnly? HoraDeEntrega = null);
 
 /// <summary>O prazo da encomenda em andamento: atrasada (previsão vencida), próxima do prazo (dentro dos dias de alerta) ou no prazo. Sem andamento (entregue, cancelada), no prazo.</summary>
 public enum SituacaoDoPrazo
@@ -72,7 +74,7 @@ public enum SituacaoDoPrazo
     Atrasada,
 }
 
-public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque);
+public sealed record ItemDeEncomendaDto(Guid Id, int Ordem, Guid? SkuId, Guid? ProdutoId, string Referencia, string Produto, string Tamanho, int Solicitada, int Fabricada, int Entregue, int Disponivel, decimal PrecoUnitario, decimal Total, bool DoEstoque, string? Observacao, string? ImagemUrl);
 
 /// <summary>Uma conta a receber da encomenda (sinal e restante), ou da venda para onde ela foi transferida.</summary>
 public sealed record RecebivelDaEncomendaDto(Guid TituloId, string Referencia, string? Meio, int Parcela, int TotalDeParcelas, DateOnly Vencimento, decimal Valor, decimal ValorBaixado, string Status, string Origem);
@@ -101,7 +103,8 @@ public sealed record EncomendaDto(
     IReadOnlyList<RecebivelDaEncomendaDto> Recebiveis,
     IReadOnlyList<EntregaDaEncomendaDto> Entregas,
     string MensagemParaOCliente,
-    uint Versao);
+    uint Versao,
+    TimeOnly? HoraDeEntrega = null);
 
 public sealed record ResultadoDaEntregaDto(Guid VendaId, string VendaReferencia, IReadOnlyList<Guid> Encomendas);
 

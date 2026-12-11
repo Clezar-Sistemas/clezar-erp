@@ -35,3 +35,7 @@ Vendas › **Nova venda** (aba, orientada a busca e teclado: busca por referênc
 
 ## Fora de escopo por ora
 Taxa paga pelo cliente, devolução parcial, crédito do cliente, edição de venda, desconto por regra (tabela de preços), impressão de cupom e leitor de código de barras (decisões do domain brief).
+
+## Troco
+
+No dinheiro se pode receber mais que o devido. O pagamento continua valendo o líquido (é o que abate o título e entra no caixa) e o **troco fica na baixa do título** (título de 200, entregou 250, troco 50), tanto no recebimento na hora quanto na baixa feita em Contas a receber, que mostra as colunas **Pago** e **Troco**. A venda mostra a soma dos trocos dos seus títulos; estornar a baixa tira o troco junto.

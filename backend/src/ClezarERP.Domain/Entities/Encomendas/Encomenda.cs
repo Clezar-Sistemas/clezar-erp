@@ -40,6 +40,9 @@ public sealed class Encomenda : EntidadeTenant, IEntidadeNumerada
 
     public DateOnly PrevisaoDeEntrega { get; set; }
 
+    /// <summary>A hora combinada no dia da previsão; vazia quando não se combinou. O prazo (atrasada, perto) conta pela data.</summary>
+    public TimeOnly? HoraDeEntrega { get; set; }
+
     public string? Observacao { get; set; }
 
     public StatusDaEncomenda Status { get; private set; } = StatusDaEncomenda.Aberta;
@@ -125,9 +128,17 @@ public sealed class ItemDeEncomenda : EntidadeTenant
 
     public int Ordem { get; set; }
 
-    public Guid SkuId { get; set; }
+    /// <summary>Nulo na peça sob medida, que não está no cadastro (um tecido do cliente, por exemplo) e se identifica pela <see cref="Descricao"/>.</summary>
+    public Guid? SkuId { get; set; }
 
-    public Sku Sku { get; set; } = null!;
+    public Sku? Sku { get; set; }
+
+    public string? Descricao { get; set; }
+
+    public string? TamanhoLivre { get; set; }
+
+    /// <summary>O que esta peça tem de diferente.</summary>
+    public string? Observacao { get; set; }
 
     public int Solicitada { get; set; }
 

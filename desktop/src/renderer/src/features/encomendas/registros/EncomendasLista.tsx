@@ -11,7 +11,7 @@ import { useAcoesDaEncomenda, type AcaoNoDetalhe } from "./acoes";
 import { carregarEncomendas, carregarTotaisDeEncomendas, iniciarProducao, type EncomendaResumo, type StatusDaEncomenda, type TotaisDeEncomendas } from "./api";
 import { DetalheDaEncomenda } from "./DetalheDaEncomenda";
 import { TotaisDasEncomendas } from "./TotaisDasEncomendas";
-import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus, situacaoDaEncomenda, STATUS_DA_ENCOMENDA } from "./valores";
+import { quandoSeEntrega, RAIZ_DAS_ENCOMENDAS, rotuloDoStatus, situacaoDaEncomenda, STATUS_DA_ENCOMENDA } from "./valores";
 
 const TOM_DO_STATUS: Record<StatusDaEncomenda, TomDoSelo> = { Aberta: "neutro", EmProducao: "alerta", Pronta: "sucesso", Entregue: "sucesso", Cancelada: "neutro" };
 
@@ -26,7 +26,7 @@ const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
   { id: "numero", titulo: "Número", celula: (e) => e.referencia, larguraPadrao: 120, ordenavel: true },
   { id: "pedido", titulo: "Pedido", celula: (e) => formatarData(e.dataDoPedido), larguraPadrao: 120, ordenavel: true },
   { id: "cliente", titulo: "Cliente", celula: (e) => e.cliente, larguraPadrao: 240, ordenavel: true },
-  { id: "previsao", titulo: "Previsão de entrega", celula: (e) => formatarData(e.previsaoDeEntrega), larguraPadrao: 160, ordenavel: true, filtro: { tipo: "periodo" } },
+  { id: "previsao", titulo: "Previsão de entrega", celula: (e) => quandoSeEntrega(e.previsaoDeEntrega, e.horaDeEntrega), larguraPadrao: 180, ordenavel: true, filtro: { tipo: "periodo" } },
   { id: "andamento", titulo: "Prontas / entregues", celula: (e) => `${Number(e.fabricadas)} / ${Number(e.entregues)} de ${Number(e.pedidas)}`, larguraPadrao: 190, alinharDireita: true },
   { id: "total", titulo: "Total", celula: (e) => emReais(e.total), larguraPadrao: 130, alinharDireita: true },
   {

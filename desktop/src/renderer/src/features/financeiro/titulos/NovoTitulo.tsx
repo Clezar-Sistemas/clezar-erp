@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/campos";
+import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Combobox } from "@/shared/ui/combobox";
-import { Dialogo } from "@/shared/ui/Dialogo";
+import { IconeCarteira, IconeUsuario } from "@/shared/ui/icones";
+import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
+import { TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { centavosParaDecimal } from "@/shared/inputs/dinheiro";
@@ -27,7 +30,6 @@ type TipoDePessoa = "cliente" | "revendedor";
 
 interface Props {
   lado: LadoDoTitulo;
-  aberto: boolean;
   aoFechar: () => void;
   /** Depois de lançar: a lista se atualiza. */
   aoLancado: () => void;
@@ -35,12 +37,8 @@ interface Props {
 
 const MAXIMO_DE_PARCELAS = 120;
 
-/** Os campos só existem enquanto o diálogo está aberto: cada abertura começa do zero e só então busca as listas dos seletores. */
-export function NovoTitulo(props: Props) {
-  return props.aberto ? <FormularioDoTitulo {...props} /> : null;
-}
-
-function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
+/** O lançamento de um título numa tela inteira, no formato dos cadastros: seções centralizadas, de quem é a conta e depois o que se cobra. */
+export function NovoTitulo({ lado, aoFechar, aoLancado }: Props) {
   const notificar = useNotificar();
   const receber = lado === "receber";
   const [tipoDePessoa, setTipoDePessoa] = useState<TipoDePessoa>("cliente");
@@ -108,7 +106,6 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
         const n = resultado.registro.length;
         notificar({ tipo: "sucesso", texto: n > 1 ? `${n} parcelas lançadas.` : "Título lançado." });
         aoLancado();
-        aoFechar();
         return;
       }
       const primeiroCampo = Object.values(resultado.campos ?? {})[0];
@@ -121,17 +118,19 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
   const pessoas = receber ? (tipoDePessoa === "cliente" ? clientes.opcoes : revendedores.opcoes) : fornecedores.opcoes;
 
   return (
-    <Dialogo aberto aoFechar={aoFechar} titulo={receber ? "Nova conta a receber" : "Nova conta a pagar"} largura="max-w-xl">
-      <form
-        className="flex flex-col gap-4"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void lancar();
-        }}
-      >
+    <TelaDeLancamento
+      titulo={receber ? "Nova conta a receber" : "Nova conta a pagar"}
+      rotuloDoRegistrar={quantidade > 1 ? `Lançar ${quantidade} parcelas` : "Lançar"}
+      rotuloRegistrando="Lançando..."
+      motivoDeNaoRegistrar={motivoDeNaoLancar}
+      salvando={salvando}
+      alterado={pessoaId !== "" || descricao !== "" || valor > 0}
+      aoRegistrar={() => void lancar()}
+      aoCancelar={aoFechar}
+    >
+      <SecaoDoFormulario icone={<IconeUsuario />} titulo="Conta">
         {receber && (
-          <div role="group" aria-label="Quem vai pagar" className="flex items-center gap-2">
+          <div role="group" aria-label="Quem vai pagar" className="flex items-center gap-2 sm:col-span-2">
             {(["cliente", "revendedor"] as const).map((t) => (
               <Button
                 key={t}
@@ -148,63 +147,46 @@ function FormularioDoTitulo({ lado, aoFechar, aoLancado }: Props) {
             ))}
           </div>
         )}
-
         <Campo rotulo={receber ? (tipoDePessoa === "cliente" ? "Cliente" : "Revendedor") : "Fornecedor (opcional)"}>
           {(id) => <Combobox id={id} valor={pessoaId} aoMudar={setPessoaId} opcoes={pessoas} digitavel somenteDaLista vazioSemTexto />}
         </Campo>
-
-        <Campo rotulo="Descrição">{(id) => <Input id={id} data-foco-inicial maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />}</Campo>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Campo rotulo="Valor total">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
-          <Campo rotulo="Data de emissão">{(id) => <Input id={id} type="date" value={emissao} onChange={(e) => setEmissao(e.target.value)} />}</Campo>
+        <Campo rotulo={receber ? "Categoria (opcional)" : "Categoria"}>
+          {(id) => <Combobox id={id} valor={categoriaId} aoMudar={setCategoriaId} opcoes={receber ? [{ valor: "", rotulo: "Sem categoria" }, ...categorias.opcoes] : categorias.opcoes} digitavel somenteDaLista vazioSemTexto />}
+        </Campo>
+        <div className="sm:col-span-2">
+          <Campo rotulo="Descrição">{(id) => <Input id={id} data-foco-inicial maxLength={200} value={descricao} onChange={(e) => setDescricao(e.target.value)} />}</Campo>
         </div>
+        <Campo rotulo="Data de emissão">{(id) => <CampoDeData id={id} value={emissao} onChange={(e) => setEmissao(e.target.value)} />}</Campo>
+        <div className="sm:col-span-2">
+          <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        </div>
+      </SecaoDoFormulario>
 
-        {receber && (
-          <div className="grid grid-cols-2 gap-3">
-            <Campo rotulo="Meio de pagamento">
-              {(id) => <Combobox id={id} valor={meioId} aoMudar={(v) => { setMeioId(v); setParcelas("1"); }} opcoes={[{ valor: "", rotulo: "Não definido" }, ...meios.opcoes]} somenteDaLista />}
-            </Campo>
-            {comBandeira && (
-              <Campo rotulo="Bandeira">{(id) => <Combobox id={id} valor={bandeira} aoMudar={(v) => setBandeira(v as BandeiraDeCartao)} opcoes={BANDEIRAS.map((b) => ({ valor: b.valor, rotulo: b.rotulo }))} somenteDaLista />}</Campo>
-            )}
-          </div>
-        )}
-
-        {!receber && (
+      <SecaoDoFormulario icone={<IconeCarteira />} titulo="Pagamento">
+        <Campo rotulo="Valor total">{(id) => <CampoMoeda id={id} valor={valor} aoMudar={setValor} />}</Campo>
+        {receber ? (
+          <Campo rotulo="Meio de pagamento">
+            {(id) => <Combobox id={id} valor={meioId} aoMudar={(v) => { setMeioId(v); setParcelas("1"); }} opcoes={[{ valor: "", rotulo: "Não definido" }, ...meios.opcoes]} somenteDaLista />}
+          </Campo>
+        ) : (
           <Campo rotulo="Condição de pagamento (opcional)">
             {(id) => <Combobox id={id} valor={condicaoId} aoMudar={setCondicaoId} opcoes={[{ valor: "", rotulo: "Sem condição (informar parcelas e vencimento)" }, ...condicoes.opcoes]} somenteDaLista />}
           </Campo>
         )}
-
-        <div className="grid grid-cols-2 gap-3">
-          {parcelavel && (
-            <Campo rotulo="Parcelas">
-              {(id) => <Input id={id} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={parcelas} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setParcelas(e.target.value.replace(/\D/g, "").slice(0, 3))} />}
-            </Campo>
-          )}
-          {!(!receber && condicaoId) && (
-            <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"} ajuda={receber ? "Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis)." : undefined}>
-              {(id) => <Input id={id} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
-            </Campo>
-          )}
-        </div>
-
-        <Campo rotulo={receber ? "Categoria (opcional)" : "Categoria"}>
-          {(id) => <Combobox id={id} valor={categoriaId} aoMudar={setCategoriaId} opcoes={receber ? [{ valor: "", rotulo: "Sem categoria" }, ...categorias.opcoes] : categorias.opcoes} digitavel somenteDaLista vazioSemTexto />}
-        </Campo>
-
-        <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-
-        <div className="flex justify-end gap-3">
-          <Button type="button" variante="fantasma" onClick={aoFechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Lançando..." : motivoDeNaoLancar}>
-            {salvando ? "Lançando..." : quantidade > 1 ? `Lançar ${quantidade} parcelas` : "Lançar"}
-          </Button>
-        </div>
-      </form>
-    </Dialogo>
+        {receber && comBandeira && (
+          <Campo rotulo="Bandeira">{(id) => <Combobox id={id} valor={bandeira} aoMudar={(v) => setBandeira(v as BandeiraDeCartao)} opcoes={BANDEIRAS.map((b) => ({ valor: b.valor, rotulo: b.rotulo }))} somenteDaLista />}</Campo>
+        )}
+        {parcelavel && (
+          <Campo rotulo="Parcelas">
+            {(id) => <Input id={id} inputMode="numeric" autoComplete="off" className="text-right tabular-nums" value={parcelas} onFocus={(e) => e.currentTarget.select()} onChange={(e) => setParcelas(e.target.value.replace(/\D/g, "").slice(0, 3))} />}
+          </Campo>
+        )}
+        {!(!receber && condicaoId) && (
+          <Campo rotulo={receber ? "Primeiro vencimento (opcional)" : parcelavel && quantidade > 1 ? "Primeiro vencimento" : "Vencimento"} ajuda={receber ? "Sem data, o vencimento sai do prazo do meio de pagamento (em dias úteis)." : undefined}>
+            {(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}
+          </Campo>
+        )}
+      </SecaoDoFormulario>
+    </TelaDeLancamento>
   );
 }

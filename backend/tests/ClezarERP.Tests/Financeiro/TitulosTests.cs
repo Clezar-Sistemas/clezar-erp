@@ -76,7 +76,7 @@ public sealed class TitulosTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Receber_parcelado_gera_um_titulo_por_parcela_com_numero_proprio_e_resto_na_ultima()
+    public async Task Receber_parcelado_gera_um_titulo_por_parcela_com_o_mesmo_numero_e_resto_na_ultima()
     {
         var cliente = await ClienteAsync(_ana);
         var titulos = await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 100m, 3, "2026-11-02", "2026-12-01")));
@@ -87,8 +87,9 @@ public sealed class TitulosTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.All(titulos.EnumerateArray(), t => Assert.Equal(3, t.GetProperty("totalDeParcelas").GetInt32()));
         Assert.Equal("2026-12-01", titulos[0].GetProperty("vencimento").GetString());
         Assert.Equal("Aberto", titulos[0].GetProperty("status").GetString());
-        Assert.Equal(titulos[0].GetProperty("numero").GetInt64() + 2, titulos[2].GetProperty("numero").GetInt64());
-        Assert.StartsWith("CR-", titulos[0].GetProperty("referencia").GetString());
+        var numero = titulos[0].GetProperty("numero").GetInt64();
+        Assert.All(titulos.EnumerateArray(), t => Assert.Equal(numero, t.GetProperty("numero").GetInt64()));
+        Assert.Equal([$"CR-{numero:D6}/1", $"CR-{numero:D6}/2", $"CR-{numero:D6}/3"], titulos.EnumerateArray().Select(t => t.GetProperty("referencia").GetString()));
     }
 
     [Fact]
@@ -378,18 +379,18 @@ public sealed class TitulosTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_busca_pela_referencia_acha_so_aquele_titulo_na_lista_e_nos_totais()
+    public async Task A_busca_pela_referencia_de_uma_parcela_acha_as_parcelas_daquele_numero_na_lista_e_nos_totais()
     {
         var cliente = await ClienteAsync(_ana);
         var titulos = await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 30m, 2, "2026-11-02")));
         var referencia = titulos[1].GetProperty("referencia").GetString()!;
 
         var lista = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?busca={referencia}")));
-        Assert.Equal(1, lista.GetProperty("total").GetInt32());
-        Assert.Equal(referencia, lista.GetProperty("itens")[0].GetProperty("referencia").GetString());
+        Assert.Equal(2, lista.GetProperty("total").GetInt32());
+        Assert.Contains(referencia, lista.GetProperty("itens").EnumerateArray().Select(t => t.GetProperty("referencia").GetString()));
 
         var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?busca={referencia}")));
-        Assert.Equal(1, totais.GetProperty("quantidade").GetInt32());
+        Assert.Equal(2, totais.GetProperty("quantidade").GetInt32());
     }
 
     [Fact]

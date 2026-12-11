@@ -4,19 +4,21 @@ import { VerHistorico } from "@/app/VerHistorico";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { Dialogo } from "@/shared/ui/Dialogo";
-import { Carregando } from "@/shared/ui/Estados";
+import { CarregandoConsulta, TelaDeConsulta } from "@/shared/pdv/TelaDeConsulta";
+import { IconeCartao, IconeNota, IconeUsuario } from "@/shared/ui/icones";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { formatarCentavos } from "@/shared/inputs/dinheiro";
+import { BlocoLateral, LinhaDoResumo } from "@/shared/pdv/TelaDeLancamento";
+import { ItemDaConsulta, ValorDoItem } from "@/shared/pdv/ItemDaConsulta";
+import { emReais } from "@/shared/relatorios/quadro";
 import { formatarData } from "@/shared/lib/formatos";
 import { reciboDaVenda } from "./recibo";
 import { EditarVenda } from "./EditarVenda";
+import { IconeDoMeio, tipoDoMeioPeloNome } from "@/shared/ui/IconeDoMeio";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { DevolverVenda } from "./DevolverVenda";
 import { cancelarVenda, obterVenda, type StatusDaVenda, type Venda } from "./api";
 import { rotuloDaOrigem, rotuloDoStatus } from "./valores";
-
-const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
 
 const TOM_DO_STATUS: Record<StatusDaVenda, TomDoSelo> = { Gerada: "sucesso", Cancelada: "neutro" };
 const ROTULO_DO_TITULO = { Aberto: "A receber", Parcial: "Parcial", Quitado: "Recebido", Cancelado: "Cancelado", Substituido: "Substituído" } as const;
@@ -35,7 +37,7 @@ interface Props {
 /** A venda por inteiro (dados, itens, pagamentos e o resumo do recebimento) e o cancelamento, que pede o motivo. */
 export function DetalheDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: Props) {
   return (
-    <Dialogo aberto={vendaId !== null} aoFechar={aoFechar} titulo="Venda" largura="max-w-3xl">
+    <Dialogo aberto={vendaId !== null} aoFechar={aoFechar} titulo="Venda" telaCheia semCabecalho>
       {vendaId && <ConteudoDaVenda key={vendaId} vendaId={vendaId} aoFechar={aoFechar} aoCancelada={aoCancelada} acaoInicial={acaoInicial} />}
     </Dialogo>
   );
@@ -86,90 +88,58 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
     }
   }
 
-  if (!venda) return <Carregando rotulo="Carregando a venda" linhas={5} />;
+  if (!venda) return <CarregandoConsulta rotulo="Carregando a venda" aoVoltar={aoFechar} />;
 
   const recebimento = venda.recebimento;
-  return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {venda.referencia} · {venda.pessoa}
-          </h2>
-          <p className="text-sm text-suave">
-            {formatarData(venda.data)} · {rotuloDaOrigem(venda.origem)} · preço de {venda.tipoDePreco === "Atacado" ? "atacado" : "varejo"}
-          </p>
-        </div>
-        <Selo tom={TOM_DO_STATUS[venda.status]}>{rotuloDoStatus(venda.status)}</Selo>
-      </header>
-
-      {venda.status === "Cancelada" && (
-        <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
-          Cancelada{venda.canceladaEm ? ` em ${formatarData(venda.canceladaEm)}` : ""}: {venda.motivoDoCancelamento}
-        </p>
-      )}
-
-      <div className="max-h-60 overflow-auto rounded-padrao border border-borda">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">Itens da venda</caption>
-          <thead className="sticky top-0 bg-fundo text-left text-xs text-suave">
-            <tr>
-              <th scope="col" className="px-3 py-1.5 font-normal">Produto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Qtd.</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Preço</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Desconto</th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {venda.itens.map((i) => (
-              <tr key={i.id} className="border-t border-borda">
-                <td className="px-3 py-1.5">
-                  {i.referencia} · {i.produto} · {i.tamanho}
-                  {Number(i.devolvida) > 0 && <span className="ml-2 text-xs text-suave">{Number(i.devolvida)} devolvida(s)</span>}
-                </td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.quantidade)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.precoUnitario)}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{Number(i.desconto) > 0 ? emReais(i.desconto) : "—"}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{emReais(i.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <dl className="ml-auto grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
-        <dt className="text-suave">Itens</dt>
-        <dd className="text-right">{emReais(venda.subtotal)}</dd>
-        {Number(venda.desconto) > 0 && (
-          <>
-            <dt className="text-suave">Desconto da venda</dt>
-            <dd className="text-right">-{emReais(venda.desconto)}</dd>
-          </>
-        )}
-        <dt className="font-medium">Total</dt>
-        <dd className="text-right font-semibold">{emReais(venda.total)}</dd>
-      </dl>
-
+  const pecas = venda.itens.reduce((soma, i) => soma + Number(i.quantidade), 0);
+  const lateral = (
+    <>
+      <BlocoLateral fixo titulo="Venda" icone={<IconeUsuario />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Pessoa" valor={venda.pessoa} />
+          <LinhaDoResumo rotulo="Data" valor={formatarData(venda.data)} />
+          <LinhaDoResumo rotulo="Preço" valor={venda.tipoDePreco === "Atacado" ? "Atacado" : "Varejo"} />
+        </dl>
+        {venda.observacao && <p className="mt-2 text-sm text-suave">{venda.observacao}</p>}
+      </BlocoLateral>
+      <BlocoLateral titulo="Resumo" icone={<IconeNota />}>
+        <dl className="flex flex-col gap-1.5">
+          <LinhaDoResumo rotulo="Peças" valor={pecas} />
+          <LinhaDoResumo rotulo="Itens" valor={emReais(venda.subtotal)} />
+          {Number(venda.desconto) > 0 && <LinhaDoResumo rotulo="Desconto da venda" valor={`-${emReais(venda.desconto)}`} />}
+          {Number(venda.troco) > 0 && <LinhaDoResumo rotulo="Troco" valor={emReais(venda.troco)} />}
+          <LinhaDoResumo rotulo="Total" valor={emReais(venda.total)} forte />
+        </dl>
+      </BlocoLateral>
+      <BlocoLateral titulo="Pagamentos" icone={<IconeCartao />}>
       <section aria-label="Pagamentos" className="flex flex-col gap-1">
-        <h3 className="text-sm font-medium">Pagamentos</h3>
-        <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
+        <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-2xl border border-borda text-sm">
           {venda.pagamentos.map((p) => (
-            <li key={p.tituloId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-              <span>
-                {p.meio ?? "Sem meio"}
-                {Number(p.totalDeParcelas) > 1 ? ` · parcela ${p.parcela}/${p.totalDeParcelas}` : ""} · {p.referencia} · {p.status === "Quitado" ? "recebido" : `vence ${formatarData(p.vencimento)}`}
-                {p.taxaPercentual != null ? ` · taxa ${String(Number(p.taxaPercentual)).replace(".", ",")}%` : ""}
+            <li key={p.tituloId} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+              <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_oklab,var(--primaria)_14%,transparent)] text-tinta">
+                <IconeDoMeio tipo={tipoDoMeioPeloNome(p.meio)} className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium">
+                  {p.meio ?? "Sem meio"}
+                  {Number(p.totalDeParcelas) > 1 ? <span className="font-normal text-suave"> · parcela {p.parcela}/{p.totalDeParcelas}</span> : null}
+                </span>
+                <span className="text-xs text-suave">
+                  {p.pagador !== venda.pessoa ? `paga ${p.pagador} · ` : ""}
+                  {p.referencia} · {p.status === "Quitado" ? "recebido" : `vence ${formatarData(p.vencimento)}`}
+                  {p.taxaPercentual != null ? ` · taxa ${String(Number(p.taxaPercentual)).replace(".", ",")}%` : ""}
+                  {p.taxaPercentual != null ? ` · líquido ${emReais(p.valorLiquido)}` : ""}
+                </span>
               </span>
               <span className="flex items-center gap-3 tabular-nums">
-                {emReais(p.valor)}
+                <span className="font-medium">{emReais(p.valor)}</span>
                 <Selo tom={TOM_DO_TITULO[p.status]}>{ROTULO_DO_TITULO[p.status]}</Selo>
               </span>
             </li>
           ))}
         </ul>
         {venda.status === "Gerada" && (
-          <dl aria-label="Resumo do recebimento" className="ml-auto mt-1 grid grid-cols-[auto_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
+          <dl aria-label="Resumo do recebimento" className="mt-1 grid grid-cols-[1fr_auto] gap-x-6 gap-y-0.5 text-sm tabular-nums">
             <dt className="text-suave">Bruto</dt>
             <dd className="text-right">{emReais(recebimento.bruto)}</dd>
             <dt className="text-suave">Taxa das operadoras</dt>
@@ -191,30 +161,24 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           </dl>
         )}
       </section>
+      </BlocoLateral>
+    </>
+  );
 
-      {venda.devolucoes.length > 0 && (
-        <section aria-label="Devoluções" className="flex flex-col gap-1">
-          <h3 className="text-sm font-medium">Devoluções</h3>
-          <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
-            {venda.devolucoes.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-                <span>
-                  {d.referencia} · {formatarData(d.data)} · {Number(d.pecas)} {Number(d.pecas) === 1 ? "peça" : "peças"} · {d.motivo}
-                  {d.vendaDeTrocaReferencia ? ` · trocada na ${d.vendaDeTrocaReferencia}` : ""}
-                </span>
-                <span className="text-suave tabular-nums">
-                  {emReais(d.valorDasPecas)}
-                  {Number(d.valorEstornado) > 0 ? ` · devolvido ${emReais(d.valorEstornado)}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {venda.observacao && <p className="text-sm text-suave">{venda.observacao}</p>}
-
-      {cancelando ? (
+  return (
+    <>
+      <TelaDeConsulta
+        titulo={`${venda.referencia} · ${venda.pessoa}`}
+        subtitulo={<>
+          {formatarData(venda.data)} · {rotuloDaOrigem(venda.origem)} · preço de {venda.tipoDePreco === "Atacado" ? "atacado" : "varejo"}
+        </>}
+        selos={<>
+          <Selo tom={TOM_DO_STATUS[venda.status]}>{rotuloDoStatus(venda.status)}</Selo>
+        </>}
+        aoVoltar={aoFechar}
+        imprimir={{ aoClicar: () => void imprimir(reciboDaVenda(venda)), motivoDesabilitado: venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo." }}
+        lateral={lateral}
+        rodape={cancelando ? (
         <form
           className="flex flex-col gap-3 rounded-padrao border border-perigo px-3 py-3"
           noValidate
@@ -237,9 +201,6 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
       ) : (
         <div className="flex flex-wrap justify-end gap-3">
           <VerHistorico entidade="Venda" id={venda.id} />
-          <Button type="button" variante="contorno" motivoDesabilitado={venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo."} onClick={() => void imprimir(reciboDaVenda(venda))}>
-            Recibo em PDF
-          </Button>
           <Button type="button" variante="contorno" motivoDesabilitado={venda.status === "Gerada" ? undefined : "A venda está cancelada."} onClick={() => setEditando(true)}>
             Editar
           </Button>
@@ -253,11 +214,46 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
               Cancelar venda
             </Button>
           )}
-          <Button type="button" onClick={aoFechar}>
-            Fechar
-          </Button>
         </div>
       )}
+      >
+      {venda.status === "Cancelada" && (
+        <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
+          Cancelada{venda.canceladaEm ? ` em ${formatarData(venda.canceladaEm)}` : ""}: {venda.motivoDoCancelamento}
+        </p>
+      )}
+
+      <ul aria-label="Peças da venda" className="flex flex-col gap-2">
+        {venda.itens.map((i) => (
+          <ItemDaConsulta key={i.id} imagemUrl={i.imagemUrl} produtoId={i.produtoId ?? undefined} nome={i.produto} referencia={i.referencia} tamanho={i.tamanho} selos={Number(i.devolvida) > 0 && <Selo tom="alerta">{Number(i.devolvida)} devolvida(s)</Selo>}>
+            <ValorDoItem rotulo="Qtd.">{Number(i.quantidade)}</ValorDoItem>
+            <ValorDoItem rotulo="Preço">{emReais(i.precoUnitario)}</ValorDoItem>
+            <ValorDoItem rotulo="Desconto">{Number(i.desconto) > 0 ? emReais(i.desconto) : "—"}</ValorDoItem>
+            <ValorDoItem rotulo="Total">{emReais(i.total)}</ValorDoItem>
+          </ItemDaConsulta>
+        ))}
+      </ul>
+
+      {venda.devolucoes.length > 0 && (
+        <section aria-label="Devoluções" className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">Devoluções</h3>
+          <ul className="flex flex-col divide-y divide-borda rounded-padrao border border-borda text-sm">
+            {venda.devolucoes.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                <span>
+                  {d.referencia} · {formatarData(d.data)} · {Number(d.pecas)} {Number(d.pecas) === 1 ? "peça" : "peças"} · {d.motivo}
+                  {d.vendaDeTrocaReferencia ? ` · trocada na ${d.vendaDeTrocaReferencia}` : ""}
+                </span>
+                <span className="text-suave tabular-nums">
+                  {emReais(d.valorDasPecas)}
+                  {Number(d.valorEstornado) > 0 ? ` · devolvido ${emReais(d.valorEstornado)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      </TelaDeConsulta>
       <EditarVenda
         venda={editando && venda.status === "Gerada" ? venda : null}
         aoFechar={() => setEditando(false)}
@@ -275,6 +271,6 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
           setVenda(atualizada);
         }}
       />
-    </div>
+    </>
   );
 }

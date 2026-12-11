@@ -1,6 +1,6 @@
 # 0025. Carga inicial por planilha
 
-Data: 2026-12-08. Situação: aceita.
+Data: 2026-12-08. Situação: revogada em 2026-12-10 (a operação foi removida: não é necessária).
 
 ## Contexto
 Para começar a usar o sistema é preciso trazer o que está em aberto no controle antigo; só os produtos tinham importação.

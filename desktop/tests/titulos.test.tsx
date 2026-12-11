@@ -47,6 +47,8 @@ function aReceber(): ContaAReceber {
     status: "Aberto", atrasado: false, clienteId: "cl1", revendedorId: null, operadoraId: null, pessoa: "Ana", categoriaFinanceiraId: null, categoria: null, meioDePagamentoId: "m1", meioDePagamento: "Crédito Stone",
     bandeira: "Visa", parcelasNoCartao: 3, taxaPercentual: 2, valorLiquidoPrevisto: 98, origemTipo: null, origemId: null, observacao: null,
     substituicaoId: null, substituicaoReferencia: null, substituicaoDeOrigemId: null, substituicaoDeOrigemReferencia: null,
+  pagador: "Ana",
+  troco: 0,
   };
 }
 
@@ -71,8 +73,9 @@ beforeEach(() => {
     itens: [
       { id: "m1", nome: "Crédito Stone", tipo: "CartaoDeCredito", aceitaParcelas: true, ativo: true },
       { id: "m2", nome: "PIX", tipo: "Pix", aceitaParcelas: false, ativo: true },
+      { id: "m3", nome: "Dinheiro", tipo: "Dinheiro", aceitaParcelas: false, ativo: true },
     ],
-    total: 2,
+    total: 3,
   });
   categorias.obterArvoreDeCategoriasFinanceiras.mockResolvedValue([
     { id: "ca1", nome: "Aluguel", natureza: "Despesa", caminho: "Despesas › Aluguel", nivel: 1, parentId: null, ativo: true, encontrada: true },
@@ -116,6 +119,20 @@ describe("baixa de título", () => {
     expect(botao).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(botao);
     expect(titulos.baixarTitulo).not.toHaveBeenCalled();
+  });
+
+  it("em dinheiro, o valor a mais vira troco e o título abate só o saldo", async () => {
+    titulos.baixarTitulo.mockResolvedValue({ ok: true, registro: aReceber() });
+    await abrirRecebimento();
+    await userEvent.click(screen.getByLabelText("Meio (opcional)"));
+    await userEvent.click(await screen.findByRole("option", { name: "Dinheiro" }));
+    const campo = screen.getByLabelText("Valor recebido");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "150");
+
+    expect(screen.getByText(/Troco:/)).toHaveTextContent("R$ 50,00");
+    await userEvent.click(screen.getByRole("button", { name: "Receber" }));
+    expect(titulos.baixarTitulo).toHaveBeenCalledWith("receber", "t1", expect.objectContaining({ valor: "100.00", troco: "50.00" }));
   });
 
   it("a recusa do servidor aparece como aviso e o diálogo continua aberto", async () => {
@@ -192,7 +209,7 @@ describe("lançamento de título", () => {
     const aoLancado = vi.fn();
     render(
       <Tela>
-        <NovoTitulo lado="pagar" aberto aoFechar={vi.fn()} aoLancado={aoLancado} />
+        <NovoTitulo lado="pagar" aoFechar={vi.fn()} aoLancado={aoLancado} />
       </Tela>,
     );
 
@@ -219,7 +236,7 @@ describe("lançamento de título", () => {
   it("conta a pagar exige categoria", async () => {
     render(
       <Tela>
-        <NovoTitulo lado="pagar" aberto aoFechar={vi.fn()} aoLancado={vi.fn()} />
+        <NovoTitulo lado="pagar" aoFechar={vi.fn()} aoLancado={vi.fn()} />
       </Tela>,
     );
     await userEvent.type(screen.getByLabelText("Descrição"), "Luz");
@@ -230,7 +247,7 @@ describe("lançamento de título", () => {
   it("a conta a receber só pergunta as parcelas se o meio aceita parcelar", async () => {
     render(
       <Tela>
-        <NovoTitulo lado="receber" aberto aoFechar={vi.fn()} aoLancado={vi.fn()} />
+        <NovoTitulo lado="receber" aoFechar={vi.fn()} aoLancado={vi.fn()} />
       </Tela>,
     );
     expect(screen.queryByLabelText("Parcelas")).not.toBeInTheDocument();
@@ -251,7 +268,7 @@ describe("lançamento de título", () => {
   it("a conta a receber pede o cliente (ou o revendedor)", async () => {
     render(
       <Tela>
-        <NovoTitulo lado="receber" aberto aoFechar={vi.fn()} aoLancado={vi.fn()} />
+        <NovoTitulo lado="receber" aoFechar={vi.fn()} aoLancado={vi.fn()} />
       </Tela>,
     );
     await userEvent.type(screen.getByLabelText("Descrição"), "Venda");

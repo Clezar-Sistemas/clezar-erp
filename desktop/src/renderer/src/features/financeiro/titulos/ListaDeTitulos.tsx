@@ -4,6 +4,7 @@ import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { IconeAbrir, IconeConfirmar, IconeLixeira, IconeReceber } from "@/shared/ui/icones";
 import { useNavegacao } from "@/app/navegacao";
+import { Button } from "@/shared/ui/button";
 import { TextoComVinculos } from "@/app/TextoComVinculos";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -23,7 +24,6 @@ import {
 import { TotaisDosTitulos } from "./TotaisDosTitulos";
 import { BaixarTitulo } from "./BaixarTitulo";
 import { SubstituirTitulos } from "./SubstituirTitulos";
-import { NovoTitulo } from "./NovoTitulo";
 import { useCategoriasDaNatureza } from "./useCategoriasDaNatureza";
 import { podeBaixar, podeCancelar, RAIZ_DO_TITULO, reais, rotuloDoStatus, STATUS_DO_TITULO, textoDaParcela, type TituloNaTela } from "./valores";
 
@@ -44,7 +44,7 @@ const TEXTOS = {
 
 /** A coluna da pessoa: no receber, o cliente ou revendedor; no pagar, o fornecedor (pode não ter). */
 function colunaDaPessoa(lado: LadoDoTitulo): ColunaGrid<Titulo> {
-  if (lado === "receber") return { id: "pessoa", titulo: "Cliente, revendedor ou operadora", celula: (t) => (t as ContaAReceber).pessoa, larguraPadrao: 220, ordenavel: true };
+  if (lado === "receber") return { id: "pessoa", titulo: "Cliente ou revendedor", celula: (t) => (t as ContaAReceber).pessoa, larguraPadrao: 220, ordenavel: true };
   return { id: "fornecedor", titulo: TEXTOS.pagar.pessoa, celula: (t) => (t as ContaAPagar).fornecedor ?? "—", larguraPadrao: 220, ordenavel: true };
 }
 
@@ -52,10 +52,20 @@ function colunasDeTitulo(lado: LadoDoTitulo, categorias: { valor: string; rotulo
   return [
     { id: "numero", titulo: "Número", celula: (t) => t.referencia, larguraPadrao: 110, ordenavel: true },
     colunaDaPessoa(lado),
+    { id: "meio", titulo: "Meio de pagamento", celula: (t) => t.meioDePagamento ?? "—", larguraPadrao: 180 },
+    // Quem de fato paga: a operadora, no cartão; senão, a própria pessoa.
+    ...(lado === "receber" ? [{ id: "pagador", titulo: "Pagador", celula: (t: Titulo) => ((t as ContaAReceber).pagador === (t as ContaAReceber).pessoa ? "—" : (t as ContaAReceber).pagador), larguraPadrao: 180, ordenavel: true } satisfies ColunaGrid<Titulo>] : []),
     { id: "descricao", titulo: "Descrição", celula: (t) => <TextoComVinculos texto={t.descricao} />, larguraPadrao: 240, ordenavel: true },
     { id: "parcela", titulo: "Parcela", celula: (t) => textoDaParcela(t), larguraPadrao: 90, alinharDireita: true },
     { id: "vencimento", titulo: "Vencimento", celula: (t) => formatarData(t.vencimento), larguraPadrao: 130, ordenavel: true, filtro: { tipo: "periodo" } },
     { id: "valor", titulo: "Valor", celula: (t) => reais(t.valor), larguraPadrao: 130, ordenavel: true, alinharDireita: true },
+    // No dinheiro entregue a mais, o pago é o que o título recebeu mais o troco devolvido.
+    ...(lado === "receber"
+      ? ([
+          { id: "pago", titulo: "Pago", celula: (t: Titulo) => reais(Number(t.valorBaixado) + Number((t as ContaAReceber).troco ?? 0)), larguraPadrao: 120, alinharDireita: true },
+          { id: "troco", titulo: "Troco", celula: (t: Titulo) => (Number((t as ContaAReceber).troco) > 0 ? reais((t as ContaAReceber).troco!) : "—"), larguraPadrao: 110, alinharDireita: true },
+        ] satisfies ColunaGrid<Titulo>[])
+      : []),
     { id: "saldo", titulo: "Saldo", celula: (t) => reais(t.saldo), larguraPadrao: 130, ordenavel: true, alinharDireita: true },
     {
       id: "status",
@@ -90,13 +100,12 @@ function colunasDeTitulo(lado: LadoDoTitulo, categorias: { valor: string; rotulo
  * A lista de títulos de um lado (a receber ou a pagar): filtros por situação, período e categoria, lançamento (parcelado, se for o caso),
  * baixa e cancelamento. As duas telas só diferem no lado; o resto é o mesmo.
  */
-export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
+export function ListaDeTitulos({ lado, daVenda }: { lado: LadoDoTitulo; /** Só os títulos desta venda ("Rastrear títulos"). */ daVenda?: { id: string; referencia: string } }) {
   const textos = TEXTOS[lado];
   const notificar = useNotificar();
   const confirmar = useConfirmar();
-  const { abrir } = useNavegacao();
+  const { abrir, navegar } = useNavegacao();
   const recarregar = useRef<(() => void) | null>(null);
-  const [lancando, setLancando] = useState(false);
   const [baixando, setBaixando] = useState<Titulo | null>(null);
   const [substituindo, setSubstituindo] = useState<ContaAReceber[] | null>(null);
   const limparSelecao = useRef<(() => void) | null>(null);
@@ -108,13 +117,15 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   const carregarLista = lado === "receber" ? carregarContasAReceber : carregarContasAPagar;
   const [totais, setTotais] = useState<TotaisDeTitulos | null>(null);
   // Cada vez que a lista carrega (busca, filtro, baixa...), os totais vêm junto, com a mesma busca e os mesmos filtros.
+  const vendaId = daVenda?.id;
   const carregar = useCallback(
-    async (params: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<Titulo>> => {
+    async (pedidos: ParamsGrid, sinal: AbortSignal): Promise<PaginaGrid<Titulo>> => {
+      const params = vendaId ? { ...pedidos, filtros: { ...pedidos.filtros, vendaId } } : pedidos;
       const [pagina, novosTotais] = await Promise.all([carregarLista(params), carregarTotais(lado, params, sinal).catch(() => null)]);
       if (!sinal.aborted) setTotais(novosTotais);
       return pagina;
     },
-    [lado, carregarLista],
+    [lado, carregarLista, vendaId],
   );
 
   async function cancelar(titulo: Titulo) {
@@ -140,7 +151,7 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
     const origemDaCompra = lado === "pagar" && titulo.origemTipo === "Compra" && titulo.origemId ? titulo.origemId : null;
     return [
       ...(origemDaCompra
-        ? [{ id: "compra", rotulo: `Abrir a compra de ${titulo.referencia}`, rotuloDoMenu: "Abrir a compra", icone: <IconeAbrir />, secundaria: true, aoClicar: () => void abrir(`compras/compras/${origemDaCompra}`) } satisfies AcaoDaGrid]
+        ? [{ id: "compra", secundaria: true, rotulo: `Abrir a compra de ${titulo.referencia}`, rotuloDoMenu: "Abrir a compra", icone: <IconeAbrir />, aoClicar: () => void abrir(`compras/compras/${origemDaCompra}`) } satisfies AcaoDaGrid]
         : []),
       {
         id: "baixar",
@@ -153,11 +164,12 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
       },
       {
         id: "cancelar",
+        secundaria: true,
         rotulo: `Cancelar ${titulo.referencia}`,
         rotuloDoMenu: "Cancelar título",
         icone: <IconeLixeira />,
         tom: "perigo",
-        secundaria: true,
+       
         indisponivelPorque: podeCancelar(titulo as TituloNaTela) ? undefined : "Só dá para cancelar o título aberto, sem nenhuma baixa.",
         aoClicar: () => void cancelar(titulo),
       },
@@ -174,7 +186,7 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
         carregar={carregar}
         idDaLinha={(t) => t.id}
         acoes={(t) => acoes(t)}
-        novo={{ rotulo: textos.novo, aoClicar: () => setLancando(true) }}
+        novo={{ rotulo: textos.novo, aoClicar: () => void abrir(`financeiro/contas-a-${lado}/novo`) }}
         selecao={
           lado === "receber"
             ? {
@@ -198,11 +210,22 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
               }
             : undefined
         }
-        estatisticas={<TotaisDosTitulos totais={totais} lado={lado} />}
+        estatisticas={
+          <>
+            {daVenda && (
+              <p className="flex flex-wrap items-center gap-3 text-sm">
+                Mostrando só os títulos da {daVenda.referencia}.
+                <Button type="button" variante="contorno" onClick={() => void navegar(`financeiro/contas-a-${lado}`)}>
+                  Ver todos
+                </Button>
+              </p>
+            )}
+            <TotaisDosTitulos totais={totais} lado={lado} />
+          </>
+        }
         recarregarRef={recarregar}
         mensagemVazia={textos.vazio}
       />
-      <NovoTitulo lado={lado} aberto={lancando} aoFechar={() => setLancando(false)} aoLancado={() => recarregar.current?.()} />
       <SubstituirTitulos titulos={substituindo} aoFechar={() => setSubstituindo(null)} aoSubstituido={() => {
           recarregar.current?.();
           limparSelecao.current?.();
@@ -212,5 +235,5 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   );
 }
 
-export const ContasAReceberLista = () => <ListaDeTitulos lado="receber" />;
+export const ContasAReceberLista = ({ daVenda }: { daVenda?: { id: string; referencia: string } }) => <ListaDeTitulos lado="receber" daVenda={daVenda} />;
 export const ContasAPagarLista = () => <ListaDeTitulos lado="pagar" />;

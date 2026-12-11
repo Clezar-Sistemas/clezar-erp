@@ -3,7 +3,7 @@ using ClezarERP.Domain.Entities.Pessoas;
 namespace ClezarERP.Domain.Entities.Financeiro;
 
 /// <summary>
-/// Dinheiro que a empresa tem a receber de um cliente ou de um revendedor (um dos dois). Quando vem de cartão, guarda uma cópia da
+/// Dinheiro que a empresa tem a receber de um cliente ou de um revendedor (um dos dois), pago por ele ou pela operadora. Quando vem de cartão, guarda uma cópia da
 /// taxa do dia: mudar o contrato com a operadora depois não altera o que já foi vendido.
 /// </summary>
 public sealed class ContaReceber : Titulo
@@ -17,12 +17,20 @@ public sealed class ContaReceber : Titulo
     public Revendedor? Revendedor { get; set; }
 
     /// <summary>
-    /// A operadora que deve, quando o título é o que substitui as parcelas do cliente numa venda no cartão antecipada (ou foi lançado para ela
-    /// numa substituição). Quem deve é um só: cliente, revendedor ou operadora.
+    /// Quem paga, quando não é quem comprou: a operadora do cartão (Stone, Cielo...). O cliente ou revendedor continua no título, para saber
+    /// de quem foi a compra. Quem deve é a operadora, se houver; senão, o cliente ou o revendedor.
     /// </summary>
     public Guid? OperadoraId { get; set; }
 
     public Operadora? Operadora { get; set; }
+
+    /// <summary>
+    /// Quem paga, sempre preenchido (a operadora; sem ela, o cliente ou o revendedor), para os relatórios lerem de um lugar só. Quem grava é o
+    /// banco (trigger da migration <c>PagadorNoTitulo</c>), por qualquer caminho que o título mude.
+    /// </summary>
+    public Guid? PagadorId { get; private set; }
+
+    public string PagadorNome { get; private set; } = "";
 
     /// <summary>A substituição que trocou este título por outros (preenchida só quando ele está <see cref="StatusDoTitulo.Substituido"/>).</summary>
     public Guid? SubstituicaoId { get; set; }

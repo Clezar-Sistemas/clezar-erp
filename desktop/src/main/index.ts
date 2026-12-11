@@ -8,7 +8,7 @@ import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
 import { writeFile } from "node:fs/promises";
-import { salvarPdf } from "./pdf";
+import { resultadoDaImpressao, salvarPdf } from "./pdf";
 import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor } from "./servidor";
@@ -162,6 +162,10 @@ function registrarCanais(restauracao: Promise<unknown>): void {
       gravar: (caminho, conteudo) => writeFile(caminho, conteudo),
       mostrar: (caminho) => shell.showItemInFolder(caminho),
     }),
+  );
+  canal(
+    "impressao:imprimir",
+    () => new Promise((resolver) => janela!.webContents.print({ printBackground: true }, (ok, motivo) => resolver(resultadoDaImpressao(ok, motivo)))),
   );
   canal("endereco:cep", (cep: unknown) => consultarCep(cep));
   canal("endereco:localizar", (endereco: unknown) => localizador.localizar((endereco ?? {}) as Record<string, unknown>));

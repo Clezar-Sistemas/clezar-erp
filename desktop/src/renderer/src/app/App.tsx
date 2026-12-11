@@ -8,7 +8,7 @@ import { UsuarioDasPreferencias } from "@/app/ordemDasColunas";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
-import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial } from "@/app/modulos";
+import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial, vendaDaRota } from "@/app/modulos";
 import { RelatoriosLista } from "@/features/relatorios/RelatoriosLista";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
@@ -52,8 +52,10 @@ import { VendasLista } from "@/features/vendas/registros/VendasLista";
 import { VendasPorProduto } from "@/features/vendas/registros/VendasPorProduto";
 import { ResumoDeVendas } from "@/features/vendas/registros/ResumoDeVendas";
 import { PosicaoDoEstoque } from "@/features/estoque/posicao/PosicaoDoEstoque";
+import { EditarProdutosEmLote } from "@/features/estoque/edicao-em-lote/EditarProdutosEmLote";
+import { EspelhosDeImpressao } from "@/features/impressao/EspelhosDeImpressao";
+import { VisualizadorDeImpressao } from "@/shared/impressao/VisualizadorDeImpressao";
 import { Inventario } from "@/features/estoque/inventario/Inventario";
-import { CargaInicial } from "@/features/carga-inicial/CargaInicial";
 import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
 import { ComprasLista } from "@/features/compras/registros/ComprasLista";
 import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
@@ -118,6 +120,7 @@ export function App() {
         <AtalhosProvider>
           <Sessao />
         </AtalhosProvider>
+        <VisualizadorDeImpressao />
       </ConfirmacaoProvider>
     </ToastProvider>
   );
@@ -182,8 +185,11 @@ function AreaLogada({ estado, aoTrocarEmpresa }: { estado: EstadoSessao; aoTroca
         {/* Todas as abas ficam montadas (escondidas as inativas): trocar de aba não perde filtros nem formulários. */}
         {abas.map((aba) => (
           <PainelDaAba key={aba.id} abaId={aba.id}>
-            <div hidden={aba.id !== ativaId} data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
-              <Conteudo rota={aba.rota} estado={estado} />
+            {/* Quem não rola: as telas cheias (consulta, impressão) se prendem a ele, sobre o conteúdo da aba. */}
+            <div hidden={aba.id !== ativaId} data-anfitriao-de-tela="" data-ativa={aba.id === ativaId} className="relative h-full">
+              <div data-modulo={moduloDaRota(aba.rota)?.id} className="relative h-full overflow-auto [scrollbar-gutter:stable] area-da-aba bg-fundo-suave">
+                <Conteudo rota={aba.rota} estado={estado} />
+              </div>
             </div>
           </PainelDaAba>
         ))}
@@ -216,8 +222,9 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
     return <GerarCatalogo key={rota} produtosIniciais={rota.slice(ROTA_DE_GERAR_CATALOGO.length + 1).split(",").filter(Boolean)} />;
   }
   if (CADASTRO_DE_PRODUTOS.ehRota(rota)) return <ProdutosRotas />;
+  if (rota === "estoque/editar-produtos-em-lote") return <EditarProdutosEmLote />;
+  if (rota === "empresa/espelhos-de-impressao") return <EspelhosDeImpressao />;
   if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
-  if (rota === "estoque/carga-inicial") return <CargaInicial />;
   if (rota === "estoque/saldos") return <SaldosLista />;
   if (rota === "estoque/movimentacoes") return <MovimentacoesLista />;
   if (rota === "estoque/inventario") return <Inventario />;
@@ -255,6 +262,8 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
   if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;
   if (rota === "financeiro/contas-a-receber") return <ContasAReceberLista />;
+  const daVenda = vendaDaRota(rota);
+  if (daVenda) return <ContasAReceberLista key={rota} daVenda={daVenda} />;
   if (rota === "financeiro/contas-a-pagar") return <ContasAPagarLista />;
   if (rota === "financeiro/saldos") return <SaldosDasContas />;
   if (rota === "financeiro/extrato") return <ExtratoLista />;

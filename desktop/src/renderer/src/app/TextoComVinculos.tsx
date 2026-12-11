@@ -15,7 +15,7 @@ const CONSULTAS: Record<string, { rota: string; lista: string }> = {
 
 // O nome do tipo antes da referência ("Venda VEN-000111", "Cancelamento da venda VEN-000111"): o prefixo já diz qual é.
 const TIPO_ANTES = /(?:\bd[ao]\s+)?\b(?:venda|compra|encomenda|ficha)\s+(?=(?:VEN|CMP|ENC|FIC)-\d)/gi;
-const REFERENCIA = /\b((?:VEN|ENC|FIC|CMP|CR|CP)-\d+)\b/i;
+const REFERENCIA = /\b((?:VEN|ENC|FIC|CMP|CR|CP)-\d+(?:\/\d+)?)\b/i;
 
 /** Um texto com referências de documentos: mostra só o número de cada um, que abre a consulta dele já filtrada. */
 export function TextoComVinculos({ texto }: { texto: string }) {

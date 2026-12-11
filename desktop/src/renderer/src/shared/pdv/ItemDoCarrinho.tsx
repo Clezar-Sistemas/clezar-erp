@@ -1,9 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { GaleriaDeFotos } from "@/shared/ui/GaleriaDeFotos";
+import type { ReactNode } from "react";
 import { IconeFechar } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
-import { carregarFotosDoProduto } from "./fotos";
-import { MiniaturaDoProduto } from "./MiniaturaDoProduto";
+import { FotoDoItem } from "./FotoDoItem";
 
 interface Props {
   imagemUrl?: string | null;
@@ -23,6 +21,8 @@ interface Props {
   total: ReactNode;
   totalNegativo?: boolean;
   aoRemover: () => void;
+  /** Uma linha própria embaixo do cartão (a observação da peça). */
+  rodape?: ReactNode;
 }
 
 const MAXIMO = 99_999;
@@ -31,22 +31,12 @@ const MAXIMO = 99_999;
  * Um item do carrinho (venda, encomenda, ficha) como cartão: a foto, o nome com a referência e o tamanho em chips, a quantidade com
  * − e +, o que mais se edita, o total e o botão de remover. Os rótulos acessíveis são os mesmos da antiga tabela.
  */
-export function ItemDoCarrinho({ imagemUrl = null, produtoId, nome, referencia, tamanho, rotuloAcessivel, quantidade, aoMudarQuantidade, semSaldo, children, total, totalNegativo, aoRemover }: Props) {
-  const [vendoFotos, setVendoFotos] = useState(false);
+export function ItemDoCarrinho({ imagemUrl = null, produtoId, nome, referencia, tamanho, rotuloAcessivel, quantidade, aoMudarQuantidade, semSaldo, children, total, totalNegativo, aoRemover, rodape }: Props) {
   const mudar = (q: number) => aoMudarQuantidade(Math.max(0, Math.min(MAXIMO, q)));
   const botao = "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-realce text-base leading-none transition-colors hover:bg-borda-forte focus-visible:outline-2 focus-visible:outline-foco";
   return (
     <li className="surgir flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-borda bg-cartao p-3 transition-colors hover:border-borda-forte">
-      {imagemUrl && produtoId ? (
-        <>
-          <button type="button" aria-label={`Ver as fotos de ${referencia}`} title="Ver as fotos" className="shrink-0 cursor-zoom-in self-center rounded-2xl transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-foco" onClick={() => setVendoFotos(true)}>
-            <MiniaturaDoProduto url={imagemUrl} className="size-20 rounded-2xl" />
-          </button>
-          {vendoFotos && <GaleriaDeFotos produtoId={produtoId} referencia={referencia} fotoInicial={imagemUrl} carregarFotos={carregarFotosDoProduto} aoFechar={() => setVendoFotos(false)} />}
-        </>
-      ) : (
-        <MiniaturaDoProduto url={imagemUrl} className="size-20 self-center rounded-2xl" />
-      )}
+      <FotoDoItem imagemUrl={imagemUrl} produtoId={produtoId} referencia={referencia} />
       <span className="min-w-40 flex-1 self-center truncate text-lg font-medium">{nome}</span>
       <div className="flex flex-col gap-1 text-[0.6875rem] text-suave">
         Referência
@@ -89,6 +79,7 @@ export function ItemDoCarrinho({ imagemUrl = null, produtoId, nome, referencia, 
       <button type="button" className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-suave transition-colors hover:bg-realce hover:text-perigo focus-visible:outline-2 focus-visible:outline-foco" aria-label={`Remover ${rotuloAcessivel}`} title="Remover" onClick={aoRemover}>
         <IconeFechar className="size-4" />
       </button>
+      {rodape && <div className="basis-full">{rodape}</div>}
     </li>
   );
 }

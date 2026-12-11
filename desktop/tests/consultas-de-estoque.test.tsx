@@ -161,7 +161,7 @@ describe("filtro de categoria do saldo", () => {
 
     await escolher(categoria, "Feminino");
     await waitFor(() => expect(api.carregarSaldos.mock.calls.at(-1)![0].filtros).toEqual({ categoriaId: "k1" }));
-    expect(screen.getByText("Feminino › Adulto", { selector: "td" })).toBeInTheDocument();
+    expect(screen.getByText("Feminino › Adulto", { selector: "td span" })).toBeInTheDocument();
   });
 });
 

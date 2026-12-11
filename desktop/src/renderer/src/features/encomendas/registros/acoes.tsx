@@ -56,11 +56,19 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
     const secundaria = (acao: Omit<AcaoDaGrid, "secundaria">): AcaoDaGrid => ({ ...acao, secundaria: true });
     return [
       { id: "abrir", rotulo: `Abrir ${e.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => abrir(e.id) },
-      s.podeVoltarParaAberta
-        ? secundaria({ id: "desfazer", rotulo: "Voltar para aberta", icone: <IconeRestaurar />, aoClicar: () => void executar(() => desfazerProducao(e.id), `${e.referencia} voltou para aberta.`) })
-        : secundaria({ id: "iniciar", rotulo: "Colocar em produção", icone: <IconeAgenda />, tom: "alerta", indisponivelPorque: s.motivoParaNaoIniciar, aoClicar: () => void executar(() => iniciarProducao(e.id), `${e.referencia} em produção.`) }),
-      secundaria({ id: "produzir", rotulo: "Registrar produção", icone: <IconeCaixa />, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => abrir(e.id, "produzir") }),
-      secundaria({ id: "pronta", rotulo: "Marcar tudo como pronto", icone: <IconeConfirmar />, tom: "sucesso", indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => void marcarTudoComoPronto(e) }),
+      secundaria({
+        id: "producao",
+        rotulo: "Produção",
+        icone: <IconeCaixa />,
+        aoClicar: () => undefined,
+        filhos: [
+          s.podeVoltarParaAberta
+            ? { id: "desfazer", rotulo: "Voltar para aberta", icone: <IconeRestaurar />, aoClicar: () => void executar(() => desfazerProducao(e.id), `${e.referencia} voltou para aberta.`) }
+            : { id: "iniciar", rotulo: "Colocar em produção", icone: <IconeAgenda />, tom: "alerta" as const, indisponivelPorque: s.motivoParaNaoIniciar, aoClicar: () => void executar(() => iniciarProducao(e.id), `${e.referencia} em produção.`) },
+          { id: "produzir", rotulo: "Registrar produção", icone: <IconeCaixa />, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => abrir(e.id, "produzir") },
+          { id: "pronta", rotulo: "Marcar tudo como pronto", icone: <IconeConfirmar />, tom: "sucesso" as const, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => void marcarTudoComoPronto(e) },
+        ],
+      }),
       secundaria({ id: "entregar", rotulo: "Entregar", icone: <IconeEnviar />, tom: "info", indisponivelPorque: s.motivoParaNaoEntregar, aoClicar: () => abrir(e.id, "entregar") }),
       secundaria({ id: "editar", rotulo: "Editar", icone: <IconeLapis />, indisponivelPorque: e.status === "Cancelada" ? "A encomenda está cancelada." : e.status === "Entregue" ? "A encomenda já foi toda entregue." : undefined, aoClicar: () => abrir(e.id, "editar") }),
       secundaria({ id: "avisar", rotulo: "Avisar pelo WhatsApp", icone: <IconeWhatsapp />, indisponivelPorque: s.motivoParaNaoAvisar, aoClicar: () => abrir(e.id, "avisar") }),

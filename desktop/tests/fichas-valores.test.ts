@@ -97,13 +97,13 @@ describe("acerto da ficha", () => {
       meiosComParcelas: new Set(),
       meiosDeCartao: new Set(),
       observacao: "",
-      novaFicha: { prazoDeAcerto: "", comissao: "", carrinho: adicionarAFicha([], pijama, { M: 1 }) },
+      novaFicha: { prazoDeAcerto: "", carrinho: adicionarAFicha([], pijama, { M: 1 }) },
     });
 
     expect(pedido.itens).toEqual([{ itemDeFichaId: "i1", vendida: 3, devolvida: 2 }]);
     expect(pedido.pagamentos).toEqual([{ meioDePagamentoId: "m1", valor: "50.00", parcelas: 1, bandeira: null, primeiroVencimento: null }]);
     expect(pedido.vencimentoDoRestante).toBe("2026-12-20");
-    expect(pedido.novaFicha).toEqual({ prazoDeAcerto: null, comissaoPercentual: null, itens: [{ skuId: "s-m", quantidade: 1 }] });
+    expect(pedido.novaFicha).toEqual({ prazoDeAcerto: null, comissaoPercentual: 0, itens: [{ skuId: "s-m", quantidade: 1 }] });
   });
 });
 

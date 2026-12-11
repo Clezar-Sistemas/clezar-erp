@@ -122,11 +122,13 @@ internal static class ServicosDaAplicacao
         services.AddScoped<ClezarERP.Application.Estoque.Selos.ISeloService, SeloService>();
         services.AddScoped<ClezarERP.Application.Estoque.Selos.IImagemDoSeloService, ImagemDoSeloService>();
         services.AddScoped<ClezarERP.Application.Catalogo.IModeloDeCatalogoService, ClezarERP.Infra.Services.Catalogo.ModeloDeCatalogoService>();
+        services.AddScoped<ClezarERP.Application.Impressao.IEspelhoDeImpressaoService, ClezarERP.Infra.Services.Impressao.EspelhoDeImpressaoService>();
         services.AddScoped<ClezarERP.Application.Catalogo.IImagemDoModeloService, ClezarERP.Infra.Services.Catalogo.ImagemDoModeloService>();
         services.AddScoped<ClezarERP.Application.Catalogo.IDadosDoCatalogoService, ClezarERP.Infra.Services.Catalogo.DadosDoCatalogoService>();
         services.AddScoped<ICategoriaService, CategoriaService>();
         services.AddScoped<IGradeService, GradeService>();
         services.AddScoped<IProdutoService, ProdutoService>();
+        services.AddScoped<IEdicaoEmLoteDeProdutoService, EdicaoEmLoteDeProdutoService>();
         services.AddScoped<IEstoqueService, EstoqueService>();
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
         services.AddScoped<IReservasDeEstoque, ReservasDasEncomendas>();
@@ -163,17 +165,6 @@ internal static class ServicosDaAplicacao
         if (configuration.GetValue("Manutencao:ContasRecorrentes", true))
         {
             services.AddHostedService<ClezarERP.Api.Infraestrutura.Manutencao.GeracaoDiariaDeRecorrentes>();
-        }
-
-        services.AddScoped<ClezarERP.Application.CargaInicial.ICargaInicialService, ClezarERP.Infra.Services.CargaInicial.CargaInicialService>();
-        foreach (var carga in new[]
-        {
-            typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeClientes), typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeRevendedores),
-            typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeContasAReceber), typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeContasAPagar),
-            typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeFichas), typeof(ClezarERP.Infra.Services.CargaInicial.CargaDeEncomendas),
-        })
-        {
-            services.AddScoped(typeof(ClezarERP.Infra.Services.CargaInicial.ICargaDePlanilha), carga);
         }
 
         services.AddScoped<ClezarERP.Application.Estoque.Inventario.IInventarioService, ClezarERP.Infra.Services.Estoque.InventarioService>();

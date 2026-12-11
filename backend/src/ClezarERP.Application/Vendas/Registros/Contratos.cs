@@ -1,3 +1,4 @@
+using ClezarERP.Application.Financeiro.Titulos;
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Vendas;
@@ -14,7 +15,7 @@ public sealed record ItemDeVendaRequest(Guid SkuId, int Quantidade, decimal? Pre
 /// Como o cliente pagou uma parte da venda. Dinheiro e PIX (meios que não aguardam conciliação) são recebidos na hora, na conta do meio;
 /// cartão e boleto ficam a receber. <c>Parcelas</c> é em quantas vezes o cliente combinou pagar (só meios que aceitam parcelas).
 /// </summary>
-public sealed record PagamentoDaVendaRequest(Guid MeioDePagamentoId, decimal Valor, int Parcelas, BandeiraDeCartao? Bandeira, DateOnly? PrimeiroVencimento);
+public sealed record PagamentoDaVendaRequest(Guid MeioDePagamentoId, decimal Valor, int Parcelas, BandeiraDeCartao? Bandeira, DateOnly? PrimeiroVencimento, decimal? Troco = null);
 
 /// <summary>
 /// Registra uma venda de balcão ou de WhatsApp. Os pagamentos têm que somar exatamente o total (sem crediário). Sem cliente, é consumidor final.
@@ -48,8 +49,8 @@ public sealed record VendaResumoDto(
 public sealed record ItemDeVendaDto(
     Guid Id,
     int Ordem,
-    Guid SkuId,
-    Guid ProdutoId,
+    Guid? SkuId,
+    Guid? ProdutoId,
     string Referencia,
     string Produto,
     string Tamanho,
@@ -59,7 +60,8 @@ public sealed record ItemDeVendaDto(
     decimal Total,
     OrigemDoItem Origem,
     int Devolvida,
-    decimal ValorNaVenda);
+    decimal ValorNaVenda,
+    string? ImagemUrl);
 
 /// <summary>Uma parcela a receber (ou já recebida) que a venda gerou, com a taxa e o líquido previsto.</summary>
 public sealed record PagamentoDaVendaDto(
@@ -72,7 +74,8 @@ public sealed record PagamentoDaVendaDto(
     decimal Valor,
     decimal? TaxaPercentual,
     decimal ValorLiquido,
-    StatusDoTitulo Status);
+    StatusDoTitulo Status,
+    string Pagador);
 
 /// <summary>
 /// O resumo do dinheiro: o que o cliente pagou (bruto), o que as operadoras retêm, o que deve cair (líquido) e quando termina de cair.
@@ -102,7 +105,8 @@ public sealed record VendaDto(
     ResumoDoRecebimentoDto Recebimento,
     decimal SaldoAReceber,
     IReadOnlyList<DevolucaoDto> Devolucoes,
-    uint Versao);
+    uint Versao,
+    decimal Troco);
 
 /// <summary>Uma devolução da venda: o que voltou, o que saiu do a receber, o que se devolveu em dinheiro e a venda de troca.</summary>
 public sealed record DevolucaoDto(
@@ -150,7 +154,7 @@ public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo, 
 public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos);
 
 /// <summary>Uma linha de uma venda que nasce de outro documento (acerto de ficha, entrega de encomenda). Sem <c>PrecoUnitario</c>, vale o do produto.</summary>
-public sealed record ItemDeVendaDeDocumento(Guid SkuId, int Quantidade, decimal? PrecoUnitario, decimal Desconto, OrigemDoItem Origem, Guid? OrigemItemId);
+public sealed record ItemDeVendaDeDocumento(Guid? SkuId, int Quantidade, decimal? PrecoUnitario, decimal Desconto, OrigemDoItem Origem, Guid? OrigemItemId, string? Descricao = null, string? Tamanho = null);
 
 /// <summary>
 /// A venda que um documento gera: cliente ou revendedor, itens com a origem de cada peça (só os de estoque dão saída de estoque) e
@@ -191,7 +195,7 @@ public interface IOrigemDosItensDeVenda
     Task<ResultadoDeVenda<bool>> DesfazerAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, int Quantidade)> itens, CancellationToken ct);
 
     /// <summary>Peças que o cliente devolveu e vão para o estoque: acerta a origem e dá a entrada.</summary>
-    Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid SkuId, int Quantidade)> itens, CancellationToken ct);
+    Task<ResultadoDeVenda<bool>> DevolverAoEstoqueAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, Guid? SkuId, int Quantidade)> itens, CancellationToken ct);
 }
 
 public enum FalhaDeVenda
@@ -230,7 +234,7 @@ public interface IVendaService
 {
     /// <summary>
     /// Busca por cliente ou pelo número da venda (<c>VEN-000001</c> ou só <c>1</c>, se existir). Filtros: <c>status</c>, <c>origem</c>,
-    /// <c>clienteId</c> e <c>data</c> (<c>aaaa-mm-dd..aaaa-mm-dd</c>). Ordem padrão: data, da mais nova.
+    /// <c>clienteId</c> e <c>data</c> (<c>aaaa-mm-dd..aaaa-mm-dd</c>). Ordem padrão: número, do último registrado.
     /// </summary>
     Task<PaginaDeResultado<VendaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
@@ -238,6 +242,9 @@ public interface IVendaService
     Task<TotaisDeVendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
     Task<ResultadoDeVenda<VendaDto>> ObterAsync(Guid id, CancellationToken ct);
+
+    /// <summary>O rastreio dos títulos da venda: os dela e os que os substituíram, em ordem de número.</summary>
+    Task<ResultadoDeVenda<IReadOnlyList<ContaReceberDto>>> TitulosAsync(Guid id, CancellationToken ct);
 
     /// <summary>Registra a venda: itens, saída de estoque, contas a receber e o recebimento na hora, na mesma transação.</summary>
     Task<ResultadoDeVenda<VendaDto>> RegistrarAsync(VendaRequest dados, CancellationToken ct);

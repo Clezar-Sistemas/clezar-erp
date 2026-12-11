@@ -18,7 +18,7 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
     protected override int SentidoNaConta => -1;
 
     protected override IQueryable<ContaPagar> ParaLeitura => Contexto.ContasAPagar.AsNoTracking()
-        .Include(t => t.Fornecedor).Include(t => t.CategoriaFinanceira);
+        .Include(t => t.Fornecedor).Include(t => t.CategoriaFinanceira).Include(t => t.Baixas).ThenInclude(b => b.MeioDePagamento);
 
     protected override IQueryable<BaixaDePagar> BaixasDo(Guid tituloId) =>
         Contexto.BaixasDePagar.AsNoTracking().Include(b => b.ContaBancaria).Include(b => b.MeioDePagamento).Where(b => b.ContaPagarId == tituloId);
@@ -33,7 +33,7 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
     protected override ContaPagarDto Mapear(ContaPagar t, DateOnly hoje) => new(
         t.Id,
         t.Numero,
-        Referencia.Formatar(TipoDeNumeracao.PrefixoPadrao(), t.Numero),
+        Referencia.DaParcela(TipoDeNumeracao.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
         t.Descricao,
         t.Parcela,
         t.TotalDeParcelas,
@@ -49,7 +49,9 @@ public sealed class ContaPagarService(ClezarDbContext db, INumeracao numeracao, 
         t.CategoriaFinanceira?.Nome,
         t.OrigemTipo,
         t.OrigemId,
-        t.Observacao);
+        t.Observacao,
+        // A conta a pagar não nasce com meio: é o da baixa mais recente.
+        t.Baixas.Where(b => !b.Estornada).OrderByDescending(b => b.Data).Select(b => b.MeioDePagamento?.Nome).FirstOrDefault(n => n != null));
 
     protected override BaixaDto Mapear(BaixaDePagar b) => new(
         b.Id, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, null, b.ValorMovimentado, b.ContaBancariaId, b.ContaBancaria.Nome, b.MeioDePagamentoId, b.MeioDePagamento?.Nome, b.Observacao, b.EstornadaEm, b.MotivoDoEstorno);

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ClezarERP.Infra.Services.Comum;
 using System.Net;
 using System.Net.Http.Json;
@@ -305,6 +306,29 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Troco_fica_registrado_na_venda_e_so_vale_com_dinheiro()
+    {
+        var l = await LojaAsync(_ana);
+        object ComTroco(decimal troco) => new { meioDePagamentoId = l.Dinheiro, valor = 50m, parcelas = 1, bandeira = (string?)null, primeiroVencimento = (string?)null, troco };
+
+        var venda = await RegistrarAsync(_ana, Venda(l, [Item(l.SkuP, 1)], [ComTroco(50m)], l.Cliente));
+
+        Assert.Equal((50m, 50m), (venda.GetProperty("total").GetDecimal(), venda.GetProperty("troco").GetDecimal()));
+        Assert.Equal(50m, await SaldoDaContaAsync(_ana, l.Conta));
+        var titulo = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{l.Cliente}")))).GetProperty("itens")[0];
+        Assert.Equal((50m, 50m, 50m), (titulo.GetProperty("valor").GetDecimal(), titulo.GetProperty("valorBaixado").GetDecimal(), titulo.GetProperty("troco").GetDecimal()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/vendas"), Venda(l, [Item(l.SkuP, 1)], [ComTroco(-1m)]))).StatusCode);
+
+        // A baixa lançada no contas a receber também guarda o troco: título de 200, entregou 250, voltaram 50.
+        var criado = await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), new { clienteId = l.Cliente, descricao = "Avulso", valor = 200m, parcelas = 1, emissao = Hoje });
+        var id = (await CorpoAsync(criado))[0].GetProperty("id").GetGuid();
+        var baixa = await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas"), new { data = Hoje, valor = 200m, juros = 0m, multa = 0m, desconto = 0m, contaBancariaId = l.Conta, meioDePagamentoId = l.Dinheiro, troco = 50m });
+        Assert.True(baixa.IsSuccessStatusCode, await baixa.Content.ReadAsStringAsync());
+        Assert.Equal(50m, (await CorpoAsync(baixa)).GetProperty("troco").GetDecimal());
+        Assert.Equal(250m, await SaldoDaContaAsync(_ana, l.Conta));
+    }
+
+    [Fact]
     public async Task Venda_no_credito_em_2x_com_operadora_mostra_um_pagamento_e_cancelar_cancela_tambem_as_parcelas_substituidas()
     {
         var l = await LojaAsync(_ana);
@@ -317,6 +341,17 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         var pagamento = Assert.Single(venda.GetProperty("pagamentos").EnumerateArray());
         Assert.Equal("Aberto", pagamento.GetProperty("status").GetString());
         Assert.Equal(96m, pagamento.GetProperty("valorLiquido").GetDecimal());
+        Assert.StartsWith("Stone", pagamento.GetProperty("pagador").GetString(), StringComparison.Ordinal);
+        // No banco o pagador fica gravado em todo título, também quando é o próprio cliente (as parcelas substituídas).
+        await using (var contexto = postgres.CriarContexto())
+        {
+            var gravados = await contexto.ContasAReceber.IgnoreQueryFilters().Where(t => t.ClienteId == l.Cliente).ToListAsync();
+            Assert.Equal(3, gravados.Count);
+            Assert.All(gravados, t => Assert.StartsWith(t.OperadoraId is null ? "Cliente" : "Stone", t.PagadorNome, StringComparison.Ordinal));
+            Assert.All(gravados, t => Assert.Equal(t.OperadoraId ?? t.ClienteId, t.PagadorId));
+        }
+
+        Assert.StartsWith("Cliente", venda.GetProperty("pessoa").GetString(), StringComparison.Ordinal);
         var substituidas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{l.Cliente}&filtro=status:Substituido")));
         Assert.Equal(2, substituidas.GetProperty("total").GetInt32());
 
@@ -325,7 +360,8 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
         Assert.Equal("Cancelado", (await CorpoAsync(cancelada)).GetProperty("pagamentos")[0].GetProperty("status").GetString());
         var canceladas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{l.Cliente}&filtro=status:Cancelado")));
-        Assert.Equal(2, canceladas.GetProperty("total").GetInt32());
+        // As duas parcelas do cliente e o título da operadora, que também guarda de quem foi a compra.
+        Assert.Equal(3, canceladas.GetProperty("total").GetInt32());
     }
 
     [Theory]
@@ -421,6 +457,15 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
         var canceladas = await CorpoAsync(await _ana.GetAsync(U("/api/vendas?filtro=status:Cancelada")));
         var totais = await CorpoAsync(await _ana.GetAsync(U("/api/vendas/totais")));
 
+        var todas = await CorpoAsync(await _ana.GetAsync(U("/api/vendas")));
+        Assert.Equal(["VEN-000002", "VEN-000001"], todas.GetProperty("itens").EnumerateArray().Select(v => v.GetProperty("referencia").GetString()));
+        var rastreio = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{segunda}/titulos")));
+        Assert.Equal("Cancelado", Assert.Single(rastreio.EnumerateArray()).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/vendas/{segunda}/titulos"))).StatusCode);
+
+        var daVenda = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=vendaId:{segunda}")));
+        Assert.Equal("Cancelado", Assert.Single(daVenda.GetProperty("itens").EnumerateArray()).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.GetAsync(U("/api/contas-a-receber?filtro=vendaId:abc"))).StatusCode);
         Assert.Equal("VEN-000002", Assert.Single(porNumero.GetProperty("itens").EnumerateArray()).GetProperty("referencia").GetString());
         Assert.Equal(1, porCliente.GetProperty("total").GetInt32());
         Assert.Equal(1, canceladas.GetProperty("total").GetInt32());

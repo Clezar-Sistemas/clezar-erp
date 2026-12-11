@@ -381,18 +381,18 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
                 .Where(b => b.ContaBancariaId == transacao.ContaBancariaId && b.EstornadaEm == null && b.Data >= de && b.Data <= ate && !ligadas.Contains(b.Id))
                 .OrderBy(b => b.Data).AsQueryable();
             var baixas = await (limite ? consulta.Take(MaximoDeCandidatos) : consulta)
-                .Select(b => new { b.Id, b.ContaReceberId, b.ContaReceber.Numero, b.ContaReceber.Descricao, Cliente = b.ContaReceber.Cliente != null ? b.ContaReceber.Cliente.Nome : null, Revendedor = b.ContaReceber.Revendedor != null ? b.ContaReceber.Revendedor.Nome : null, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, b.Taxa })
+                .Select(b => new { b.Id, b.ContaReceberId, b.ContaReceber.Numero, b.ContaReceber.Parcela, b.ContaReceber.TotalDeParcelas, b.ContaReceber.Descricao, Cliente = b.ContaReceber.Cliente != null ? b.ContaReceber.Cliente.Nome : null, Revendedor = b.ContaReceber.Revendedor != null ? b.ContaReceber.Revendedor.Nome : null, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto, b.Taxa })
                 .ToListAsync(ct);
-            return [.. baixas.Select(b => new BaixaExistenteDto(b.Id, "Receber", b.ContaReceberId, Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), b.Numero), b.Descricao, b.Cliente ?? b.Revendedor, b.Data, b.Valor + b.Juros + b.Multa - b.Desconto - b.Taxa))];
+            return [.. baixas.Select(b => new BaixaExistenteDto(b.Id, "Receber", b.ContaReceberId, Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), b.Numero, b.Parcela, b.TotalDeParcelas), b.Descricao, b.Cliente ?? b.Revendedor, b.Data, b.Valor + b.Juros + b.Multa - b.Desconto - b.Taxa))];
         }
 
         var consultaPagar = db.BaixasDePagar.AsNoTracking()
             .Where(b => b.ContaBancariaId == transacao.ContaBancariaId && b.EstornadaEm == null && b.Data >= de && b.Data <= ate && !ligadas.Contains(b.Id))
             .OrderBy(b => b.Data).AsQueryable();
         var pagas = await (limite ? consultaPagar.Take(MaximoDeCandidatos) : consultaPagar)
-            .Select(b => new { b.Id, b.ContaPagarId, b.ContaPagar.Numero, b.ContaPagar.Descricao, Fornecedor = b.ContaPagar.Fornecedor != null ? b.ContaPagar.Fornecedor.Nome : null, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto })
+            .Select(b => new { b.Id, b.ContaPagarId, b.ContaPagar.Numero, b.ContaPagar.Parcela, b.ContaPagar.TotalDeParcelas, b.ContaPagar.Descricao, Fornecedor = b.ContaPagar.Fornecedor != null ? b.ContaPagar.Fornecedor.Nome : null, b.Data, b.Valor, b.Juros, b.Multa, b.Desconto })
             .ToListAsync(ct);
-        return [.. pagas.Select(b => new BaixaExistenteDto(b.Id, "Pagar", b.ContaPagarId, Referencia.Formatar(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), b.Numero), b.Descricao, b.Fornecedor, b.Data, b.Valor + b.Juros + b.Multa - b.Desconto))];
+        return [.. pagas.Select(b => new BaixaExistenteDto(b.Id, "Pagar", b.ContaPagarId, Referencia.DaParcela(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), b.Numero, b.Parcela, b.TotalDeParcelas), b.Descricao, b.Fornecedor, b.Data, b.Valor + b.Juros + b.Multa - b.Desconto))];
     }
 
     private static bool EhConflito(Exception erro) =>
@@ -519,7 +519,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
     {
         var titulos = await db.ContasAReceber.Where(t => ids.Contains(t.Id) && (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial)).ToListAsync(ct);
         return [.. titulos.Select(t => new ItemDeConciliacao(
-            Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero),
+            Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
             t.Descricao,
             EsperadoDoReceber(t),
             (transacao, parte) =>
@@ -545,7 +545,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
     {
         var titulos = await db.ContasAPagar.Where(t => ids.Contains(t.Id) && (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial)).ToListAsync(ct);
         return [.. titulos.Select(t => new ItemDeConciliacao(
-            Referencia.Formatar(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), t.Numero),
+            Referencia.DaParcela(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
             t.Descricao,
             t.Saldo,
             (transacao, parte) =>
@@ -578,12 +578,12 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
             }
 
             var titulos = await consulta.OrderBy(t => t.Vencimento).Take(MaximoDeCandidatos)
-                .Select(t => new { t.Id, t.Numero, t.Descricao, Cliente = t.Cliente != null ? t.Cliente.Nome : null, Revendedor = t.Revendedor != null ? t.Revendedor.Nome : null, t.Vencimento, t.Valor, t.ValorBaixado, t.ValorLiquidoPrevisto, Meio = t.MeioDePagamento != null ? t.MeioDePagamento.Nome : null, MeioDaConta = t.MeioDePagamento != null ? t.MeioDePagamento.ContaBancariaId : null })
+                .Select(t => new { t.Id, t.Numero, t.Parcela, t.TotalDeParcelas, t.Descricao, Cliente = t.Operadora != null ? t.Operadora.Nome : t.Cliente != null ? t.Cliente.Nome : null, Revendedor = t.Revendedor != null ? t.Revendedor.Nome : null, t.Vencimento, t.Valor, t.ValorBaixado, t.ValorLiquidoPrevisto, Meio = t.MeioDePagamento != null ? t.MeioDePagamento.Nome : null, MeioDaConta = t.MeioDePagamento != null ? t.MeioDePagamento.ContaBancariaId : null })
                 .ToListAsync(ct);
             // Meio que cai em outra conta não entra: o dinheiro dele aparece no extrato de outra conta.
             return [.. titulos.Where(t => t.MeioDaConta is null || t.MeioDaConta == transacao.ContaBancariaId).Select(t => new CandidatoDeConciliacaoDto(
                 t.Id,
-                Referencia.Formatar(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero),
+                Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
                 t.Descricao,
                 t.Cliente ?? t.Revendedor,
                 t.Vencimento,
@@ -600,11 +600,11 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
         }
 
         var pagar = await consultaPagar.OrderBy(t => t.Vencimento).Take(MaximoDeCandidatos)
-            .Select(t => new { t.Id, t.Numero, t.Descricao, Fornecedor = t.Fornecedor != null ? t.Fornecedor.Nome : null, t.Vencimento, t.Valor, t.ValorBaixado })
+            .Select(t => new { t.Id, t.Numero, t.Parcela, t.TotalDeParcelas, t.Descricao, Fornecedor = t.Fornecedor != null ? t.Fornecedor.Nome : null, t.Vencimento, t.Valor, t.ValorBaixado })
             .ToListAsync(ct);
         return [.. pagar.Select(t => new CandidatoDeConciliacaoDto(
             t.Id,
-            Referencia.Formatar(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), t.Numero),
+            Referencia.DaParcela(TipoDeNumeracao.ContaPagar.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
             t.Descricao,
             t.Fornecedor,
             t.Vencimento,

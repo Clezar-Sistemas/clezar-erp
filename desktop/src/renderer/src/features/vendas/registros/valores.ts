@@ -168,4 +168,5 @@ export const pagamentosParaOServidor = (pagamentos: PagamentoEmEdicao[], comParc
     parcelas: comParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
     bandeira: deCartao.has(p.meioId) ? p.bandeira : null,
     primeiroVencimento: null,
+    ...(p.troco ? { troco: centavosParaDecimal(p.troco) } : {}),
   }));

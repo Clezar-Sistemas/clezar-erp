@@ -618,6 +618,44 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, cruzada.StatusCode);
     }
 
+    private static object SobMedida(string descricao, int quantidade, decimal? preco = 90m) =>
+        new { skuId = (Guid?)null, quantidade, precoUnitario = preco, doEstoque = false, descricao, tamanho = "Sob medida 52", observacao = "tecido da cliente" };
+
+    [Fact]
+    public async Task Peca_sob_medida_se_fabrica_e_entrega_sem_mexer_no_estoque()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, [SobMedida("Pijama no tecido da cliente", 2)]));
+        var id = encomenda.GetProperty("id").GetGuid();
+        var item = Assert.Single(encomenda.GetProperty("itens").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("skuId").ValueKind);
+        Assert.Equal(("Pijama no tecido da cliente", "Sob medida 52", "tecido da cliente"), (item.GetProperty("produto").GetString(), item.GetProperty("tamanho").GetString(), item.GetProperty("observacao").GetString()));
+        Assert.Equal(180m, encomenda.GetProperty("total").GetDecimal());
+
+        var editada = await CorpoAsync(await EditarAsync(_ana, l, encomenda, [SobMedida("Pijama no tecido da cliente", 3)]));
+        var itemId = Assert.Single(editada.GetProperty("itens").EnumerateArray()).GetProperty("id").GetGuid();
+        Assert.Equal(item.GetProperty("id").GetGuid(), itemId);
+
+        Assert.True((await FabricarAsync(_ana, id, (itemId, 3))).IsSuccessStatusCode);
+        var entrega = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(itemId, 3)]));
+        Assert.True(entrega.IsSuccessStatusCode, await entrega.Content.ReadAsStringAsync());
+        var vendaId = (await CorpoAsync(entrega)).GetProperty("vendaId").GetGuid();
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{vendaId}")));
+        Assert.Equal("Pijama no tecido da cliente", Assert.Single(venda.GetProperty("itens").EnumerateArray()).GetProperty("produto").GetString());
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{vendaId}/cancelar"), new { motivo = "Teste de cancelamento" });
+        Assert.True(cancelada.IsSuccessStatusCode, await cancelada.Content.ReadAsStringAsync());
+        Assert.Equal(3, Assert.Single((await ObterAsync(_ana, id)).GetProperty("itens").EnumerateArray()).GetProperty("disponivel").GetInt32());
+    }
+
+    [Fact]
+    public async Task Peca_sob_medida_pede_descricao_e_preco()
+    {
+        var l = await LojaAsync(_ana);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/encomendas"), Pedido(l, [SobMedida("", 1)]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/encomendas"), Pedido(l, [SobMedida("Tecido próprio", 1, null)]))).StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> EditarAsync(HttpClient c, Loja l, JsonElement encomenda, object[] itens, int previsao = 15) =>
         await c.PutAsJsonAsync(U($"/api/encomendas/{encomenda.GetProperty("id").GetGuid()}"), new
         {

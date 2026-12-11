@@ -54,6 +54,8 @@ export interface ClezarBridge {
   impressao: {
     /** Pergunta onde salvar e grava em PDF o que a janela mostra na impressão. */
     salvarPdf(nomeSugerido: string): Promise<ResultadoDoPdf>;
+    /** Abre a janela de impressão do sistema com o que a janela mostra na impressão. */
+    imprimir(): Promise<ResultadoDoPdf>;
   };
   /** Consulta de endereço (ViaCEP e OpenStreetMap), feita pelo processo principal. */
   endereco: {

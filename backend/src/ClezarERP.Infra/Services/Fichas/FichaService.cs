@@ -1,5 +1,6 @@
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Comum.Listagem;
+using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Fichas.Registros;
 using ClezarERP.Application.Vendas.Configuracao;
@@ -11,6 +12,7 @@ using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
 using ClezarERP.Infra.Listagem;
 using ClezarERP.Infra.Services.Comum;
+using ClezarERP.Infra.Services.Estoque;
 using ClezarERP.Infra.Services.Financeiro;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +29,7 @@ public sealed class FichaService(
     IMovimentadorDeEstoque estoque,
     IRegistradorDeVendaDeDocumento vendas,
     IConfiguracaoDeVendasService configuracao,
+    IArmazenamentoDeImagens armazenamento,
     TimeProvider relogio) : IFichaService
 {
     public const string Origem = "Ficha";
@@ -100,8 +103,8 @@ public sealed class FichaService(
     {
         var ficha = await db.Fichas.AsNoTracking()
             .Include(f => f.Revendedor)
-            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Produto)
-            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s.Tamanho)
+            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Produto)
+            .Include(f => f.Itens).ThenInclude(i => i.Sku).ThenInclude(s => s!.Tamanho)
             .Include(f => f.Acertos).ThenInclude(a => a.Itens)
             .AsSplitQuery()
             .FirstOrDefaultAsync(f => f.Id == id, ct);
@@ -115,6 +118,7 @@ public sealed class FichaService(
         var novaIds = ficha.Acertos.Where(a => a.NovaFichaId != null).Select(a => a.NovaFichaId!.Value).ToList();
         var novas = await db.Fichas.AsNoTracking().Where(f => novaIds.Contains(f.Id)).Select(f => new { f.Id, f.Numero }).ToDictionaryAsync(f => f.Id, ct);
 
+        var fotos = await FotosPrincipais.DosProdutosAsync(db, armazenamento, ficha.Itens.Select(i => i.Sku.ProdutoId), ct);
         var hoje = Hoje;
         var emPoder = ficha.Status == StatusDaFicha.Cancelada ? 0 : ficha.PecasEmPoder;
         return ResultadoDeFicha.Ok(new FichaDto(
@@ -133,7 +137,7 @@ public sealed class FichaService(
             ficha.MotivoDoCancelamento,
             emPoder,
             ficha.Status == StatusDaFicha.Cancelada ? 0m : ficha.Itens.Sum(i => i.Saldo * i.PrecoUnitario),
-            [.. ficha.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeFichaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Enviada, i.Vendida, i.Devolvida, i.Transferida, i.Saldo, i.PrecoUnitario))],
+            [.. ficha.Itens.OrderBy(i => i.Ordem).Select(i => new ItemDeFichaDto(i.Id, i.Ordem, i.SkuId, i.Sku.ProdutoId, i.Sku.Produto.Referencia, i.Sku.Produto.Nome, i.Sku.Tamanho.Nome, i.Enviada, i.Vendida, i.Devolvida, i.Transferida, i.Saldo, i.PrecoUnitario, fotos.GetValueOrDefault(i.Sku.ProdutoId)))],
             [.. ficha.Acertos.OrderBy(a => a.Data).ThenBy(a => a.CriadoEm).Select(a => new AcertoDeFichaDto(
                 a.Id,
                 a.Data,

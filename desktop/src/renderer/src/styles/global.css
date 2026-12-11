@@ -995,12 +995,12 @@ dialog.gaveta[open] {
 }
 
 /* Diálogo, gaveta e avisos no mesmo desenho dos painéis: cantos largos, fundo borrado e uma entrada suave. */
-dialog:not(.gaveta) {
+dialog:not(.gaveta, .tela) {
   border-radius: 1.75rem;
   border-color: var(--vidro-borda);
 }
 
-dialog:not(.gaveta)[open] {
+dialog:not(.gaveta, .tela)[open] {
   animation: surgir 280ms cubic-bezier(0.2, 1.2, 0.35, 1) backwards;
 }
 

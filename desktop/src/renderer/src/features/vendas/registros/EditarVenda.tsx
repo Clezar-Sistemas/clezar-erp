@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
@@ -54,7 +55,7 @@ function Formulario({ venda, aoFechar, aoAlterada }: { venda: Venda; aoFechar: (
       ) : (
         <p className="text-sm">{venda.pessoa} (venda de ficha ou encomenda: quem comprou é quem está no documento)</p>
       )}
-      <Campo rotulo="Data da venda">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+      <Campo rotulo="Data da venda">{(id) => <CampoDeData id={id} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
       <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       <div className="flex justify-end gap-3">
         <Button type="button" variante="fantasma" onClick={aoFechar}>

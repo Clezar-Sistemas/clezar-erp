@@ -75,7 +75,7 @@ export function FilaDeProducao() {
             <div className="flex flex-wrap items-center gap-2">
               {e.prazo === "Atrasada" ? <Selo tom="perigo">Atrasada</Selo> : e.prazo === "Proxima" ? <Selo tom="alerta">Perto do prazo</Selo> : <Selo>{rotuloDoStatus(e.status)}</Selo>}
               {!situacaoDaEncomenda(e).motivoParaNaoIniciar && (
-                <Button variante="contorno" tamanho="pequeno" aria-label={`Colocar a ${e.referencia} em produção`} onClick={() => acoes(e).find((a) => a.id === "iniciar")?.aoClicar()}>
+                <Button variante="contorno" tamanho="pequeno" aria-label={`Colocar a ${e.referencia} em produção`} onClick={() => acoes(e).flatMap((a) => a.filhos ?? a).find((a) => a.id === "iniciar")?.aoClicar()}>
                   Colocar em produção
                 </Button>
               )}

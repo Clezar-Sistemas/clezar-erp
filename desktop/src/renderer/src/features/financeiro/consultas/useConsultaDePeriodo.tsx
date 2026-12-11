@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -52,8 +53,8 @@ export function PeriodoDaConsulta({ de, ate, setDe, setAte, carregando, atualiza
         void atualizar();
       }}
     >
-      <Campo rotulo="De">{(id) => <Input id={id} type="date" className="w-44" value={de} onChange={(e) => setDe(e.target.value)} />}</Campo>
-      <Campo rotulo="Até">{(id) => <Input id={id} type="date" className="w-44" value={ate} onChange={(e) => setAte(e.target.value)} />}</Campo>
+      <Campo rotulo="De">{(id) => <CampoDeData id={id} className="w-44" value={de} onChange={(e) => setDe(e.target.value)} />}</Campo>
+      <Campo rotulo="Até">{(id) => <CampoDeData id={id} className="w-44" value={ate} onChange={(e) => setAte(e.target.value)} />}</Campo>
       <Button type="submit" variante="contorno" motivoDesabilitado={carregando ? "Carregando..." : de === "" || ate === "" ? "Informe as duas datas." : undefined}>
         Atualizar
       </Button>

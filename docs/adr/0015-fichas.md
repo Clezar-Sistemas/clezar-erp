@@ -10,6 +10,7 @@ Módulo `Fichas` (pasta própria em Domain, Application e Infra/Services, ADR 00
 - **ItemDeFicha:** SKU, quantidade **enviada**, **vendida**, **devolvida** e **transferida** (o que o acerto deixou com o revendedor e passou para uma nova ficha), mais o **preço de atacado do dia, copiado**. O **saldo** (o que está com o revendedor) é `enviada − vendida − devolvida − transferida` e nunca fica negativo (o banco confere).
 - **AcertoDeFicha** e **ItemDeAcerto:** o histórico de cada acerto (dia, venda gerada, nova ficha e, por item, o vendido, o devolvido e o transferido).
 - **Comissão:** é um percentual da **ficha** (a decisão 5 do escopo previa o percentual no cadastro do revendedor; ficou na ficha para não mexer no cadastro, e um padrão por revendedor pode vir depois). No acerto, vira **desconto** em cada item vendido.
+- **Atualização (2026-12-09):** o preço de atacado já é o do revendedor, então as telas de ficha não pedem mais comissão: a ficha nova (e a aberta no acerto) vai com 0. O campo continua no servidor, e uma ficha antiga com comissão ainda a mostra e a desconta no acerto.
 
 ### Remessa
 Número `FIC` e **saída do estoque** (origem `Ficha`) numa transação só. Vale a mesma política de venda sem estoque: sem saldo, 409 dizendo os tamanhos; com a política ligada, o saldo fica negativo. O mesmo SKU em duas linhas vira uma só.

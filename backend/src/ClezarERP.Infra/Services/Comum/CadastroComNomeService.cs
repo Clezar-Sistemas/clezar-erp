@@ -129,6 +129,8 @@ public abstract class CadastroComNomeService<TEntidade, TDto, TResumo, TRequest>
 
     private async Task<ResultadoDeCadastro<TDto>> SalvarAsync(TEntidade registro, CancellationToken ct)
     {
+        await AntesDeSalvarAsync(registro, ct);
+
         try
         {
             await db.SaveChangesAsync(ct);
@@ -147,6 +149,9 @@ public abstract class CadastroComNomeService<TEntidade, TDto, TResumo, TRequest>
 
         return ResultadoDeCadastro.Ok(Mapear(registro));
     }
+
+    /// <summary>Ajusta outros registros na mesma gravação de criar ou atualizar. Padrão: nada.</summary>
+    protected virtual Task AntesDeSalvarAsync(TEntidade registro, CancellationToken ct) => Task.CompletedTask;
 
     /// <summary>Verdadeiro quando o DTO mostra dados de outras tabelas (<see cref="ComDetalhes"/>): depois de gravar, o registro é lido de novo com eles.</summary>
     protected virtual bool RecarregarAoSalvar => false;

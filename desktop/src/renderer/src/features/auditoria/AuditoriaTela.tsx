@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
 import { Input, Label } from "@/shared/ui/campos";
@@ -80,11 +81,11 @@ export function AuditoriaTela() {
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="aud-de">De</Label>
-          <Input id="aud-de" type="date" value={filtro.de} onChange={(e) => mudar({ de: e.target.value })} />
+          <CampoDeData id="aud-de" value={filtro.de} onChange={(e) => mudar({ de: e.target.value })} />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="aud-ate">Até</Label>
-          <Input id="aud-ate" type="date" value={filtro.ate} onChange={(e) => mudar({ ate: e.target.value })} />
+          <CampoDeData id="aud-ate" value={filtro.ate} onChange={(e) => mudar({ ate: e.target.value })} />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="aud-id">Código do registro</Label>

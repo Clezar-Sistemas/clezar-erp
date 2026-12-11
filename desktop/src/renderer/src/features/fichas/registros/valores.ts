@@ -51,7 +51,7 @@ export function adicionarAFicha(carrinho: LinhaDaFicha[], produto: ProdutoParaPd
 
 /** As peças de uma ficha de volta ao carrinho, para corrigir. Elas já estão com o revendedor: não contam como falta de saldo. */
 export function linhasDaFicha(ficha: Pick<Ficha, "itens">): LinhaDaFicha[] {
-  return ficha.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId, tamanho: i.tamanho, saldo: Number(i.enviada), quantidade: Number(i.enviada), preco: emCentavos(i.precoUnitario) }));
+  return ficha.itens.map((i) => ({ chave: i.id, skuId: i.skuId, referencia: i.referencia, nome: i.produto, produtoId: i.produtoId, imagemUrl: i.imagemUrl, tamanho: i.tamanho, saldo: Number(i.enviada), quantidade: Number(i.enviada), preco: emCentavos(i.precoUnitario) }));
 }
 
 /** Na edição, o saldo de um tamanho é o do estoque mais o que a própria ficha já levou. */
@@ -146,7 +146,7 @@ export interface DadosDoAcerto {
   meiosComParcelas: ReadonlySet<string>;
   meiosDeCartao: ReadonlySet<string>;
   observacao: string;
-  novaFicha: { prazoDeAcerto: string; comissao: string; carrinho: LinhaDaFicha[] } | null;
+  novaFicha: { prazoDeAcerto: string; carrinho: LinhaDaFicha[] } | null;
 }
 
 export function montarPedidoDeAcerto(d: DadosDoAcerto): PedidoDeAcerto {
@@ -159,12 +159,13 @@ export function montarPedidoDeAcerto(d: DadosDoAcerto): PedidoDeAcerto {
       parcelas: d.meiosComParcelas.has(p.meioId) ? Math.max(1, Number.parseInt(p.parcelas, 10) || 1) : 1,
       bandeira: d.meiosDeCartao.has(p.meioId) ? p.bandeira : null,
       primeiroVencimento: null,
+      ...(p.troco ? { troco: centavosParaDecimal(p.troco) } : {}),
     })),
     vencimentoDoRestante: d.vencimentoDoRestante || null,
     novaFicha: d.novaFicha
       ? {
           prazoDeAcerto: d.novaFicha.prazoDeAcerto || null,
-          comissaoPercentual: d.novaFicha.comissao.trim() === "" ? null : comissaoDoTexto(d.novaFicha.comissao),
+          comissaoPercentual: 0,
           itens: d.novaFicha.carrinho.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade })),
         }
       : null,

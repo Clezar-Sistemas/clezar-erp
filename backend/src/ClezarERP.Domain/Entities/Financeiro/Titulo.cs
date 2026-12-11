@@ -102,6 +102,23 @@ public abstract class Titulo : EntidadeTenant, IEntidadeNumerada
         Status = StatusDoTitulo.Substituido;
     }
 
+    /// <summary>
+    /// Tira do título o que já foi baixado, para virar um título próprio, quitado (a substituição de um título parcial): este fica valendo só
+    /// o saldo, sem baixa. Devolve o valor tirado; quem chama leva junto as baixas.
+    /// </summary>
+    public decimal SepararBaixado()
+    {
+        if (Status != StatusDoTitulo.Parcial)
+        {
+            throw new InvalidOperationException("Só se separa o baixado de título parcial.");
+        }
+
+        var baixado = ValorBaixado;
+        Valor -= baixado;
+        ValorBaixado = 0;
+        return baixado;
+    }
+
     /// <summary>O título trocado segue o documento que o gerou: cancelar a venda cancela também o que foi substituído.</summary>
     public void CancelarSubstituido()
     {

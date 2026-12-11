@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/campos";
+import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Combobox, type OpcaoDaLista } from "@/shared/ui/combobox";
-import { Dialogo } from "@/shared/ui/Dialogo";
-import { IconeFechar, IconeMais } from "@/shared/ui/icones";
+import { IconeCartao, IconeFechar, IconeMais, IconeNota, IconeUsuario } from "@/shared/ui/icones";
+import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoMoeda } from "@/shared/inputs/CampoMoeda";
 import { centavosParaDecimal, formatarCentavos } from "@/shared/inputs/dinheiro";
@@ -22,7 +23,6 @@ import { ehAVista, itemEmBranco, previaDasParcelas, quantidadeDoItem, totaisDaCo
 import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 
 interface Props {
-  aberto: boolean;
   aoFechar: () => void;
   /** Depois de registrar: a lista se atualiza. */
   aoRegistrada: () => void;
@@ -36,12 +36,8 @@ function hojeEmTexto(agora = new Date()): string {
   return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
 }
 
-/** Os campos só existem enquanto o diálogo está aberto: cada abertura começa do zero e só então busca as listas dos seletores. */
-export function NovaCompra(props: Props) {
-  return props.aberto ? <FormularioDaCompra {...props} /> : null;
-}
-
-function FormularioDaCompra({ aoFechar, aoRegistrada }: Props) {
+/** A compra numa tela inteira: os itens à esquerda; fornecedor, totais e pagamento no painel da direita. */
+export function NovaCompra({ aoFechar, aoRegistrada }: Props) {
   const notificar = useNotificar();
   const [fornecedorId, setFornecedorId] = useState("");
   const [data, setData] = useState(hojeEmTexto());
@@ -122,7 +118,6 @@ function FormularioDaCompra({ aoFechar, aoRegistrada }: Props) {
         const n = resultado.registro.parcelas.length;
         notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} registrada${pagaNaHora ? " e paga" : n > 1 ? ` em ${n} parcelas` : ""}.` });
         aoRegistrada();
-        aoFechar();
         return;
       }
       const primeiroCampo = Object.values(resultado.campos ?? {})[0];
@@ -132,82 +127,83 @@ function FormularioDaCompra({ aoFechar, aoRegistrada }: Props) {
     }
   }
 
-  return (
-    <Dialogo aberto aoFechar={aoFechar} titulo="Nova compra" largura="max-w-4xl">
-      <form
-        className="flex flex-col gap-4"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void registrar();
-        }}
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Campo rotulo="Fornecedor" className="flex flex-col gap-1.5 sm:col-span-2">
+  const lateral = (
+    <>
+      <BlocoLateral fixo titulo="Compra" icone={<IconeUsuario />}>
+        <div className="flex flex-col gap-3">
+          <Campo rotulo="Fornecedor">
             {(id) => <Combobox id={id} valor={fornecedorId} aoMudar={setFornecedorId} opcoes={fornecedores.opcoes} digitavel somenteDaLista vazioSemTexto />}
           </Campo>
-          <Campo rotulo="Data da compra">{(id) => <Input id={id} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
+          <Campo rotulo="Data da compra">{(id) => <CampoDeData id={id} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Nota ou pedido do fornecedor (opcional)">{(id) => <Input id={id} maxLength={60} value={documento} onChange={(e) => setDocumento(e.target.value)} />}</Campo>
+          <Campo rotulo="Categoria">{(id) => <Combobox id={id} valor={categoriaId} aoMudar={setCategoriaId} opcoes={categorias} digitavel somenteDaLista vazioSemTexto />}</Campo>
+          <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
+        </div>
+      </BlocoLateral>
+      <BlocoLateral iniciaAberto={false} titulo="Resumo" icone={<IconeNota />}>
+        <div className="flex flex-col gap-3">
+          <Campo rotulo="Desconto">{(id) => <CampoMoeda id={id} valor={desconto} aoMudar={setDesconto} />}</Campo>
+          <Campo rotulo="Frete e outras despesas">{(id) => <CampoMoeda id={id} valor={frete} aoMudar={setFrete} />}</Campo>
+          <dl>
+            <LinhaDoResumo rotulo="Total da compra" valor={formatarCentavos(Math.max(total, 0))} forte />
+          </dl>
+        </div>
+      </BlocoLateral>
+      <BlocoLateral titulo="Pagamento" icone={<IconeCartao />}>
+        <div className="flex flex-col gap-3">
           <Campo rotulo="Condição de pagamento">
             {(id) => <Combobox id={id} valor={condicaoId} aoMudar={(v) => { setCondicaoId(v); setPagarAgora(false); }} opcoes={condicoes.opcoes} somenteDaLista vazioSemTexto />}
           </Campo>
-          <Campo rotulo="Categoria">{(id) => <Combobox id={id} valor={categoriaId} aoMudar={setCategoriaId} opcoes={categorias} digitavel somenteDaLista vazioSemTexto />}</Campo>
+
+          {parcelas.length > 0 && (
+            <section aria-label="Parcelas que serão geradas" className="text-sm">
+              <h3 className="mb-1 text-xs text-suave">{parcelas.length > 1 ? `${parcelas.length} parcelas serão geradas em contas a pagar` : "Uma conta a pagar será gerada"} (os vencimentos em fim de semana passam para segunda-feira)</h3>
+              <ul className="flex flex-col divide-y divide-borda tabular-nums">
+                {parcelas.map((p) => (
+                  <li key={p.numero} className="py-1">
+                    {parcelas.length > 1 ? `${p.numero}/${parcelas.length} · ` : ""}
+                    {formatarData(p.vencimento)} · {formatarCentavos(p.valor)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {aVista && (
+            <>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={pagarAgora} onChange={(e) => setPagarAgora(e.target.checked)} />
+                Já paguei: dar baixa na conta a pagar agora
+              </label>
+              {pagarAgora && (
+                <>
+                  <Campo rotulo="Conta de onde saiu o dinheiro">{(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas.opcoes} somenteDaLista vazioSemTexto />}</Campo>
+                  <Campo rotulo="Meio de pagamento (opcional)">
+                    {(id) => <Combobox id={id} valor={meioId} aoMudar={setMeioId} opcoes={[{ valor: "", rotulo: "Não definido" }, ...meios.opcoes]} somenteDaLista />}
+                  </Campo>
+                </>
+              )}
+            </>
+          )}
         </div>
+      </BlocoLateral>
+    </>
+  );
 
-        <ItensDaCompra itens={itens} aoMudar={setItens} />
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Campo rotulo="Desconto">{(id) => <CampoMoeda id={id} valor={desconto} aoMudar={setDesconto} />}</Campo>
-          <Campo rotulo="Frete e outras despesas">{(id) => <CampoMoeda id={id} valor={frete} aoMudar={setFrete} />}</Campo>
-          <dl className="flex flex-col justify-end gap-0.5 text-right">
-            <dt className="text-xs text-suave">Total da compra</dt>
-            <dd className="text-xl font-semibold tabular-nums">{formatarCentavos(Math.max(total, 0))}</dd>
-          </dl>
-        </div>
-
-        {parcelas.length > 0 && (
-          <section aria-label="Parcelas que serão geradas" className="rounded-padrao border border-borda px-3 py-2">
-            <h3 className="mb-1 text-xs text-suave">{parcelas.length > 1 ? `${parcelas.length} parcelas serão geradas em contas a pagar` : "Uma conta a pagar será gerada"} (os vencimentos em fim de semana passam para segunda-feira)</h3>
-            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm tabular-nums">
-              {parcelas.map((p) => (
-                <li key={p.numero}>
-                  {parcelas.length > 1 ? `${p.numero}/${parcelas.length} · ` : ""}
-                  {formatarData(p.vencimento)} · {formatarCentavos(p.valor)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {aVista && (
-          <div className="flex flex-col gap-3 rounded-padrao border border-borda px-3 py-2">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={pagarAgora} onChange={(e) => setPagarAgora(e.target.checked)} />
-              Já paguei: dar baixa na conta a pagar agora
-            </label>
-            {pagarAgora && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Campo rotulo="Conta de onde saiu o dinheiro">{(id) => <Combobox id={id} valor={contaId} aoMudar={setContaId} opcoes={contas.opcoes} somenteDaLista vazioSemTexto />}</Campo>
-                <Campo rotulo="Meio de pagamento (opcional)">
-                  {(id) => <Combobox id={id} valor={meioId} aoMudar={setMeioId} opcoes={[{ valor: "", rotulo: "Não definido" }, ...meios.opcoes]} somenteDaLista />}
-                </Campo>
-              </div>
-            )}
-          </div>
-        )}
-
-        <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-
-        <div className="flex justify-end gap-3">
-          <Button type="button" variante="fantasma" onClick={aoFechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Registrando..." : motivoDeNaoRegistrar}>
-            {salvando ? "Registrando..." : pagaNaHora ? "Registrar e pagar" : "Registrar compra"}
-          </Button>
-        </div>
-      </form>
-    </Dialogo>
+  return (
+    <TelaDeLancamento
+      titulo="Nova compra"
+      lateral={lateral}
+      rotuloDoRegistrar={pagaNaHora ? "Registrar e pagar" : "Registrar compra"}
+      rotuloRegistrando="Registrando..."
+      motivoDeNaoRegistrar={motivoDeNaoRegistrar}
+      salvando={salvando}
+      alterado={fornecedorId !== "" || preenchidos.length > 0}
+      aoRegistrar={() => void registrar()}
+      aoCancelar={aoFechar}
+    >
+      <ItensDaCompra itens={itens} aoMudar={setItens} />
+    </TelaDeLancamento>
   );
 }
 
@@ -255,7 +251,7 @@ function ItensDaCompra({ itens, aoMudar }: { itens: ItemEmEdicao[]; aoMudar: (it
 
   return (
     <section aria-label="Itens da compra" className="flex flex-col gap-2">
-      <div className="max-h-72 overflow-auto rounded-padrao border border-borda">
+      <div className="overflow-x-auto rounded-2xl border border-borda">
         <table ref={raiz} className="w-full border-collapse text-sm">
           <thead className="sticky top-0 bg-fundo text-left text-xs text-suave">
             <tr>

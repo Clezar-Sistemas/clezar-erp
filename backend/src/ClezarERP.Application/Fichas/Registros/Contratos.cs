@@ -49,7 +49,7 @@ public sealed record FichaResumoDto(
     int EmPoder,
     decimal ValorEmPoder);
 
-public sealed record ItemDeFichaDto(Guid Id, int Ordem, Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Tamanho, int Enviada, int Vendida, int Devolvida, int Transferida, int Saldo, decimal PrecoUnitario);
+public sealed record ItemDeFichaDto(Guid Id, int Ordem, Guid SkuId, Guid ProdutoId, string Referencia, string Produto, string Tamanho, int Enviada, int Vendida, int Devolvida, int Transferida, int Saldo, decimal PrecoUnitario, string? ImagemUrl);
 
 /// <summary>Um acerto: o que ele vendeu, devolveu e deixou com o revendedor, a venda que gerou (e se ela foi cancelada) e a nova ficha que recebeu o saldo.</summary>
 public sealed record AcertoDeFichaDto(

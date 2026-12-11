@@ -17,8 +17,8 @@ public sealed class ConsultasDeEstoqueService(ClezarDbContext db, TimeProvider r
             .Join(db.Skus, s => s.SkuId, k => k.Id, (s, k) => new { s.Quantidade, k.Produto.Id, k.Produto.Referencia, k.Produto.Nome, k.Produto.Custo, PrecoVarejo = k.Produto.PrecoPorTamanho && k.PrecoVarejo != null ? k.PrecoVarejo.Value : k.Produto.PrecoVarejo, k.Produto.CriadoEm })
             .ToListAsync(ct);
         var ultimas = await db.ItensDeVenda.AsNoTracking()
-            .Where(i => i.Venda.Status == StatusDaVenda.Gerada)
-            .GroupBy(i => i.Sku.ProdutoId)
+            .Where(i => i.SkuId != null && i.Venda.Status == StatusDaVenda.Gerada)
+            .GroupBy(i => i.Sku!.ProdutoId)
             .Select(g => new { ProdutoId = g.Key, Data = g.Max(i => i.Venda.Data) })
             .ToDictionaryAsync(u => u.ProdutoId, u => u.Data, ct);
 

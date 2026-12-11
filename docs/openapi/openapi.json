@@ -1163,55 +1163,6 @@
         }
       }
     },
-    "/api/carga-inicial": {
-      "post": {
-        "tags": [
-          "CargaInicial"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CargaRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CargaRequest"
-              }
-            },
-            "application/*\u002Bjson": {
-              "schema": {
-                "$ref": "#/components/schemas/CargaRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultadoDaCargaDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultadoDaCargaDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultadoDaCargaDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/catalogo/dados": {
       "post": {
         "tags": [
@@ -6181,6 +6132,310 @@
         }
       }
     },
+    "/api/espelhos-de-impressao": {
+      "get": {
+        "tags": [
+          "EspelhosDeImpressao"
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanho",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ordenar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEspelhoDeImpressaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEspelhoDeImpressaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeResultadoOfEspelhoDeImpressaoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "EspelhosDeImpressao"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EspelhoDeImpressaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EspelhoDeImpressaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EspelhoDeImpressaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/espelhos-de-impressao/{id}": {
+      "get": {
+        "tags": [
+          "EspelhosDeImpressao"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "EspelhosDeImpressao"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EspelhoDeImpressaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EspelhoDeImpressaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EspelhoDeImpressaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/espelhos-de-impressao/{id}/desativar": {
+      "post": {
+        "tags": [
+          "EspelhosDeImpressao"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/espelhos-de-impressao/{id}/reativar": {
+      "post": {
+        "tags": [
+          "EspelhosDeImpressao"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/estoque/saldos": {
       "get": {
         "tags": [
@@ -9631,6 +9886,55 @@
         }
       }
     },
+    "/api/produtos/edicao-em-lote": {
+      "post": {
+        "tags": [
+          "Produtos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoEmLoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoEmLoteRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoEmLoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdicaoEmLoteDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdicaoEmLoteDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdicaoEmLoteDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/produtos/{id}/desativar": {
       "post": {
         "tags": [
@@ -12108,6 +12412,55 @@
         }
       }
     },
+    "/api/vendas/{id}/titulos": {
+      "get": {
+        "tags": [
+          "Vendas"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaReceberDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/vendas/{id}/cancelar": {
       "post": {
         "tags": [
@@ -12714,6 +13067,26 @@
           }
         }
       },
+      "AjusteDePreco": {
+        "required": [
+          "tipo",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeAjusteDePreco"
+          },
+          "valor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "AjusteRequest": {
         "required": [
           "contaBancariaId",
@@ -12901,6 +13274,15 @@
               "null",
               "string"
             ]
+          },
+          "troco": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -13029,6 +13411,15 @@
               "null",
               "string"
             ]
+          },
+          "troco": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -13313,29 +13704,6 @@
               "null",
               "string"
             ]
-          }
-        }
-      },
-      "CargaRequest": {
-        "required": [
-          "tipo",
-          "nomeDoArquivo",
-          "dadosBase64",
-          "apenasValidar"
-        ],
-        "type": "object",
-        "properties": {
-          "tipo": {
-            "$ref": "#/components/schemas/TipoDeCarga"
-          },
-          "nomeDoArquivo": {
-            "type": "string"
-          },
-          "dadosBase64": {
-            "type": "string"
-          },
-          "apenasValidar": {
-            "type": "boolean"
           }
         }
       },
@@ -14905,6 +15273,12 @@
               "null",
               "string"
             ]
+          },
+          "meioDePagamento": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15214,6 +15588,19 @@
               "null",
               "string"
             ]
+          },
+          "pagador": {
+            "type": "string",
+            "default": ""
+          },
+          "troco": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -16029,6 +16416,13 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -16122,6 +16516,96 @@
               "string"
             ],
             "format": "uint32"
+          }
+        }
+      },
+      "EdicaoEmLoteDto": {
+        "required": [
+          "alterados"
+        ],
+        "type": "object",
+        "properties": {
+          "alterados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EdicaoEmLoteRequest": {
+        "required": [
+          "produtoIds",
+          "precoVarejo",
+          "precoAtacado",
+          "categoriaId",
+          "selosAAdicionar",
+          "selosARemover",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "precoVarejo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AjusteDePreco"
+              }
+            ]
+          },
+          "precoAtacado": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AjusteDePreco"
+              }
+            ]
+          },
+          "categoriaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "selosAAdicionar": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "selosARemover": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ativo": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -16453,6 +16937,13 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -16504,6 +16995,13 @@
               "null",
               "string"
             ]
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -16600,6 +17098,13 @@
               "string"
             ],
             "format": "date"
+          },
+          "horaDeEntrega": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "time"
           }
         }
       },
@@ -16722,6 +17227,80 @@
             ]
           },
           "mensagem": {
+            "type": "string"
+          }
+        }
+      },
+      "EspelhoDeImpressaoDto": {
+        "required": [
+          "id",
+          "nome",
+          "ativo",
+          "versao",
+          "tipo",
+          "padrao",
+          "configuracao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "padrao": {
+            "type": "boolean"
+          },
+          "configuracao": {
+            "type": "string"
+          }
+        }
+      },
+      "EspelhoDeImpressaoRequest": {
+        "required": [
+          "nome",
+          "versao",
+          "tipo",
+          "padrao",
+          "configuracao"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "padrao": {
+            "type": "boolean"
+          },
+          "configuracao": {
             "type": "string"
           }
         }
@@ -18023,7 +18602,9 @@
           "disponivel",
           "precoUnitario",
           "total",
-          "doEstoque"
+          "doEstoque",
+          "observacao",
+          "imagemUrl"
         ],
         "type": "object",
         "properties": {
@@ -18040,11 +18621,17 @@
             "format": "int32"
           },
           "skuId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "produtoId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "referencia": {
@@ -18106,6 +18693,18 @@
           },
           "doEstoque": {
             "type": "boolean"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18118,7 +18717,10 @@
         "type": "object",
         "properties": {
           "skuId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "quantidade": {
@@ -18141,6 +18743,24 @@
           "doEstoque": {
             "type": "boolean",
             "default": false
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tamanho": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18158,7 +18778,8 @@
           "devolvida",
           "transferida",
           "saldo",
-          "precoUnitario"
+          "precoUnitario",
+          "imagemUrl"
         ],
         "type": "object",
         "properties": {
@@ -18238,6 +18859,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18298,7 +18925,8 @@
           "total",
           "origem",
           "devolvida",
-          "valorNaVenda"
+          "valorNaVenda",
+          "imagemUrl"
         ],
         "type": "object",
         "properties": {
@@ -18315,11 +18943,17 @@
             "format": "int32"
           },
           "skuId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "produtoId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "referencia": {
@@ -18381,6 +19015,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "imagemUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -19083,7 +19723,8 @@
           "contaBancaria",
           "aceitaParcelas",
           "ativo",
-          "quemPagaATaxa"
+          "quemPagaATaxa",
+          "aguardaConciliacao"
         ],
         "type": "object",
         "properties": {
@@ -19111,6 +19752,9 @@
           },
           "quemPagaATaxa": {
             "$ref": "#/components/schemas/QuemPagaATaxa"
+          },
+          "aguardaConciliacao": {
+            "type": "boolean"
           }
         }
       },
@@ -19620,7 +20264,8 @@
           "valor",
           "taxaPercentual",
           "valorLiquido",
-          "status"
+          "status",
+          "pagador"
         ],
         "type": "object",
         "properties": {
@@ -19684,6 +20329,9 @@
           },
           "status": {
             "$ref": "#/components/schemas/StatusDoTitulo"
+          },
+          "pagador": {
+            "type": "string"
           }
         }
       },
@@ -19733,6 +20381,15 @@
               "string"
             ],
             "format": "date"
+          },
+          "troco": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -20066,6 +20723,29 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EncomendaResumoDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PaginaDeResultadoOfEspelhoDeImpressaoDto": {
+        "required": [
+          "itens",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EspelhoDeImpressaoDto"
             }
           },
           "total": {
@@ -21406,42 +22086,6 @@
               "null",
               "string"
             ]
-          }
-        }
-      },
-      "ResultadoDaCargaDto": {
-        "required": [
-          "linhas",
-          "importados",
-          "aplicada",
-          "erros"
-        ],
-        "type": "object",
-        "properties": {
-          "linhas": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "importados": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "aplicada": {
-            "type": "boolean"
-          },
-          "erros": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ErroDaImportacaoDto"
-            }
           }
         }
       },
@@ -22966,14 +23610,10 @@
           }
         }
       },
-      "TipoDeCarga": {
+      "TipoDeAjusteDePreco": {
         "enum": [
-          "Clientes",
-          "Revendedores",
-          "ContasAReceber",
-          "ContasAPagar",
-          "Fichas",
-          "Encomendas"
+          "ValorNovo",
+          "Percentual"
         ]
       },
       "TipoDeConta": {
@@ -23443,7 +24083,8 @@
           "recebimento",
           "saldoAReceber",
           "devolucoes",
-          "versao"
+          "versao",
+          "troco"
         ],
         "type": "object",
         "properties": {
@@ -23571,6 +24212,14 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "troco": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -23866,9 +24515,6 @@
       "name": "Bancos"
     },
     {
-      "name": "CargaInicial"
-    },
-    {
       "name": "Catalogo"
     },
     {
@@ -23918,6 +24564,9 @@
     },
     {
       "name": "Encomendas"
+    },
+    {
+      "name": "EspelhosDeImpressao"
     },
     {
       "name": "Estoque"

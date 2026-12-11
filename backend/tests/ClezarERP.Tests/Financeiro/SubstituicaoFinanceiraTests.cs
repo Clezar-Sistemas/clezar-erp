@@ -92,7 +92,7 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 300m, 2, "2026-11-13", meio)));
 
         Assert.Equal(3, titulos.GetArrayLength());
-        var doCliente = titulos.EnumerateArray().Where(t => t.GetProperty("clienteId").ValueKind == JsonValueKind.String).OrderBy(t => t.GetProperty("parcela").GetInt32()).ToList();
+        var doCliente = titulos.EnumerateArray().Where(t => t.GetProperty("operadoraId").ValueKind != JsonValueKind.String).OrderBy(t => t.GetProperty("parcela").GetInt32()).ToList();
         Assert.Equal(2, doCliente.Count);
         Assert.All(doCliente, t => Assert.Equal("Substituido", t.GetProperty("status").GetString()));
         Assert.Equal([150m, 150m], doCliente.Select(t => t.GetProperty("valor").GetDecimal()));
@@ -100,6 +100,10 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
 
         var daOperadora = Assert.Single(titulos.EnumerateArray(), t => t.GetProperty("operadoraId").ValueKind == JsonValueKind.String);
         Assert.Equal(operadora, daOperadora.GetProperty("operadoraId").GetGuid());
+        // Quem comprou continua no título; quem paga é a operadora.
+        Assert.Equal(cliente, daOperadora.GetProperty("clienteId").GetGuid());
+        Assert.StartsWith("Stone", daOperadora.GetProperty("pagador").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("Cliente", daOperadora.GetProperty("pessoa").GetString(), StringComparison.Ordinal);
         Assert.Equal("Aberto", daOperadora.GetProperty("status").GetString());
         Assert.Equal(300m, daOperadora.GetProperty("valor").GetDecimal());
         Assert.Equal(4m, daOperadora.GetProperty("taxaPercentual").GetDecimal());
@@ -133,7 +137,8 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 300m, 2, "2026-11-13", meio)));
 
         var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?filtro=clienteId:{cliente}")));
-        Assert.Equal(0m, totais.GetProperty("aberto").GetDecimal());
+        // Só o título da operadora (R$ 300) conta: as parcelas substituídas ficam de fora.
+        Assert.Equal(300m, totais.GetProperty("aberto").GetDecimal());
 
         var substituido = titulos.EnumerateArray().First(t => t.GetProperty("status").GetString() == "Substituido");
         var conta = await ContaAsync(_ana);
@@ -199,6 +204,43 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
     }
 
     [Fact]
+    public async Task Substituir_um_titulo_parcial_separa_o_recebido_num_titulo_quitado()
+    {
+        var cliente = await ClienteAsync(_ana);
+        var conta = await ContaAsync(_ana);
+        var id = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
+        var baixa = await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas"), new { data = "2026-11-03", valor = 40m, juros = 0m, multa = 0m, desconto = 0m, taxa = (decimal?)null, contaBancariaId = conta });
+        Assert.True(baixa.IsSuccessStatusCode);
+
+        var r = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        {
+            data = "2026-12-01",
+            titulosIds = new[] { id },
+            novos = new object[] { new { valor = 60m, vencimento = "2026-12-10", descricao = (string?)null } },
+            operadoraId = (Guid?)null,
+            observacao = (string?)null,
+        });
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        var s = await CorpoAsync(r);
+        Assert.Equal(60m, s.GetProperty("valorSubstituido").GetDecimal());
+        var trocado = s.GetProperty("substituidos")[0];
+        Assert.Equal(60m, trocado.GetProperty("valor").GetDecimal());
+
+        var lista = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{cliente}")))).GetProperty("itens").EnumerateArray().ToList();
+        var quitado = Assert.Single(lista, t => t.GetProperty("status").GetString() == "Quitado");
+        Assert.Equal(40m, quitado.GetProperty("valor").GetDecimal());
+        Assert.Equal(0m, quitado.GetProperty("saldo").GetDecimal());
+        Assert.Equal(s.GetProperty("referencia").GetString(), quitado.GetProperty("substituicaoDeOrigemReferencia").GetString());
+
+        // A baixa foi junto, e o que foi recebido continua contando como quitado.
+        var baixas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{quitado.GetProperty("id").GetGuid()}/baixas")));
+        Assert.Equal(1, baixas.GetArrayLength());
+        var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?filtro=clienteId:{cliente}")));
+        Assert.Equal(40m, totais.GetProperty("quitado").GetDecimal());
+        Assert.Equal(60m, totais.GetProperty("aberto").GetDecimal());
+    }
+
+    [Fact]
     public async Task Substituicao_manual_recusa_pessoas_diferentes_e_valor_zerado()
     {
         var a = await ClienteAsync(_ana);
@@ -246,7 +288,8 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var novo = (await CorpoAsync(r)).GetProperty("novos")[0];
         Assert.Equal(operadora, novo.GetProperty("operadoraId").GetGuid());
-        Assert.Equal(JsonValueKind.Null, novo.GetProperty("clienteId").ValueKind);
+        Assert.Equal(cliente, novo.GetProperty("clienteId").GetGuid());
+        Assert.StartsWith("Stone", novo.GetProperty("pagador").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
