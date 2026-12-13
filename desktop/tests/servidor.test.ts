@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizarServidor } from "../src/main/servidor";
+import { normalizarServidor, servidorPadrao } from "../src/main/servidor";
 
 describe("normalizarServidor", () => {
   it("aceita https e guarda só a origem", () => {
@@ -23,5 +23,17 @@ describe("normalizarServidor", () => {
     expect(normalizarServidor("https://usuario:senha@minipc.ts.net").ok).toBe(false);
     expect(normalizarServidor("file:///etc/passwd").ok).toBe(false);
     expect(normalizarServidor("javascript:alert(1)").ok).toBe(false);
+  });
+});
+
+describe("servidorPadrao", () => {
+  it("o app instalado já aponta para a produção, a menos que o build diga outro endereço", () => {
+    expect(servidorPadrao(true)).toBe("https://clezarerp.clezarhub.com.br");
+    expect(servidorPadrao(true, "https://outro.exemplo.com.br", "http://localhost:8080")).toBe("https://outro.exemplo.com.br");
+  });
+
+  it("em desenvolvimento usa só o que o ambiente definir", () => {
+    expect(servidorPadrao(false, undefined, "http://localhost:8080")).toBe("http://localhost:8080");
+    expect(servidorPadrao(false, "https://outro.exemplo.com.br")).toBeNull();
   });
 });
