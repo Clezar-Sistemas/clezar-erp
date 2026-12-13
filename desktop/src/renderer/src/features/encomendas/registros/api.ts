@@ -115,3 +115,9 @@ export async function obterConfiguracaoParaEncomenda(): Promise<ConfiguracaoDeVe
   const { data } = await clienteApi().GET("/api/vendas/configuracao");
   return data ?? null;
 }
+
+/** Os tamanhos das grades, sem repetir: as sugestões da peça fora do cadastro. Sem eles, o tamanho ainda se digita. */
+export async function obterTamanhosDasGrades(): Promise<string[]> {
+  const { data } = await clienteApi().GET("/api/grades", { params: { query: { tamanho: 100 } } });
+  return [...new Set((data?.itens ?? []).filter((g) => g.ativo).flatMap((g) => g.tamanhos))];
+}

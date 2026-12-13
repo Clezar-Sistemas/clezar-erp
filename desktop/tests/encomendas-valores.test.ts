@@ -11,7 +11,7 @@ import {
   quantidadeDigitada,
   recebiveisQueAcompanham,
   totalDoPedido,
-  pecaSobMedida,
+  adicionarSobMedida,
 } from "@/features/encomendas/registros/valores";
 
 const pijama: ProdutoParaPdv = {
@@ -139,10 +139,12 @@ describe("Encomendas no menu", () => {
 });
 
 describe("peça sob medida", () => {
-  it("vai sem SKU, com a descrição, o tamanho digitado e a observação", () => {
-    const linha = { ...pecaSobMedida({ descricao: " Tecido da cliente ", tamanho: "52", quantidade: 2, preco: 9000 }), observacao: " sem bolso " };
+  it("vai sem SKU, com o nome padrão, o tamanho e a observação, e o mesmo tamanho soma na linha", () => {
+    const linhas = adicionarSobMedida(adicionarSobMedida([], "52", 1), "52", 1);
+    const linha = { ...linhas[0]!, preco: 9000, observacao: " sem bolso " };
     const pedido = montarPedidoDeEncomenda({ clienteId: "c1", dataDoPedido: "2026-11-16", previsaoDeEntrega: "2026-11-30", linhas: [linha], pagamentos: [], vencimentoDoRestante: "", observacao: "", meiosComParcelas: new Set(), meiosDeCartao: new Set() });
 
-    expect(pedido.itens).toEqual([{ skuId: null, quantidade: 2, precoUnitario: "90.00", doEstoque: false, descricao: "Tecido da cliente", tamanho: "52", observacao: "sem bolso" }]);
+    expect(linhas).toHaveLength(1);
+    expect(pedido.itens).toEqual([{ skuId: null, quantidade: 2, precoUnitario: "90.00", doEstoque: false, descricao: "Peça fora do cadastro", tamanho: "52", observacao: "sem bolso" }]);
   });
 });

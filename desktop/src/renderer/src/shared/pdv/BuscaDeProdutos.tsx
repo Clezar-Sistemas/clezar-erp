@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/shared/ui/button";
 import { Combobox } from "@/shared/ui/combobox";
 import { Input, Label } from "@/shared/ui/campos";
+import { DicaDeAjuda } from "@/shared/ui/DicaDeAjuda";
 import { IconeBusca, IconeMais } from "@/shared/ui/icones";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { cn } from "@/shared/lib/utils";
@@ -16,6 +17,8 @@ interface Props {
   /** Busca os produtos por referência ou nome (a API é de cada feature; este componente só mostra). */
   buscar: (busca: string, sinal: AbortSignal) => Promise<ProdutoParaPdv[]>;
   aoAdicionar: (produto: ProdutoParaPdv, quantidades: Record<string, number>) => void;
+  /** Deixa lançar peça fora do cadastro: com o produto em branco, basta o tamanho (sugeridos aqui, ou outro digitado) e a quantidade. */
+  semProduto?: { tamanhos: string[]; aoAdicionar: (tamanho: string, quantidade: number) => void };
 }
 
 const emReais = (valor: number | string) => formatarCentavos(Math.round(Number(valor) * 100));
@@ -28,7 +31,7 @@ const COLUNAS_DA_LISTA = "grid grid-cols-[5.5rem_minmax(0,1fr)_6rem_5rem] items-
  * resultado e leva ao tamanho; escolhido o tamanho, o foco vai à quantidade; Enter na quantidade adiciona o item e volta à busca.
  * A grade de itens não aparece aqui: só o que está sendo lançado.
  */
-export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, aoAdicionar }: Props) {
+export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, aoAdicionar, semProduto }: Props) {
   const [busca, setBusca] = useState("");
   const [produtos, setProdutos] = useState<ProdutoParaPdv[] | null>(null);
   const [falhou, setFalhou] = useState(false);
@@ -72,11 +75,14 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
   }
 
   const quantidadeNumerica = Math.min(MAXIMO, Number.parseInt(quantidade, 10) || 0);
-  const motivoDeNaoAdicionar = !escolhido ? "Escolha o produto." : tamanho === "" ? "Escolha o tamanho." : quantidadeNumerica <= 0 ? "Informe a quantidade." : undefined;
+  // Texto digitado sem escolher um produto não vira peça fora do cadastro por engano: só com o campo em branco.
+  const foraDoCadastro = semProduto !== undefined && !escolhido && busca.trim() === "";
+  const motivoDeNaoAdicionar = !escolhido && !foraDoCadastro ? "Escolha o produto." : tamanho.trim() === "" ? "Escolha o tamanho." : quantidadeNumerica <= 0 ? "Informe a quantidade." : undefined;
 
   function adicionar() {
-    if (!escolhido || motivoDeNaoAdicionar) return;
-    aoAdicionar(escolhido, { [tamanho]: quantidadeNumerica });
+    if (motivoDeNaoAdicionar) return;
+    if (escolhido) aoAdicionar(escolhido, { [tamanho]: quantidadeNumerica });
+    else semProduto?.aoAdicionar(tamanho.trim(), quantidadeNumerica);
     setEscolhido(null);
     setBusca("");
     setTamanho("");
@@ -102,8 +108,9 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
   /** O produto sob o cursor (ou o primeiro): a foto grande e os dados dele aparecem ao lado da lista. */
   const destaque = produtos?.[ativo] ?? null;
 
-  const opcoesDeTamanho =
-    escolhido?.tamanhos.map((t) => {
+  const opcoesDeTamanho = foraDoCadastro
+    ? semProduto.tamanhos.map((t) => ({ valor: t, rotulo: t }))
+    : (escolhido?.tamanhos.map((t) => {
       const saldo = Number(t.saldo);
       return {
         valor: t.tamanho,
@@ -115,13 +122,16 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
           </span>
         ),
       };
-    }) ?? [];
+    }) ?? []);
 
   return (
     <section aria-label="Lançar item" className="flex flex-col gap-2">
       <div className="grid grid-cols-[minmax(0,1fr)_9rem_6rem_auto] items-end gap-3 max-sm:grid-cols-2">
         <div className="relative flex flex-col gap-1.5 max-sm:col-span-2">
-          <Label htmlFor={`${idDoTamanho}-produto`} className="text-xs font-bold uppercase tracking-wide text-suave">Produto</Label>
+          <span className="flex items-center gap-1.5">
+            <Label htmlFor={`${idDoTamanho}-produto`} className="text-xs font-bold uppercase tracking-wide text-suave">Produto</Label>
+            {semProduto && <DicaDeAjuda texto="Peça fora do cadastro? Deixe o produto em branco." />}
+          </span>
           <div className="relative">
             {escolhido ? (
               <MiniaturaDoProduto url={escolhido.imagemUrl} className="pointer-events-none absolute left-2 top-1/2 z-[1] size-8 -translate-y-1/2 rounded-lg" />
@@ -236,11 +246,13 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
             valor={tamanho}
             aoMudar={(v) => {
               setTamanho(v);
-              requestAnimationFrame(() => campoDeQuantidade.current?.focus());
+              // Fora do cadastro o tamanho pode ser digitado (um 52, por exemplo): o foco fica onde está.
+              if (!foraDoCadastro) requestAnimationFrame(() => campoDeQuantidade.current?.focus());
             }}
             opcoes={opcoesDeTamanho}
-            desabilitado={!escolhido}
-            somenteDaLista
+            desabilitado={!escolhido && !foraDoCadastro}
+            digitavel={foraDoCadastro}
+            somenteDaLista={!foraDoCadastro}
           />
         </div>
 
@@ -253,7 +265,7 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
             autoComplete="off"
             className="text-right tabular-nums"
             value={quantidade}
-            disabled={!escolhido}
+            disabled={!escolhido && !foraDoCadastro}
             onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => setQuantidade(e.target.value.replace(/\D/g, "").slice(0, 5))}
             onKeyDown={(e) => {

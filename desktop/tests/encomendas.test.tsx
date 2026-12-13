@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   carregarMeiosParaEncomenda: vi.fn(),
   buscarProdutosParaEncomenda: vi.fn(),
   obterConfiguracaoParaEncomenda: vi.fn(),
+  obterTamanhosDasGrades: vi.fn(),
 }));
 
 vi.mock("@/features/encomendas/registros/api", () => api);
@@ -59,6 +60,7 @@ beforeEach(() => {
   api.obterConfiguracaoParaEncomenda.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarMeiosParaEncomenda.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
   api.carregarOutrasDoCliente.mockResolvedValue([]);
+  api.obterTamanhosDasGrades.mockResolvedValue(["P", "M", "G"]);
   api.carregarProntasDeOutrosClientes.mockResolvedValue([]);
   api.buscarProdutosParaEncomenda.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 0 }, { skuId: "s-m", tamanho: "M", saldo: 0 }] },
@@ -139,6 +141,29 @@ describe("nova encomenda", () => {
     await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
 
     await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ skuId: "s-p", quantidade: 2, precoUnitario: "50.00", doEstoque: false }] })));
+  });
+
+  it("lança peça fora do cadastro só com tamanho e quantidade, e pede o preço antes de registrar", async () => {
+    api.registrarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda() });
+    render(
+      <Tela>
+        <NovaEncomenda aoRegistrada={vi.fn()} seletorDeCliente={(escolher) => <button type="button" onClick={() => escolher("c1")}>Escolher cliente</button>} />
+      </Tela>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
+    fireEvent.change(screen.getByLabelText("Previsão de entrega"), { target: { value: "2099-12-31" } });
+
+    await userEvent.type(screen.getByLabelText("Tamanho"), "52");
+    await userEvent.clear(screen.getByLabelText("Qtd."));
+    await userEvent.type(screen.getByLabelText("Qtd."), "2{Enter}");
+
+    const registrar = screen.getByRole("button", { name: "Registrar encomenda" });
+    expect(registrar).toHaveAttribute("aria-disabled", "true");
+    await userEvent.type(screen.getByLabelText("Preço de Sob medida 52"), "90");
+    // O botão liberado é outro elemento (sem a dica do motivo): procurar de novo.
+    await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
+
+    await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ skuId: null, quantidade: 2, precoUnitario: "90.00", doEstoque: false, descricao: "Peça fora do cadastro", tamanho: "52" }] })));
   });
 
   it("não registra sem cliente, previsão ou peça, e diz o que falta", async () => {
