@@ -127,8 +127,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
         <div className="flex flex-col gap-3">
           {seletorDeCliente(setClienteId)}
           <Campo rotulo="Data do pedido">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
-          <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
-          <Campo rotulo="Hora da entrega (opcional)">{(id) => <Input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}</Campo>
+          <Campo rotulo="Previsão de entrega" ajuda="Data e, se combinada, a hora.">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} hora={{ value: hora, onChange: setHora }} />}</Campo>
           <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
         </div>
       </BlocoLateral>
