@@ -19,7 +19,7 @@ interface Props {
   rodape: ReactNode;
   /** O voltar, à esquerda do título, como nas telas de lançamento. */
   aoVoltar: () => void;
-  /** O botão "Imprimir" no fim do painel da direita. */
+  /** O botão "Imprimir", no rodapé ao lado das operações. */
   imprimir: { aoClicar: () => void; motivoDesabilitado?: string };
 }
 
@@ -47,15 +47,17 @@ export function TelaDeConsulta({ titulo, subtitulo, selos, children, lateral, ro
           </div>
           <PainelLateral titulo="Resumo" semCabecalho recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
             <div className="flex flex-col [&>*:first-child]:pt-0 [&>*:last-child]:border-b-0 [&>*]:border-b [&>*]:border-borda [&>*]:py-6">{lateral}</div>
-            <Button type="button" variante="contorno" className="h-11 w-full gap-2 rounded-full [&_svg]:size-4" lado="acima" motivoDesabilitado={imprimir.motivoDesabilitado} onClick={imprimir.aoClicar}>
-              <IconeImprimir />
-              Imprimir
-            </Button>
           </PainelLateral>
         </div>
       </div>
       <div className="border-t border-borda bg-cartao">
-        <div className="mx-auto w-full max-w-5xl px-6 py-3 [&>div]:justify-center">{rodape}</div>
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-3 px-6 py-3">
+          <Button type="button" variante="contorno" className="h-11 gap-2 rounded-full px-5 [&_svg]:size-4" lado="acima" motivoDesabilitado={imprimir.motivoDesabilitado} onClick={imprimir.aoClicar}>
+            <IconeImprimir />
+            Imprimir
+          </Button>
+          {rodape}
+        </div>
       </div>
     </div>
   );

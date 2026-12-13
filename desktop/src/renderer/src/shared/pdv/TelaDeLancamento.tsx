@@ -22,13 +22,13 @@ interface Props {
   alterado: boolean;
   aoRegistrar: () => void;
   aoCancelar?: () => void;
-  /** O botão "Imprimir" no fim do painel da direita: imprime o que está na tela, antes de registrar. */
+  /** O botão "Imprimir" no rodapé, ao lado do registrar: imprime o que está na tela, antes de registrar. */
   imprimir?: { aoClicar: () => void; motivoDesabilitado?: string };
 }
 
 /**
  * O esqueleto das telas de lançamento (venda, ficha, encomenda): o que se preenche à esquerda, o resumo com os pagamentos sempre à
- * direita (e, no fim dele, o botão de imprimir) e as ações no rodapé (Cancelar e Registrar).
+ * direita e as ações no rodapé (Cancelar, Imprimir e Registrar).
  */
 export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar, rotuloRegistrando, motivoDeNaoRegistrar, salvando, alterado, aoRegistrar, aoCancelar, imprimir }: Props) {
   const [lateralRecolhida, setLateralRecolhida] = useState(false);
@@ -62,12 +62,6 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
           <PainelLateral titulo="Resumo" semCabecalho recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
             {/* Os blocos do resumo são faixas soltas no painel, separadas por uma linha fina: sem cartões dentro do painel. */}
             <div className="flex flex-col [&>section:first-child]:pt-0 [&>section:last-child]:border-b-0 [&>section]:border-b [&>section]:border-borda [&>section]:py-6">{lateral}</div>
-            {imprimir && (
-              <Button type="button" variante="contorno" className="h-11 w-full gap-2 rounded-full [&_svg]:size-4" lado="acima" motivoDesabilitado={imprimir.motivoDesabilitado} onClick={imprimir.aoClicar}>
-                <IconeImprimir />
-                Imprimir
-              </Button>
-            )}
           </PainelLateral>
         )}
       </div>
@@ -78,6 +72,12 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
             <Button type="button" variante="fantasma" className="h-11 gap-2 rounded-full px-5 [&_svg]:size-4" onClick={aoCancelar}>
               <IconeFechar />
               Cancelar
+            </Button>
+          )}
+          {imprimir && (
+            <Button type="button" variante="contorno" className="h-11 gap-2 rounded-full px-5 [&_svg]:size-4" lado="acima" motivoDesabilitado={imprimir.motivoDesabilitado} onClick={imprimir.aoClicar}>
+              <IconeImprimir />
+              Imprimir
             </Button>
           )}
           <Button type="submit" className="h-11 gap-2 rounded-full px-6 [&_svg]:size-4" lado="acima" motivoDesabilitado={salvando ? rotuloRegistrando : motivoDeNaoRegistrar}>
