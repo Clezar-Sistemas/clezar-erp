@@ -7,7 +7,7 @@ O que precisa de cópia (tudo no mini PC de produção, `infra/compose.yaml`):
 | Banco `clezar` | volume `pgdata` | perde todos os dados do negócio |
 | Chaves de proteção, lista de bancos e, sem R2, as fotos de produto | volume `dados` | os segredos das integrações viram "não preenchidos"; sem R2, as fotos somem |
 | Sessões do WhatsApp | volume `whatsapp_sessoes` | é preciso ler o QR de novo em cada número (equivalem a estar logado: trate como segredo) |
-| `infra/.env` | arquivo | senhas do banco e `JWT_KEY` (guarde num cofre de senhas, não junto do backup) |
+| Variáveis da stack | Portainer | senhas do banco e `JWT_KEY` (guarde num cofre de senhas, não junto do backup) |
 
 ## Fazer o backup
 
@@ -21,10 +21,10 @@ Com `BACKUP_COPIA_PARA`, grava uma segunda cópia fora do disco (pasta ou destin
 ## Restaurar
 
 ```bash
-docker compose --env-file infra/.env -f infra/compose.yaml stop api whatsapp-worker
+# antes, pare os contêineres da API e do worker no Portainer
 BACKUP_SENHA='...' scripts/restaurar-backup.sh db backups/clezar-db-AAAAMMDD-HHMMSS.dump.enc
 BACKUP_SENHA='...' scripts/restaurar-backup.sh volume dados backups/clezar-dados-AAAAMMDD-HHMMSS.tar.gz.enc
-docker compose --env-file infra/.env -f infra/compose.yaml up -d
+# depois, inicie-os de novo no Portainer
 ```
 
 ## Teste de restauração (faça uma vez e repita a cada trimestre)

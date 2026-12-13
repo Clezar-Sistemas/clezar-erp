@@ -38,20 +38,18 @@ Sem `Url` e `Segredo` na API, o WhatsApp automático fica desligado (o gateway r
 ## Produção (Docker)
 O `infra/compose.yaml` já tem o serviço `whatsapp-worker`, **opcional**: só sobe com `--profile whatsapp`. Sem o perfil, a produção continua exatamente como antes (as variáveis `Whatsapp__Worker__*` da API ficam vazias e o recurso, desligado).
 
-1. No `infra/.env` (que não vai para o git), acrescente (o segredo precisa ter 16+ letras e ser o mesmo nos dois lados; por exemplo `openssl rand -hex 32`):
+1. Nas variáveis da stack no Portainer ([docs/producao.md](../docs/producao.md)), acrescente (o segredo precisa ter 16+ letras e ser o mesmo nos dois lados; por exemplo `openssl rand -hex 32`):
 ```
+COMPOSE_PROFILES=whatsapp
 WHATSAPP_WORKER_URL=http://whatsapp-worker:3110
 WHATSAPP_WORKER_SEGREDO=<segredo longo>
 # opcional: limite de memória do worker (padrão 1536m)
 # WHATSAPP_WORKER_MEMORIA=2g
 ```
-2. Suba tudo (o build baixa o Chromium do Debian e o `whatsapp-web.js` do GitHub; a imagem tem ~1,5 GB):
-```bash
-docker compose --env-file infra/.env --profile whatsapp -f infra/compose.yaml up -d --build
-```
+2. Atualize a stack (a imagem tem ~1,5 GB).
 3. Conecte o número em Configurações da empresa → Números de WhatsApp (o QR aparece na tela, como em desenvolvimento).
 
-Como ele roda: sem `ports` (só a API alcança o worker, pela rede interna); como usuário `node`, sem root, com `SEM_SANDBOX=1` (o Chromium não monta o sandbox dentro do contêiner; o isolamento é o do contêiner); `init: true` recolhe os processos que o Chromium deixa para trás; `mem_limit` reinicia sozinho um Chromium que vaza memória, sem derrubar o banco nem a API. As sessões ficam no volume `whatsapp_sessoes` e **voltam sozinhas** quando o contêiner reinicia (testado). Esse volume equivale a estar logado nas contas de WhatsApp: trate como segredo e não o copie para lugar nenhum. Logs: `docker compose --profile whatsapp -f infra/compose.yaml logs -f whatsapp-worker` (procure por `[sessao]`).
+Como ele roda: sem `ports` (só a API alcança o worker, pela rede interna); como usuário `node`, sem root, com `SEM_SANDBOX=1` (o Chromium não monta o sandbox dentro do contêiner; o isolamento é o do contêiner); `init: true` recolhe os processos que o Chromium deixa para trás; `mem_limit` reinicia sozinho um Chromium que vaza memória, sem derrubar o banco nem a API. As sessões ficam no volume `whatsapp_sessoes` e **voltam sozinhas** quando o contêiner reinicia (testado). Esse volume equivale a estar logado nas contas de WhatsApp: trate como segredo e não o copie para lugar nenhum. Logs: no Portainer, contêiner `whatsapp-worker` (procure por `[sessao]`).
 
 ## Variáveis de ambiente
 | Variável | Padrão | |

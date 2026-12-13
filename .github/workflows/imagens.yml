@@ -1,0 +1,39 @@
+name: imagens
+
+# Publique uma versão do servidor criando a tag: git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
+# Depois, no Portainer, mude VERSAO para 0.1.0 e atualize a stack (docs/producao.md).
+on:
+  push:
+    tags: ["servidor-v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publicar:
+    name: imagem ${{ matrix.nome }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - nome: api
+            pasta: backend
+          - nome: db
+            pasta: infra/db
+          - nome: worker
+            pasta: whatsapp-worker
+    steps:
+      - uses: actions/checkout@v7
+      - name: Entrar no registro
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Construir e publicar
+        env:
+          NOME: ${{ matrix.nome }}
+          PASTA: ${{ matrix.pasta }}
+        run: |
+          imagem="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-$NOME:${GITHUB_REF_NAME#servidor-v}"
+          docker build -t "$imagem" "$PASTA"
+          docker push "$imagem"

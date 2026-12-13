@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace ClezarERP.Api.Infraestrutura.Proxy;
 
 /// <summary>
-/// Atrás do Tailscale Serve (ADR 0001) o endereço que a API enxerga é o do proxy, não o do cliente: sem tratar os cabeçalhos
+/// Atrás do Traefik (ADR 0027) o endereço que a API enxerga é o do proxy, não o do cliente: sem tratar os cabeçalhos
 /// <c>X-Forwarded-*</c>, o limite de tentativas por IP vira um balde único para todo mundo. Só se confia nesses cabeçalhos quando
 /// vêm de uma rede de proxy conhecida (<c>Proxy:RedesConfiaveis</c>); de qualquer outra origem eles são ignorados.
 /// </summary>
@@ -13,8 +13,8 @@ internal static class ProxyConfiavel
     public const string Secao = "Proxy:RedesConfiaveis";
 
     /// <summary>
-    /// O padrão cobre o loopback e as redes privadas, onde o proxy do host chega ao contêiner (a porta da API só é publicada no
-    /// loopback do host, ver compose.yaml). Em outra topologia, restrinja pela configuração.
+    /// O padrão cobre o loopback e as redes privadas, por onde o proxy chega ao contêiner (a porta da API não é publicada no
+    /// host, ver compose.yaml). Em outra topologia, restrinja pela configuração.
     /// </summary>
     internal static readonly string[] RedesPadrao = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
 
@@ -45,7 +45,7 @@ internal static class ProxyConfiavel
 
 /// <summary>
 /// <c>/api/interno</c> é a porta do worker, que fala com a API direto pela rede do compose. Uma requisição que chega por proxy
-/// (com <c>X-Forwarded-*</c>) veio de fora, pelo Tailscale Serve: a rota finge que não existe, mesmo com o segredo certo.
+/// (com <c>X-Forwarded-*</c>) veio de fora, pelo Traefik: a rota finge que não existe, mesmo com o segredo certo.
 /// </summary>
 internal sealed class RotaInternaSoSemProxyMiddleware(RequestDelegate proximo)
 {

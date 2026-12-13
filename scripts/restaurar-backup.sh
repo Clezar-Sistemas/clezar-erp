@@ -4,13 +4,11 @@
 # Uso:
 #   scripts/restaurar-backup.sh db      <arquivo.dump[.enc]>        # recria o banco `clezar` a partir do dump
 #   scripts/restaurar-backup.sh volume  <dados|whatsapp_sessoes> <arquivo.tar.gz[.enc]>
-# Para arquivos .enc, defina BACKUP_SENHA. Pare a API antes (docker compose stop api whatsapp-worker) e suba depois.
+# Para arquivos .enc, defina BACKUP_SENHA. Pare a API e o worker antes (no Portainer) e suba depois.
 set -euo pipefail
 
-compose_file="${COMPOSE_FILE:-infra/compose.yaml}"
-compose_env="${COMPOSE_ENV:-infra/.env}"
 projeto="clezar-erp"
-compose() { docker compose --env-file "$compose_env" -f "$compose_file" "$@"; }
+db="$(docker ps -q --filter "label=com.docker.compose.project=$projeto" --filter "label=com.docker.compose.service=db")"
 
 ler() { # $1 = arquivo; escreve o conteúdo em claro na saída padrão
   if [[ "$1" == *.enc ]]; then openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_SENHA -in "$1"; else cat "$1"; fi
@@ -24,8 +22,9 @@ confirmar() {
 case "${1:-}" in
   db)
     arquivo="${2:?informe o arquivo do dump}"
+    [ -n "$db" ] || { echo "ERRO: o banco da stack $projeto não está no ar." >&2; exit 1; }
     confirmar "Isto APAGA e recria o banco 'clezar'."
-    ler "$arquivo" | compose exec -T db pg_restore -U clezar_owner -d clezar --clean --if-exists --no-owner --role=clezar_owner
+    ler "$arquivo" | docker exec -i "$db" pg_restore -U clezar_owner -d clezar --clean --if-exists --no-owner --role=clezar_owner
     ;;
   volume)
     volume="${2:?informe o volume (dados ou whatsapp_sessoes)}"

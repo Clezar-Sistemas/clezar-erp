@@ -26,7 +26,7 @@ Roda o typecheck e os testes (`--pular-testes` salta) e copia os instaladores pa
 
 O repositório é privado, então os apps **não** leem os Releases do GitHub. Eles consultam o próprio servidor, em `<servidor>/updates` (feed genérico do `electron-updater`).
 
-Para publicar uma atualização no mini PC, copie para `infra/updates/` os arquivos do release: `latest.yml` (Windows), `latest-mac.yml` (macOS), os instaladores `.exe`, `.zip` e os `.blockmap`. A API serve essa pasta como somente leitura e sem login (são só binários do app).
+Para publicar uma atualização no mini PC, copie para `/srv/clezar-erp/updates/` (variável `PASTA_UPDATES`) os arquivos do release: `latest.yml` (Windows), `latest-mac.yml` (macOS), os instaladores `.exe`, `.zip` e os `.blockmap`. A API serve essa pasta como somente leitura e sem login (são só binários do app).
 
 - **Windows:** baixa sozinho em segundo plano e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen mostra um aviso na primeira instalação; isso é esperado.
 - **macOS:** a assinatura é *ad-hoc* (sem Apple Developer Program), então o macOS não consegue instalar atualizações sozinho. O app só avisa que há versão nova; instale o novo `.dmg` manualmente. Com o Developer Program (US$ 99/ano) dá para assinar, notarizar e ativar a atualização automática.
