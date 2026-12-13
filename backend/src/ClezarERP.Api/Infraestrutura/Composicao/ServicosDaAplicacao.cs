@@ -133,6 +133,9 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IMovimentadorDeEstoque, MovimentadorDeEstoque>();
         services.AddScoped<IReservasDeEstoque, ReservasDasEncomendas>();
         services.AddScoped<IImportadorDeProdutos, ImportadorDeProdutos>();
+        services.AddScoped<FontesDeCadastro>();
+        services.AddSingleton<ILeitorDaImportacao, LeitorDaImportacao>();
+        services.AddScoped<IOpcoesDaImportacao, OpcoesDaImportacao>();
         services.AddScoped<IConfiguracaoDeVendasService, ConfiguracaoDeVendasService>();
 
         services.AddWhatsapp(configuration);

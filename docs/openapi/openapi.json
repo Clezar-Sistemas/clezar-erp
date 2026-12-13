@@ -8012,6 +8012,84 @@
         }
       }
     },
+    "/api/produtos/importacao/opcoes": {
+      "get": {
+        "tags": [
+          "ImportacaoDeProdutos"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesDaImportacaoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesDaImportacaoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesDaImportacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/produtos/importacao/leitura": {
+      "post": {
+        "tags": [
+          "ImportacaoDeProdutos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeituraDeImportacaoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeituraDeImportacaoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/LeituraDeImportacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanilhaLidaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanilhaLidaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanilhaLidaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/produtos/importacao": {
       "post": {
         "tags": [
@@ -13529,6 +13607,37 @@
           "Outras"
         ]
       },
+      "CadastroNovoDto": {
+        "required": [
+          "coluna",
+          "nome",
+          "produtos",
+          "parecido"
+        ],
+        "type": "object",
+        "properties": {
+          "coluna": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "produtos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "parecido": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CampoDaIntegracaoDto": {
         "required": [
           "chave",
@@ -14322,6 +14431,52 @@
             "type": "string"
           },
           "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ColunaDaImportacaoDto": {
+        "required": [
+          "nome",
+          "rotulo",
+          "regra",
+          "tipo",
+          "obrigatoria",
+          "porTamanho",
+          "cadastro",
+          "varios",
+          "criavel"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "regra": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "obrigatoria": {
+            "type": "boolean"
+          },
+          "porTamanho": {
+            "type": "boolean"
+          },
+          "cadastro": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "varios": {
+            "type": "boolean"
+          },
+          "criavel": {
             "type": "boolean"
           }
         }
@@ -16030,38 +16185,15 @@
       },
       "CriadosNaImportacaoDto": {
         "required": [
-          "marcas",
-          "categorias",
-          "colecoes",
-          "composicoes"
+          "coluna",
+          "quantidade"
         ],
         "type": "object",
         "properties": {
-          "marcas": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+          "coluna": {
+            "type": "string"
           },
-          "categorias": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "colecoes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "composicoes": {
+          "quantidade": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -17228,6 +17360,12 @@
           },
           "mensagem": {
             "type": "string"
+          },
+          "sugestao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18160,6 +18298,31 @@
           }
         }
       },
+      "GradeParaImportacaoDto": {
+        "required": [
+          "nome",
+          "tamanhos",
+          "chaves"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "tamanhos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "chaves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "GradeRequest": {
         "required": [
           "nome",
@@ -18284,19 +18447,22 @@
       },
       "ImportacaoDeProdutosRequest": {
         "required": [
-          "nomeDoArquivo",
-          "dadosBase64",
-          "apenasValidar"
+          "linhas",
+          "apenasValidar",
+          "criarCadastros"
         ],
         "type": "object",
         "properties": {
-          "nomeDoArquivo": {
-            "type": "string"
-          },
-          "dadosBase64": {
-            "type": "string"
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDeImportacaoDto"
+            }
           },
           "apenasValidar": {
+            "type": "boolean"
+          },
+          "criarCadastros": {
             "type": "boolean"
           }
         }
@@ -19212,6 +19378,21 @@
           }
         }
       },
+      "LeituraDeImportacaoRequest": {
+        "required": [
+          "nomeDoArquivo",
+          "dadosBase64"
+        ],
+        "type": "object",
+        "properties": {
+          "nomeDoArquivo": {
+            "type": "string"
+          },
+          "dadosBase64": {
+            "type": "string"
+          }
+        }
+      },
       "LinhaDaPosicaoDto": {
         "required": [
           "produtoId",
@@ -19313,6 +19494,32 @@
           "ultimaCompra": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "LinhaDeImportacaoDto": {
+        "required": [
+          "linha",
+          "valores"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valores": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -20150,6 +20357,44 @@
         "properties": {
           "apelido": {
             "type": "string"
+          }
+        }
+      },
+      "OpcoesDaImportacaoDto": {
+        "required": [
+          "colunas",
+          "grades",
+          "cadastros",
+          "tamanhos"
+        ],
+        "type": "object",
+        "properties": {
+          "colunas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColunaDaImportacaoDto"
+            }
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeParaImportacaoDto"
+            }
+          },
+          "cadastros": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "tamanhos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -21224,6 +21469,20 @@
           }
         }
       },
+      "PlanilhaLidaDto": {
+        "required": [
+          "linhas"
+        ],
+        "type": "object",
+        "properties": {
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDeImportacaoDto"
+            }
+          }
+        }
+      },
       "PosicaoDoEstoqueDto": {
         "required": [
           "pecas",
@@ -21382,6 +21641,27 @@
             "items": {
               "$ref": "#/components/schemas/ItemDaProducaoRequest"
             }
+          }
+        }
+      },
+      "ProdutoCriadoDto": {
+        "required": [
+          "linha",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -22167,7 +22447,10 @@
           "importados",
           "aplicada",
           "criados",
-          "erros"
+          "erros",
+          "avisos",
+          "novos",
+          "produtos"
         ],
         "type": "object",
         "properties": {
@@ -22191,12 +22474,33 @@
             "type": "boolean"
           },
           "criados": {
-            "$ref": "#/components/schemas/CriadosNaImportacaoDto"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriadosNaImportacaoDto"
+            }
           },
           "erros": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ErroDaImportacaoDto"
+            }
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroDaImportacaoDto"
+            }
+          },
+          "novos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CadastroNovoDto"
+            }
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProdutoCriadoDto"
             }
           }
         }

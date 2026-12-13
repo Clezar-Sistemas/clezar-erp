@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using ClezarERP.Application.Estoque.Importacao;
+using ClezarERP.Application.Estoque.Produtos;
 using ClezarERP.Infra.Services.Estoque.Importacao;
 using ClezarERP.Tests.Infra;
 
@@ -164,7 +166,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
     [Fact]
     public async Task Arquivo_gigante_e_recusado_antes_de_decodificar()
     {
-        var resposta = await _ana.PostAsJsonAsync(U("/api/produtos/importacao"), new { nomeDoArquivo = "p.csv", dadosBase64 = new string('A', 8 * 1024 * 1024), apenasValidar = true });
+        var resposta = await _ana.PostAsJsonAsync(U("/api/produtos/importacao/leitura"), new { nomeDoArquivo = "p.csv", dadosBase64 = new string('A', 8 * 1024 * 1024) });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         Assert.Contains("passa de 5 MB", await resposta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -181,8 +183,18 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         return nome;
     }
 
-    private static Task<HttpResponseMessage> EnviarAsync(HttpClient c, string arquivo, byte[] dados, bool apenasValidar = false) =>
-        c.PostAsJsonAsync(U("/api/produtos/importacao"), new { nomeDoArquivo = arquivo, dadosBase64 = Convert.ToBase64String(dados), apenasValidar });
+    /// <summary>O caminho da tela: lê o arquivo e importa as linhas lidas. Arquivo recusado devolve a resposta da leitura.</summary>
+    private static async Task<HttpResponseMessage> EnviarAsync(HttpClient c, string arquivo, byte[] dados, bool apenasValidar = false, bool criarCadastros = true)
+    {
+        var leitura = await c.PostAsJsonAsync(U("/api/produtos/importacao/leitura"), new { nomeDoArquivo = arquivo, dadosBase64 = Convert.ToBase64String(dados) });
+        if (!leitura.IsSuccessStatusCode)
+        {
+            return leitura;
+        }
+
+        var linhas = (await CorpoAsync(leitura)).GetProperty("linhas");
+        return await c.PostAsJsonAsync(U("/api/produtos/importacao"), new { linhas, apenasValidar, criarCadastros });
+    }
 
     private static Task<HttpResponseMessage> EnviarCsvAsync(HttpClient c, string csv, bool apenasValidar = false) => EnviarAsync(c, "produtos.csv", Encoding.UTF8.GetBytes(csv), apenasValidar);
 
@@ -202,8 +214,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         var corpo = await CorpoAsync(resposta);
         Assert.Equal((2, 2, true), (corpo.GetProperty("linhas").GetInt32(), corpo.GetProperty("importados").GetInt32(), corpo.GetProperty("aplicada").GetBoolean()));
         Assert.Empty(corpo.GetProperty("erros").EnumerateArray());
-        var criados = corpo.GetProperty("criados");
-        Assert.Equal((1, 1, 1, 1), (criados.GetProperty("marcas").GetInt32(), criados.GetProperty("categorias").GetInt32(), criados.GetProperty("colecoes").GetInt32(), criados.GetProperty("composicoes").GetInt32()));
+        Assert.Equal([("marca", 1), ("categoria", 1), ("colecao", 1), ("composicao", 1)], Criados(corpo));
 
         var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos?ordenar=referencia")));
         Assert.Equal(["PJ-001", "PJ-002"], lista.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
@@ -221,7 +232,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv, apenasValidar: true));
 
         Assert.Equal((1, false), (corpo.GetProperty("importados").GetInt32(), corpo.GetProperty("aplicada").GetBoolean()));
-        Assert.Equal(0, corpo.GetProperty("criados").GetProperty("marcas").GetInt32());
+        Assert.Empty(Criados(corpo));
         Assert.Equal(0, await TotalDeProdutosAsync(_ana));
         Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/marcas")))).GetProperty("total").GetInt32());
     }
@@ -331,5 +342,108 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         Assert.False(outraGrade.GetProperty("aplicada").GetBoolean());
         Assert.Equal(1, await TotalDeProdutosAsync(_ana));
         Assert.Equal(1, await TotalDeProdutosAsync(_bia));
+    }
+
+    private static List<(int Linha, string? Coluna, string? Sugestao)> Problemas(JsonElement corpo, string lista) =>
+        [.. corpo.GetProperty(lista).EnumerateArray().Select(e => (e.GetProperty("linha").GetInt32(), e.GetProperty("coluna").GetString(), e.GetProperty("sugestao").GetString()))];
+
+    [Fact]
+    public async Task Sem_criar_cadastros_o_que_nao_existe_e_erro_com_sugestao_do_nome_parecido()
+    {
+        var grade = await GradeAsync(_ana);
+        await EnviarCsvAsync(_ana, $"{Cabecalho}\nPJ-1;Primeiro;Alfa;;Inverno 2027;;não;{grade};10;8;;;;\n");
+        var csv = $"{Cabecalho}\nPJ-2;Segundo;Alfa;;Inverno 27;;não;Adlto;10;8;;;;\n";
+
+        var corpo = await CorpoAsync(await EnviarAsync(_ana, "p.csv", Encoding.UTF8.GetBytes(csv), criarCadastros: false));
+
+        Assert.False(corpo.GetProperty("aplicada").GetBoolean());
+        Assert.Contains((2, "colecao", "Inverno 2027"), Problemas(corpo, "erros"));
+        Assert.Contains((2, "grade", "Adulto"), Problemas(corpo, "erros"));
+        var novo = Assert.Single(corpo.GetProperty("novos").EnumerateArray());
+        Assert.Equal(("colecao", "Inverno 27", 1, "Inverno 2027"), (novo.GetProperty("coluna").GetString(), novo.GetProperty("nome").GetString(), novo.GetProperty("produtos").GetInt32(), novo.GetProperty("parecido").GetString()));
+        Assert.Equal(1, await TotalDeProdutosAsync(_ana));
+    }
+
+    [Fact]
+    public async Task Valores_estranhos_viram_aviso_e_nao_impedem_a_importacao()
+    {
+        var grade = await GradeAsync(_ana);
+        var csv = $"{Cabecalho}\nPJ-1;Igual;Alfa;;;;não;{grade};10;12;20;;;\nPJ-2;igual;Alfa;;;;não;{grade};10;8;;;;\n";
+
+        var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv));
+
+        Assert.True(corpo.GetProperty("aplicada").GetBoolean());
+        var avisos = Problemas(corpo, "avisos").Select(a => (a.Linha, a.Coluna)).ToList();
+        Assert.Equal([(2, "nome"), (2, "preco_atacado"), (2, "custo"), (3, "nome")], avisos);
+    }
+
+    [Fact]
+    public async Task As_opcoes_trazem_os_cadastros_ativos_da_empresa_com_os_tamanhos_na_ordem_da_grade()
+    {
+        var grade = await GradeAsync(_ana);
+        await EnviarCsvAsync(_ana, $"{Cabecalho}\nPJ-1;Um;Alfa;;Verão;;não;{grade};10;8;;;;\n");
+
+        var daAna = await CorpoAsync(await _ana.GetAsync(U("/api/produtos/importacao/opcoes")));
+        var daBia = await CorpoAsync(await _bia.GetAsync(U("/api/produtos/importacao/opcoes")));
+
+        Assert.Equal(["P", "M", "GG"], daAna.GetProperty("grades")[0].GetProperty("tamanhos").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal("Alfa", daAna.GetProperty("cadastros").GetProperty("marca")[0].GetString());
+        Assert.Equal("Verão", daAna.GetProperty("cadastros").GetProperty("colecao")[0].GetString());
+        Assert.Equal(0, daBia.GetProperty("cadastros").GetProperty("marca").GetArrayLength());
+    }
+
+    private static List<(string? Coluna, int Quantidade)> Criados(JsonElement corpo) =>
+        [.. corpo.GetProperty("criados").EnumerateArray().Select(c => (c.GetProperty("coluna").GetString(), c.GetProperty("quantidade").GetInt32()))];
+
+    [Fact]
+    public async Task Categoria_com_maior_cria_so_os_niveis_que_faltam_e_o_caminho_acha_a_certa()
+    {
+        var grade = await GradeAsync(_ana);
+        var cab = "nome;marca;categoria;grade;preco_varejo;preco_atacado";
+
+        var primeira = await CorpoAsync(await EnviarCsvAsync(_ana, $"{cab}\nUm;Alfa;Adulto>Inverno>Curto;{grade};10;8\nDois;Alfa;adulto > Inverno > Longo;{grade};10;8\n"));
+        var segunda = await CorpoAsync(await EnviarAsync(_ana, "p.csv", Encoding.UTF8.GetBytes($"{cab}\nTrês;Alfa;Curto;{grade};10;8\nQuatro;Alfa;Adulto>Inverno;{grade};10;8\n"), criarCadastros: false));
+
+        Assert.Equal([("marca", 1), ("categoria", 4)], Criados(primeira));
+        Assert.True(segunda.GetProperty("aplicada").GetBoolean(), segunda.ToString());
+        var opcoes = await CorpoAsync(await _ana.GetAsync(U("/api/produtos/importacao/opcoes")));
+        Assert.Equal(["Adulto", "Adulto>Inverno", "Adulto>Inverno>Curto", "Adulto>Inverno>Longo"], opcoes.GetProperty("cadastros").GetProperty("categoria").EnumerateArray().Select(c => c.GetString()));
+    }
+
+    [Fact]
+    public async Task Selos_separados_por_ponto_e_virgula_e_preco_por_tamanho_sao_gravados()
+    {
+        var grade = await GradeAsync(_ana);
+        var csv = $"nome;marca;grade;preco_varejo;preco_atacado;selos;preco_varejo_gg;preco_atacado_gg\nUm;Alfa;{grade};50;40;\"Novo; Brilha\";60;45\n";
+
+        var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv));
+
+        Assert.True(corpo.GetProperty("aplicada").GetBoolean(), corpo.ToString());
+        Assert.Contains(("selos", 2), Criados(corpo));
+        Assert.Equal(2, corpo.GetProperty("produtos")[0].GetProperty("linha").GetInt32());
+        Assert.NotEqual(Guid.Empty, corpo.GetProperty("produtos")[0].GetProperty("id").GetGuid());
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos")));
+        var produto = await CorpoAsync(await _ana.GetAsync(U($"/api/produtos/{lista.GetProperty("itens")[0].GetProperty("id").GetGuid()}")));
+        Assert.Equal(2, produto.GetProperty("selos").GetArrayLength());
+        Assert.True(produto.GetProperty("precoPorTamanho").GetBoolean());
+        var gg = produto.GetProperty("skus").EnumerateArray().Single(k => k.GetProperty("tamanho").GetString() == "GG");
+        Assert.Equal((60m, 45m), (gg.GetProperty("precoVarejo").GetDecimal(), gg.GetProperty("precoAtacado").GetDecimal()));
+    }
+
+    /// <summary>Campo novo no produto tem de dizer se entra na planilha: sem a anotação, ele ficaria de fora sem ninguém perceber.</summary>
+    [Theory]
+    [InlineData(typeof(ProdutoRequest))]
+    [InlineData(typeof(EstoqueInicialRequest))]
+    [InlineData(typeof(PrecoDoTamanhoRequest))]
+    public void Todo_campo_do_pedido_diz_se_entra_na_importacao(Type tipo)
+    {
+        var semDecisao = tipo.GetProperties()
+            .Where(p => p.Name != "Tamanho")
+            .Where(p => !p.IsDefined(typeof(ImportavelAttribute), false) && !p.IsDefined(typeof(ImportavelPorTamanhoAttribute), false)
+                && !p.IsDefined(typeof(LigadoQuandoHouverAttribute), false) && !p.IsDefined(typeof(ForaDaImportacaoAttribute), false))
+            .Select(p => p.Name)
+            .ToList();
+
+        Assert.True(semDecisao.Count == 0, $"Anote com [Importavel] ou [ForaDaImportacao]: {string.Join(", ", semDecisao)}");
     }
 }

@@ -65,7 +65,7 @@ Confecção de pijamas, duas empresas independentes (mãe e filho), mesmo proces
 - Extrato unificado de entradas e saídas, com rastreio venda ↔ título ↔ movimentos de estoque.
 - Contas a pagar com itens, pagamentos parciais e status aberto/parcial/pago/atrasado/cancelado.
 
-**Importação de produtos:** CSV/XLSX, até 2.000 linhas, validação total antes de gravar, relatório de erros para download, colunas `estoque_<tamanho>`.
+**Criação de produtos em lote:** grade editável, preenchida à mão ou por planilha CSV/XLSX (até 2.000 linhas, colunas `estoque_<tamanho>`), com fotos e validação total antes de gravar (ADR 0017).
 
 ## 4. Decisões do Clezar para a reconstrução
 

@@ -1,5 +1,6 @@
 using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Estoque.Imagens;
+using ClezarERP.Application.Estoque.Importacao;
 
 namespace ClezarERP.Application.Estoque.Produtos;
 
@@ -58,31 +59,55 @@ public sealed record SeloDoProdutoDto(Guid Id, string Nome, string? ImagemUrl);
 /// <c>Versao</c> é obrigatória na atualização (controle de edição concorrente). <c>SeloIds</c> nulo mantém os selos que o produto tem.
 /// </summary>
 public sealed record ProdutoRequest(
+    [property: Importavel("referencia", "Referência", "Até 30 caracteres. Em branco, o sistema gera. Não pode repetir nas linhas nem já existir.")]
     string Referencia,
+    [property: Importavel("nome", "Nome", "De 2 a 150 caracteres.", Obrigatorio = true)]
     string Nome,
+    [property: Importavel("marca", "Marca", "Uma marca, de 2 a 100 caracteres.", Obrigatorio = true, Cadastro = "marca")]
     Guid MarcaId,
+    [property: Importavel("categoria", "Categoria", "Uma categoria, cada nome de 2 a 100 caracteres. Use > para subcategoria, até 8 níveis: Adulto>Inverno>Curto.", Cadastro = "categoria")]
     Guid? CategoriaId,
+    [property: Importavel("colecao", "Coleção", "Uma coleção, de 2 a 100 caracteres.", Cadastro = "colecao")]
     Guid? ColecaoId,
+    [property: Importavel("composicao", "Composição", "Uma composição (o tecido), de 2 a 100 caracteres.", Cadastro = "composicao")]
     Guid? ComposicaoId,
+    [property: Importavel("fechado", "Fechado", "sim ou não. Em branco vale não.")]
     bool Fechado,
+    [property: Importavel("grade", "Grade", "Uma grade já cadastrada: a importação não cria grade.", Obrigatorio = true, Cadastro = "grade")]
     Guid GradeId,
+    [property: Importavel("preco_varejo", "Varejo", "De 0 a 999.999,99, com até 2 casas depois da vírgula.", Obrigatorio = true)]
     decimal PrecoVarejo,
+    [property: Importavel("preco_atacado", "Atacado", "De 0 a 999.999,99, com até 2 casas depois da vírgula.", Obrigatorio = true)]
     decimal PrecoAtacado,
+    [property: Importavel("custo", "Custo", "De 0 a 999.999,99, com até 2 casas depois da vírgula.")]
     decimal? Custo,
+    [property: ImportavelPorTamanho]
     IReadOnlyList<EstoqueInicialRequest>? EstoqueInicial,
+    [property: ForaDaImportacao("Controle de edição: a importação só cria.")]
     uint? Versao,
+    [property: Importavel("selos", "Selos", "Até 10 selos, separados por ; (ponto e vírgula).", Cadastro = "selo")]
     IReadOnlyList<Guid>? SeloIds = null,
+    [property: LigadoQuandoHouver("PrecosDosTamanhos")]
     bool PrecoPorTamanho = false,
+    [property: ImportavelPorTamanho]
     IReadOnlyList<PrecoDoTamanhoRequest>? PrecosDosTamanhos = null);
 
 /// <summary>
 /// O preço de um tamanho (pelo nome, dentro da grade do produto). Em branco usa o preço do produto. Só vale com
 /// <c>PrecoPorTamanho</c> ligado; a lista nula mantém os preços que os tamanhos têm.
 /// </summary>
-public sealed record PrecoDoTamanhoRequest(string Tamanho, decimal? PrecoVarejo, decimal? PrecoAtacado);
+public sealed record PrecoDoTamanhoRequest(
+    string Tamanho,
+    [property: Importavel("preco_varejo", "Varejo", "Só deste tamanho, de 0 a 999.999,99. Em branco vale o do produto.")]
+    decimal? PrecoVarejo,
+    [property: Importavel("preco_atacado", "Atacado", "Só deste tamanho, de 0 a 999.999,99. Em branco vale o do produto.")]
+    decimal? PrecoAtacado);
 
 /// <summary>Quantas peças de um tamanho (pelo nome, dentro da grade do produto) já há no estoque ao cadastrar.</summary>
-public sealed record EstoqueInicialRequest(string Tamanho, int Quantidade);
+public sealed record EstoqueInicialRequest(
+    string Tamanho,
+    [property: Importavel("estoque", "Estoque", "De 0 a 99999, sem casas. Em branco vale zero.")]
+    int Quantidade);
 
 public enum FalhaDeProduto
 {

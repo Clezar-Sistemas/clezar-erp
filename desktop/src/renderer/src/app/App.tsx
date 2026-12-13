@@ -38,7 +38,7 @@ import { CADASTRO_DE_CATEGORIAS_FINANCEIRAS } from "@/features/financeiro/catego
 import { CategoriasFinanceirasRotas } from "@/features/financeiro/categorias/CategoriasFinanceirasRotas";
 import { CADASTRO_DE_CONTAS_BANCARIAS } from "@/features/financeiro/contas/cadastro";
 import { ContasBancariasRotas } from "@/features/financeiro/contas/ContasBancariasRotas";
-import { ImportarProdutos } from "@/features/estoque/importacao/ImportarProdutos";
+import { CriarEmLote } from "@/features/estoque/lote/CriarEmLote";
 import { EncomendasLista } from "@/features/encomendas/registros/EncomendasLista";
 import { NovaEncomendaNaAba } from "@/features/encomendas/registros/NovaEncomendaNaAba";
 import { EmAbertoPorRevendedor } from "@/features/fichas/registros/EmAbertoPorRevendedor";
@@ -224,7 +224,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (CADASTRO_DE_PRODUTOS.ehRota(rota)) return <ProdutosRotas />;
   if (rota === "estoque/editar-produtos-em-lote") return <EditarProdutosEmLote />;
   if (rota === "empresa/espelhos-de-impressao") return <EspelhosDeImpressao />;
-  if (rota === "estoque/importar-produtos") return <ImportarProdutos />;
+  if (rota === "estoque/criar-produtos-em-lote") return <CriarEmLote />;
   if (rota === "estoque/saldos") return <SaldosLista />;
   if (rota === "estoque/movimentacoes") return <MovimentacoesLista />;
   if (rota === "estoque/inventario") return <Inventario />;
