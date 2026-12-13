@@ -17,10 +17,9 @@ import { IconeCalendario, IconeCartao, IconeNota, IconeUsuario } from "@/shared/
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao, motivoDosMeios } from "@/shared/pdv/tipos";
-import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, editarEncomenda, registrarEncomenda, type ConfiguracaoDeVendas, type Encomenda } from "./api";
+import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, obterTamanhosDasGrades, editarEncomenda, registrarEncomenda, type ConfiguracaoDeVendas, type Encomenda } from "./api";
 import { encomendaEmElaboracao } from "./impressao";
-import { PecaSobMedida } from "./PecaSobMedida";
-import { adicionarAoPedido, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, linhasDaEncomenda, type LinhaDaEncomenda } from "./valores";
+import { adicionarAoPedido, adicionarSobMedida, montarPedidoDeEncomenda, totalDoPedido, valorDaLinha, linhasDaEncomenda, type LinhaDaEncomenda } from "./valores";
 
 interface Props {
   aoRegistrada: (encomenda: Encomenda) => void;
@@ -39,6 +38,7 @@ interface Props {
 export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, editando }: Props) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
+  const [tamanhos, setTamanhos] = useState<string[]>([]);
   const [clienteId, setClienteId] = useState<string | null>(editando?.clienteId ?? null);
   const [data, setData] = useState(editando?.dataDoPedido ?? hojeEmTexto());
   const [previsao, setPrevisao] = useState(editando?.previsaoDeEntrega ?? "");
@@ -59,6 +59,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
   useEffect(() => {
     let atual = true;
     void obterConfiguracaoParaEncomenda().then((c) => atual && setConfiguracao(c));
+    void obterTamanhosDasGrades().then((t) => atual && setTamanhos(t));
     return () => {
       atual = false;
     };
@@ -76,6 +77,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
     : previsao < data ? "A previsão de entrega não pode ser antes da data do pedido."
     : linhas.length === 0 ? "Adicione pelo menos uma peça à encomenda."
     : linhas.some((l) => l.quantidade <= 0) ? "Uma das peças está com quantidade zero. Informe a quantidade ou remova a peça."
+    : linhas.some((l) => !l.skuId && l.preco <= 0) ? "Informe o preço da peça fora do cadastro."
     : total <= 0 ? "O total da encomenda está zerado. Confira os preços."
     : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de pagamento em todas as linhas do sinal."
     : motivoDosMeios(pagamentos, meiosRegistrados, false) ? motivoDosMeios(pagamentos, meiosRegistrados, false)
@@ -183,8 +185,7 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
       aoRegistrar={() => void registrar()}
       aoCancelar={aoCancelar}
     >
-      <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => trocarLinhas(adicionarAoPedido(linhas, produto, quantidades))} />
-      <PecaSobMedida aoAdicionar={(linha) => trocarLinhas([...linhas, linha])} />
+      <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => trocarLinhas(adicionarAoPedido(linhas, produto, quantidades))} semProduto={{ tamanhos, aoAdicionar: (tamanho, quantidade) => trocarLinhas(adicionarSobMedida(linhas, tamanho, quantidade)) }} />
 
       {linhas.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-borda px-3 py-8 text-center text-sm text-suave">Nenhuma peça ainda. Busque um produto acima.</p>

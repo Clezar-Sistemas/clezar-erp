@@ -41,9 +41,16 @@ export interface LinhaDaEncomenda {
 export const REFERENCIA_SOB_MEDIDA = "Sob medida";
 const SEM_TAMANHO = "—";
 
-/** Uma peça que não está no cadastro (um tecido do cliente, por exemplo): sempre para produzir, com o preço combinado. */
-export function pecaSobMedida(dados: { descricao: string; tamanho: string; quantidade: number; preco: number }): LinhaDaEncomenda {
-  return { chave: crypto.randomUUID(), skuId: null, referencia: REFERENCIA_SOB_MEDIDA, nome: dados.descricao.trim(), tamanho: dados.tamanho.trim() || SEM_TAMANHO, quantidade: dados.quantidade, preco: dados.preco, doEstoque: false, saldo: 0 };
+const NOME_SOB_MEDIDA = "Peça fora do cadastro";
+
+/**
+ * Uma peça que não está no cadastro (um tecido do cliente, por exemplo): sempre para produzir, e o preço se põe na própria linha.
+ * O mesmo tamanho soma na linha que já existe (é assim que o servidor também junta).
+ */
+export function adicionarSobMedida(linhas: LinhaDaEncomenda[], tamanho: string, quantidade: number): LinhaDaEncomenda[] {
+  const igual = linhas.find((l) => l.skuId === null && l.nome === NOME_SOB_MEDIDA && l.tamanho === tamanho);
+  if (igual) return linhas.map((l) => (l === igual ? { ...l, quantidade: l.quantidade + quantidade } : l));
+  return [...linhas, { chave: crypto.randomUUID(), skuId: null, referencia: REFERENCIA_SOB_MEDIDA, nome: NOME_SOB_MEDIDA, tamanho, quantidade, preco: 0, doEstoque: false, saldo: 0 }];
 }
 
 /**
