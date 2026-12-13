@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CampoDeData } from "@/shared/inputs/CampoDeData";
@@ -51,4 +51,42 @@ describe("campo de data", () => {
     await userEvent.click(screen.getByRole("button", { name: "Limpar" }));
     expect(screen.getByLabelText("Data")).toHaveValue("");
   });
+
+  it("com hora é um campo só: digitar segue da data para a hora, que é opcional, e limpar leva as duas", async () => {
+    render(<ComHora />);
+    const campo = screen.getByLabelText("Entrega");
+
+    await userEvent.type(campo, "15012027");
+    expect(screen.getByTestId("valor")).toHaveTextContent("2027-01-15|");
+    await userEvent.type(campo, "1430");
+    expect(campo).toHaveValue("15/01/2027 14:30");
+    expect(screen.getByTestId("valor")).toHaveTextContent("2027-01-15|14:30");
+
+    await userEvent.type(campo, "{Backspace}");
+    await userEvent.tab();
+    expect(campo).toHaveValue("15/01/2027");
+    expect(screen.getByTestId("valor")).toHaveTextContent("2027-01-15|");
+
+    await userEvent.click(screen.getByRole("button", { name: "Abrir calendário" }));
+    await userEvent.click(screen.getByRole("button", { name: "20 de janeiro de 2027" }));
+    fireEvent.change(screen.getByLabelText("Hora (opcional)"), { target: { value: "09:00" } });
+    expect(campo).toHaveValue("20/01/2027 09:00");
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(campo).toHaveValue("");
+    expect(screen.getByTestId("valor")).toHaveTextContent(/^\|$/);
+  });
 });
+
+function ComHora() {
+  const [data, setData] = useState("");
+  const [hora, setHora] = useState("");
+  return (
+    <>
+      <CampoDeData aria-label="Entrega" value={data} onChange={(e) => setData(e.target.value)} hora={{ value: hora, onChange: setHora }} />
+      <output data-testid="valor">
+        {data}|{hora}
+      </output>
+    </>
+  );
+}

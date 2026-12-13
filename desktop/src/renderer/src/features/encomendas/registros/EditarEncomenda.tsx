@@ -89,8 +89,7 @@ function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: E
   return (
     <form className="flex flex-col gap-3" noValidate onSubmit={(e) => void salvar(e)}>
       <p className="text-sm text-suave">A encomenda já teve entrega: só a previsão e a observação mudam.</p>
-      <Campo rotulo="Previsão de entrega">{(id) => <CampoDeData id={id} data-foco-inicial value={previsao} onChange={(e) => setPrevisao(e.target.value)} />}</Campo>
-      <Campo rotulo="Hora da entrega (opcional)">{(id) => <Input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}</Campo>
+      <Campo rotulo="Previsão de entrega" ajuda="Data e, se combinada, a hora.">{(id) => <CampoDeData id={id} data-foco-inicial value={previsao} onChange={(e) => setPrevisao(e.target.value)} hora={{ value: hora, onChange: setHora }} />}</Campo>
       <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
       <div className="flex justify-end gap-3">
         <Button type="button" variante="fantasma" onClick={aoFechar}>

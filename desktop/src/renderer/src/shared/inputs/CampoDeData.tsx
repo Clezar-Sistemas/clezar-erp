@@ -16,11 +16,15 @@ const hojeIso = () => {
 /** "aaaa-mm-dd" -> "dd/mm/aaaa"; qualquer outra coisa vira vazio. */
 const exibir = (iso: string) => (ISO.test(iso) ? iso.split("-").reverse().join("/") : "");
 
-/** Os dígitos digitados viram "dd/mm/aaaa" aos poucos. */
-function mascarar(texto: string): string {
-  const d = texto.replace(/\D/g, "").slice(0, 8);
-  return d.length <= 2 ? d : d.length <= 4 ? `${d.slice(0, 2)}/${d.slice(2)}` : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+/** Os dígitos digitados viram "dd/mm/aaaa" aos poucos; com hora, seguem como " hh:mm". */
+function mascarar(texto: string, comHora: boolean): string {
+  const d = texto.replace(/\D/g, "").slice(0, comHora ? 12 : 8);
+  const data = d.length <= 2 ? d : d.length <= 4 ? `${d.slice(0, 2)}/${d.slice(2)}` : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4, 8)}`;
+  if (d.length <= 8) return data;
+  return d.length <= 10 ? `${data} ${d.slice(8)}` : `${data} ${d.slice(8, 10)}:${d.slice(10)}`;
 }
+
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** "dd/mm/aaaa" completo e que existe no calendário -> "aaaa-mm-dd"; senão, nulo. */
 function paraIsoSeValida(texto: string): string | null {
@@ -36,6 +40,12 @@ interface Props extends Omit<ComponentProps<"input">, "value" | "onChange" | "ty
   value: string;
   /** Mesmo jeito do campo de data nativo: recebe um evento com `target.value` em "aaaa-mm-dd" (vazio ao limpar). */
   onChange: (e: { target: { value: string } }) => void;
+  /** Quando informado, o campo vira data e hora num só: "dd/mm/aaaa hh:mm". A hora é opcional. */
+  hora?: {
+    /** "HH:mm", ou vazio. */
+    value: string;
+    onChange: (hora: string) => void;
+  };
 }
 
 /** As classes de tamanho vão para a caixa do campo; o resto (cor, borda, altura) fica no campo. */
@@ -43,14 +53,28 @@ const DE_LAYOUT = /^(w-|flex-|min-w-|max-w-|shrink|grow)/;
 
 /**
  * Campo de data do sistema: digita-se dd/mm/aaaa (a barra entra sozinha) ou escolhe-se no calendário que abre pelo ícone. Substitui o
- * `<input type="date">`, cujo seletor é do navegador e não acompanha o visual do sistema.
+ * `<input type="date">`, cujo seletor é do navegador e não acompanha o visual do sistema. Com `hora`, substitui também o `datetime-local`.
  */
-export function CampoDeData({ value, onChange, className, min, max, disabled, ...props }: Props) {
+export function CampoDeData({ value, onChange, hora, className, min, max, disabled, ...props }: Props) {
   const [texto, setTexto] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
   const [mes, setMes] = useState(() => mesDe(value));
   const raiz = useRef<HTMLDivElement>(null);
   const emitir = (iso: string) => onChange({ target: { value: iso } });
+  const exibido = [exibir(value), exibir(value) && hora?.value].filter(Boolean).join(" ");
+
+  function limpar() {
+    emitir("");
+    hora?.onChange("");
+  }
+
+  /** Dia escolhido no calendário. Com hora, o calendário fica aberto para informá-la. */
+  function escolher(iso: string) {
+    emitir(iso);
+    setTexto(null);
+    setMes(mesDe(iso));
+    if (!hora) setAberto(false);
+  }
 
   useEffect(() => {
     if (!aberto) return;
@@ -82,10 +106,12 @@ export function CampoDeData({ value, onChange, className, min, max, disabled, ..
       emitir(bruto);
       return;
     }
-    const mascarado = mascarar(bruto);
+    const mascarado = mascarar(bruto, !!hora);
     setTexto(mascarado);
-    if (mascarado === "") return emitir("");
-    const iso = paraIsoSeValida(mascarado);
+    if (mascarado === "") return limpar();
+    const [data = "", horario = ""] = mascarado.split(" ");
+    hora?.onChange(HORA.test(horario) ? horario : "");
+    const iso = paraIsoSeValida(data);
     if (iso) {
       emitir(iso);
       setMes(mesDe(iso));
@@ -110,9 +136,9 @@ export function CampoDeData({ value, onChange, className, min, max, disabled, ..
         inputMode="numeric"
         autoComplete="off"
         disabled={disabled}
-        maxLength={10}
+        maxLength={hora ? 16 : 10}
         className={cn("w-full pr-10", doCampo)}
-        value={texto ?? exibir(value)}
+        value={texto ?? exibido}
         onChange={(e) => aoDigitar(e.target.value)}
         onBlur={() => setTexto(null)}
       />
@@ -170,23 +196,34 @@ export function CampoDeData({ value, onChange, className, min, max, disabled, ..
                     iso === hoje && !escolhido && "border border-primaria text-tinta",
                     escolhido && "bg-primaria font-semibold text-primaria-texto hover:bg-primaria",
                   )}
-                  onClick={() => {
-                    emitir(iso);
-                    setTexto(null);
-                    setAberto(false);
-                  }}
+                  onClick={() => escolher(iso)}
                 >
                   {dia}
                 </button>
               );
             })}
           </div>
+          {hora && (
+            <label className="mt-2 flex items-center justify-between gap-3 border-t border-borda px-1 pt-2 text-sm text-suave">
+              Hora (opcional)
+              <Input
+                type="time"
+                className="w-32"
+                disabled={!value}
+                value={hora.value}
+                onChange={(e) => {
+                  setTexto(null);
+                  hora.onChange(e.target.value);
+                }}
+              />
+            </label>
+          )}
           <div className="mt-2 flex items-center justify-between border-t border-borda pt-2 text-sm">
             <button
               type="button"
               className="rounded-full px-3 py-1 text-suave hover:bg-realce hover:text-texto"
               onClick={() => {
-                emitir("");
+                limpar();
                 setTexto(null);
                 setAberto(false);
               }}
@@ -197,11 +234,7 @@ export function CampoDeData({ value, onChange, className, min, max, disabled, ..
               type="button"
               disabled={!!fora(hoje)}
               className="rounded-full px-3 py-1 font-medium text-tinta hover:bg-realce disabled:pointer-events-none disabled:opacity-30"
-              onClick={() => {
-                emitir(hoje);
-                setTexto(null);
-                setAberto(false);
-              }}
+              onClick={() => escolher(hoje)}
             >
               Hoje
             </button>
