@@ -58,6 +58,20 @@ export function MapaDoEndereco({
     setZoom(z);
   }
 
+  // A roda em cima do mapa é só do mapa: sem isto a tela rolava junto. O `onWheel` do React é passivo e não deixa segurar a rolagem.
+  const aoRodar = useRef<(e: WheelEvent) => void>(() => {});
+  aoRodar.current = (e) => {
+    e.preventDefault();
+    if (e.deltaY !== 0) mudarZoom(zoom + (e.deltaY < 0 ? 1 : -1));
+  };
+  useEffect(() => {
+    const el = quadro.current;
+    if (!el) return;
+    const ouvir = (e: WheelEvent) => aoRodar.current(e);
+    el.addEventListener("wheel", ouvir, { passive: false });
+    return () => el.removeEventListener("wheel", ouvir);
+  }, []);
+
   const mundo = TAMANHO_DO_TILE * 2 ** zoom;
   const esquerda = centro.x - tamanho.largura / 2;
   const topo = centro.y - tamanho.altura / 2;
@@ -93,7 +107,6 @@ export function MapaDoEndereco({
         }}
         onPointerUp={() => (arrasto.current = null)}
         onPointerCancel={() => (arrasto.current = null)}
-        onWheel={(e) => mudarZoom(zoom + (e.deltaY < 0 ? 1 : -1))}
       >
         {tiles.map((t) => (
           <img

@@ -8,7 +8,7 @@ import { UsuarioDasPreferencias } from "@/app/ordemDasColunas";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import { AtalhosProvider } from "@/app/atalhos";
-import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial, vendaDaRota } from "@/app/modulos";
+import { moduloDaRota, pessoaDaRota, rotaCanonica, rotaInicial } from "@/app/modulos";
 import { RelatoriosLista } from "@/features/relatorios/RelatoriosLista";
 import { HubDoModulo } from "@/features/hub/Hub";
 import { NavegacaoProvider, PainelDaAba, useAbas } from "@/app/navegacao";
@@ -262,8 +262,6 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "financeiro/contas-a-receber/novo") return <NovoTituloNaAba lado="receber" />;
   if (rota === "financeiro/contas-a-pagar/novo") return <NovoTituloNaAba lado="pagar" />;
   if (rota === "financeiro/contas-a-receber") return <ContasAReceberLista />;
-  const daVenda = vendaDaRota(rota);
-  if (daVenda) return <ContasAReceberLista key={rota} daVenda={daVenda} />;
   if (rota === "financeiro/contas-a-pagar") return <ContasAPagarLista />;
   if (rota === "financeiro/saldos") return <SaldosDasContas />;
   if (rota === "financeiro/extrato") return <ExtratoLista />;

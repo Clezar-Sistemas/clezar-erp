@@ -482,13 +482,18 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
         }
 
         var referencia = ReferenciaDaSubstituicao(substituicao.Numero);
+        // Quem substitui títulos de uma venda continua citando a venda: é por ela que a busca os acha ("Rastrear títulos").
+        var citadas = antigos.Select(t => t.Descricao.Split(" · ")[^1]).Distinct().ToList();
+        var descricaoPadrao = mesmaOrigem && primeiro.OrigemTipo == Venda.OrigemDosTitulos && citadas.Count == 1
+            ? $"Substituição {referencia} · {citadas[0]}"
+            : $"Substituição {referencia}";
         var novos = dados.Novos.Select((n, i) => new ContaReceber
         {
             // De quem foi a compra continua no título quando é uma pessoa só.
             ClienteId = mesmoComprador ? primeiro.ClienteId : null,
             RevendedorId = mesmoComprador ? primeiro.RevendedorId : null,
             OperadoraId = operadoraNova ?? primeiro.OperadoraId,
-            Descricao = string.IsNullOrWhiteSpace(n.Descricao) ? $"Substituição {referencia}" : n.Descricao.Trim(),
+            Descricao = string.IsNullOrWhiteSpace(n.Descricao) ? descricaoPadrao : n.Descricao.Trim(),
             Parcela = i + 1,
             TotalDeParcelas = dados.Novos.Count,
             Vencimento = n.Vencimento,

@@ -12,6 +12,7 @@ import { carregarTotaisDeVendas, carregarVendas, obterVenda, type StatusDaVenda,
 import { DetalheDaVenda } from "./DetalheDaVenda";
 import { reciboDaVenda } from "./recibo";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
+import { pedirBusca } from "@/shared/lib/buscaPedida";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { TotaisDasVendas } from "./TotaisDasVendas";
 import { ORIGENS_DA_VENDA, RAIZ_DAS_VENDAS, rotuloDaOrigem, rotuloDoStatus, STATUS_DA_VENDA } from "./valores";
@@ -56,6 +57,10 @@ export function VendasLista() {
 
   const verHistorico = useVerHistorico();
   const imprimir = useImprimirDocumento();
+  // A lista de sempre, com a venda na busca: apagar o texto mostra os outros títulos.
+  async function rastrear(referencia: string) {
+    if (await abrir("financeiro/contas-a-receber")) pedirBusca("contas-a-receber", referencia);
+  }
   const notificar = useNotificar();
   async function imprimirRecibo(id: string) {
     const { registro } = await obterVenda(id);
@@ -66,7 +71,7 @@ export function VendasLista() {
     { id: "abrir", rotulo: `Abrir ${venda.referencia}`, rotuloDoMenu: "Abrir", icone: <IconeAbrir />, aoClicar: () => setAberta({ id: venda.id }) },
     { id: "editar", secundaria: true, rotulo: "Editar", icone: <IconeLapis />, indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "editar" }) },
     { id: "devolver", secundaria: true, rotulo: "Trocar ou devolver", icone: <IconeRestaurar />, tom: "alerta", indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "devolver" }) },
-    { id: "titulos", secundaria: true, rotulo: "Rastrear títulos", icone: <IconeReceber />, aoClicar: () => void abrir(`financeiro/contas-a-receber/venda/${venda.id}/${venda.referencia}`) },
+    { id: "titulos", secundaria: true, rotulo: "Rastrear títulos", icone: <IconeReceber />, aoClicar: () => void rastrear(venda.referencia) },
     { id: "recibo", secundaria: true, rotulo: "Recibo em PDF", icone: <IconeImprimir />, indisponivelPorque: venda.status === "Gerada" ? undefined : "Venda cancelada não tem recibo.", aoClicar: () => void imprimirRecibo(venda.id) },
     ...(verHistorico ? [{ id: "historico", secundaria: true, rotulo: "Ver histórico", icone: <IconeDocumento />, aoClicar: () => verHistorico("Venda", venda.id) }] : []),
     { id: "cancelar", secundaria: true, rotulo: "Cancelar venda", icone: <IconeInativar />, tom: "perigo", indisponivelPorque: venda.status === "Gerada" ? undefined : "A venda já está cancelada.", aoClicar: () => setAberta({ id: venda.id, acao: "cancelar" }) },
