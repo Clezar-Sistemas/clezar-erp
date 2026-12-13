@@ -5782,6 +5782,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/produtos/importacao/opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OpcoesDaImportacaoDto"];
+                        "application/json": components["schemas"]["OpcoesDaImportacaoDto"];
+                        "text/json": components["schemas"]["OpcoesDaImportacaoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/produtos/importacao/leitura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeituraDeImportacaoRequest"];
+                    "text/json": components["schemas"]["LeituraDeImportacaoRequest"];
+                    "application/*+json": components["schemas"]["LeituraDeImportacaoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PlanilhaLidaDto"];
+                        "application/json": components["schemas"]["PlanilhaLidaDto"];
+                        "text/json": components["schemas"]["PlanilhaLidaDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/produtos/importacao": {
         parameters: {
             query?: never;
@@ -9521,6 +9601,13 @@ export interface components {
         };
         /** @enum {unknown} */
         BandeiraDeCartao: "Qualquer" | "Visa" | "Mastercard" | "Elo" | "Hipercard" | "Amex" | "Sorocred" | "Diners" | "Aura" | "Cabal" | "Outras";
+        CadastroNovoDto: {
+            coluna: string;
+            nome: string;
+            /** Format: int32 */
+            produtos: number | string;
+            parecido: null | string;
+        };
         CampoDaIntegracaoDto: {
             chave: string;
             rotulo: string;
@@ -9703,6 +9790,17 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        ColunaDaImportacaoDto: {
+            nome: string;
+            rotulo: string;
+            regra: string;
+            tipo: string;
+            obrigatoria: boolean;
+            porTamanho: boolean;
+            cadastro: null | string;
+            varios: boolean;
+            criavel: boolean;
         };
         ComposicaoDto: {
             /** Format: uuid */
@@ -10116,14 +10214,9 @@ export interface components {
             fotoDoPerfilUrl: null | string;
         };
         CriadosNaImportacaoDto: {
+            coluna: string;
             /** Format: int32 */
-            marcas: number | string;
-            /** Format: int32 */
-            categorias: number | string;
-            /** Format: int32 */
-            colecoes: number | string;
-            /** Format: int32 */
-            composicoes: number | string;
+            quantidade: number | string;
         };
         CriarUsuarioRequest: {
             nome: string;
@@ -10393,6 +10486,7 @@ export interface components {
             linha: number | string;
             coluna: null | string;
             mensagem: string;
+            sugestao?: null | string;
         };
         EspelhoDeImpressaoDto: {
             /** Format: uuid */
@@ -10610,6 +10704,11 @@ export interface components {
             /** Format: uint32 */
             versao: number | string;
         };
+        GradeParaImportacaoDto: {
+            nome: string;
+            tamanhos: string[];
+            chaves: string[];
+        };
         GradeRequest: {
             nome: string;
             tamanhos: components["schemas"]["TamanhoRequest"][];
@@ -10642,9 +10741,9 @@ export interface components {
             dadosBase64: string;
         };
         ImportacaoDeProdutosRequest: {
-            nomeDoArquivo: string;
-            dadosBase64: string;
+            linhas: components["schemas"]["LinhaDeImportacaoDto"][];
             apenasValidar: boolean;
+            criarCadastros: boolean;
         };
         ImportarExtratoRequest: {
             /** Format: uuid */
@@ -10872,6 +10971,10 @@ export interface components {
             /** Format: uuid */
             transferenciaId: null | string;
         };
+        LeituraDeImportacaoRequest: {
+            nomeDoArquivo: string;
+            dadosBase64: string;
+        };
         LinhaDaPosicaoDto: {
             /** Format: uuid */
             produtoId: string;
@@ -10898,6 +11001,13 @@ export interface components {
             total: number | string;
             /** Format: date */
             ultimaCompra: string;
+        };
+        LinhaDeImportacaoDto: {
+            /** Format: int32 */
+            linha: number | string;
+            valores: null | {
+                [key: string]: string;
+            };
         };
         LinhaDeProdutoVendidoDto: {
             /** Format: uuid */
@@ -11110,6 +11220,14 @@ export interface components {
         };
         NumeroDeWhatsappRequest: {
             apelido: string;
+        };
+        OpcoesDaImportacaoDto: {
+            colunas: components["schemas"]["ColunaDaImportacaoDto"][];
+            grades: components["schemas"]["GradeParaImportacaoDto"][];
+            cadastros: {
+                [key: string]: string[];
+            };
+            tamanhos: string[];
         };
         OperadoraDto: {
             /** Format: uuid */
@@ -11355,6 +11473,9 @@ export interface components {
             saldo: number | string;
             status: components["schemas"]["StatusDoTitulo"];
         };
+        PlanilhaLidaDto: {
+            linhas: components["schemas"]["LinhaDeImportacaoDto"][];
+        };
         PosicaoDoEstoqueDto: {
             /** Format: int32 */
             pecas: number | string;
@@ -11391,6 +11512,12 @@ export interface components {
         };
         ProducaoRequest: {
             itens: components["schemas"]["ItemDaProducaoRequest"][];
+        };
+        ProdutoCriadoDto: {
+            /** Format: int32 */
+            linha: number | string;
+            /** Format: uuid */
+            id: string;
         };
         ProdutoDoCatalogoDto: {
             /** Format: uuid */
@@ -11583,8 +11710,11 @@ export interface components {
             /** Format: int32 */
             importados: number | string;
             aplicada: boolean;
-            criados: components["schemas"]["CriadosNaImportacaoDto"];
+            criados: components["schemas"]["CriadosNaImportacaoDto"][];
             erros: components["schemas"]["ErroDaImportacaoDto"][];
+            avisos: components["schemas"]["ErroDaImportacaoDto"][];
+            novos: components["schemas"]["CadastroNovoDto"][];
+            produtos: components["schemas"]["ProdutoCriadoDto"][];
         };
         ResultadoDoAcertoDto: {
             ficha: components["schemas"]["FichaDto"];

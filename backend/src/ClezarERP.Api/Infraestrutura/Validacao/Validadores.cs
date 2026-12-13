@@ -215,7 +215,7 @@ internal sealed class ProdutoRequestValidator : AbstractValidator<ProdutoRequest
     {
         // Vazia é permitida: o servidor gera REF-00001, REF-00002... (ver ProdutoService).
         RuleFor(x => x.Referencia).MaximumLength(30).WithMessage("Máximo de 30 caracteres.");
-        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 150);
+        RuleFor(x => x.Nome).NotEmpty().WithMessage("Informe o nome.").Length(2, 150).WithMessage("O nome tem de 2 a 150 caracteres.");
         RuleFor(x => x.MarcaId).NotEmpty().WithMessage("Informe a marca.");
         RuleFor(x => x.GradeId).NotEmpty().WithMessage("Informe a grade.");
         RuleFor(x => x.PrecoVarejo).InclusiveBetween(0, ValorMaximo).WithMessage("Informe um valor de zero em diante.");

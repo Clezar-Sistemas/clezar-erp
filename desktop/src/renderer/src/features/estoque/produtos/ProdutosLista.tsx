@@ -2,6 +2,7 @@ import { useState } from "react";
 import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { IconeCaixa, IconeDocumento } from "@/shared/ui/icones";
 import { useNavegacao } from "@/app/navegacao";
+import { Button } from "@/shared/ui/button";
 import { ROTA_DE_GERAR_CATALOGO } from "@/features/estoque/catalogo/cadastro";
 import { MovimentarEstoque } from "@/features/estoque/movimentacao/MovimentarEstoque";
 import { ListaDeCadastro } from "@/app/ListaDeCadastro";
@@ -45,6 +46,11 @@ export function ProdutosLista() {
         colunas={COLUNAS}
         carregar={carregarProdutos}
         alterarSituacao={alterarSituacaoDoProduto}
+        extrasDaBarra={
+          <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => void abrir("estoque/criar-produtos-em-lote")}>
+            Criar em lote
+          </Button>
+        }
         selecao={{
           rotulo: (p) => `Marcar ${p.referencia}`,
           acoes: [

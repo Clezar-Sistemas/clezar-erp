@@ -13,7 +13,7 @@ export function linhasDoDocumento(d: DocumentoImpresso): string[][] {
   ];
 }
 
-const escapar = (texto: string) =>
+export const escapar = (texto: string) =>
   texto
     // Caracteres de controle não cabem em XML e fariam o Excel recusar o arquivo.
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
@@ -30,7 +30,7 @@ export function comoNumero(texto: string): { valor: number; moeda: boolean } | n
   return /^-?(0|[1-9]\d{0,8})$/.test(limpo) ? { valor: Number(limpo), moeda: false } : null;
 }
 
-const coluna = (i: number): string => (i < 26 ? "" : coluna(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
+export const coluna = (i: number): string => (i < 26 ? "" : coluna(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
 
 function celula(texto: string, c: number, l: number): string {
   const r = `${coluna(c)}${l + 1}`;
@@ -71,6 +71,11 @@ export function crc32(dados: Uint8Array): number {
 
 /** Um .xlsx é um zip de XML. Sem compressão, o zip se escreve em poucas linhas e dispensa uma biblioteca. */
 export function montarXlsx(linhas: string[][]): Uint8Array<ArrayBuffer> {
+  return zipar(partes(linhas));
+}
+
+/** Empacota as partes de um .xlsx (caminho e XML de cada uma), para quem monta uma pasta de trabalho própria. */
+export function zipar(arquivos: [string, string][]): Uint8Array<ArrayBuffer> {
   const texto = new TextEncoder();
   const pedacos: number[] = [];
   const diretorio: number[] = [];
@@ -79,7 +84,6 @@ export function montarXlsx(linhas: string[][]): Uint8Array<ArrayBuffer> {
   const juntar = (destino: number[], bytes: ArrayLike<number>) => {
     for (let i = 0; i < bytes.length; i++) destino.push(bytes[i]!);
   };
-  const arquivos = partes(linhas);
 
   for (const [nome, conteudo] of arquivos) {
     const caminho = texto.encode(nome);

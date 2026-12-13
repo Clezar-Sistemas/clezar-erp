@@ -16,7 +16,7 @@
 - [0014 Vendas](0014-vendas.md)
 - [0015 Fichas](0015-fichas.md)
 - [0016 Encomendas](0016-encomendas.md)
-- [0017 Importação de produtos](0017-importacao-de-produtos.md)
+- [0017 Criação de produtos em lote](0017-importacao-de-produtos.md)
 - [0018 WhatsApp automático](0018-whatsapp-automatico.md)
 - [0019 Caixa de entrada do WhatsApp](0019-caixa-de-entrada-do-whatsapp.md)
 - [0020 Catálogo em PDF](0020-catalogo-em-pdf.md)

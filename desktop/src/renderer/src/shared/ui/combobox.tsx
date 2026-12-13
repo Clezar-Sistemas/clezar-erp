@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IconeSeta } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
 
@@ -31,6 +31,8 @@ interface Props {
   aoSair?: () => void;
   /** Versão pequena, em pílula (filtros e rodapé das listas): o campo é baixo e a lista abre larga o bastante para o texto mais longo. */
   compacto?: boolean;
+  /** Campo baixo dentro de uma tabela: a lista flutua sobre a tela, sem ser cortada pela rolagem da tabela. */
+  emTabela?: boolean;
   /** A lista abre acima do campo (para campos na base da tela). */
   abrirParaCima?: boolean;
   /** Largura e margens da caixa toda (o campo ocupa a largura dela). */
@@ -47,7 +49,7 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "
  * Lista de escolha própria do sistema (no lugar do <select> nativo, que usa o menu do macOS/Windows):
  * mesma aparência dos campos, abre logo abaixo, navega pelas setas e, se `digitavel`, filtra enquanto se digita.
  */
-export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto: vazioPedido, filtrar, desabilitado, aoSair, compacto = false, abrirParaCima = false, className, ...aria }: Props) {
+export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, somenteDaLista = false, vazioSemTexto: vazioPedido, filtrar, desabilitado, aoSair, compacto = false, emTabela = false, abrirParaCima = false, className, ...aria }: Props) {
   const idLista = useId();
   const [aberta, setAberta] = useState(false);
   const [consulta, setConsulta] = useState<string | null>(null); // null: ainda não digitou, mostra tudo
@@ -74,6 +76,24 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
   useEffect(() => {
     lista.current?.children[ativa]?.scrollIntoView?.({ block: "nearest" });
   }, [ativa, aberta]);
+
+  // Dentro de uma tabela a lista é posicionada pela janela, e acompanha o campo quando algo rola.
+  const [onde, setOnde] = useState<React.CSSProperties>();
+  useLayoutEffect(() => {
+    if (!emTabela || !aberta) return setOnde(undefined);
+    function medir() {
+      const r = caixa.current!.getBoundingClientRect();
+      const semEspaco = window.innerHeight - r.bottom < 250 && r.top > window.innerHeight - r.bottom;
+      setOnde({ position: "fixed", left: r.left, minWidth: r.width, ...(semEspaco ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+    }
+    medir();
+    window.addEventListener("scroll", medir, true);
+    window.addEventListener("resize", medir);
+    return () => {
+      window.removeEventListener("scroll", medir, true);
+      window.removeEventListener("resize", medir);
+    };
+  }, [emTabela, aberta]);
 
   function abrir() {
     if (desabilitado || aberta) return;
@@ -140,7 +160,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
         onKeyDown={aoTeclar}
         className={cn(
           "w-full border text-texto focus-visible:border-foco focus-visible:shadow-[inset_0_0_0_1px_var(--foco)] focus-visible:outline-none disabled:opacity-60 aria-[invalid=true]:border-perigo",
-          compacto ? "h-8 truncate rounded-full border-transparent bg-campo pl-3 pr-8 text-xs" : cn("h-[2.875rem] rounded-[0.875rem] border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
+          compacto ? "h-8 truncate rounded-full border-transparent bg-campo pl-3 pr-8 text-xs" : emTabela ? "h-8 truncate rounded-lg border-borda-campo bg-campo pl-2 pr-8 text-sm" : cn("h-[2.875rem] rounded-[0.875rem] border-borda-campo bg-campo pr-9 text-sm", marca ? "pl-11" : "pl-3"),
           !digitavel && "cursor-pointer disabled:cursor-not-allowed",
         )}
         {...aria}
@@ -154,11 +174,12 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
           ref={lista}
           id={idLista}
           role="listbox"
+          style={emTabela ? (onde ?? { position: "fixed", top: 0, left: 0, visibility: "hidden" }) : undefined}
           className={cn(
             "absolute left-0 z-30 max-h-60 overflow-auto rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg",
             // Compacta: a lista pode ser mais larga que o campo (nomes longos), sem passar de 20rem.
-            compacto ? "w-max min-w-full max-w-80" : "right-0",
-            abrirParaCima ? "bottom-full mb-1" : "top-full mt-1",
+            emTabela ? "w-max max-w-80" : compacto ? "w-max min-w-full max-w-80" : "right-0",
+            !emTabela && (abrirParaCima ? "bottom-full mb-1" : "top-full mt-1"),
           )}
         >
           {visiveis.map((o, i) => (
