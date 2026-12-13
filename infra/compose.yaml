@@ -1,11 +1,39 @@
-# Produção no mini PC. Uso:
-#   cp infra/.env.example infra/.env   (e preencha as senhas)
-#   docker compose --env-file infra/.env -f infra/compose.yaml up -d --build
+# Produção: stack do Portainer lida deste repositório (docs/producao.md, ADR 0027). As variáveis são preenchidas no Portainer.
+# As imagens são publicadas pelo CI a cada tag servidor-v*; VERSAO escolhe qual roda.
+# O nome da stack no Portainer precisa ser clezar-erp: os volumes e os scripts de backup dependem dele.
 name: clezar-erp
 
 services:
+  # HTTPS do domínio, só no endereço do Tailscale. O certificado sai do Let's Encrypt por desafio DNS no Cloudflare,
+  # que não exige que o servidor seja acessível pela internet.
+  traefik:
+    image: traefik:v3.6
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.https.address=:443
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.cloudflare.acme.email=${ACME_EMAIL:?defina ACME_EMAIL}
+      - --certificatesresolvers.cloudflare.acme.storage=/certificados/acme.json
+    environment:
+      # Token do Cloudflare restrito a editar o DNS da zona do domínio.
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:?defina CF_DNS_API_TOKEN}
+    # Nunca publique sem o IP: o Docker ignora o firewall do host e abriria a porta em todas as interfaces.
+    ports:
+      - "${TAILSCALE_IP:?defina TAILSCALE_IP}:${HTTPS_PORTA:-443}:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - certificados:/certificados
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks: [interna]
+
   db:
-    image: postgres:16-alpine
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-db:${VERSAO:?defina VERSAO}
     restart: unless-stopped
     environment:
       POSTGRES_USER: clezar_owner
@@ -14,7 +42,6 @@ services:
       APP_DB_PASSWORD: ${DB_APP_PASSWORD:?defina DB_APP_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U clezar_owner -d clezar"]
       interval: 10s
@@ -24,8 +51,7 @@ services:
 
   # Aplica as migrations com o dono do schema e termina. A API só sobe depois que ela conclui com sucesso.
   migrar:
-    build:
-      context: ../backend
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-api:${VERSAO}
     command: ["--migrar"]
     restart: "no"
     depends_on:
@@ -37,24 +63,23 @@ services:
     networks: [interna]
 
   api:
-    build:
-      context: ../backend
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-api:${VERSAO}
     restart: unless-stopped
     depends_on:
       migrar:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      # Só aceita requisições para estes nomes (API_HOSTS, separados por ';', ex.: erp.minha-rede.ts.net). O healthcheck chama "localhost", que entra sozinho.
-      # Sem API_HOSTS, aceita qualquer nome (como antes).
-      AllowedHosts: ${API_HOSTS:+localhost;}${API_HOSTS:-*}
+      Serilog__MinimumLevel__Default: ${LOG_NIVEL:-Information}
+      # Só aceita requisições para o domínio do ERP; "localhost" é o healthcheck.
+      AllowedHosts: localhost;${ERP_DOMINIO:?defina ERP_DOMINIO}
       ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_app;Password=${DB_APP_PASSWORD}
       Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
       # Cria o primeiro administrador global se ainda não existir; a senha obriga troca no primeiro login.
       Bootstrap__Login: ${BOOTSTRAP_LOGIN:-}
       Bootstrap__Senha: ${BOOTSTRAP_SENHA:-}
       Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
-      # Feed de auto-update do desktop: copie os instaladores gerados no release para infra/updates/.
+      # Feed de auto-update do desktop: copie os instaladores gerados no release para a pasta PASTA_UPDATES do servidor.
       Updates__Directory: /updates
       # Dados que a plataforma gera (lista de bancos consultada pelo job, chaves que cifram os segredos das integrações): precisa sobreviver a reinício.
       Dados__Pasta: /dados
@@ -73,11 +98,15 @@ services:
       Whatsapp__Worker__Url: ${WHATSAPP_WORKER_URL:-}
       Whatsapp__Worker__Segredo: ${WHATSAPP_WORKER_SEGREDO:-}
     volumes:
-      - ./updates:/updates:ro
+      - ${PASTA_UPDATES:-/srv/clezar-erp/updates}:/updates:ro
       - dados:/dados
-    # Só no loopback do host: o acesso externo é feito pelo Tailscale Serve (ver ADR 0001).
-    ports:
-      - "127.0.0.1:8080:8080"
+    # Sem `ports`: de fora só se chega pelo Traefik.
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.erp.rule=Host(`${ERP_DOMINIO}`)
+      - traefik.http.routers.erp.entrypoints=https
+      - traefik.http.routers.erp.tls.certresolver=cloudflare
+      - traefik.http.services.erp.loadbalancer.server.port=8080
     logging:
       driver: json-file
       options:
@@ -90,13 +119,12 @@ services:
       retries: 5
     networks: [interna]
 
-  # Worker do WhatsApp (ADR 0018). Opcional: só sobe com `docker compose --profile whatsapp ... up -d --build`.
+  # Worker do WhatsApp (ADR 0018). Opcional: só sobe com o perfil whatsapp (no Portainer, COMPOSE_PROFILES=whatsapp).
   # Sem `ports`: só a API, pela rede interna, alcança o worker. O segredo é o mesmo da API (WHATSAPP_WORKER_SEGREDO, 16+ letras;
   # o worker se recusa a subir sem ele). Cada número conectado é um Chromium inteiro: meça a memória antes de ligar mais de um.
   whatsapp-worker:
     profiles: ["whatsapp"]
-    build:
-      context: ../whatsapp-worker
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-worker:${VERSAO}
     init: true # o Chromium deixa processos filhos para trás; o init os recolhe
     restart: unless-stopped
     depends_on:
@@ -126,6 +154,7 @@ networks:
   interna:
 
 volumes:
+  certificados:
   pgdata:
   dados:
   # As sessões do WhatsApp (equivalem a estar logado nas contas): trate como segredo.

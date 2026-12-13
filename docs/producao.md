@@ -1,24 +1,84 @@
-# Colocar em produção (mini PC)
+# Colocar em produção
 
-Passos que precisam do mini PC e das suas senhas.
+Servidor Debian, gerido pelo Portainer, acessível só pelo Tailscale em `https://erp.seudominio.com.br` ([ADR 0027](adr/0027-producao-portainer-traefik.md)).
 
-## 1. Servidor
-1. Instale o Docker e o Tailscale, e clone o repositório.
-2. `cp infra/.env.example infra/.env` e preencha as senhas, a `JWT_KEY` e o primeiro administrador (`BOOTSTRAP_*`). Guarde o arquivo num cofre de senhas.
-3. `docker compose --env-file infra/.env -f infra/compose.yaml up -d --build`
-4. `curl http://127.0.0.1:8080/health/ready` deve responder; publique com `tailscale serve --bg 8080`.
+## 1. Publicar a primeira versão
 
-## 2. Backup (antes de lançar o primeiro dado)
-1. Crie `infra/backup.env` com `BACKUP_SENHA` e `BACKUP_COPIA_PARA` (disco externo ou nuvem via rclone).
-2. `set -a; . infra/backup.env; set +a; scripts/backup.sh && scripts/testar-restauracao.sh`
-3. `scripts/agendar-backup.sh`
+```bash
+git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
+```
+
+O workflow `imagens` publica `clezarerp-api`, `clezarerp-db` e `clezarerp-worker` no GHCR. O servidor precisa ter a mesma arquitetura do CI (x86-64).
+
+## 2. Servidor
+
+1. Instale o Docker e o Tailscale.
+2. Permita que o Docker escute no IP do Tailscale mesmo se subir antes dele:
+   `echo 'net.ipv4.ip_nonlocal_bind=1' | sudo tee /etc/sysctl.d/90-tailscale.conf && sudo sysctl --system`
+3. Instale o Portainer, só no loopback:
+   `docker run -d --name portainer --restart=unless-stopped -p 127.0.0.1:9443:9443 -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data portainer/portainer-ce:lts`
+4. Publique o Portainer na rede do Tailscale (ligue MagicDNS e HTTPS no painel do Tailscale):
+   `tailscale serve --bg --https=9443 https+insecure://localhost:9443`
+5. Crie logo o administrador do Portainer. Se demorar, ele se bloqueia e é preciso reiniciar o contêiner.
+
+## 3. Cloudflare
+
+1. Registro DNS tipo **A**: `erp` → IP do servidor no Tailscale (`tailscale ip -4`), com o proxy **desligado** (nuvem cinza).
+2. Token de API com o modelo **Edit zone DNS**, restrito à zona do domínio.
+
+Alguns roteadores descartam respostas de DNS que apontam para faixas privadas. Se o nome não resolver num computador, use o DNS do Cloudflare nele.
+
+## 4. Portainer
+
+1. Em **Registries**, cadastre `ghcr.io` com um token do GitHub com `read:packages`.
+2. **Stacks → Add stack → Repository**, com o nome `clezar-erp`, a URL do repositório, um token de leitura, e o caminho `infra/compose.yaml`.
+3. Preencha as variáveis e guarde uma cópia num cofre de senhas:
+
+| Variável | Valor |
+|---|---|
+| `VERSAO` | versão publicada, por exemplo `0.1.0` |
+| `ERP_DOMINIO` | `erp.seudominio.com.br` |
+| `TAILSCALE_IP` | `tailscale ip -4` |
+| `ACME_EMAIL` | e-mail para avisos do Let's Encrypt |
+| `CF_DNS_API_TOKEN` | token do passo 3 |
+| `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD` | senhas longas, **sem `;`** (entram na conexão do banco) |
+| `JWT_KEY` | mínimo 32 caracteres (`openssl rand -base64 48`) |
+| `BOOTSTRAP_LOGIN`, `BOOTSTRAP_SENHA`, `BOOTSTRAP_NOME` | primeiro administrador |
+
+Opcionais, com o padrão entre parênteses:
+
+| Variável | Para quê |
+|---|---|
+| `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
+| `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
+| `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
+| `PASTA_UPDATES` (`/srv/clezar-erp/updates`) | instaladores para a atualização do desktop |
+| `WHATSAPP_WORKER_MEMORIA` (`1536m`) | limite de memória do worker |
+| `ARMAZENAMENTO_PROVEDOR` (`Local`) e `R2_*` | fotos de produto no Cloudflare R2 |
+
+Para o worker do WhatsApp: `COMPOSE_PROFILES=whatsapp`, `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO`.
+
+4. Depois de subir, `https://erp.seudominio.com.br/health/ready` deve responder num computador com Tailscale. O primeiro certificado pode levar um ou dois minutos.
+
+## 5. Backup (antes de lançar o primeiro dado)
+
+1. Clone o repositório no servidor (só para os scripts).
+2. Crie `infra/backup.env` com `BACKUP_SENHA` e `BACKUP_COPIA_PARA` (disco externo ou nuvem via rclone).
+3. `set -a; . infra/backup.env; set +a; scripts/backup.sh && scripts/testar-restauracao.sh`
+4. `scripts/agendar-backup.sh`
 
 Detalhes e restauração em [backup.md](backup.md).
 
-## 3. Aplicativo
-Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md); copie os arquivos do release para `infra/updates/`. Em cada computador, instale e informe o endereço do Tailscale.
+## 6. Atualizar
 
-## 4. Dados
+Faça um backup, publique a nova tag, mude `VERSAO` no Portainer e atualize a stack (**Pull and redeploy**).
+
+## 7. Aplicativo
+
+Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale e informe `https://erp.seudominio.com.br`.
+
+## 8. Dados
+
 Cadastre a empresa, os usuários, as contas bancárias (com o saldo de hoje), os meios de pagamento e as categorias. Depois, traga os produtos em Estoque → Criar produtos em lote → Importar planilha (com o saldo contado, sem as peças que estão com revendedores).
 
 Clientes, revendedores, contas, fichas e encomendas em aberto são lançados pelas telas do sistema.

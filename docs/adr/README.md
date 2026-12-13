@@ -26,5 +26,6 @@
 - [0024 Inventário em lote e contas recorrentes diárias](0024-inventario-e-recorrentes-diarias.md)
 - [0025 Carga inicial por planilha](0025-carga-inicial-por-planilha.md) (revogada)
 - [0026 Pré-visualização e espelhos de impressão](0026-espelhos-de-impressao.md)
+- [0027 Produção com Portainer, domínio próprio e Tailscale](0027-producao-portainer-traefik.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).
