@@ -14,6 +14,8 @@ services:
       - --providers.docker.exposedbydefault=false
       - --entrypoints.https.address=:443
       - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+      # Confere o registro temporário direto no DNS público: o resolvedor do servidor guarda o "não existe" e a emissão estoura o tempo.
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.resolvers=${DNS_RESOLVERS:-1.1.1.1:53,1.0.0.1:53}
       - --certificatesresolvers.cloudflare.acme.email=${ACME_EMAIL:?defina ACME_EMAIL}
       - --certificatesresolvers.cloudflare.acme.storage=/certificados/acme.json
     environment:

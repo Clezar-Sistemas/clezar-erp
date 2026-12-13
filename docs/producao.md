@@ -49,6 +49,7 @@ Opcionais, com o padrão entre parênteses:
 
 | Variável | Para quê |
 |---|---|
+| `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
 | `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
