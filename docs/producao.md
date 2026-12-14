@@ -65,6 +65,7 @@ Opcionais, com o padrão entre parênteses:
 | `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
 | `APP_VERSAO_MINIMA` (vazio) | app desktop mais antigo que isto (ex.: `0.2.0`) fica bloqueado |
 | `APP_LINK_DOWNLOAD` (vazio) | endereço `https` que o botão de baixar abre |
+| `APP_IMAGEM_VERSAO` (`latest`) | qual imagem dos instaladores do app a stack publica em `/updates` |
 | `BACKUP_MANTER` (`14`) | quantos backups de antes da subida ficam guardados |
 | `PULL_POLICY` (`always`) | `always` baixa as imagens a cada subida |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
@@ -107,6 +108,26 @@ sudo ls /var/lib/docker/volumes/clezar-erp_backups/_data
 ```
 
 Use `scripts/restaurar-backup.sh db <arquivo>` com a API parada ([backup.md](backup.md)).
+
+### Publicar a partir do Mac
+
+Faz o mesmo sem o GitHub Actions (por exemplo, com os minutos do mês esgotados) e é o único caminho que publica o app. Precisa do Docker aberto, da rede Tailscale e da `main` limpa e igual à do GitHub.
+
+Uma vez: dê ao `gh` o envio de pacotes e guarde o endereço do webhook (**Copy link** na stack).
+
+```bash
+gh auth refresh -h github.com -s write:packages
+```
+
+```bash
+mkdir -p ~/.config/clezarerp && pbpaste > ~/.config/clezarerp/webhook && chmod 600 ~/.config/clezarerp/webhook
+```
+
+Depois, a cada publicação:
+
+```bash
+scripts/publicar.sh
+```
 
 ## 7. Aplicativo
 

@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { BrowserWindow, app, dialog, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
 import type { RequisicaoApi, ResultadoAcao } from "@comum/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";
+import { AtualizadorDoMac } from "./atualizador-mac";
+import { apagar, extrair, podeSubstituir, trocarAoFechar } from "./troca-do-app";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
 import { writeFile } from "node:fs/promises";
 import { resultadoDaImpressao, salvarPdf } from "./pdf";
@@ -85,9 +87,27 @@ function criarSessao(): GerenteDeSessao {
   });
 }
 
+// No macOS o executável fica em ClezarERP.app/Contents/MacOS/. Sem assinatura da Apple, quem atualiza é o nosso atualizador.
+const pacoteDoApp = dirname(dirname(dirname(app.getPath("exe"))));
+const trocaNoMac = process.platform === "darwin" && app.isPackaged && podeSubstituir(pacoteDoApp);
+const atualizadorDoSistema = trocaNoMac
+  ? new AtualizadorDoMac({
+      buscar: fetch,
+      versaoAtual: app.getVersion(),
+      arquitetura: process.arch,
+      pasta: join(app.getPath("userData"), "atualizacao"),
+      apagar,
+      extrair,
+      substituirESair: (pacoteNovo) => {
+        trocarAoFechar(pacoteNovo, pacoteDoApp);
+        app.quit();
+      },
+    })
+  : autoUpdater;
+
 const atualizacao = new GerenteDeAtualizacao(
-  autoUpdater,
-  process.platform,
+  atualizadorDoSistema,
+  process.platform === "win32" || trocaNoMac,
   (estado) => janela?.webContents.send("atualizacao:mudou", estado),
   (mensagem) => console.warn(mensagem),
 );
