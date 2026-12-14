@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { BrowserWindow, app, dialog, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
+import { BrowserWindow, app, dialog, ipcMain, nativeImage, session, shell, type IpcMainInvokeEvent } from "electron";
 import type { RequisicaoApi, ResultadoAcao } from "@comum/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
@@ -10,6 +10,7 @@ import { AtualizadorDoMac } from "./atualizador-mac";
 import { apagar, extrair, podeSubstituir, trocarAoFechar } from "./troca-do-app";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
 import { writeFile } from "node:fs/promises";
+import { caminhoEmDocumentos } from "./pasta-de-documentos";
 import { resultadoDaImpressao, salvarPdf } from "./pdf";
 import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
@@ -46,16 +47,7 @@ const config = new ConfigLocal(
   // Em desenvolvimento, CLEZAR_SERVIDOR (definida no launch.json) evita perguntar o endereço da API a cada execução.
   servidorPadrao(app.isPackaged, import.meta.env.MAIN_VITE_SERVIDOR_PADRAO, process.env["CLEZAR_SERVIDOR"]),
 );
-// Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
-let cofreDisponivel = false;
-const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.bin"), {
-  disponivel: () => cofreDisponivel,
-  cifrar: (texto) => safeStorage.encryptStringAsync(texto),
-  decifrar: async (dados) => {
-    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(dados);
-    return { texto: result, recifrar: shouldReEncrypt };
-  },
-});
+const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.token"));
 
 let sessao: GerenteDeSessao;
 const localizador = new Localizador(fetch, app.getVersion());
@@ -191,7 +183,7 @@ function registrarCanais(restauracao: Promise<unknown>): void {
     salvarPdf(String(nome), {
       escolherDestino: async (sugerido) => {
         if (!janela) return null;
-        const escolha = await dialog.showSaveDialog(janela, { defaultPath: join(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+        const escolha = await dialog.showSaveDialog(janela, { defaultPath: caminhoEmDocumentos(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
         return escolha.canceled ? null : (escolha.filePath ?? null);
       },
       imprimir: () => janela!.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true }),
@@ -216,6 +208,11 @@ function protegerSessaoDoNavegador(): void {
   const sessaoPadrao = session.defaultSession;
   sessaoPadrao.setPermissionRequestHandler((_contents, _permissao, resposta) => resposta(false));
   sessaoPadrao.setPermissionCheckHandler(() => false);
+
+  // Planilhas e CSV são baixados pela tela: o diálogo já abre na mesma pasta dos PDFs.
+  sessaoPadrao.on("will-download", (_evento, item) => {
+    item.setSaveDialogOptions({ defaultPath: caminhoEmDocumentos(app.getPath("documents"), item.getFilename()) });
+  });
 
   if (desenvolvimento) {
     sessaoPadrao.webRequest.onHeadersReceived((detalhes, resposta) => {
@@ -284,7 +281,6 @@ app.on("second-instance", () => {
 });
 
 app.whenReady().then(async () => {
-  cofreDisponivel = await safeStorage.isAsyncEncryptionAvailable();
   sessao = criarSessao();
   protegerSessaoDoNavegador();
   // A janela não espera o servidor: com ele lento ou fora do ar, o app ficava até 30 s sem aparecer.

@@ -39,14 +39,18 @@ win:
 nsis:
   # Sem espaços: o GitHub renomeia anexos com espaço e o latest.yml deixaria de apontar para o arquivo.
   artifactName: ${productName}-Setup-${version}.${ext}
-  oneClick: true
-  perMachine: false
+  # Instalador com telas, em Arquivos de Programas, para todos os usuários do computador. Instalar e atualizar pede o administrador.
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
   deleteAppDataOnUninstall: false
 
 # Reduz a superfície de ataque do binário do Electron.
 electronFuses:
   runAsNode: false
-  enableCookieEncryption: true
+  # Ligado, o Chromium pede a senha do Keychain no macOS sem assinatura. A sessão do app não usa cookies.
+  enableCookieEncryption: false
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
