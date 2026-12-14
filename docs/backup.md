@@ -5,7 +5,7 @@ O que precisa de cópia (tudo no mini PC de produção, `infra/compose.yaml`):
 | O quê | Onde | Se perder |
 |---|---|---|
 | Banco `clezar` | volume `pgdata` | perde todos os dados do negócio |
-| Chaves de proteção, lista de bancos e, sem R2, as fotos de produto | volume `dados` | os segredos das integrações viram "não preenchidos"; sem R2, as fotos somem |
+| Chaves de proteção e lista de bancos | volume `dados` | os segredos das integrações (inclusive o R2) viram "não preenchidos" |
 | Sessões do WhatsApp | volume `whatsapp_sessoes` | é preciso ler o QR de novo em cada número (equivalem a estar logado: trate como segredo) |
 | Variáveis da stack | Portainer | senhas do banco e `JWT_KEY` (guarde num cofre de senhas, não junto do backup) |
 

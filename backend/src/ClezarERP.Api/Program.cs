@@ -15,7 +15,7 @@ builder.Host.UseLogDaAplicacao();
 builder.Services
     .AddPersistencia(builder.Configuration)
     .AddServicosDeNegocio(builder.Configuration)
-    .AddArmazenamentoDeImagens(builder.Configuration)
+    .AddArmazenamentoDeImagens(builder.Configuration, builder.Environment)
     .AddSeguranca(builder.Configuration)
     .AddProxyConfiavel(builder.Configuration)
     .AddApi();

@@ -7,10 +7,13 @@ using Microsoft.Extensions.Options;
 
 namespace ClezarERP.Api.Infraestrutura.Composicao;
 
-/// <summary>Liga o armazenamento de imagens escolhido pela configuração (<c>Armazenamento:Provedor</c>): pasta local ou Cloudflare R2.</summary>
+/// <summary>
+/// Liga o armazenamento de imagens pelo ambiente (ADR 0008): no desenvolvimento, só a pasta local; fora dele, só o Cloudflare R2
+/// (cadastrado na Administração ou por <c>Armazenamento:Provedor = R2</c>).
+/// </summary>
 public static class ArmazenamentoDeImagens
 {
-    public static IServiceCollection AddArmazenamentoDeImagens(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddArmazenamentoDeImagens(this IServiceCollection services, IConfiguration configuration, IHostEnvironment ambiente)
     {
         var secao = configuration.GetSection(ArmazenamentoOptions.Secao);
         services.AddOptions<ArmazenamentoOptions>()
@@ -20,6 +23,13 @@ public static class ArmazenamentoDeImagens
             .ValidateOnStart();
 
         services.AddHttpContextAccessor();
+        if (ambiente.IsDevelopment())
+        {
+            services.AddSingleton<ArmazenamentoLocal>();
+            services.AddSingleton<IArmazenamentoDeImagens>(p => new ArmazenamentoComIntegracao(p.GetRequiredService<ArmazenamentoLocal>(), new SemIntegracoes()));
+            return services;
+        }
+
         if (secao.Get<ArmazenamentoOptions>()?.Provedor == ProvedorDeArmazenamento.R2)
         {
             services.AddSingleton<ArmazenamentoR2>();
@@ -27,22 +37,21 @@ public static class ArmazenamentoDeImagens
         }
         else
         {
-            services.AddSingleton<ArmazenamentoLocal>();
-            services.AddSingleton<IArmazenamentoDeImagens>(p => new ArmazenamentoComIntegracao(p.GetRequiredService<ArmazenamentoLocal>(), p.GetRequiredService<IConfiguracaoDeIntegracoes>()));
+            services.AddSingleton<IArmazenamentoDeImagens>(p => new ArmazenamentoComIntegracao(new ArmazenamentoNaoConfigurado(), p.GetRequiredService<IConfiguracaoDeIntegracoes>()));
         }
 
         return services;
     }
 
-    /// <summary>No provedor Local, serve a pasta das imagens em <c>/imagens</c>. Sem login, como o bucket público do R2.</summary>
+    /// <summary>No desenvolvimento, serve a pasta das imagens em <c>/imagens</c>. Sem login, como o bucket público do R2.</summary>
     public static WebApplication UseArmazenamentoLocal(this WebApplication app)
     {
-        var opcoes = app.Services.GetRequiredService<IOptions<ArmazenamentoOptions>>().Value;
-        if (opcoes.Provedor != ProvedorDeArmazenamento.Local)
+        if (!app.Environment.IsDevelopment())
         {
             return app;
         }
 
+        var opcoes = app.Services.GetRequiredService<IOptions<ArmazenamentoOptions>>().Value;
         var pasta = Path.GetFullPath(opcoes.PastaLocalEfetiva);
         Directory.CreateDirectory(pasta);
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(pasta), RequestPath = ArmazenamentoLocal.Caminho });

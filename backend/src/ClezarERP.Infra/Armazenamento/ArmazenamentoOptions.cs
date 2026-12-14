@@ -2,7 +2,7 @@ namespace ClezarERP.Infra.Armazenamento;
 
 public enum ProvedorDeArmazenamento
 {
-    /// <summary>Arquivos numa pasta da máquina da API, servidos por ela. É o padrão: em desenvolvimento nada vai para a nuvem.</summary>
+    /// <summary>Arquivos numa pasta da máquina da API, servidos por ela. Só vale no desenvolvimento; fora dele significa "sem R2 por configuração".</summary>
     Local,
 
     /// <summary>Cloudflare R2, com leitura pública do bucket.</summary>
@@ -10,8 +10,8 @@ public enum ProvedorDeArmazenamento
 }
 
 /// <summary>
-/// Seção <c>Armazenamento</c> da configuração. Em produção: <c>Armazenamento__Provedor=R2</c> e as credenciais do R2 por
-/// variável de ambiente ou segredo, nunca no repositório (ADR 0008).
+/// Seção <c>Armazenamento</c> da configuração. Em produção o R2 é obrigatório: cadastrado na Administração ou por
+/// <c>Armazenamento__Provedor=R2</c> e as credenciais em variável de ambiente, nunca no repositório (ADR 0008).
 /// </summary>
 public sealed class ArmazenamentoOptions
 {

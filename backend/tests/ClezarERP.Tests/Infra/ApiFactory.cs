@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace ClezarERP.Tests.Infra;
 
 /// <summary>API real em memória, falando com o Postgres do container como o papel clezar_app.</summary>
-public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto = 1000, bool bootstrap = true, string? pastaDeUpdates = null, Action<IServiceCollection>? servicos = null) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto = 1000, bool bootstrap = true, string? pastaDeUpdates = null, Action<IServiceCollection>? servicos = null, string ambiente = "Development") : WebApplicationFactory<Program>
 {
     public LogsCapturados Logs { get; } = new();
 
@@ -22,7 +22,7 @@ public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(ambiente);
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<Serilog.Core.ILogEventSink>(Logs);

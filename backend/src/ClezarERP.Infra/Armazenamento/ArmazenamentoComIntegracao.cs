@@ -5,7 +5,7 @@ namespace ClezarERP.Infra.Armazenamento;
 
 /// <summary>
 /// Escolhe, a cada uso, onde as imagens vão: o Cloudflare R2 cadastrado na Administração (se estiver ativo e completo) ou o
-/// armazenamento do servidor (<c>Armazenamento:Provedor</c>, ADR 0008). Mudar a integração vale já, sem reiniciar.
+/// armazenamento que o ambiente definiu (ADR 0008). Mudar a integração vale já, sem reiniciar.
 /// Uma "chave" que já é um endereço completo (http/https, ex.: https://picsum.photos/...) não passa pelo armazenamento: vale como
 /// está e não há arquivo para ler nem apagar. Serve para testar e homologar com dados de exemplo.
 /// </summary>
