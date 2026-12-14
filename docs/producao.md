@@ -8,7 +8,7 @@ Servidor Debian, gerido pelo Portainer, acessível só pelo Tailscale em `https:
 git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
 ```
 
-O workflow `imagens` publica `clezarerp-api`, `clezarerp-db` e `clezarerp-worker` no GHCR. O servidor precisa ter a mesma arquitetura do CI (x86-64).
+O workflow `imagens` publica `clezarerp-api`, `clezarerp-db`, `clezarerp-worker` e, quando o desktop muda, `clezarerp-app` no GHCR. O servidor precisa ter a mesma arquitetura do CI (x86-64).
 
 ## 2. Servidor
 
@@ -101,6 +101,8 @@ Configure uma vez:
 
 Sem os três segredos, as imagens são publicadas e o servidor não é tocado.
 
+O pacote `clezarerp-app` precisa aceitar o envio do repositório, uma vez: **GitHub → organização → Packages → clezarerp-app → Package settings → Manage Actions access → Add Repository** `clezar-erp`, papel **Write**.
+
 **Voltar atrás:** troque `VERSAO` pelo `sha-<commit>` anterior (ou uma versão `servidor-v*`) e atualize a stack. Se a versão nova mudou o banco, restaure também o backup:
 
 ```bash
@@ -111,7 +113,7 @@ Use `scripts/restaurar-backup.sh db <arquivo>` com a API parada ([backup.md](bac
 
 ### Publicar a partir do Mac
 
-Faz o mesmo sem o GitHub Actions (por exemplo, com os minutos do mês esgotados) e é o único caminho que publica o app. Precisa do Docker aberto, da rede Tailscale e da `main` limpa e igual à do GitHub.
+Faz o mesmo sem o GitHub Actions (por exemplo, se ele estiver fora do ar ou, com o repositório privado, sem minutos). Precisa do Docker aberto, da rede Tailscale e da `main` limpa e igual à do GitHub.
 
 Uma vez: dê ao `gh` o envio de pacotes e guarde o endereço do webhook (**Copy link** na stack).
 

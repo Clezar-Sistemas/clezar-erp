@@ -1,12 +1,15 @@
 name: imagens
 
-# Push na main: publica `latest` e `sha-<commit>` e avisa o Portainer para atualizar a stack (docs/producao.md).
-# Sem minutos no GitHub, o mesmo sai por scripts/publicar.sh. O app desktop só é gerado por ele (ADR 0028).
+# Push na main: publica `latest` e `sha-<commit>`, gera o app desktop quando ele mudou e avisa o Portainer para atualizar a
+# stack (docs/producao.md e ADR 0028). Sem o GitHub Actions, o mesmo sai por scripts/publicar.sh.
+# Na PR que muda este arquivo só os instaladores são gerados, para conferir; nada é publicado.
 # Tag servidor-vX.Y.Z: publica a versão X.Y.Z, sem atualizar nada sozinho.
 on:
   push:
     branches: [main]
     tags: ["servidor-v*"]
+  pull_request:
+    paths: [".github/workflows/imagens.yml"]
 
 permissions:
   contents: read
@@ -20,6 +23,7 @@ concurrency:
 jobs:
   publicar:
     name: imagem ${{ matrix.nome }}
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -53,10 +57,102 @@ jobs:
           docker build "${args[@]}" "$PASTA"
           for e in "${etiquetas[@]}"; do docker push "$base:$e"; done
 
+  # O app só é refeito quando muda: versão nova faz todo computador baixar e reinstalar. A etiqueta `desktop-<resumo>` marca o
+  # código que já foi publicado.
+  app:
+    name: o app mudou?
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      gerar: ${{ steps.ver.outputs.gerar }}
+      etiqueta: ${{ steps.ver.outputs.etiqueta }}
+      versao: ${{ steps.ver.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # a versão é o número de commits
+      - name: Comparar com o que está publicado
+        id: ver
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          etiqueta="desktop-$(git rev-parse HEAD:desktop HEAD:infra/instaladores | git hash-object --stdin | cut -c1-12)"
+          versao="$(node -p "require('./desktop/package.json').version.split('.').slice(0, 2).join('.')").$(git rev-list --count HEAD)"
+          gerar=true
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            if docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-app:$etiqueta" >/dev/null 2>&1; then
+              gerar=false
+            fi
+          fi
+          printf 'gerar=%s\netiqueta=%s\nversao=%s\n' "$gerar" "$etiqueta" "$versao" >> "$GITHUB_OUTPUT"
+
+  instaladores:
+    name: instaladores do app
+    needs: app
+    if: needs.app.outputs.gerar == 'true'
+    runs-on: macos-latest # a assinatura do app de Mac só sai no macOS; o do Windows sai junto
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Gerar instaladores
+        env:
+          VERSAO: ${{ needs.app.outputs.versao }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          gerar() { npx electron-builder "$@" -c.extraMetadata.version="$VERSAO" --publish never; }
+          gerar --mac dmg zip --arm64
+          gerar --win nsis --x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instaladores
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+
+  imagem-do-app:
+    name: imagem app
+    needs: [app, instaladores]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: instaladores
+          path: infra/instaladores/arquivos
+      - name: Construir e publicar
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ETIQUETA: ${{ needs.app.outputs.etiqueta }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-app"
+          etiquetas=(latest "sha-${GITHUB_SHA::7}" "$ETIQUETA")
+          args=()
+          for e in "${etiquetas[@]}"; do args+=(-t "$base:$e"); done
+          docker build "${args[@]}" infra/instaladores
+          for e in "${etiquetas[@]}"; do docker push "$base:$e"; done
+
   atualizar:
     name: atualizar o servidor
-    needs: publicar
-    if: github.ref == 'refs/heads/main'
+    needs: [publicar, imagem-do-app]
+    # O app que não mudou é pulado; qualquer falha segura a atualização do servidor.
+    if: "!failure() && !cancelled() && github.ref == 'refs/heads/main'"
     runs-on: ubuntu-latest
     env:
       # O Portainer só existe no Tailscale: o runner entra na rede durante este job.
