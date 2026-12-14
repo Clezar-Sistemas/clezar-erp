@@ -29,3 +29,6 @@ infra/updates/*
 # Backup: configuração com a senha e os próprios arquivos
 backup.env
 backups/
+
+# Instaladores que o CI copia para dentro da imagem.
+infra/instaladores/arquivos/

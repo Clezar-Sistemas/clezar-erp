@@ -65,6 +65,7 @@ Opcionais, com o padrão entre parênteses:
 | `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
 | `APP_VERSAO_MINIMA` (vazio) | app desktop mais antigo que isto (ex.: `0.2.0`) fica bloqueado |
 | `APP_LINK_DOWNLOAD` (vazio) | endereço `https` que o botão de baixar abre |
+| `APP_IMAGEM_VERSAO` (`latest`) | qual imagem dos instaladores do app a stack publica em `/updates` |
 | `BACKUP_MANTER` (`14`) | quantos backups de antes da subida ficam guardados |
 | `PULL_POLICY` (`always`) | `always` baixa as imagens a cada subida |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |

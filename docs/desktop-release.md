@@ -24,12 +24,15 @@ Roda o typecheck e os testes (`--pular-testes` salta) e copia os instaladores pa
 
 ## Como o app se atualiza
 
-O repositório é privado, então os apps **não** leem os Releases do GitHub. Eles consultam o próprio servidor, em `<servidor>/updates` (feed genérico do `electron-updater`).
+O repositório é privado, então os apps consultam o próprio servidor, em `<servidor>/updates`, ao abrir e a cada 6 horas (ADR 0028).
 
-Para publicar uma atualização no mini PC, copie para `/srv/clezar-erp/updates/` (variável `PASTA_UPDATES`) os arquivos do release: `latest.yml` (Windows), `latest-mac.yml` (macOS), os instaladores `.exe`, `.zip` e os `.blockmap`. A API serve essa pasta como somente leitura e sem login (são só binários do app).
+**Publicação:** não há nada a fazer. Quando um merge na `main` muda `desktop/`, o workflow `imagens` gera o app como `0.1.<número da execução>` e o servidor passa a servir os arquivos. Gerar uma tag `desktop-v*` não publica no servidor.
 
-- **Windows:** baixa sozinho em segundo plano e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen mostra um aviso na primeira instalação; isso é esperado.
-- **macOS:** a assinatura é *ad-hoc* (sem Apple Developer Program), então o macOS não consegue instalar atualizações sozinho. O app só avisa que há versão nova; instale o novo `.dmg` manualmente. Com o Developer Program (US$ 99/ano) dá para assinar, notarizar e ativar a atualização automática.
+- **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
+- **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.
+- **Primeira instalação:** `<servidor>/updates/ClezarERP.dmg` (Apple Silicon).
+
+O número é o do `package.json` (`0.1`) seguido do número da execução do CI. Para mudar a linha (`0.2`), altere a `version` no `package.json`.
 
 ## Obrigar a atualizar
 

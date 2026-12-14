@@ -20,7 +20,7 @@ describe("GerenteDeAtualizacao", () => {
   it("aponta o feed para <servidor>/updates e verifica na hora e periodicamente", () => {
     vi.useFakeTimers();
     const { atualizador } = falso();
-    const g = new GerenteDeAtualizacao(atualizador, "win32", () => undefined);
+    const g = new GerenteDeAtualizacao(atualizador, true, () => undefined);
 
     g.iniciar("https://erp.ts.net");
     vi.advanceTimersByTime(INTERVALO_VERIFICACAO_MS);
@@ -34,7 +34,7 @@ describe("GerenteDeAtualizacao", () => {
   it("no Windows baixa sozinho e permite reiniciar quando pronta", () => {
     const { atualizador, ouvintes } = falso();
     const emitidos: string[] = [];
-    const g = new GerenteDeAtualizacao(atualizador, "win32", (e) => emitidos.push(e.status));
+    const g = new GerenteDeAtualizacao(atualizador, true, (e) => emitidos.push(e.status));
 
     expect(atualizador.autoDownload).toBe(true);
     ouvintes["update-available"]?.({ version: "1.2.0" });
@@ -45,9 +45,9 @@ describe("GerenteDeAtualizacao", () => {
     expect(atualizador.quitAndInstall).toHaveBeenCalled();
   });
 
-  it("no macOS sem assinatura só avisa e nunca tenta instalar", () => {
+  it("sem atualização automática só avisa e nunca tenta instalar", () => {
     const { atualizador, ouvintes } = falso();
-    const g = new GerenteDeAtualizacao(atualizador, "darwin", () => undefined);
+    const g = new GerenteDeAtualizacao(atualizador, false, () => undefined);
 
     expect(atualizador.autoDownload).toBe(false);
     ouvintes["update-available"]?.({ version: "1.2.0" });
@@ -57,11 +57,21 @@ describe("GerenteDeAtualizacao", () => {
     expect(atualizador.quitAndInstall).not.toHaveBeenCalled();
   });
 
+  it("download que falha tira o aviso de baixando", () => {
+    const { atualizador, ouvintes } = falso();
+    const g = new GerenteDeAtualizacao(atualizador, true, () => undefined);
+
+    ouvintes["update-available"]?.({ version: "1.2.0" });
+    ouvintes["error"]?.();
+
+    expect(g.estado()).toEqual({ status: "nenhuma" });
+  });
+
   it("falha de rede ao verificar não derruba nem muda o estado", async () => {
     const { atualizador } = falso();
     vi.mocked(atualizador.checkForUpdates).mockRejectedValue(new Error("sem rede"));
     const avisos: string[] = [];
-    const g = new GerenteDeAtualizacao(atualizador, "win32", () => undefined, (m) => avisos.push(m));
+    const g = new GerenteDeAtualizacao(atualizador, true, () => undefined, (m) => avisos.push(m));
 
     g.iniciar("https://erp.ts.net");
     await Promise.resolve();

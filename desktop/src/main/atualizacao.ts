@@ -13,9 +13,8 @@ export interface Atualizador {
 export const INTERVALO_VERIFICACAO_MS = 6 * 60 * 60 * 1000;
 
 /**
- * Atualização pelo próprio servidor (<servidor>/updates, na mini PC): o repositório é privado, então os
- * clientes não leem os Releases do GitHub. No Windows baixa e instala sozinho; no macOS sem assinatura
- * só avisa que há versão nova.
+ * Atualização pelo próprio servidor (<servidor>/updates): o repositório é privado, então os clientes não leem os
+ * Releases do GitHub. Com `automatica` (Windows, e macOS com o AtualizadorDoMac) baixa sozinho; sem ela só avisa.
  */
 export class GerenteDeAtualizacao {
   private estadoAtual: EstadoAtualizacao = { status: "nenhuma" };
@@ -24,11 +23,10 @@ export class GerenteDeAtualizacao {
 
   constructor(
     private readonly atualizador: Atualizador,
-    private readonly plataforma: NodeJS.Platform,
+    automatica: boolean,
     private readonly emitir: (estado: EstadoAtualizacao) => void,
     private readonly registrarErro: (mensagem: string) => void = () => undefined,
   ) {
-    const automatica = plataforma === "win32";
     atualizador.autoDownload = automatica;
     atualizador.autoInstallOnAppQuit = automatica;
 
@@ -37,7 +35,11 @@ export class GerenteDeAtualizacao {
       this.definir(automatica ? { status: "baixando", versao } : { status: "manual", versao });
     });
     atualizador.on("update-downloaded", (info) => this.definir({ status: "pronta", versao: info?.version ?? "" }));
-    atualizador.on("error", () => this.registrarErro("Falha ao verificar atualização."));
+    atualizador.on("error", () => {
+      // Sem isso o aviso "Baixando..." ficaria preso até a próxima verificação.
+      if (this.estadoAtual.status === "baixando") this.definir({ status: "nenhuma" });
+      this.registrarErro("Falha ao verificar atualização.");
+    });
   }
 
   estado(): EstadoAtualizacao {
