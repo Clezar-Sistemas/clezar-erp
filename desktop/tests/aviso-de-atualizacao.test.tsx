@@ -26,4 +26,5 @@ test("o aviso fecha e volta quando a situação muda", async () => {
 
   act(() => mudar({ status: "pronta", versao: "0.1.2" }));
   expect(screen.getByRole("button", { name: "Reiniciar e atualizar" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Fechar aviso" })).toBeNull();
 });

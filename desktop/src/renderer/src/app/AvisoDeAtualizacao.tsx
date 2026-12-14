@@ -31,9 +31,12 @@ export function AvisoDeAtualizacao() {
         </>
       )}
       {estado.status === "manual" && <span>Há uma nova versão ({estado.versao}). Peça o novo instalador ao administrador.</span>}
-      <button type="button" aria-label="Fechar aviso" className="cursor-pointer rounded-md p-1 text-suave hover:text-texto" onClick={() => setDispensado(estado.status)}>
-        <IconeFechar className="size-4" />
-      </button>
+      {/* Pronta não fecha: o botão de reiniciar é a saída da tela de atualização obrigatória. */}
+      {estado.status !== "pronta" && (
+        <button type="button" aria-label="Fechar aviso" className="cursor-pointer rounded-md p-1 text-suave hover:text-texto" onClick={() => setDispensado(estado.status)}>
+          <IconeFechar className="size-4" />
+        </button>
+      )}
     </div>
   );
 }
