@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: ver
-        run: sh scripts/mudou.sh desktop docs/openapi infra/instaladores scripts/mudou.sh .github/workflows/desktop.yml
+        run: sh scripts/mudou.sh desktop docs/openapi scripts/mudou.sh .github/workflows/desktop.yml
 
   build-test:
     needs: mudou

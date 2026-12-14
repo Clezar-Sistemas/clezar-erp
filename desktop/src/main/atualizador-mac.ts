@@ -32,15 +32,15 @@ export function lerPublicacao(texto: string): Publicacao | null {
   return { versao, arquivos };
 }
 
-/** O zip desta arquitetura. O nome vem do servidor, então só vale um nome simples, sem caminho. */
+/** O zip desta arquitetura. O nome vem do índice baixado, então só vale um nome simples, sem caminho. */
 export function escolherZip(publicacao: Publicacao, arquitetura: string) {
   const arm = arquitetura === "arm64";
   return publicacao.arquivos.find((a) => /^[\w. -]+\.zip$/.test(a.nome) && !a.nome.includes("..") && a.nome.includes("arm64") === arm);
 }
 
 /**
- * Atualização do macOS sem assinatura da Apple: o atualizador do Electron recusa o app, então este baixa o zip do próprio
- * servidor, confere o sha512 e troca o pacote quando o app fecha. A confiança é no servidor, por HTTPS (ADR 0028).
+ * Atualização do macOS sem assinatura da Apple: o atualizador do Electron recusa o app, então este baixa o zip do
+ * GitHub Release, confere o sha512 e troca o pacote quando o app fecha. A confiança é no repositório, por HTTPS (ADR 0028).
  */
 export class AtualizadorDoMac implements Atualizador {
   autoDownload = true;
@@ -79,7 +79,7 @@ export class AtualizadorDoMac implements Atualizador {
 
   private async verificar(): Promise<void> {
     const r = await this.d.buscar(`${this.feed}/latest-mac.yml`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
-    // Nada publicado no servidor ainda.
+    // Nada publicado ainda.
     if (r.status === 404) return;
     if (!r.ok) throw new Error(`Feed de atualização respondeu ${r.status}.`);
     const publicacao = lerPublicacao(await r.text());

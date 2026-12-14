@@ -19,7 +19,7 @@ export function AvisoDeAtualizacao() {
   return (
     <div
       role="status"
-      className="nao-arrastavel fixed bottom-4 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-borda bg-cartao py-2 pl-4 pr-2 text-sm text-texto shadow-lg"
+      className="nao-arrastavel fixed bottom-20 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-borda bg-cartao py-2 pl-4 pr-2 text-sm text-texto shadow-lg"
     >
       {estado.status === "baixando" && <span>Baixando a versão {estado.versao}...</span>}
       {estado.status === "pronta" && (

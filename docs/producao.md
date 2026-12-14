@@ -8,7 +8,7 @@ Servidor Debian, gerido pelo Portainer, acessível só pelo Tailscale em `https:
 git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
 ```
 
-O workflow `imagens` publica `clezarerp-api`, `clezarerp-db`, `clezarerp-worker` e, quando o desktop muda, `clezarerp-app` no GHCR. O servidor precisa ter a mesma arquitetura do CI (x86-64).
+O workflow `imagens` publica `clezarerp-api`, `clezarerp-db` e `clezarerp-worker` no GHCR, e o app desktop como GitHub Release. O servidor precisa ter a mesma arquitetura do CI (x86-64).
 
 ## 2. Servidor
 
@@ -44,7 +44,7 @@ Alguns roteadores descartam respostas de DNS que apontam para faixas privadas. S
 ## 4. Portainer
 
 1. Em **Registries**, cadastre `ghcr.io` com um token do GitHub com `read:packages`.
-2. **Stacks → Add stack → Repository**, com o nome `clezar-erp`, a URL do repositório, um token de leitura, e o caminho `infra/compose.yaml`.
+2. **Stacks → Add stack → Repository**, com o nome `clezar-erp`, a URL do repositório, um token de leitura, o caminho `infra/compose.yaml` e, em **Repository reference**, `refs/heads/main` (vazio, o Portainer usaria a branch padrão, que é a `develop`).
 3. Preencha as variáveis e guarde uma cópia num cofre de senhas:
 
 | Variável | Valor |
@@ -65,13 +65,11 @@ Opcionais, com o padrão entre parênteses:
 | `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
 | `APP_VERSAO_MINIMA` (vazio) | app desktop mais antigo que isto (ex.: `0.2.0`) fica bloqueado |
 | `APP_LINK_DOWNLOAD` (vazio) | endereço `https` que o botão de baixar abre |
-| `APP_IMAGEM_VERSAO` (`latest`) | qual imagem dos instaladores do app a stack publica em `/updates` |
 | `BACKUP_MANTER` (`14`) | quantos backups de antes da subida ficam guardados |
 | `PULL_POLICY` (`always`) | `always` baixa as imagens a cada subida |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
 | `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
-| `PASTA_UPDATES` (`/srv/clezar-erp/updates`) | instaladores para a atualização do desktop |
 | `WHATSAPP_WORKER_MEMORIA` (`1536m`) | limite de memória do worker |
 | `ARMAZENAMENTO_PROVEDOR` e `R2_*` | R2 por variável, em vez de cadastrar na Administração |
 
@@ -100,8 +98,6 @@ Configure uma vez:
 4. **GitHub → repositório → Settings → Secrets and variables → Actions:** `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` e `PORTAINER_WEBHOOK`.
 
 Sem os três segredos, as imagens são publicadas e o servidor não é tocado.
-
-O pacote `clezarerp-app` precisa aceitar o envio do repositório, uma vez: **GitHub → organização → Packages → clezarerp-app → Package settings → Manage Actions access → Add Repository** `clezar-erp`, papel **Write**.
 
 **Voltar atrás:** troque `VERSAO` pelo `sha-<commit>` anterior (ou uma versão `servidor-v*`) e atualize a stack. Se a versão nova mudou o banco, restaure também o backup:
 

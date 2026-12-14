@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace ClezarERP.Tests.Infra;
 
 /// <summary>API real em memória, falando com o Postgres do container como o papel clezar_app.</summary>
-public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto = 1000, bool bootstrap = true, string? pastaDeUpdates = null, Action<IServiceCollection>? servicos = null, string ambiente = "Development") : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto = 1000, bool bootstrap = true, Action<IServiceCollection>? servicos = null, string ambiente = "Development") : WebApplicationFactory<Program>
 {
     public LogsCapturados Logs { get; } = new();
 
@@ -35,11 +35,6 @@ public sealed class ApiFactory(string connectionString, int limiteAuthPorMinuto 
         builder.UseSetting("Manutencao:FaxinaPeriodica", "false");
         builder.UseSetting("Manutencao:ContasRecorrentes", "false");
         builder.UseSetting("RateLimit:Auth:PorMinuto", limiteAuthPorMinuto.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (pastaDeUpdates is not null)
-        {
-            builder.UseSetting("Updates:Directory", pastaDeUpdates);
-        }
-
         if (bootstrap)
         {
             builder.UseSetting("Bootstrap:Login", AdminLogin);
