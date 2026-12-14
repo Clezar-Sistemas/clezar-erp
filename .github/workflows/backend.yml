@@ -9,38 +9,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Os testes usam Postgres em container e rodam em fila dentro de cada processo;
-  # dividir por assunto em jobs separados paraleliza sem mexer nos testes.
-  testes:
-    name: testes (${{ matrix.fatia }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - fatia: estoque
-            filtro: FullyQualifiedName~ClezarERP.Tests.Estoque
-          - fatia: comum-compras-identidade
-            filtro: FullyQualifiedName~ClezarERP.Tests.Comum|FullyQualifiedName~ClezarERP.Tests.Compras|FullyQualifiedName~ClezarERP.Tests.Identidade
-          # Todo o resto (inclusive assuntos novos) cai aqui, para nenhum teste ficar sem rodar.
-          - fatia: demais
-            filtro: FullyQualifiedName!~ClezarERP.Tests.Estoque&FullyQualifiedName!~ClezarERP.Tests.Comum&FullyQualifiedName!~ClezarERP.Tests.Compras&FullyQualifiedName!~ClezarERP.Tests.Identidade
+  # Roda no Mac (ADR 0029), com o .NET instalado nele. Os testes usam Postgres em container: o Docker precisa estar aberto.
+  build-test:
+    runs-on: [self-hosted, mac-clezar]
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release --filter "${{ matrix.filtro }}"
-
-  # Mantém o nome "build-test" para quem exige esse check na proteção da main.
-  build-test:
-    if: always()
-    needs: testes
-    runs-on: ubuntu-latest
-    steps:
-      - run: test "${{ needs.testes.result }}" = "success"
+      - run: dotnet test --no-build -c Release
