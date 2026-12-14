@@ -83,6 +83,24 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Senha_fraca_e_login_repetido_voltam_no_campo()
+    {
+        var admin = await AdminAsync();
+        var empresa = await CriarEmpresaAsync(admin, "Campos");
+        var login = await CriarUsuarioAsync(admin, empresa.Id);
+
+        async Task ConferirAsync(string comLogin, string senha, HttpStatusCode status, string campo)
+        {
+            var resposta = await admin.PostAsJsonAsync(U("/api/admin/usuarios"), new { nome = "Usuário", login = comLogin, senhaTemporaria = senha, empresaIds = new[] { empresa.Id } });
+            Assert.Equal(status, resposta.StatusCode);
+            Assert.Contains($"\"{campo}\"", await resposta.Content.ReadAsStringAsync());
+        }
+
+        await ConferirAsync("outro.login", "semnumeros", HttpStatusCode.BadRequest, "SenhaTemporaria");
+        await ConferirAsync(login, "Temporaria-789", HttpStatusCode.Conflict, "Login");
+    }
+
+    [Fact]
     public async Task Logo_da_empresa_e_gravada_mantida_chega_na_sessao_e_pode_ser_removida()
     {
         var admin = await AdminAsync();

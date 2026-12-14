@@ -66,7 +66,7 @@ export function UsuariosRotas() {
                 ) : (
                   <>
                     <CampoTexto controle={form.control} nome="login" rotulo="Login" obrigatorio ajuda="Letras, números, ponto, hífen e sublinhado. Não muda depois." transformar={(t) => t.toLowerCase()} />
-                    <CampoTexto controle={form.control} nome="senhaTemporaria" rotulo="Senha temporária" tipo="password" obrigatorio ajuda="Mínimo de 8 caracteres, com letras e números. O usuário troca na primeira entrada." />
+                    <CampoTexto controle={form.control} nome="senhaTemporaria" rotulo="Senha temporária" tipo="password" obrigatorio ajuda="Mínimo de 8 caracteres, com letras e números, sem o login. O usuário troca na primeira entrada." />
                   </>
                 )}
               </SecaoDoFormulario>
