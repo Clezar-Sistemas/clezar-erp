@@ -11,7 +11,7 @@ import { writeFile } from "node:fs/promises";
 import { resultadoDaImpressao, salvarPdf } from "./pdf";
 import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
-import { normalizarServidor } from "./servidor";
+import { normalizarServidor, servidorPadrao } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
 
 const desenvolvimento = !app.isPackaged;
@@ -41,7 +41,7 @@ function origemApp(): string {
 const config = new ConfigLocal(
   join(app.getPath("userData"), "config.json"),
   // Em desenvolvimento, CLEZAR_SERVIDOR (definida no launch.json) evita perguntar o endereço da API a cada execução.
-  desenvolvimento ? (process.env["CLEZAR_SERVIDOR"] ?? null) : null,
+  servidorPadrao(app.isPackaged, import.meta.env.MAIN_VITE_SERVIDOR_PADRAO, process.env["CLEZAR_SERVIDOR"]),
 );
 // Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
 let cofreDisponivel = false;

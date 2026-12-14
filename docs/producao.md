@@ -76,7 +76,7 @@ Faça um backup, publique a nova tag, mude `VERSAO` no Portainer e atualize a st
 
 ## 7. Aplicativo
 
-Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale e informe `https://erp.seudominio.com.br`.
+Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorPadrao` em `desktop/src/main/servidor.ts`; outro endereço no build com `MAIN_VITE_SERVIDOR_PADRAO`, ou em "trocar servidor" no app).
 
 ## 8. Dados
 

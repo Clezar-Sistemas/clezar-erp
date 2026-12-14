@@ -17,7 +17,7 @@ function gravarAtomico(arquivo: string, conteudo: string | Buffer): void {
 }
 
 export class ConfigLocal {
-  /** `padrao`: servidor usado enquanto nenhum foi escolhido (só no desenvolvimento local). */
+  /** `padrao`: servidor usado enquanto nenhum foi escolhido. */
   constructor(
     private readonly arquivo: string,
     private readonly padrao: string | null = null,

@@ -2,6 +2,14 @@ export type ResultadoServidor = { ok: true; url: string } | { ok: false; erro: s
 
 const LOCAIS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+/** Produção (ADR 0027). O app instalado já abre apontado para cá; o build pode trocar com MAIN_VITE_SERVIDOR_PADRAO. */
+const SERVIDOR_DE_PRODUCAO = "https://clezarerp.clezarhub.com.br";
+
+/** Servidor usado enquanto o usuário não escolhe outro. Em desenvolvimento nunca cai na produção. */
+export function servidorPadrao(instalado: boolean, doBuild?: string, doDesenvolvimento?: string): string | null {
+  return instalado ? doBuild || SERVIDOR_DE_PRODUCAO : (doDesenvolvimento ?? null);
+}
+
 /**
  * Valida o endereço do servidor digitado pelo usuário. Exige HTTPS (o tráfego leva senha e tokens),
  * exceto em localhost. Guarda só a origem, sem caminho, credenciais ou query.
