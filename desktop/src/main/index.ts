@@ -209,7 +209,9 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("endereco:cidades", (uf: unknown) => listarCidades(uf));
   canal("whatsapp:ouvir", () => escutaDeWhatsapp.iniciar());
   canal("whatsapp:parar", () => escutaDeWhatsapp.encerrar());
-  canal("atualizacao:estado", () => atualizacao.estado());
+  // Só no dev, que não verifica atualização: CLEZAR_ATUALIZACAO=manual|baixando|pronta mostra o aviso.
+  const simulado = desenvolvimento ? process.env["CLEZAR_ATUALIZACAO"] : undefined;
+  canal("atualizacao:estado", () => (simulado ? { status: simulado, versao: "9.9.9" } : atualizacao.estado()));
   canal("atualizacao:instalar", () => atualizacao.instalar());
 }
 
