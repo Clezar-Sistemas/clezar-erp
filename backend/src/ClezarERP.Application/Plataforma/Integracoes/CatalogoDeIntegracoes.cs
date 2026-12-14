@@ -19,7 +19,7 @@ public sealed class CatalogoDeIntegracoes : ICatalogoDeIntegracoes
             "Armazenamento de imagens",
             "Onde ficam as fotos dos produtos. Ativa, substitui o armazenamento configurado no servidor (ADR 0008).",
             [
-                new("serviceUrl", "Endereço da API (S3)", false, true, "https://{conta}.r2.cloudflarestorage.com"),
+                new("serviceUrl", "Endereço da API (S3)", false, true, "https://{conta}.r2.cloudflarestorage.com. Com /pasta no fim, as imagens vão para essa pasta do bucket."),
                 new("bucket", "Bucket", false, true),
                 new("urlPublica", "Endereço público do bucket", false, true, "Domínio próprio ou r2.dev, com https."),
                 new("accessKeyId", "Access Key ID", true, true),
