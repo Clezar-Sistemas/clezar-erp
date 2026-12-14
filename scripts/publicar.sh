@@ -112,4 +112,6 @@ passo "Atualizando o servidor"
 curl --fail --silent --show-error --max-time 60 -X POST "$webhook"
 mkdir -p "$config"
 [ "$app" -eq 1 ] && echo "$sha" > "$config/app-publicado"
+# Já estão no servidor. Apagados daqui, o Spotlight não oferece as cópias de build no lugar do app instalado.
+rm -rf "$raiz/desktop/dist" "$arquivos"
 echo "Enviado. O Portainer baixa as imagens e recria os contêineres em alguns minutos."
