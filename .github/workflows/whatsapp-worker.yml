@@ -1,6 +1,6 @@
 name: whatsapp-worker
 
-# Só roda na PR: o merge exige PR verde, então repetir na main só gasta minutos.
+# Só roda na PR: o merge exige PR verde, então repetir na main só gasta minutos. Na PR para a develop, só se o worker mudou.
 on:
   pull_request:
 
@@ -9,7 +9,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mudou:
+    runs-on: ubuntu-latest
+    outputs:
+      rodar: ${{ steps.ver.outputs.rodar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: ver
+        run: sh scripts/mudou.sh whatsapp-worker scripts/mudou.sh .github/workflows/whatsapp-worker.yml
+
   build-test:
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.rodar != 'false'"
     runs-on: ubuntu-latest
     env:
       # Os testes usam sessões de mentira: não precisa baixar o Chromium.
@@ -32,6 +45,8 @@ jobs:
   # Garante que a imagem de produção ainda constrói (Chromium do Debian, git para o commit fixo do whatsapp-web.js). Só constrói, não publica.
   imagem:
     name: imagem docker
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.rodar != 'false'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

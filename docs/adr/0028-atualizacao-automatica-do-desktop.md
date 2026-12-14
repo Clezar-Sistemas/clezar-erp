@@ -7,7 +7,7 @@ atualizar o app no macOS, que não tem assinatura da Apple (o atualizador do Ele
 
 ## Decisão
 
-- `scripts/publicar.sh`, num Mac, testa, constrói as imagens para `linux/amd64`, gera o app (`0.1.<número de commits>`)
+- `scripts/publicar.sh`, num Mac, testa, constrói as imagens para `linux/amd64`, gera o app (a `version` do `desktop/package.json`; até 2026-12-14, `0.1.<número de commits>`)
   numa imagem `clezarerp-app`, envia tudo ao GHCR e chama o webhook. O passo `instaladores` da stack copia os arquivos
   para `/updates`. Não depende dos minutos do GitHub Actions, que acabam no plano grátis.
 - A imagem do app tem etiqueta própria (`APP_IMAGEM_VERSAO`, padrão `latest`), independente de `VERSAO`.
@@ -20,8 +20,8 @@ atualizar o app no macOS, que não tem assinatura da Apple (o atualizador do Ele
   Apple (US$ 99 por ano) resolve e dispensa o atualizador próprio.
 - Sem assinatura estável, o macOS pode pedir a senha do Keychain depois de cada atualização.
 - No Windows o app instala em Arquivos de Programas para todos os usuários; instalar e atualizar pede o administrador.
-- Publicar o app é um passo manual, também quando o Actions atualiza o servidor. Sem Actions, os testes que valem são os
-  do próprio script.
+- Com o repositório público (2026-12-14) os minutos não acabam, e o workflow `imagens` passou a gerar e publicar o app no
+  merge: instaladores num executor macOS, imagem num Linux. O `publicar.sh` fica de reserva.
 - A troca só funciona com o app numa pasta em que o usuário pode escrever; fora disso ele apenas avisa.
 - A imagem do servidor é compilada no Mac e não roda nele com fidelidade (o emulador quebra o .NET): o primeiro teste em
   `amd64` de uma publicação é o próprio servidor. Se falhar, volte `VERSAO` para o `sha-` anterior.

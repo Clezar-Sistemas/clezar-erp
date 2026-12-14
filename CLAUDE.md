@@ -29,6 +29,8 @@ Ambiente completo: F5 no VS Code com **Tudo: API (hot reload) + Desktop** (sobe 
 
 Uma vez por clone: `sh scripts/setup-hooks.sh` — hook que bloqueia push na `main`. Tudo entra por branch + PR com CI verde.
 
+**Fluxo.** Trabalho novo sai da `develop` e volta por PR para ela (CI leve: só a parte que mudou; nada é publicado). Fechar versão é uma PR `develop` → `main`, subindo `version` no `desktop/package.json` se o app mudou (`0.2.0`, `0.3.0`); o merge publica servidor e app. Correção urgente: branch a partir da `main`, PR para a `main` (`0.2.1`) e, depois, PR da `main` para a `develop`.
+
 ## Arquitetura
 
 **Contrato OpenAPI é fonte de verdade entre as pontas.** `docs/openapi/openapi.json` é versionado e verificado por `ContratoOpenApiTests`. Mudou endpoint/DTO: rode `ATUALIZAR_CONTRATO=1 dotnet test --filter Contrato_versionado`, depois `npm run gerar:api` no desktop e commite os dois (o CI `contrato.yml` falha se `schema.d.ts` divergir).
