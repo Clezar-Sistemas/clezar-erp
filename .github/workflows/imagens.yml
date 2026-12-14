@@ -1,20 +1,27 @@
 name: imagens
 
-# Publique uma versão do servidor criando a tag: git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
-# Depois, no Portainer, mude VERSAO para 0.1.0 e atualize a stack (docs/producao.md).
+# Push na main: publica `latest` e `sha-<commit>` e avisa o Portainer para atualizar a stack (docs/producao.md).
+# Tag servidor-vX.Y.Z: publica a versão X.Y.Z, sem atualizar nada sozinho.
 on:
   push:
+    branches: [main]
     tags: ["servidor-v*"]
 
 permissions:
   contents: read
   packages: write
 
+# Uma subida de cada vez, na ordem dos merges.
+concurrency:
+  group: imagens-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publicar:
     name: imagem ${{ matrix.nome }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - nome: api
@@ -34,6 +41,37 @@ jobs:
           NOME: ${{ matrix.nome }}
           PASTA: ${{ matrix.pasta }}
         run: |
-          imagem="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-$NOME:${GITHUB_REF_NAME#servidor-v}"
-          docker build -t "$imagem" "$PASTA"
-          docker push "$imagem"
+          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-$NOME"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            etiquetas=("${GITHUB_REF_NAME#servidor-v}")
+          else
+            etiquetas=(latest "sha-${GITHUB_SHA::7}")
+          fi
+          args=()
+          for e in "${etiquetas[@]}"; do args+=(-t "$base:$e"); done
+          docker build "${args[@]}" "$PASTA"
+          for e in "${etiquetas[@]}"; do docker push "$base:$e"; done
+
+  atualizar:
+    name: atualizar o servidor
+    needs: publicar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      # O Portainer só existe no Tailscale: o runner entra na rede durante este job.
+      WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}
+      TS_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+    steps:
+      - name: Avisar que falta configurar
+        if: env.WEBHOOK == '' || env.TS_CLIENT_ID == ''
+        run: echo "::warning::Imagens publicadas, mas o servidor não foi atualizado. Faltam os segredos (docs/producao.md)."
+      - name: Entrar no Tailscale
+        if: env.WEBHOOK != '' && env.TS_CLIENT_ID != ''
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Chamar o webhook do Portainer
+        if: env.WEBHOOK != '' && env.TS_CLIENT_ID != ''
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors --max-time 60 -X POST "$WEBHOOK"

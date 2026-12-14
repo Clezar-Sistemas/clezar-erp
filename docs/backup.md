@@ -9,6 +9,10 @@ O que precisa de cópia (tudo no mini PC de produção, `infra/compose.yaml`):
 | Sessões do WhatsApp | volume `whatsapp_sessoes` | é preciso ler o QR de novo em cada número (equivalem a estar logado: trate como segredo) |
 | Variáveis da stack | Portainer | senhas do banco e `JWT_KEY` (guarde num cofre de senhas, não junto do backup) |
 
+## Backup automático antes de cada atualização
+
+O passo `backup` da stack grava o banco e o volume `dados` no volume `backups` antes das migrations ([producao.md](producao.md)). Fica no mesmo disco do servidor: a cópia externa continua sendo a de baixo.
+
 ## Fazer o backup
 
 ```bash
