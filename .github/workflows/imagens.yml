@@ -29,8 +29,6 @@ jobs:
             pasta: backend
           - nome: db
             pasta: infra/db
-          - nome: worker
-            pasta: whatsapp-worker
     steps:
       - uses: actions/checkout@v7
       - name: Entrar no registro

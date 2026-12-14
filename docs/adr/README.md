@@ -29,5 +29,6 @@
 - [0027 Produção com Portainer, domínio próprio e Tailscale](0027-producao-portainer-traefik.md)
 - [0028 Atualização automática do app desktop](0028-atualizacao-automatica-do-desktop.md)
 - [0029 Executor do GitHub Actions no Mac](0029-executor-do-actions-no-mac.md)
+- [0030 Worker do WhatsApp em repositório próprio](0030-worker-do-whatsapp-em-repositorio-proprio.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

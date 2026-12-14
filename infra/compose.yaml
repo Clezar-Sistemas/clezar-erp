@@ -161,7 +161,8 @@ services:
   # o worker se recusa a subir sem ele). Cada número conectado é um Chromium inteiro: meça a memória antes de ligar mais de um.
   whatsapp-worker:
     profiles: ["whatsapp"]
-    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-worker:${VERSAO}
+    # Repositório próprio, com versão própria (ADR 0030).
+    image: ${WHATSAPP_WORKER_IMAGEM:-ghcr.io/charlesclezar/whatsapp-worker:1.0.0}
     pull_policy: ${PULL_POLICY:-always}
     init: true # o Chromium deixa processos filhos para trás; o init os recolhe
     restart: unless-stopped

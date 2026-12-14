@@ -78,13 +78,19 @@ As fotos dos produtos de exemplo são endereços diretos do picsum.photos (preci
 - Tinha o container antigo `clezar-dev-db` (porta 5433, de versões anteriores deste passo a passo)? Pode remover: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
 
 ## WhatsApp automático
-O F5 sobe também o worker Node ([whatsapp-worker/README.md](whatsapp-worker/README.md)): as duas opções **Tudo** incluem a configuração **Worker do WhatsApp**, que roda `scripts/worker-dev.sh` (na primeira vez ele instala as dependências). Para rodar sem o VS Code:
+O worker mora em [outro repositório](https://github.com/CharlesClezar/whatsapp-worker) ([ADR 0030](docs/adr/0030-worker-do-whatsapp-em-repositorio-proprio.md)). Clone uma vez ao lado deste:
+
+```bash
+gh repo clone CharlesClezar/whatsapp-worker ../whatsapp-worker
+```
+
+O F5 sobe também o worker: as duas opções **Tudo** incluem a configuração **Worker do WhatsApp**, que roda `scripts/worker-dev.sh` (na primeira vez ele instala as dependências). Para rodar sem o VS Code:
 
 ```bash
 scripts/worker-dev.sh
 ```
 
-O script usa o Chrome, Brave ou Chromium instalado (ou o caminho em `CHROMIUM_PATH`). Use **só um número secundário**: as sessões salvas em `whatsapp-worker/dados/` são reabertas a cada F5.
+O script usa o Chrome, Brave ou Chromium instalado (ou o caminho em `CHROMIUM_PATH`). Use **só um número secundário**: as sessões salvas em `../whatsapp-worker/dados/` são reabertas a cada F5.
 
 ## Fluxo de trabalho
 

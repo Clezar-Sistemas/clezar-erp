@@ -8,7 +8,7 @@ Servidor Debian, gerido pelo Portainer, acessível só pelo Tailscale em `https:
 git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
 ```
 
-O workflow `imagens` publica `clezarerp-api`, `clezarerp-db` e `clezarerp-worker` no GHCR. O servidor precisa ter a mesma arquitetura do CI (x86-64).
+O workflow `imagens` publica `clezarerp-api` e `clezarerp-db` no GHCR (o worker do WhatsApp tem repositório e versão próprios, [ADR 0030](adr/0030-worker-do-whatsapp-em-repositorio-proprio.md)). O servidor precisa ter a mesma arquitetura do CI (x86-64).
 
 ## 2. Servidor
 
@@ -73,6 +73,7 @@ Opcionais, com o padrão entre parênteses:
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
 | `PASTA_UPDATES` (`/srv/clezar-erp/updates`) | instaladores para a atualização do desktop |
 | `WHATSAPP_WORKER_MEMORIA` (`1536m`) | limite de memória do worker |
+| `WHATSAPP_WORKER_IMAGEM` (`ghcr.io/charlesclezar/whatsapp-worker:1.0.0`) | versão do worker |
 | `ARMAZENAMENTO_PROVEDOR` e `R2_*` | R2 por variável, em vez de cadastrar na Administração |
 
 Para o worker do WhatsApp: `COMPOSE_PROFILES=whatsapp`, `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO`.
