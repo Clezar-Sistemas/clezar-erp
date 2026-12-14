@@ -29,7 +29,7 @@ O repositório é privado, então os apps consultam o próprio servidor, em `<se
 **Publicação:** pelo `scripts/publicar.sh` ([producao.md](producao.md)). Ele gera o app como `0.1.<número de commits>` quando `desktop/` mudou desde a última publicação (`--app` força) e o leva ao servidor. Para mudar a linha (`0.2`), altere a `version` no `package.json`. A tag `desktop-v*` não publica no servidor.
 
 - **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
-- **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa.
+- **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.
 - **Primeira instalação:** `<servidor>/updates/ClezarERP.dmg` (Apple Silicon).
 
 ## Obrigar a atualizar

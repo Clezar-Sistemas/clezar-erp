@@ -18,7 +18,7 @@ atualizar o app no macOS, que não tem assinatura da Apple (o atualizador do Ele
 
 - A integridade é conferida, mas não a autoria: quem controlar o servidor ou o CI consegue entregar um app. Assinar pela
   Apple (US$ 99 por ano) resolve e dispensa o atualizador próprio.
-- O app não usa o Keychain (ADR 0003): sem assinatura estável, o macOS pediria a senha depois de cada atualização.
+- Sem assinatura estável, o macOS pode pedir a senha do Keychain depois de cada atualização.
 - No Windows o app instala em Arquivos de Programas para todos os usuários; instalar e atualizar pede o administrador.
 - Publicar o app é um passo manual, também quando o Actions atualiza o servidor. Sem Actions, os testes que valem são os
   do próprio script.

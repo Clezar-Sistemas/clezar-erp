@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { BrowserWindow, app, dialog, ipcMain, nativeImage, session, shell, type IpcMainInvokeEvent } from "electron";
+import { BrowserWindow, app, dialog, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
 import type { RequisicaoApi, ResultadoAcao } from "@comum/tipos";
 import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
 import { autoUpdater } from "electron-updater";
@@ -47,7 +47,16 @@ const config = new ConfigLocal(
   // Em desenvolvimento, CLEZAR_SERVIDOR (definida no launch.json) evita perguntar o endereço da API a cada execução.
   servidorPadrao(app.isPackaged, import.meta.env.MAIN_VITE_SERVIDOR_PADRAO, process.env["CLEZAR_SERVIDOR"]),
 );
-const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.token"));
+// Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
+let cofreDisponivel = false;
+const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.bin"), {
+  disponivel: () => cofreDisponivel,
+  cifrar: (texto) => safeStorage.encryptStringAsync(texto),
+  decifrar: async (dados) => {
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(dados);
+    return { texto: result, recifrar: shouldReEncrypt };
+  },
+});
 
 let sessao: GerenteDeSessao;
 const localizador = new Localizador(fetch, app.getVersion());
@@ -281,6 +290,7 @@ app.on("second-instance", () => {
 });
 
 app.whenReady().then(async () => {
+  cofreDisponivel = await safeStorage.isAsyncEncryptionAvailable();
   sessao = criarSessao();
   protegerSessaoDoNavegador();
   // A janela não espera o servidor: com ele lento ou fora do ar, o app ficava até 30 s sem aparecer.

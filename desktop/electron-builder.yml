@@ -49,8 +49,7 @@ nsis:
 # Reduz a superfície de ataque do binário do Electron.
 electronFuses:
   runAsNode: false
-  # Ligado, o Chromium pede a senha do Keychain no macOS sem assinatura. A sessão do app não usa cookies.
-  enableCookieEncryption: false
+  enableCookieEncryption: true
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
