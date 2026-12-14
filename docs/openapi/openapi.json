@@ -12659,6 +12659,35 @@
         }
       }
     },
+    "/api/versao": {
+      "get": {
+        "tags": [
+          "Versao"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersaoDoDesktop"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersaoDoDesktop"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersaoDoDesktop"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/whatsapp/numeros": {
       "get": {
         "tags": [
@@ -24788,6 +24817,27 @@
           }
         }
       },
+      "VersaoDoDesktop": {
+        "required": [
+          "versaoMinima",
+          "linkDeDownload"
+        ],
+        "type": "object",
+        "properties": {
+          "versaoMinima": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkDeDownload": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "VincularRequest": {
         "required": [
           "baixaIds"
@@ -24925,6 +24975,9 @@
     },
     {
       "name": "Vendas"
+    },
+    {
+      "name": "Versao"
     },
     {
       "name": "Whatsapp"

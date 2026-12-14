@@ -13,6 +13,7 @@ import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor, servidorPadrao } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
+import { consultarVersao } from "./versao";
 
 const desenvolvimento = !app.isPackaged;
 
@@ -138,10 +139,25 @@ async function servidorDisponivel(): Promise<boolean> {
   return true;
 }
 
+/** Último link de download informado pelo servidor: o renderer só pede para abrir, não escolhe o endereço. */
+let linkDeDownload = "";
+
+async function versaoExigida() {
+  const base = config.servidor();
+  if (!base) return null;
+  const situacao = await consultarVersao(base, app.getVersion());
+  if (situacao) linkDeDownload = situacao.link;
+  return situacao;
+}
+
 /** `restauracao`: a sessão anterior ainda sendo retomada. O renderer só recebe o estado depois, para não piscar o login. */
 function registrarCanais(restauracao: Promise<unknown>): void {
   canal("servidor:definir", (url: unknown) => definirServidor(url));
   canal("servidor:disponivel", () => servidorDisponivel());
+  canal("servidor:versao", () => versaoExigida());
+  canal("servidor:baixar", async () => {
+    if (linkDeDownload) await shell.openExternal(linkDeDownload);
+  });
   canal("sessao:estado", async () => {
     await restauracao;
     return sessao.estado();

@@ -9,7 +9,7 @@ import { useAbas } from "@/app/navegacao";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { IconeEsquerda } from "@/shared/ui/icones";
 import { ToggleTema } from "@/app/ToggleTema";
-import type { EstadoSessao } from "@comum/tipos";
+import type { EstadoSessao, SituacaoDaVersao } from "@comum/tipos";
 
 const ponte = () => window.clezar;
 
@@ -66,6 +66,36 @@ export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor:
           <p role="status" className="mt-1 text-sm text-suave">
             Aguardando {servidor} responder. Assim que ele subir, você segue para o login.
           </p>
+          <button type="button" className="mt-6 text-sm text-tinta underline" onClick={aoTrocarServidor}>
+            Trocar servidor
+          </button>
+        </div>
+      </CartaoDeEntrada>
+    </main>
+  );
+}
+
+/** O servidor não aceita mais esta versão: nada do sistema abre até atualizar. */
+export function AtualizacaoObrigatoria({ situacao, aoTrocarServidor }: { situacao: SituacaoDaVersao; aoTrocarServidor: () => void }) {
+  return (
+    <main className="relative isolate flex h-full items-center justify-center p-6">
+      <Cenario />
+      <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
+      <ToggleTema className="absolute right-4 top-4" />
+      <CartaoDeEntrada>
+        <div className="flex flex-col items-center text-center">
+          <Marca className="text-3xl" />
+          <h1 className="mt-4 text-base font-medium">Atualize o ClezarERP</h1>
+          <p className="mt-1 text-sm text-suave">
+            Você está na versão {situacao.atual} e o servidor exige a {situacao.minima} ou mais nova. Instale a nova e abra o app de novo.
+          </p>
+          {situacao.link ? (
+            <Button className="mt-6" onClick={() => void window.clezar.servidor.baixarNovaVersao()}>
+              Baixar a versão nova
+            </Button>
+          ) : (
+            <p className="mt-6 text-sm font-medium">Peça o novo instalador ao administrador.</p>
+          )}
           <button type="button" className="mt-6 text-sm text-tinta underline" onClick={aoTrocarServidor}>
             Trocar servidor
           </button>

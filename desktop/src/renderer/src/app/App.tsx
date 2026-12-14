@@ -91,7 +91,8 @@ import { VendasDoDia } from "@/features/vendas/painel/VendasDoDia";
 import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
-import { ConectandoAoServidor, AbrindoOSistema, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
+import { useVersaoExigida } from "@/app/useVersaoExigida";
+import { ConectandoAoServidor, AbrindoOSistema, AtualizacaoObrigatoria, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
 import type { EstadoSessao } from "@comum/tipos";
 
 const DESENVOLVIMENTO = import.meta.env.DEV;
@@ -145,11 +146,15 @@ function Sessao() {
 
   const servidorNoAr = useServidorDisponivel(estado?.servidor ?? null, Boolean(estado && estado.servidor && !estado.autenticado && !editandoServidor));
 
+  const versaoExigida = useVersaoExigida(estado?.servidor ?? null);
+
   if (!estado) return <AbrindoOSistema />;
 
   let tela;
   if (!estado.servidor || editandoServidor) {
     tela = <ConfigurarServidor servidorAtual={estado.servidor} aoVoltar={estado.servidor ? () => setEditandoServidor(false) : undefined} />;
+  } else if (versaoExigida) {
+    tela = <AtualizacaoObrigatoria situacao={versaoExigida} aoTrocarServidor={() => setEditandoServidor(true)} />;
   } else if (!estado.autenticado && !servidorNoAr) {
     tela = <ConectandoAoServidor servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
   } else if (!estado.autenticado) {
