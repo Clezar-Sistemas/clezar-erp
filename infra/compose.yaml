@@ -1,5 +1,5 @@
 # Produção: stack do Portainer lida deste repositório (docs/producao.md, ADR 0027). As variáveis são preenchidas no Portainer.
-# As imagens são publicadas pelo CI a cada tag servidor-v*; VERSAO escolhe qual roda.
+# O CI publica as imagens a cada push na main (`latest` e `sha-…`) e a cada tag servidor-v*; VERSAO escolhe qual roda.
 # O nome da stack no Portainer precisa ser clezar-erp: os volumes e os scripts de backup dependem dele.
 name: clezar-erp
 
@@ -36,6 +36,7 @@ services:
 
   db:
     image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-db:${VERSAO:?defina VERSAO}
+    pull_policy: ${PULL_POLICY:-always}
     restart: unless-stopped
     environment:
       POSTGRES_USER: clezar_owner
@@ -51,14 +52,33 @@ services:
       retries: 5
     networks: [interna]
 
-  # Aplica as migrations com o dono do schema e termina. A API só sobe depois que ela conclui com sucesso.
-  migrar:
-    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-api:${VERSAO}
-    command: ["--migrar"]
+  # Antes de qualquer migration, copia o banco e o volume `dados` para o volume `backups` e termina. Protege de uma
+  # atualização ruim; não protege de defeito no disco.
+  backup:
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-db:${VERSAO}
+    pull_policy: ${PULL_POLICY:-always}
+    entrypoint: ["backup-antes-de-migrar"]
     restart: "no"
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      PGPASSWORD: ${DB_OWNER_PASSWORD}
+      BACKUP_MANTER: ${BACKUP_MANTER:-14}
+    volumes:
+      - backups:/backups
+      - dados:/dados:ro
+    networks: [interna]
+
+  # Aplica as migrations com o dono do schema e termina. A API só sobe depois que ela conclui com sucesso.
+  migrar:
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-api:${VERSAO}
+    pull_policy: ${PULL_POLICY:-always}
+    command: ["--migrar"]
+    restart: "no"
+    depends_on:
+      backup:
+        condition: service_completed_successfully
     environment:
       ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_owner;Password=${DB_OWNER_PASSWORD}
       Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
@@ -66,6 +86,7 @@ services:
 
   api:
     image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-api:${VERSAO}
+    pull_policy: ${PULL_POLICY:-always}
     restart: unless-stopped
     depends_on:
       migrar:
@@ -126,6 +147,7 @@ services:
   whatsapp-worker:
     profiles: ["whatsapp"]
     image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-worker:${VERSAO}
+    pull_policy: ${PULL_POLICY:-always}
     init: true # o Chromium deixa processos filhos para trás; o init os recolhe
     restart: unless-stopped
     depends_on:
@@ -155,6 +177,7 @@ networks:
   interna:
 
 volumes:
+  backups:
   certificados:
   pgdata:
   dados:

@@ -20,6 +20,19 @@ O workflow `imagens` publica `clezarerp-api`, `clezarerp-db` e `clezarerp-worker
 4. Publique o Portainer na rede do Tailscale (ligue MagicDNS e HTTPS no painel do Tailscale):
    `tailscale serve --bg --https=9443 https+insecure://localhost:9443`
 5. Crie logo o administrador do Portainer. Se demorar, ele se bloqueia e é preciso reiniciar o contêiner.
+6. Depois que a stack estiver no ar, o Portainer pode responder num domínio próprio pelo Traefik. Crie o registro `A` (passo 3) e recrie o contêiner; os dados ficam no volume `portainer_data`. O `--trusted-origins` exige o `https://`.
+
+```bash
+sudo docker rm -f portainer
+sudo docker run -d --name portainer --restart=unless-stopped --network clezar-erp_interna \
+  -p 127.0.0.1:9443:9443 -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data \
+  -l 'traefik.enable=true' \
+  -l 'traefik.http.routers.portainer.rule=Host(`portainer.exemplo.com.br`)' \
+  -l 'traefik.http.routers.portainer.entrypoints=https' \
+  -l 'traefik.http.routers.portainer.tls.certresolver=cloudflare' \
+  -l 'traefik.http.services.portainer.loadbalancer.server.port=9000' \
+  portainer/portainer-ce:lts --http-enabled --trusted-origins=https://portainer.exemplo.com.br
+```
 
 ## 3. Cloudflare
 
@@ -50,6 +63,8 @@ Opcionais, com o padrão entre parênteses:
 | Variável | Para quê |
 |---|---|
 | `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
+| `BACKUP_MANTER` (`14`) | quantos backups de antes da subida ficam guardados |
+| `PULL_POLICY` (`always`) | `always` baixa as imagens a cada subida |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
 | `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
@@ -72,7 +87,24 @@ Detalhes e restauração em [backup.md](backup.md).
 
 ## 6. Atualizar
 
-Faça um backup, publique a nova tag, mude `VERSAO` no Portainer e atualize a stack (**Pull and redeploy**).
+Cada push na `main` publica as imagens (`latest` e `sha-<commit>`) e atualiza o servidor sozinho. Antes das migrations, o passo `backup` copia o banco e a pasta `dados` para o volume `backups` (os 14 mais recentes); se falhar, a atualização para.
+
+Configure uma vez:
+
+1. **Portainer → stack:** `VERSAO=latest`, ligue **Create a Webhook** e copie o endereço.
+2. **Tailscale → Access controls:** acrescente `"tagOwners": { "tag:ci": ["autogroup:admin"] }`.
+3. **Tailscale → Settings → OAuth clients:** crie um com a permissão **Auth Keys** (write) e a tag `tag:ci`.
+4. **GitHub → repositório → Settings → Secrets and variables → Actions:** `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` e `PORTAINER_WEBHOOK`.
+
+Sem os três segredos, as imagens são publicadas e o servidor não é tocado.
+
+**Voltar atrás:** troque `VERSAO` pelo `sha-<commit>` anterior (ou uma versão `servidor-v*`) e atualize a stack. Se a versão nova mudou o banco, restaure também o backup:
+
+```bash
+sudo ls /var/lib/docker/volumes/clezar-erp_backups/_data
+```
+
+Use `scripts/restaurar-backup.sh db <arquivo>` com a API parada ([backup.md](backup.md)).
 
 ## 7. Aplicativo
 
