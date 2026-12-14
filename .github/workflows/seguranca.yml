@@ -11,25 +11,21 @@ concurrency:
 
 jobs:
   gitleaks:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, mac-clezar]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: gitleaks
         run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz gitleaks
-          ./gitleaks detect --source . --redact --verbose
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --redact --verbose
   dependencias-vulneraveis:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, mac-clezar]
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
       - name: Pacotes NuGet vulneráveis
         run: |
           dotnet restore
@@ -39,7 +35,7 @@ jobs:
   # Pacotes de produção do npm. O desktop não tem nada hoje, então qualquer "alto" quebra o job. O worker herda alertas "altos" sem correção
   # da cadeia whatsapp-web.js > puppeteer (ver o README do worker): só "crítico" bloqueia, e o relatório completo aparece no log.
   npm-audit:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, mac-clezar]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,7 +55,7 @@ jobs:
   # o resto aparece no log sem travar o merge (a imagem base é atualizada pelo Dependabot).
   imagens:
     name: imagem (${{ matrix.imagem }})
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, mac-clezar]
     strategy:
       fail-fast: false
       matrix:

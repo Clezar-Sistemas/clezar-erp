@@ -95,11 +95,18 @@ Cada push na `main` publica as imagens (`latest` e `sha-<commit>`) e atualiza o 
 Configure uma vez:
 
 1. **Portainer → stack:** `VERSAO=latest`, ligue **Create a Webhook** e copie o endereço.
-2. **Tailscale → Access controls:** acrescente `"tagOwners": { "tag:ci": ["autogroup:admin"] }`.
-3. **Tailscale → Settings → OAuth clients:** crie um com a permissão **Auth Keys** (write) e a tag `tag:ci`.
-4. **GitHub → repositório → Settings → Secrets and variables → Actions:** `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` e `PORTAINER_WEBHOOK`.
+2. **GitHub → repositório → Settings → Secrets and variables → Actions:** `PORTAINER_WEBHOOK`.
+3. **No Mac, o executor** (ADR 0029): baixe em *Settings → Actions → Runners → New self-hosted runner*, registre com a etiqueta `mac-clezar` e instale como serviço:
 
-Sem os três segredos, as imagens são publicadas e o servidor não é tocado.
+```bash
+./config.sh --url https://github.com/<organização>/<repositório> --token <token da tela> --labels mac-clezar
+```
+
+```bash
+./svc.sh install && ./svc.sh start
+```
+
+Sem o segredo, as imagens são publicadas e o servidor não é tocado. Com o Mac desligado, o merge fica na fila.
 
 **Voltar atrás:** troque `VERSAO` pelo `sha-<commit>` anterior (ou uma versão `servidor-v*`) e atualize a stack. Se a versão nova mudou o banco, restaure também o backup:
 
