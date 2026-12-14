@@ -22,9 +22,13 @@ jobs:
             filtro: FullyQualifiedName~ClezarERP.Tests.Estoque
           - fatia: comum-compras-identidade
             filtro: FullyQualifiedName~ClezarERP.Tests.Comum|FullyQualifiedName~ClezarERP.Tests.Compras|FullyQualifiedName~ClezarERP.Tests.Identidade
+          - fatia: financeiro
+            filtro: FullyQualifiedName~ClezarERP.Tests.Financeiro
+          - fatia: vendas-encomendas-fichas
+            filtro: FullyQualifiedName~ClezarERP.Tests.Vendas|FullyQualifiedName~ClezarERP.Tests.Encomendas|FullyQualifiedName~ClezarERP.Tests.Fichas
           # Todo o resto (inclusive assuntos novos) cai aqui, para nenhum teste ficar sem rodar.
           - fatia: demais
-            filtro: FullyQualifiedName!~ClezarERP.Tests.Estoque&FullyQualifiedName!~ClezarERP.Tests.Comum&FullyQualifiedName!~ClezarERP.Tests.Compras&FullyQualifiedName!~ClezarERP.Tests.Identidade
+            filtro: FullyQualifiedName!~ClezarERP.Tests.Estoque&FullyQualifiedName!~ClezarERP.Tests.Comum&FullyQualifiedName!~ClezarERP.Tests.Compras&FullyQualifiedName!~ClezarERP.Tests.Identidade&FullyQualifiedName!~ClezarERP.Tests.Financeiro&FullyQualifiedName!~ClezarERP.Tests.Vendas&FullyQualifiedName!~ClezarERP.Tests.Encomendas&FullyQualifiedName!~ClezarERP.Tests.Fichas
     defaults:
       run:
         working-directory: backend
