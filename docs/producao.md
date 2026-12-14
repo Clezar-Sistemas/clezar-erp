@@ -55,7 +55,7 @@ Opcionais, com o padrão entre parênteses:
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
 | `PASTA_UPDATES` (`/srv/clezar-erp/updates`) | instaladores para a atualização do desktop |
 | `WHATSAPP_WORKER_MEMORIA` (`1536m`) | limite de memória do worker |
-| `ARMAZENAMENTO_PROVEDOR` (`Local`) e `R2_*` | fotos de produto no Cloudflare R2 |
+| `ARMAZENAMENTO_PROVEDOR` e `R2_*` | R2 por variável, em vez de cadastrar na Administração |
 
 Para o worker do WhatsApp: `COMPOSE_PROFILES=whatsapp`, `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO`.
 
@@ -79,6 +79,8 @@ Faça um backup, publique a nova tag, mude `VERSAO` no Portainer e atualize a st
 Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorPadrao` em `desktop/src/main/servidor.ts`; outro endereço no build com `MAIN_VITE_SERVIDOR_PADRAO`, ou em "trocar servidor" no app).
 
 ## 8. Dados
+
+Antes de qualquer imagem, cadastre o **Cloudflare R2** em Administração → Integrações: sem ele o envio é recusado ([ADR 0008](adr/0008-armazenamento-de-imagens.md)).
 
 Cadastre a empresa, os usuários, as contas bancárias (com o saldo de hoje), os meios de pagamento e as categorias. Depois, traga os produtos em Estoque → Criar produtos em lote → Importar planilha (com o saldo contado, sem as peças que estão com revendedores).
 

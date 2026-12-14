@@ -101,15 +101,18 @@ public sealed class IntegracoesEJobsTests(PostgresFixture postgres) : IAsyncLife
     [Fact]
     public async Task Cloudflare_ativo_passa_a_ser_o_armazenamento_das_imagens()
     {
-        var armazenamento = _api.Services.GetRequiredService<IArmazenamentoDeImagens>();
-        Assert.EndsWith("/imagens/e/a.jpg", armazenamento.UrlDe("e/a.jpg"), StringComparison.Ordinal);
+        // Só fora do desenvolvimento o R2 cadastrado vale (ADR 0008).
+        using var api = new ApiFactory(postgres.ConnectionStringApp, ambiente: "Production");
+        using var admin = await new Cenario(api).AdminAsync();
+        var armazenamento = api.Services.GetRequiredService<IArmazenamentoDeImagens>();
+        Assert.Equal("", armazenamento.UrlDe("e/a.jpg"));
 
-        (await _admin.PutAsJsonAsync(U("/api/admin/integracoes/cloudflare-r2"), new { ativo = true, valores = CamposDoR2 })).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync(U("/api/admin/integracoes/cloudflare-r2"), new { ativo = true, valores = CamposDoR2 })).EnsureSuccessStatusCode();
         Assert.Equal("https://fotos.exemplo.com/e/a.jpg", armazenamento.UrlDe("e/a.jpg"));
 
-        var atual = await _admin.GetFromJsonAsync<JsonElement>(U("/api/admin/integracoes/cloudflare-r2"));
-        (await _admin.PutAsJsonAsync(U("/api/admin/integracoes/cloudflare-r2"), new { ativo = false, valores = new { }, versao = atual.GetProperty("versao").GetUInt32() })).EnsureSuccessStatusCode();
-        Assert.EndsWith("/imagens/e/a.jpg", armazenamento.UrlDe("e/a.jpg"), StringComparison.Ordinal);
+        var atual = await admin.GetFromJsonAsync<JsonElement>(U("/api/admin/integracoes/cloudflare-r2"));
+        (await admin.PutAsJsonAsync(U("/api/admin/integracoes/cloudflare-r2"), new { ativo = false, valores = new { }, versao = atual.GetProperty("versao").GetUInt32() })).EnsureSuccessStatusCode();
+        Assert.Equal("", armazenamento.UrlDe("e/a.jpg"));
     }
 
     [Fact]
