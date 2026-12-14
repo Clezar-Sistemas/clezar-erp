@@ -63,7 +63,7 @@ As fotos dos produtos de exemplo são endereços diretos do picsum.photos (preci
 |---|---|
 | **API (hot reload)** | `dotnet watch`: salvou um `.cs`, a API se atualiza sozinha. |
 | **API (debugger)** | Debugger do .NET com breakpoints (sem hot reload). |
-| **Desktop (Electron, hot reload)** | O app com recarga automática; breakpoints no processo principal. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento. |
+| **Desktop (Electron, hot reload)** | O app com recarga automática; breakpoints no processo principal. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento. Para ver o aviso de nova versão: `CLEZAR_ATUALIZACAO=manual npm run dev` (ou `baixando`, `pronta`). |
 | **Worker do WhatsApp** | O worker do WhatsApp automático (porta 3110), com breakpoints. |
 | **Tudo: API (hot reload) + Desktop** | API, app e worker juntos, com hot reload. |
 | **Tudo: API (debugger) + Desktop** | API, app e worker juntos, com debugger na API. |

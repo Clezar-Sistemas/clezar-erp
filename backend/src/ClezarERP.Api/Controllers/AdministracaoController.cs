@@ -1,6 +1,7 @@
 using ClezarERP.Api.Infraestrutura.Idempotencia;
 using ClezarERP.Api.Infraestrutura.Seguranca;
 using ClezarERP.Application.Identidade.Administracao;
+using ClezarERP.Application.Identidade.Auth;
 using ClezarERP.Application.Comum.Listagem;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -91,6 +92,13 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
         return ValidationProblem(ModelState);
     }
 
+    /// <summary>Erro com o nome do campo, para a tela mostrá-lo embaixo dele.</summary>
+    private ActionResult ErroNoCampo(string campo, string mensagem, int status)
+    {
+        ModelState.AddModelError(campo, mensagem);
+        return ValidationProblem(statusCode: status, modelStateDictionary: ModelState);
+    }
+
     private ActionResult<T> Responder<T>(ResultadoAdmin<T> resultado) =>
         resultado.Sucesso
             ? Ok(resultado.Valor)
@@ -98,9 +106,9 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
             {
                 FalhaAdmin.NaoEncontrado => NotFound(),
                 FalhaAdmin.LogoInvalida => Problem(title: "Logo inválida: use JPEG, PNG ou WebP de até 512 KB.", statusCode: StatusCodes.Status400BadRequest),
-                FalhaAdmin.LoginEmUso => Problem(title: "Login já em uso.", statusCode: StatusCodes.Status409Conflict),
+                FalhaAdmin.LoginEmUso => ErroNoCampo("Login", "Login já em uso.", StatusCodes.Status409Conflict),
                 FalhaAdmin.UsuarioAdministrador => Problem(title: "Conta de administrador não tem empresa e não pode ser desativada.", statusCode: StatusCodes.Status409Conflict),
-                FalhaAdmin.SenhaFraca => Problem(title: "Senha temporária fraca.", statusCode: StatusCodes.Status400BadRequest),
+                FalhaAdmin.SenhaFraca => ErroNoCampo("SenhaTemporaria", $"A senha precisa de ao menos {PoliticaDeSenha.TamanhoMinimo} caracteres, com letras e números, e sem o login.", StatusCodes.Status400BadRequest),
                 _ => Problem(title: "Empresa inválida.", statusCode: StatusCodes.Status400BadRequest),
             };
 }

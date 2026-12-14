@@ -30,7 +30,7 @@ O repositório é privado, então os apps consultam o próprio servidor, em `<se
 
 - **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
 - **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.
-- **Primeira instalação:** `<servidor>/updates/ClezarERP.dmg` (Apple Silicon).
+- **Primeira instalação:** `<servidor>/updates/ClezarERP.dmg` (Apple Silicon) ou `<servidor>/updates/ClezarERP-Setup.exe` (Windows). São os links dos botões de baixar do app; `APP_LINK_DOWNLOAD` na stack troca o da tela de atualização obrigatória.
 
 ## Obrigar a atualizar
 

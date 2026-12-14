@@ -18,9 +18,12 @@ copiar() {
 for arquivo in *.zip *.exe *.blockmap; do
   [ -e "$arquivo" ] && copiar "$arquivo" "$arquivo"
 done
-# O .dmg da primeira instalação tem nome fixo, para o link de download não mudar.
+# Os instaladores de download têm nome fixo, para o link do app não mudar. O .exe com a versão continua: o latest.yml aponta para ele.
 for arquivo in *.dmg; do
   [ -e "$arquivo" ] && copiar "$arquivo" ClezarERP.dmg
+done
+for arquivo in *.exe; do
+  [ -e "$arquivo" ] && copiar "$arquivo" ClezarERP-Setup.exe
 done
 # Os índices por último: só apontam para arquivos que já chegaram.
 for arquivo in latest*.yml; do
@@ -30,6 +33,6 @@ done
 # Versões anteriores do app (só arquivos com o nome dele).
 for arquivo in "$destino"/ClezarERP*; do
   nome="${arquivo##*/}"
-  [ -e "$arquivo" ] && [ "$nome" != ClezarERP.dmg ] && [ ! -e "$nome" ] && rm -f "$arquivo"
+  [ -e "$arquivo" ] && [ "$nome" != ClezarERP.dmg ] && [ "$nome" != ClezarERP-Setup.exe ] && [ ! -e "$nome" ] && rm -f "$arquivo"
 done
 echo "Instaladores publicados."

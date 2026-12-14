@@ -14,6 +14,12 @@ export function menorQue(atual: string, minima: string): boolean {
   return i >= 0 && a[i]! < m[i]!;
 }
 
+/** O instalador que o próprio servidor publica em /updates (infra/instaladores). Vazio onde não há instalador. */
+export function instaladorNoServidor(servidor: string, plataforma: string): string {
+  const nome = plataforma === "darwin" ? "ClezarERP.dmg" : plataforma === "win32" ? "ClezarERP-Setup.exe" : "";
+  return nome ? `${servidor}/updates/${nome}` : "";
+}
+
 /** Pergunta ao servidor a versão mínima. `null` quando não deu para perguntar (tentar de novo). */
 export async function consultarVersao(servidor: string, atual: string, buscar: Buscar = fetch): Promise<SituacaoDaVersao | null> {
   try {

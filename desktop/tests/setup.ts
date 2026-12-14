@@ -24,3 +24,8 @@ if (typeof window !== "undefined" && !window.matchMedia) {
     removeEventListener: () => undefined,
   })) as unknown as typeof window.matchMedia;
 }
+
+// O jsdom também não rola: o encaixe da rolagem contínua dispara por tempo e, num CI lento, caía aqui como erro solto.
+if (typeof Element !== "undefined" && !Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = () => undefined;
+}

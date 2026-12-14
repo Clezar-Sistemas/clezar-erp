@@ -10,12 +10,13 @@ import { AtualizadorDoMac } from "./atualizador-mac";
 import { apagar, extrair, podeSubstituir, trocarAoFechar } from "./troca-do-app";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
 import { writeFile } from "node:fs/promises";
+import { caminhoEmDocumentos } from "./pasta-de-documentos";
 import { resultadoDaImpressao, salvarPdf } from "./pdf";
 import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor, servidorPadrao } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
-import { consultarVersao } from "./versao";
+import { consultarVersao, instaladorNoServidor } from "./versao";
 
 const desenvolvimento = !app.isPackaged;
 
@@ -166,8 +167,11 @@ async function versaoExigida() {
   const base = config.servidor();
   if (!base) return null;
   const situacao = await consultarVersao(base, app.getVersion());
-  if (situacao) linkDeDownload = situacao.link;
-  return situacao;
+  if (!situacao) return null;
+  // Sem link configurado no servidor, baixa o instalador que ele mesmo publica.
+  const link = situacao.link || instaladorNoServidor(base, process.platform);
+  linkDeDownload = link;
+  return { ...situacao, link };
 }
 
 /** `restauracao`: a sessão anterior ainda sendo retomada. O renderer só recebe o estado depois, para não piscar o login. */
@@ -176,7 +180,9 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("servidor:disponivel", () => servidorDisponivel());
   canal("servidor:versao", () => versaoExigida());
   canal("servidor:baixar", async () => {
-    if (linkDeDownload) await shell.openExternal(linkDeDownload);
+    const servidor = config.servidor();
+    const link = linkDeDownload || (servidor ? instaladorNoServidor(servidor, process.platform) : "");
+    if (link) await shell.openExternal(link);
   });
   canal("sessao:estado", async () => {
     await restauracao;
@@ -191,7 +197,7 @@ function registrarCanais(restauracao: Promise<unknown>): void {
     salvarPdf(String(nome), {
       escolherDestino: async (sugerido) => {
         if (!janela) return null;
-        const escolha = await dialog.showSaveDialog(janela, { defaultPath: join(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+        const escolha = await dialog.showSaveDialog(janela, { defaultPath: caminhoEmDocumentos(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
         return escolha.canceled ? null : (escolha.filePath ?? null);
       },
       imprimir: () => janela!.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true }),
@@ -208,7 +214,9 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("endereco:cidades", (uf: unknown) => listarCidades(uf));
   canal("whatsapp:ouvir", () => escutaDeWhatsapp.iniciar());
   canal("whatsapp:parar", () => escutaDeWhatsapp.encerrar());
-  canal("atualizacao:estado", () => atualizacao.estado());
+  // Só no dev, que não verifica atualização: CLEZAR_ATUALIZACAO=manual|baixando|pronta mostra o aviso.
+  const simulado = desenvolvimento ? process.env["CLEZAR_ATUALIZACAO"] : undefined;
+  canal("atualizacao:estado", () => (simulado ? { status: simulado, versao: "9.9.9" } : atualizacao.estado()));
   canal("atualizacao:instalar", () => atualizacao.instalar());
 }
 
@@ -216,6 +224,11 @@ function protegerSessaoDoNavegador(): void {
   const sessaoPadrao = session.defaultSession;
   sessaoPadrao.setPermissionRequestHandler((_contents, _permissao, resposta) => resposta(false));
   sessaoPadrao.setPermissionCheckHandler(() => false);
+
+  // Planilhas e CSV são baixados pela tela: o diálogo já abre na mesma pasta dos PDFs.
+  sessaoPadrao.on("will-download", (_evento, item) => {
+    item.setSaveDialogOptions({ defaultPath: caminhoEmDocumentos(app.getPath("documents"), item.getFilename()) });
+  });
 
   if (desenvolvimento) {
     sessaoPadrao.webRequest.onHeadersReceived((detalhes, resposta) => {
