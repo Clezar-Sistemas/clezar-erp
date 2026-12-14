@@ -16,7 +16,7 @@ import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor, servidorPadrao } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
-import { consultarVersao, instaladorNoServidor } from "./versao";
+import { consultarVersao, instaladorPublicado } from "./versao";
 
 const desenvolvimento = !app.isPackaged;
 
@@ -139,7 +139,6 @@ async function definirServidor(entrada: unknown): Promise<ResultadoAcao> {
     config.definirServidor(resultado.url);
   }
   janela?.webContents.send("sessao:mudou", sessao.estado());
-  if (app.isPackaged) atualizacao.iniciar(resultado.url);
   return { ok: true };
 }
 
@@ -168,8 +167,8 @@ async function versaoExigida() {
   if (!base) return null;
   const situacao = await consultarVersao(base, app.getVersion());
   if (!situacao) return null;
-  // Sem link configurado no servidor, baixa o instalador que ele mesmo publica.
-  const link = situacao.link || instaladorNoServidor(base, process.platform);
+  // Sem link configurado no servidor, baixa o instalador da última versão publicada.
+  const link = situacao.link || instaladorPublicado(process.platform);
   linkDeDownload = link;
   return { ...situacao, link };
 }
@@ -180,8 +179,7 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("servidor:disponivel", () => servidorDisponivel());
   canal("servidor:versao", () => versaoExigida());
   canal("servidor:baixar", async () => {
-    const servidor = config.servidor();
-    const link = linkDeDownload || (servidor ? instaladorNoServidor(servidor, process.platform) : "");
+    const link = linkDeDownload || instaladorPublicado(process.platform);
     if (link) await shell.openExternal(link);
   });
   canal("sessao:estado", async () => {
@@ -304,7 +302,7 @@ app.whenReady().then(async () => {
   registrarCanais(sessao.restaurar().catch((erro: unknown) => console.warn("Não foi possível retomar a sessão.", erro)));
   if (iconeDeDesenvolvimento) app.dock?.setIcon(iconeDeDesenvolvimento);
   criarJanela();
-  if (app.isPackaged) atualizacao.iniciar(config.servidor());
+  if (app.isPackaged) atualizacao.iniciar();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) criarJanela();
   });

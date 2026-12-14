@@ -52,15 +52,6 @@ services:
       retries: 5
     networks: [interna]
 
-  # Copia o app desktop para a pasta servida em /updates e termina. A imagem só muda quando o desktop muda.
-  instaladores:
-    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-app:${APP_IMAGEM_VERSAO:-latest}
-    pull_policy: ${PULL_POLICY:-always}
-    restart: "no"
-    network_mode: none
-    volumes:
-      - ${PASTA_UPDATES:-/srv/clezar-erp/updates}:/destino
-
   # Antes de qualquer migration, copia o banco e o volume `dados` para o volume `backups` e termina. Protege de uma
   # atualização ruim; não protege de defeito no disco.
   backup:
@@ -99,8 +90,6 @@ services:
     restart: unless-stopped
     depends_on:
       # Passo que termina precisa de alguém esperando por ele, senão `up --wait` conta a saída como falha.
-      instaladores:
-        condition: service_completed_successfully
       migrar:
         condition: service_completed_successfully
     environment:
@@ -114,8 +103,6 @@ services:
       Bootstrap__Login: ${BOOTSTRAP_LOGIN:-}
       Bootstrap__Senha: ${BOOTSTRAP_SENHA:-}
       Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
-      # Feed de auto-update do desktop: copie os instaladores gerados no release para a pasta PASTA_UPDATES do servidor.
-      Updates__Directory: /updates
       # App desktop abaixo de APP_VERSAO_MINIMA (ex.: 0.2.0) só mostra a tela de atualização, com o link de APP_LINK_DOWNLOAD (https).
       Desktop__VersaoMinima: ${APP_VERSAO_MINIMA:-}
       Desktop__LinkDeDownload: ${APP_LINK_DOWNLOAD:-}
@@ -135,7 +122,6 @@ services:
       Whatsapp__Worker__Url: ${WHATSAPP_WORKER_URL:-}
       Whatsapp__Worker__Segredo: ${WHATSAPP_WORKER_SEGREDO:-}
     volumes:
-      - ${PASTA_UPDATES:-/srv/clezar-erp/updates}:/updates:ro
       - dados:/dados
     # Sem `ports`: de fora só se chega pelo Traefik.
     labels:

@@ -14,10 +14,13 @@ export function menorQue(atual: string, minima: string): boolean {
   return i >= 0 && a[i]! < m[i]!;
 }
 
-/** O instalador que o próprio servidor publica em /updates (infra/instaladores). Vazio onde não há instalador. */
-export function instaladorNoServidor(servidor: string, plataforma: string): string {
+/** Onde o app é publicado: o último GitHub Release do repositório, que é público (ADR 0028). */
+export const PUBLICACAO = "https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download";
+
+/** O instalador de nome fixo da última versão. Vazio onde não há instalador. */
+export function instaladorPublicado(plataforma: string): string {
   const nome = plataforma === "darwin" ? "ClezarERP.dmg" : plataforma === "win32" ? "ClezarERP-Setup.exe" : "";
-  return nome ? `${servidor}/updates/${nome}` : "";
+  return nome ? `${PUBLICACAO}/${nome}` : "";
 }
 
 /** Pergunta ao servidor a versão mínima. `null` quando não deu para perguntar (tentar de novo). */

@@ -17,15 +17,15 @@ function falso() {
 }
 
 describe("GerenteDeAtualizacao", () => {
-  it("aponta o feed para <servidor>/updates e verifica na hora e periodicamente", () => {
+  it("aponta o feed para o último Release e verifica na hora e periodicamente", () => {
     vi.useFakeTimers();
     const { atualizador } = falso();
     const g = new GerenteDeAtualizacao(atualizador, true, () => undefined);
 
-    g.iniciar("https://erp.ts.net");
+    g.iniciar();
     vi.advanceTimersByTime(INTERVALO_VERIFICACAO_MS);
 
-    expect(atualizador.setFeedURL).toHaveBeenCalledWith({ provider: "generic", url: "https://erp.ts.net/updates" });
+    expect(atualizador.setFeedURL).toHaveBeenCalledWith({ provider: "generic", url: "https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download", useMultipleRangeRequest: false });
     expect(atualizador.checkForUpdates).toHaveBeenCalledTimes(2);
     g.parar();
     vi.useRealTimers();
@@ -73,7 +73,7 @@ describe("GerenteDeAtualizacao", () => {
     const avisos: string[] = [];
     const g = new GerenteDeAtualizacao(atualizador, true, () => undefined, (m) => avisos.push(m));
 
-    g.iniciar("https://erp.ts.net");
+    g.iniciar();
     await Promise.resolve();
     await Promise.resolve();
 
