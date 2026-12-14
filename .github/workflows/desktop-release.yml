@@ -9,34 +9,48 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    # O .exe do Windows também sai do Mac (ADR 0029).
-    runs-on: [self-hosted, mac-clezar]
+  instaladores:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: desktop
-    env:
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
       - name: Gerar instaladores
-        run: |
-          rm -rf dist
-          npx electron-builder --mac dmg zip --arm64 --publish never
-          npx electron-builder --win nsis --x64 --publish never
-      - uses: softprops/action-gh-release@v3
+        run: npm run dist -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v7
         with:
-          files: |
+          name: instaladores-${{ matrix.os }}
+          path: |
             desktop/dist/*.exe
             desktop/dist/*.dmg
             desktop/dist/*.zip
             desktop/dist/*.blockmap
             desktop/dist/latest*.yml
+
+  release:
+    needs: instaladores
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: instaladores
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: instaladores/*
           draft: true

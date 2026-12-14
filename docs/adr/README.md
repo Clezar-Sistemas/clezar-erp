@@ -28,6 +28,6 @@
 - [0026 Pré-visualização e espelhos de impressão](0026-espelhos-de-impressao.md)
 - [0027 Produção com Portainer, domínio próprio e Tailscale](0027-producao-portainer-traefik.md)
 - [0028 Atualização automática do app desktop](0028-atualizacao-automatica-do-desktop.md)
-- [0029 Executor do GitHub Actions no Mac](0029-executor-do-actions-no-mac.md)
+- [0029 Executor do GitHub Actions no Mac](0029-executor-do-actions-no-mac.md) (substituída)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

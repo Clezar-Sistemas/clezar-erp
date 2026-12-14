@@ -1,7 +1,7 @@
 name: imagens
 
 # Push na main: publica `latest` e `sha-<commit>` e avisa o Portainer para atualizar a stack (docs/producao.md).
-# Roda no Mac (ADR 0029). O app desktop só é gerado por scripts/publicar.sh (ADR 0028).
+# Sem minutos no GitHub, o mesmo sai por scripts/publicar.sh. O app desktop só é gerado por ele (ADR 0028).
 # Tag servidor-vX.Y.Z: publica a versão X.Y.Z, sem atualizar nada sozinho.
 on:
   push:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   publicar:
     name: imagem ${{ matrix.nome }}
-    runs-on: [self-hosted, mac-clezar]
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -42,8 +42,7 @@ jobs:
           NOME: ${{ matrix.nome }}
           PASTA: ${{ matrix.pasta }}
         run: |
-          # O bash do macOS é o 3.2: sem ${var,,}.
-          base="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/clezarerp-$NOME"
+          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-$NOME"
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             etiquetas=("${GITHUB_REF_NAME#servidor-v}")
           else
@@ -51,22 +50,47 @@ jobs:
           fi
           args=()
           for e in "${etiquetas[@]}"; do args+=(-t "$base:$e"); done
-          # O servidor é amd64; o Mac, arm64.
-          docker build --platform linux/amd64 "${args[@]}" "$PASTA"
+          docker build "${args[@]}" "$PASTA"
           for e in "${etiquetas[@]}"; do docker push "$base:$e"; done
+
+  # A stack pede a imagem do app. Até a primeira publicação (scripts/publicar.sh), ela existe vazia.
+  app-inicial:
+    name: imagem app inicial
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Criar se não existir
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          imagem="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-app:latest"
+          docker manifest inspect "$imagem" >/dev/null 2>&1 && exit 0
+          mkdir -p infra/instaladores/arquivos
+          docker build -t "$imagem" infra/instaladores
+          docker push "$imagem"
 
   atualizar:
     name: atualizar o servidor
-    needs: publicar
+    needs: [publicar, app-inicial]
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, mac-clezar]
+    runs-on: ubuntu-latest
     env:
-      # O Mac já está no Tailscale, onde o Portainer mora.
+      # O Portainer só existe no Tailscale: o runner entra na rede durante este job.
       WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}
+      TS_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
     steps:
       - name: Avisar que falta configurar
-        if: env.WEBHOOK == ''
-        run: echo "::warning::Imagens publicadas, mas o servidor não foi atualizado. Falta o segredo PORTAINER_WEBHOOK (docs/producao.md)."
+        if: env.WEBHOOK == '' || env.TS_CLIENT_ID == ''
+        run: echo "::warning::Imagens publicadas, mas o servidor não foi atualizado. Faltam os segredos (docs/producao.md)."
+      - name: Entrar no Tailscale
+        if: env.WEBHOOK != '' && env.TS_CLIENT_ID != ''
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
       - name: Chamar o webhook do Portainer
-        if: env.WEBHOOK != ''
+        if: env.WEBHOOK != '' && env.TS_CLIENT_ID != ''
         run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors --max-time 60 -X POST "$WEBHOOK"

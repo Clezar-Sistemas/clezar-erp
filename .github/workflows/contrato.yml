@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   cliente-typescript:
-    runs-on: [self-hosted, mac-clezar]
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: desktop
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - name: Cliente gerado precisa bater com o contrato versionado
         run: |
