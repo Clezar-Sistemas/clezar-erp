@@ -98,6 +98,9 @@ services:
     pull_policy: ${PULL_POLICY:-always}
     restart: unless-stopped
     depends_on:
+      # Passo que termina precisa de alguém esperando por ele, senão `up --wait` conta a saída como falha.
+      instaladores:
+        condition: service_completed_successfully
       migrar:
         condition: service_completed_successfully
     environment:

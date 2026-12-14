@@ -109,6 +109,26 @@ sudo ls /var/lib/docker/volumes/clezar-erp_backups/_data
 
 Use `scripts/restaurar-backup.sh db <arquivo>` com a API parada ([backup.md](backup.md)).
 
+### Publicar a partir do Mac
+
+Faz o mesmo sem o GitHub Actions (por exemplo, com os minutos do mês esgotados) e é o único caminho que publica o app. Precisa do Docker aberto, da rede Tailscale e da `main` limpa e igual à do GitHub.
+
+Uma vez: dê ao `gh` o envio de pacotes e guarde o endereço do webhook (**Copy link** na stack).
+
+```bash
+gh auth refresh -h github.com -s write:packages
+```
+
+```bash
+mkdir -p ~/.config/clezarerp && pbpaste > ~/.config/clezarerp/webhook && chmod 600 ~/.config/clezarerp/webhook
+```
+
+Depois, a cada publicação:
+
+```bash
+scripts/publicar.sh
+```
+
 ## 7. Aplicativo
 
 Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorPadrao` em `desktop/src/main/servidor.ts`; outro endereço no build com `MAIN_VITE_SERVIDOR_PADRAO`, ou em "trocar servidor" no app).

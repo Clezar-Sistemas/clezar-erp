@@ -26,13 +26,7 @@ Roda o typecheck e os testes (`--pular-testes` salta) e copia os instaladores pa
 
 O repositório é privado, então os apps consultam o próprio servidor, em `<servidor>/updates`, ao abrir e a cada 6 horas (ADR 0028).
 
-**Publicação:** depois do merge, num Mac, na `main` atualizada:
-
-```bash
-scripts/publicar-app.sh
-```
-
-O script testa, gera o app como `0.1.<número de commits>`, anexa os instaladores ao Release `app-v<versão>` e dispara o workflow `app`, que os leva ao servidor. Para mudar a linha (`0.2`), altere a `version` no `package.json`. A tag `desktop-v*` não publica no servidor.
+**Publicação:** pelo `scripts/publicar.sh` ([producao.md](producao.md)). Ele gera o app como `0.1.<número de commits>` quando `desktop/` mudou desde a última publicação (`--app` força) e o leva ao servidor. Para mudar a linha (`0.2`), altere a `version` no `package.json`. A tag `desktop-v*` não publica no servidor.
 
 - **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
 - **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.
