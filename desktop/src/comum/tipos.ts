@@ -39,6 +39,10 @@ export interface ClezarBridge {
     definir(url: string): Promise<ResultadoAcao>;
     /** O servidor configurado já responde? Se sim e há uma sessão guardada, ela é retomada. */
     disponivel(): Promise<boolean>;
+    /** Esta versão do app ainda é aceita pelo servidor? `null` quando não deu para perguntar. */
+    versao(): Promise<SituacaoDaVersao | null>;
+    /** Abre no navegador o link de download informado pelo servidor. */
+    baixarNovaVersao(): Promise<void>;
   };
   sessao: {
     estado(): Promise<EstadoSessao>;
@@ -101,6 +105,15 @@ export interface EnderecoParaLocalizar {
   bairro: string;
   cidade: string;
   uf: string;
+}
+
+export interface SituacaoDaVersao {
+  /** O app está abaixo da versão mínima e não pode ser usado. */
+  exigeAtualizar: boolean;
+  atual: string;
+  minima: string;
+  /** Onde baixar a versão nova; vazio quando o servidor não informa. */
+  link: string;
 }
 
 export type EstadoAtualizacao =

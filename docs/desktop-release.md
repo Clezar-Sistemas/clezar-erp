@@ -31,6 +31,10 @@ Para publicar uma atualização no mini PC, copie para `/srv/clezar-erp/updates/
 - **Windows:** baixa sozinho em segundo plano e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen mostra um aviso na primeira instalação; isso é esperado.
 - **macOS:** a assinatura é *ad-hoc* (sem Apple Developer Program), então o macOS não consegue instalar atualizações sozinho. O app só avisa que há versão nova; instale o novo `.dmg` manualmente. Com o Developer Program (US$ 99/ano) dá para assinar, notarizar e ativar a atualização automática.
 
+## Obrigar a atualizar
+
+Quando a API mudar de um jeito que o app antigo não aguenta, defina `APP_VERSAO_MINIMA` (e `APP_LINK_DOWNLOAD`) na stack e reimplante. Ao abrir, o app abaixo dessa versão só mostra a tela de atualização. Publique o instalador novo **antes** de subir a versão mínima. Vale para apps que já tenham essa checagem (os gerados depois dela).
+
 ## Decisão pendente
 
 Assinatura e notarização no macOS (Apple Developer Program) e certificado de código no Windows. Enquanto não houver, valem os comportamentos acima.

@@ -12,6 +12,8 @@ const bridge: ClezarBridge = {
   servidor: {
     definir: (url) => ipcRenderer.invoke("servidor:definir", url),
     disponivel: () => ipcRenderer.invoke("servidor:disponivel"),
+    versao: () => ipcRenderer.invoke("servidor:versao"),
+    baixarNovaVersao: () => ipcRenderer.invoke("servidor:baixar"),
   },
   sessao: {
     estado: () => ipcRenderer.invoke("sessao:estado"),

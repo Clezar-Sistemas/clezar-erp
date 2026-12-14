@@ -9158,6 +9158,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/versao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VersaoDoDesktop"];
+                        "application/json": components["schemas"]["VersaoDoDesktop"];
+                        "text/json": components["schemas"]["VersaoDoDesktop"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/whatsapp/numeros": {
         parameters: {
             query?: never;
@@ -12253,6 +12290,10 @@ export interface components {
             /** Format: int32 */
             produtosSemCusto: number | string;
             produtos: components["schemas"]["LinhaDeProdutoVendidoDto"][];
+        };
+        VersaoDoDesktop: {
+            versaoMinima: null | string;
+            linkDeDownload: null | string;
         };
         VincularRequest: {
             baixaIds: string[];

@@ -104,6 +104,9 @@ services:
       Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
       # Feed de auto-update do desktop: copie os instaladores gerados no release para a pasta PASTA_UPDATES do servidor.
       Updates__Directory: /updates
+      # App desktop abaixo de APP_VERSAO_MINIMA (ex.: 0.2.0) só mostra a tela de atualização, com o link de APP_LINK_DOWNLOAD (https).
+      Desktop__VersaoMinima: ${APP_VERSAO_MINIMA:-}
+      Desktop__LinkDeDownload: ${APP_LINK_DOWNLOAD:-}
       # Dados que a plataforma gera (lista de bancos consultada pelo job, chaves que cifram os segredos das integrações): precisa sobreviver a reinício.
       Dados__Pasta: /dados
       # Imagens (ADR 0008): em produção o Cloudflare R2 é obrigatório. Cadastre-o em Administração > Integrações, ou defina

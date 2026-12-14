@@ -318,8 +318,9 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Todo_endpoint_exige_login_exceto_os_publicos_conhecidos()
     {
+        // /api/versao é perguntada antes do login e só devolve a versão mínima e o link de download.
         // /api/interno/whatsapp/eventos é do worker do WhatsApp: sem sessão de usuário, protegido pelo segredo compartilhado (ADR 0018).
-        var publicos = new[] { "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/health", "/health/live", "/health/ready", "/openapi/{documentName}.json", "/api/interno/whatsapp/eventos", "/api/interno/whatsapp/mensagens" };
+        var publicos = new[] { "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/versao", "/health", "/health/live", "/health/ready", "/openapi/{documentName}.json", "/api/interno/whatsapp/eventos", "/api/interno/whatsapp/mensagens" };
         var endpoints = _api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
         Assert.NotEmpty(endpoints);
 
