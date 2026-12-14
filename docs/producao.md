@@ -90,7 +90,7 @@ Detalhes e restauração em [backup.md](backup.md).
 
 ## 6. Atualizar
 
-Cada push na `main` publica as imagens (`latest` e `sha-<commit>`) e atualiza o servidor sozinho. Antes das migrations, o passo `backup` copia o banco e a pasta `dados` para o volume `backups` (os 14 mais recentes); se falhar, a atualização para.
+Só o que entra na `main` é publicado (o trabalho do dia fica na `develop`). Cada push na `main` publica as imagens (`latest` e `sha-<commit>`) e atualiza o servidor sozinho. Antes das migrations, o passo `backup` copia o banco e a pasta `dados` para o volume `backups` (os 14 mais recentes); se falhar, a atualização para.
 
 Configure uma vez:
 

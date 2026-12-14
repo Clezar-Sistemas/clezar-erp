@@ -26,7 +26,7 @@ Roda o typecheck e os testes (`--pular-testes` salta) e copia os instaladores pa
 
 Os apps consultam o próprio servidor, em `<servidor>/updates`, ao abrir e a cada 6 horas (ADR 0028).
 
-**Publicação:** no merge, pelo workflow `imagens`: quando `desktop/` ou `infra/instaladores/` mudam, ele gera o app como `0.1.<número de commits>` e o leva ao servidor. Sem o GitHub Actions, `scripts/publicar.sh` faz o mesmo ([producao.md](producao.md); `--app` força o app). Para mudar a linha (`0.2`), altere a `version` no `package.json`. A tag `desktop-v*` não publica no servidor.
+**Publicação:** no merge, pelo workflow `imagens`: quando `desktop/` ou `infra/instaladores/` mudam, ele gera o app com a `version` do `desktop/package.json` e o leva ao servidor. Quem fecha a versão sobe esse número (o CI cobra na PR para a `main`). Sem o GitHub Actions, `scripts/publicar.sh` faz o mesmo ([producao.md](producao.md); `--app` força o app).
 
 - **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
 - **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.

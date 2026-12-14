@@ -10,7 +10,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  mudou:
+    runs-on: ubuntu-latest
+    outputs:
+      rodar: ${{ steps.ver.outputs.rodar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: ver
+        run: sh scripts/mudou.sh desktop docs/openapi scripts/mudou.sh .github/workflows/contrato.yml
+
   cliente-typescript:
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.rodar != 'false'"
     runs-on: ubuntu-latest
     defaults:
       run:

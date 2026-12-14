@@ -69,15 +69,13 @@ jobs:
       versao: ${{ steps.ver.outputs.versao }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # a versão é o número de commits
       - name: Comparar com o que está publicado
         id: ver
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           etiqueta="desktop-$(git rev-parse HEAD:desktop HEAD:infra/instaladores | git hash-object --stdin | cut -c1-12)"
-          versao="$(node -p "require('./desktop/package.json').version.split('.').slice(0, 2).join('.')").$(git rev-list --count HEAD)"
+          versao="$(node -p "require('./desktop/package.json').version")"
           gerar=true
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin

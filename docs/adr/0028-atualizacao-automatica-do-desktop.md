@@ -7,7 +7,7 @@ atualizar o app no macOS, que não tem assinatura da Apple (o atualizador do Ele
 
 ## Decisão
 
-- `scripts/publicar.sh`, num Mac, testa, constrói as imagens para `linux/amd64`, gera o app (`0.1.<número de commits>`)
+- `scripts/publicar.sh`, num Mac, testa, constrói as imagens para `linux/amd64`, gera o app (a `version` do `desktop/package.json`; até 2026-12-14, `0.1.<número de commits>`)
   numa imagem `clezarerp-app`, envia tudo ao GHCR e chama o webhook. O passo `instaladores` da stack copia os arquivos
   para `/updates`. Não depende dos minutos do GitHub Actions, que acabam no plano grátis.
 - A imagem do app tem etiqueta própria (`APP_IMAGEM_VERSAO`, padrão `latest`), independente de `VERSAO`.

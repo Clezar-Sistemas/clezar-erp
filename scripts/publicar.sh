@@ -76,7 +76,7 @@ mkdir -p "$arquivos"
 enviar_app=$app
 if [ "$app" -eq 1 ]; then
   cd desktop
-  versao="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").$(git rev-list --count HEAD)"
+  versao="$(node -p "require('./package.json').version")"
   passo "App $versao"
   [ -d node_modules ] || npm ci
   npm run build
