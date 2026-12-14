@@ -30,7 +30,14 @@ export function AvisoDeAtualizacao() {
           </Button>
         </>
       )}
-      {estado.status === "manual" && <span>Há uma nova versão ({estado.versao}). Peça o novo instalador ao administrador.</span>}
+      {estado.status === "manual" && (
+        <>
+          <span>Há uma nova versão ({estado.versao}). Baixe, arraste o ClezarERP para Aplicativos e abra de novo.</span>
+          <Button tamanho="pequeno" onClick={() => void window.clezar.servidor.baixarNovaVersao()}>
+            Baixar
+          </Button>
+        </>
+      )}
       {/* Pronta não fecha: o botão de reiniciar é a saída da tela de atualização obrigatória. */}
       {estado.status !== "pronta" && (
         <button type="button" aria-label="Fechar aviso" className="cursor-pointer rounded-md p-1 text-suave hover:text-texto" onClick={() => setDispensado(estado.status)}>

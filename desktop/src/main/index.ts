@@ -16,7 +16,7 @@ import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
 import { normalizarServidor, servidorPadrao } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
-import { consultarVersao } from "./versao";
+import { consultarVersao, instaladorNoServidor } from "./versao";
 
 const desenvolvimento = !app.isPackaged;
 
@@ -167,8 +167,11 @@ async function versaoExigida() {
   const base = config.servidor();
   if (!base) return null;
   const situacao = await consultarVersao(base, app.getVersion());
-  if (situacao) linkDeDownload = situacao.link;
-  return situacao;
+  if (!situacao) return null;
+  // Sem link configurado no servidor, baixa o instalador que ele mesmo publica.
+  const link = situacao.link || instaladorNoServidor(base, process.platform);
+  linkDeDownload = link;
+  return { ...situacao, link };
 }
 
 /** `restauracao`: a sessão anterior ainda sendo retomada. O renderer só recebe o estado depois, para não piscar o login. */
@@ -177,7 +180,9 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("servidor:disponivel", () => servidorDisponivel());
   canal("servidor:versao", () => versaoExigida());
   canal("servidor:baixar", async () => {
-    if (linkDeDownload) await shell.openExternal(linkDeDownload);
+    const servidor = config.servidor();
+    const link = linkDeDownload || (servidor ? instaladorNoServidor(servidor, process.platform) : "");
+    if (link) await shell.openExternal(link);
   });
   canal("sessao:estado", async () => {
     await restauracao;
