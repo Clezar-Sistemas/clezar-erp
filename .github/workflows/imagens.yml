@@ -53,27 +53,9 @@ jobs:
           docker build "${args[@]}" "$PASTA"
           for e in "${etiquetas[@]}"; do docker push "$base:$e"; done
 
-  # A stack pede a imagem do app. Até a primeira publicação (scripts/publicar.sh), ela existe vazia.
-  app-inicial:
-    name: imagem app inicial
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Criar se não existir
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          imagem="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-app:latest"
-          docker manifest inspect "$imagem" >/dev/null 2>&1 && exit 0
-          mkdir -p infra/instaladores/arquivos
-          docker build -t "$imagem" infra/instaladores
-          docker push "$imagem"
-
   atualizar:
     name: atualizar o servidor
-    needs: [publicar, app-inicial]
+    needs: publicar
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
