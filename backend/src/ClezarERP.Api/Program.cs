@@ -37,7 +37,6 @@ app.UseMiddleware<CorrelacaoMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseAtualizacoesDoDesktop();
 app.UseArmazenamentoLocal();
 app.UseRateLimiter();
 app.UseAuthentication();

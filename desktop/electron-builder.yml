@@ -10,11 +10,10 @@ files:
 asar: true
 npmRebuild: false
 
-# O endereço real do feed de atualização é o servidor configurado pelo usuário (<servidor>/updates),
-# definido em tempo de execução. Este valor só gera o latest.yml com o formato certo.
+# O atualizador aponta para o último GitHub Release (desktop/src/main/versao.ts).
 publish:
   provider: generic
-  url: https://configurado-em-tempo-de-execucao.invalid/updates
+  url: https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download
 
 mac:
   category: public.app-category.business
