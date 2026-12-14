@@ -26,13 +26,17 @@ Roda o typecheck e os testes (`--pular-testes` salta) e copia os instaladores pa
 
 O repositório é privado, então os apps consultam o próprio servidor, em `<servidor>/updates`, ao abrir e a cada 6 horas (ADR 0028).
 
-**Publicação:** não há nada a fazer. Quando um merge na `main` muda `desktop/`, o workflow `imagens` gera o app como `0.1.<número da execução>` e o servidor passa a servir os arquivos. Gerar uma tag `desktop-v*` não publica no servidor.
+**Publicação:** depois do merge, num Mac, na `main` atualizada:
+
+```bash
+scripts/publicar-app.sh
+```
+
+O script testa, gera o app como `0.1.<número de commits>`, anexa os instaladores ao Release `app-v<versão>` e dispara o workflow `app`, que os leva ao servidor. Para mudar a linha (`0.2`), altere a `version` no `package.json`. A tag `desktop-v*` não publica no servidor.
 
 - **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
 - **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.
 - **Primeira instalação:** `<servidor>/updates/ClezarERP.dmg` (Apple Silicon).
-
-O número é o do `package.json` (`0.1`) seguido do número da execução do CI. Para mudar a linha (`0.2`), altere a `version` no `package.json`.
 
 ## Obrigar a atualizar
 

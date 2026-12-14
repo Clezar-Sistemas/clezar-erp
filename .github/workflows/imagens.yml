@@ -1,7 +1,7 @@
 name: imagens
 
 # Push na main: publica `latest` e `sha-<commit>` e avisa o Portainer para atualizar a stack (docs/producao.md).
-# Quando desktop/ muda, gera também o app (versão 0.1.<número da execução>) e a imagem que o leva ao servidor (ADR 0028).
+# O app desktop não sai daqui: é gerado num Mac e publicado pelo workflow `app` (ADR 0028).
 # Tag servidor-vX.Y.Z: publica a versão X.Y.Z, sem atualizar nada sozinho.
 on:
   push:
@@ -53,111 +53,26 @@ jobs:
           docker build "${args[@]}" "$PASTA"
           for e in "${etiquetas[@]}"; do docker push "$base:$e"; done
 
-  # O build do app usa runner de macOS (minutos mais caros): só quando o desktop mudou ou a imagem ainda não existe.
-  detectar:
-    name: o app mudou?
+  # A stack pede a imagem do app. Até a primeira publicação (scripts/publicar-app.sh), ela existe vazia.
+  app-inicial:
+    name: imagem app inicial
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    outputs:
-      mudou: ${{ steps.ver.outputs.mudou }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: ver
+      - name: Criar se não existir
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ANTES: ${{ github.event.before }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           imagem="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-app:latest"
-          if docker manifest inspect "$imagem" >/dev/null 2>&1 && git diff --quiet "$ANTES" "$GITHUB_SHA" -- desktop infra/instaladores; then
-            echo "mudou=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "mudou=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  instaladores:
-    name: instaladores do app
-    needs: detectar
-    if: needs.detectar.outputs.mudou == 'true'
-    # O macOS é obrigatório para a assinatura ad-hoc; o .exe do Windows sai do mesmo runner.
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: desktop
-    env:
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      - name: Gerar instaladores
-        run: |
-          versao="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").$GITHUB_RUN_NUMBER"
-          npx electron-builder --mac dmg zip --arm64 -c.extraMetadata.version="$versao" --publish never
-          npx electron-builder --win nsis --x64 -c.extraMetadata.version="$versao" --publish never
-      - uses: actions/upload-artifact@v7
-        with:
-          name: app
-          retention-days: 1
-          compression-level: 0
-          if-no-files-found: error
-          path: |
-            desktop/dist/*.dmg
-            desktop/dist/*.zip
-            desktop/dist/*.exe
-            desktop/dist/*.blockmap
-            desktop/dist/latest*.yml
-
-  imagem-app:
-    name: imagem app
-    needs: instaladores
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: app
-          path: infra/instaladores/arquivos
-      - name: Construir e publicar
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          base="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/clezarerp-app"
-          docker build -t "$base:latest" -t "$base:sha-${GITHUB_SHA::7}" infra/instaladores
-          docker push "$base:latest"
-          docker push "$base:sha-${GITHUB_SHA::7}"
+          docker manifest inspect "$imagem" >/dev/null 2>&1 && exit 0
+          mkdir -p infra/instaladores/arquivos
+          docker build -t "$imagem" infra/instaladores
+          docker push "$imagem"
 
   atualizar:
-    name: atualizar o servidor
-    needs: [publicar, detectar, instaladores, imagem-app]
-    # O app pode ter sido pulado (nada mudou), mas uma falha nele segura a atualização.
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.publicar.result == 'success' && needs.detectar.result == 'success'
-      && needs.instaladores.result != 'failure' && (needs.imagem-app.result == 'success' || needs.imagem-app.result == 'skipped')
-    runs-on: ubuntu-latest
-    env:
-      # O Portainer só existe no Tailscale: o runner entra na rede durante este job.
-      WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}
-      TS_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-    steps:
-      - name: Avisar que falta configurar
-        if: env.WEBHOOK == '' || env.TS_CLIENT_ID == ''
-        run: echo "::warning::Imagens publicadas, mas o servidor não foi atualizado. Faltam os segredos (docs/producao.md)."
-      - name: Entrar no Tailscale
-        if: env.WEBHOOK != '' && env.TS_CLIENT_ID != ''
-        uses: tailscale/github-action@v4
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
-      - name: Chamar o webhook do Portainer
-        if: env.WEBHOOK != '' && env.TS_CLIENT_ID != ''
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors --max-time 60 -X POST "$WEBHOOK"
+    needs: [publicar, app-inicial]
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/atualizar-servidor.yml
+    secrets: inherit

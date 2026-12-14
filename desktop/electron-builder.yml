@@ -37,6 +37,8 @@ win:
       arch: [x64]
 
 nsis:
+  # Sem espaços: o GitHub renomeia anexos com espaço e o latest.yml deixaria de apontar para o arquivo.
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: true
   perMachine: false
   deleteAppDataOnUninstall: false

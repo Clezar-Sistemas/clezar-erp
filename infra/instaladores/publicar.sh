@@ -5,6 +5,9 @@ set -eu
 destino="${1:-/destino}"
 cd "${ORIGEM:-/instaladores}"
 
+# Imagem ainda sem app (antes da primeira publicação): não mexe no que já está na pasta.
+ls latest*.yml >/dev/null 2>&1 || { echo "Nenhum instalador nesta imagem."; exit 0; }
+
 # Cada arquivo entra por .parcial + mv, para o app nunca baixar um pela metade.
 copiar() {
   cp "$1" "$destino/.$2.parcial"
