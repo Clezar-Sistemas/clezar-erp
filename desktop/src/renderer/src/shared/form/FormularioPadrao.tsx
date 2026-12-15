@@ -1,6 +1,6 @@
 import { mensagensDeErro } from "./erros";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
@@ -12,7 +12,8 @@ import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { SomenteLeituraProvider } from "./contexto";
 import { useFocoNoPrimeiroCampo } from "./useFocoNoPrimeiroCampo";
-import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DesvioContexto, VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { useAtalho } from "@/app/atalhos";
 
 z.config(z.locales.ptBR());
 
@@ -148,9 +149,16 @@ export function FormularioPadrao<T extends FieldValues>({
 
   const motivoSalvar = !isDirty && !salvarSemAlteracoes ? "Nenhuma alteração para salvar." : undefined;
 
+  // Atalhos: salvar (só quando o botão estaria habilitado) e voltar. Só valem com o cursor neste formulário, que vence o da tela de baixo quando há um painel por cima.
+  const formulario = useRef<HTMLFormElement>(null);
+  const desvio = useContext(DesvioContexto);
+  useAtalho("salvar", () => void salvar(), { ativo: !somenteLeitura && !motivoSalvar && !salvando, escopo: formulario });
+  useAtalho("voltar", () => void (aoVoltar ? aoVoltar() : desvio?.voltar()), { ativo: Boolean(aoVoltar ?? desvio), escopo: formulario });
+
   return (
     <SomenteLeituraProvider value={somenteLeitura}>
       <form
+        ref={formulario}
         className="flex min-h-full flex-col bg-fundo-suave"
         onSubmit={(e) => void salvar(e)}
         noValidate
@@ -217,7 +225,11 @@ export function FormularioPadrao<T extends FieldValues>({
                 </Button>
                 <Button type="submit" className="gap-2 [&_svg]:size-4" lado="acima" ocupado={salvando} motivoDesabilitado={motivoSalvar}>
                   <IconeSalvar />
-                  {salvando ? "Salvando..." : rotuloSalvar}
+                  {/* Os dois textos ocupam o mesmo lugar: o botão tem a largura do maior e não pula ao trocar. */}
+                  <span className="inline-grid">
+                    <span aria-hidden={salvando} className={cn("col-start-1 row-start-1", salvando && "invisible")}>{rotuloSalvar}</span>
+                    <span aria-hidden={!salvando} className={cn("col-start-1 row-start-1", !salvando && "invisible")}>Salvando...</span>
+                  </span>
                 </Button>
               </>
             )}

@@ -543,7 +543,7 @@ dialog.gaveta[open] {
 
 .menu-descendo[data-saindo] {
   pointer-events: none;
-  animation: menu-subir 160ms ease-in forwards;
+  animation: menu-subir 90ms ease-in forwards;
 }
 
 .menu-descendo:not([data-saindo]) :is([role^="menuitem"], li) {
@@ -595,25 +595,25 @@ dialog.gaveta[open] {
 @keyframes painel-entrar {
   from {
     opacity: 0;
-    transform: translateX(-10px) scale(0.96);
+    transform: translateY(-6px) scale(0.97);
   }
 }
 
+/* Só opacidade e deslocamento, que a placa de vídeo anima sozinha: o desfoque (filter) refazia a imagem a cada quadro e engasgava em PC fraco. */
 @keyframes item-subir {
   from {
     opacity: 0;
-    transform: translateY(12px);
-    filter: blur(6px);
+    transform: translateY(8px);
   }
 }
 
 .painel-entrando {
-  animation: painel-entrar 300ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  animation: painel-entrar 120ms ease-out backwards;
 }
 
 .painel-entrando[data-saindo] {
   pointer-events: none;
-  animation: menu-subir 160ms ease-in forwards;
+  animation: menu-subir 90ms ease-in forwards;
 }
 
 .menu-da-conta {
@@ -621,13 +621,13 @@ dialog.gaveta[open] {
 }
 
 .menu-da-conta:not([data-saindo]) > * {
-  animation: item-subir 400ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  animation: item-subir 130ms ease-out backwards;
 }
 .menu-da-conta > :nth-child(2) {
-  animation-delay: 40ms;
+  animation-delay: 15ms;
 }
 .menu-da-conta > :nth-child(3) {
-  animation-delay: 80ms;
+  animation-delay: 30ms;
 }
 
 /* A lista da pesquisa fica sempre montada: a classe entra ao abrir (reinicia a animação) e cada linha diz a sua vez em --i. */
@@ -636,8 +636,8 @@ dialog.gaveta[open] {
 }
 
 .lista-da-busca.painel-entrando > li {
-  animation: item-subir 350ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
-  animation-delay: calc(var(--i, 0) * 40ms);
+  animation: item-subir 200ms ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 25ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -860,7 +860,16 @@ dialog.gaveta[open] {
 }
 
 /* O realce da linha é uma sombra por dentro de cada célula: vale igual para a presa (opaca) e a solta, e as duas acendem juntas. */
-.tabela-de-consulta tbody tr:is(:hover, :focus-visible) > td {
+/* Passar o mouse é um realce leve; a linha do teclado (setas) ou com o menu aberto é a escolhida: realce cheio. Só cinza: nada colorido que pisque. */
+.tabela-de-consulta tbody tr:hover > td {
+  box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--realce) 55%, transparent);
+}
+
+.tabela-de-consulta tbody tr:focus-visible {
+  outline: none;
+}
+
+.tabela-de-consulta tbody tr:is(:focus-visible, [data-menu-aberto]) > td {
   box-shadow: inset 0 0 0 100vmax var(--realce);
 }
 
@@ -1104,4 +1113,42 @@ input:not([type="checkbox"], [type="radio"], [data-compacto], [aria-invalid="tru
 }
 .passo-de-lancamento > :nth-child(n + 4) {
   animation-delay: 180ms;
+}
+
+/* Faixa fina no topo da lista que já tem dados e está buscando os novos: o usuário vê que atualiza. */
+.barra-atualizando {
+  height: 2px;
+  /* Margem negativa: a faixa não ocupa lugar, a lista não desce quando ela aparece. */
+  margin: 0 -0.5rem -2px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--primaria) 18%, transparent);
+}
+.barra-atualizando::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 35%;
+  border-radius: 9999px;
+  background: var(--primaria);
+  animation: barra-atualizando 1s ease-in-out infinite;
+}
+@keyframes barra-atualizando {
+  from { translate: -100% 0; }
+  to { translate: 290% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-atualizando::after { animation: none; width: 100%; }
+}
+
+/* Itens dos menus de ações: o mouse passando é um realce leve; o item do teclado é o escolhido, em realce cheio (só cinza, como a linha da lista). */
+.item-de-menu {
+  border-radius: 0.625rem;
+  transition: background-color 120ms ease-out;
+}
+.item-de-menu:not([aria-disabled="true"]):hover {
+  background: color-mix(in oklab, var(--realce) 55%, transparent);
+}
+.item-de-menu:not([aria-disabled="true"]):focus-visible {
+  outline: none;
+  background: var(--realce);
 }

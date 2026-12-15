@@ -4,6 +4,8 @@ import { IconeEsquerda, IconeImprimir } from "@/shared/ui/icones";
 import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { Carregando } from "@/shared/ui/Estados";
+import { useAtalho } from "@/app/atalhos";
+import { useNotificarSeHouver } from "@/shared/ui/Toasts";
 
 interface Props {
   /** O registro: número e pessoa. */
@@ -29,6 +31,8 @@ interface Props {
  */
 export function TelaDeConsulta({ titulo, subtitulo, selos, children, lateral, rodape, aoVoltar, imprimir }: Props) {
   const [lateralRecolhida, setLateralRecolhida] = useState(false);
+  const notificar = useNotificarSeHouver();
+  useAtalho("imprimir", () => (imprimir.motivoDesabilitado ? notificar({ tipo: "aviso", texto: imprimir.motivoDesabilitado }) : imprimir.aoClicar()));
 
   return (
     <div className="flex h-full flex-col bg-fundo-suave">
@@ -64,6 +68,7 @@ export function TelaDeConsulta({ titulo, subtitulo, selos, children, lateral, ro
 }
 
 function BotaoVoltar({ aoVoltar }: { aoVoltar: () => void }) {
+  useAtalho("voltar", () => aoVoltar());
   return (
     <Button type="button" variante="fantasma" className="-ml-2 size-10 shrink-0 px-0 [&_svg]:size-[22px]" aria-label="Voltar" title="Voltar" onClick={aoVoltar}>
       <IconeEsquerda />
