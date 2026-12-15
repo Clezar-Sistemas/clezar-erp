@@ -34,10 +34,15 @@ export interface RespostaApi {
 
 /** Contrato entre o renderer e o processo principal (exposto em window.clezar pelo preload). */
 export interface ClezarBridge {
-  versao: string;
+  app: {
+    versao(): Promise<string>;
+  };
+  janela: {
+    /** Os botões da janela (Windows) e os diálogos do sistema seguem o tema escolhido no app. */
+    tema(tema: TemaDaJanela): Promise<void>;
+  };
   servidor: {
-    definir(url: string): Promise<ResultadoAcao>;
-    /** O servidor configurado já responde? Se sim e há uma sessão guardada, ela é retomada. */
+    /** O servidor já responde? Se sim e há uma sessão guardada, ela é retomada. */
     disponivel(): Promise<boolean>;
     /** Esta versão do app ainda é aceita pelo servidor? `null` quando não deu para perguntar. */
     versao(): Promise<SituacaoDaVersao | null>;
@@ -79,6 +84,8 @@ export interface ClezarBridge {
   atualizacao: {
     estado(): Promise<EstadoAtualizacao>;
     instalar(): Promise<void>;
+    /** Verifica agora (e baixa, se houver versão nova), sem esperar a próxima verificação. */
+    verificar(): Promise<void>;
     aoMudar(ouvinte: (estado: EstadoAtualizacao) => void): () => void;
   };
 }
@@ -116,9 +123,13 @@ export interface SituacaoDaVersao {
   link: string;
 }
 
+export type TemaDaJanela = "claro" | "escuro";
+
 export type EstadoAtualizacao =
   | { status: "nenhuma" }
-  | { status: "baixando"; versao: string }
+  /** `progresso`: de 0 a 100. */
+  | { status: "baixando"; versao: string; progresso: number }
+  | { status: "falhou"; versao: string }
   | { status: "pronta"; versao: string }
   /** Sem assinatura (macOS), a instalação é manual: o usuário pega o novo instalador com o administrador. */
   | { status: "manual"; versao: string };

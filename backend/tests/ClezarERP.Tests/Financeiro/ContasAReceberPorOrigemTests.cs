@@ -28,8 +28,8 @@ public sealed class ContasAReceberPorOrigemTests(PostgresFixture postgres) : IAs
         _admin = await cenario.AdminAsync();
         _empresa = await cenario.CriarEmpresaAsync(_admin);
         _ana = await cenario.UsuarioAsync(_admin, _empresa);
-        _cliente = await CriarAsync("/api/clientes", new { nome = "Cliente da venda" });
-        _conta = await CriarAsync("/api/contas-bancarias", new { nome = "Caixa", tipo = "Caixa", saldoInicial = 0m });
+        _cliente = await CriarAsync("/api/vendas/clientes", new { nome = "Cliente da venda" });
+        _conta = await CriarAsync("/api/financeiro/contas-bancarias", new { nome = "Caixa", tipo = "Caixa", saldoInicial = 0m });
     }
 
     public async Task DisposeAsync()
@@ -59,7 +59,7 @@ public sealed class ContasAReceberPorOrigemTests(PostgresFixture postgres) : IAs
 
     private async Task<decimal> SaldoDaContaAsync()
     {
-        var saldos = await _ana.GetFromJsonAsync<JsonElement>(new Uri("/api/extrato/saldos", UriKind.Relative));
+        var saldos = await _ana.GetFromJsonAsync<JsonElement>(new Uri("/api/financeiro/extrato/saldos", UriKind.Relative));
         return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == _conta).GetProperty("saldo").GetDecimal();
     }
 

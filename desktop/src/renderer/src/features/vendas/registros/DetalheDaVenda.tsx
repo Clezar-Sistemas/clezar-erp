@@ -193,7 +193,7 @@ function ConteudoDaVenda({ vendaId, aoFechar, aoCancelada, acaoInicial }: { vend
             <Button type="button" variante="fantasma" onClick={() => setCancelando(false)}>
               Voltar
             </Button>
-            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Cancelando..." : motivo.trim().length < 3 ? "Explique o motivo do cancelamento." : undefined}>
+            <Button type="submit" variante="perigo" ocupado={enviando} motivoDesabilitado={motivo.trim().length < 3 ? "Explique o motivo do cancelamento." : undefined}>
               {enviando ? "Cancelando..." : "Cancelar venda"}
             </Button>
           </div>

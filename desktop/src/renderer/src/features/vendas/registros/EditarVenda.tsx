@@ -61,8 +61,8 @@ function Formulario({ venda, aoFechar, aoAlterada }: { venda: Venda; aoFechar: (
         <Button type="button" variante="fantasma" onClick={aoFechar}>
           Voltar
         </Button>
-        <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : data === "" ? "Informe a data." : undefined}>
-          Salvar
+        <Button type="submit" ocupado={salvando} motivoDesabilitado={data === "" ? "Informe a data." : undefined}>
+          {salvando ? "Salvando..." : "Salvar"}
         </Button>
       </div>
     </form>

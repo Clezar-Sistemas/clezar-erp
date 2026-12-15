@@ -142,8 +142,8 @@ export function Inventario() {
           <span aria-live="polite">
             {resumo.contados} contado(s), {resumo.diferentes} com diferença
           </span>
-          <Button type="button" motivoDesabilitado={salvando ? "Aplicando..." : resumo.contados === 0 ? "Conte ao menos um tamanho." : undefined} onClick={() => void aplicar()}>
-            Aplicar ajustes
+          <Button type="button" ocupado={salvando} motivoDesabilitado={resumo.contados === 0 ? "Conte ao menos um tamanho." : undefined} onClick={() => void aplicar()}>
+            {salvando ? "Aplicando..." : "Aplicar ajustes"}
           </Button>
         </div>
       </footer>

@@ -161,7 +161,7 @@ export function MovimentarEstoque({ produtoId, aoFechar, aoMovimentar }: Props) 
             <Button type="button" variante="fantasma" onClick={aoFechar}>
               Cancelar
             </Button>
-            <Button type="submit" motivoDesabilitado={salvando ? "Lançando..." : motivoDeNaoLancar}>
+            <Button type="submit" ocupado={salvando} motivoDesabilitado={motivoDeNaoLancar}>
               {salvando ? "Lançando..." : "Lançar"}
             </Button>
           </div>

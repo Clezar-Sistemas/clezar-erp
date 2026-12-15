@@ -9,6 +9,10 @@ files:
   - package.json
 asar: true
 npmRebuild: false
+# O app só tem português; o Chromium traz 55 idiomas (~45 MB) que ninguém usa.
+electronLanguages:
+  - pt-BR
+  - en-US
 
 # O atualizador aponta para o último GitHub Release (desktop/src/main/versao.ts).
 publish:

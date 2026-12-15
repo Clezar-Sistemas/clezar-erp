@@ -48,7 +48,8 @@ public sealed partial class AuthService(
         }
 
         var bloqueado = usuario.BloqueadoAte is { } ate && ate > agora;
-        var confere = hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, senha) != PasswordVerificationResult.Failed;
+        var verificacao = hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, senha);
+        var confere = verificacao != PasswordVerificationResult.Failed;
 
         if (bloqueado || !usuario.Ativo || !confere)
         {
@@ -69,6 +70,12 @@ public sealed partial class AuthService(
 
         usuario.TentativasFalhas = 0;
         usuario.BloqueadoAte = null;
+        if (verificacao == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            // Hash feito com menos voltas do que a configuração atual: refaz agora, que a senha está em mãos.
+            usuario.SenhaHash = hasher.HashPassword(usuario, senha);
+        }
+
         var sessao = await CriarSessaoAsync(usuario, null, Guid.NewGuid(), ct);
         LoginAceito(log, usuario.Id);
         return Resultado.Ok(sessao);

@@ -79,7 +79,7 @@ function Formulario({ aoFechar, aoImportado }: Props) {
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={enviando ? "Importando..." : motivo}>
+          <Button type="submit" ocupado={enviando} motivoDesabilitado={motivo}>
             {enviando ? "Importando..." : "Importar"}
           </Button>
         </div>

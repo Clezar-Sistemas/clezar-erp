@@ -256,7 +256,7 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
     [InlineData("filtro=semdoispontos")]
     public async Task Parametros_invalidos_dao_400_com_o_campo(string consulta)
     {
-        var resposta = await _admin.GetAsync(U($"/api/admin/empresas?{consulta}"));
+        var resposta = await _admin.GetAsync(U($"/api/administracao/empresas?{consulta}"));
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         Assert.True(JsonElement.Parse(await resposta.Content.ReadAsStringAsync()).TryGetProperty("errors", out _));
@@ -268,7 +268,7 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
     [InlineData("filtro=ativo:talvez", "filtro.ativo")]
     public async Task Coluna_ou_valor_nao_publicado_pelo_endpoint_da_400_e_nao_vaza_detalhes(string consulta, string campo)
     {
-        var resposta = await _admin.GetAsync(U($"/api/admin/usuarios?{consulta}"));
+        var resposta = await _admin.GetAsync(U($"/api/administracao/usuarios?{consulta}"));
         var corpo = await resposta.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
@@ -283,11 +283,11 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
         var marca = $"Lote{Guid.NewGuid():N}"[..14];
         foreach (var nome in new[] { $"{marca} Beta", $"{marca} Alfa", $"{marca} Gama" })
         {
-            (await _admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome })).EnsureSuccessStatusCode();
+            (await _admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome })).EnsureSuccessStatusCode();
         }
 
-        var pagina1 = await _admin.GetFromJsonAsync<JsonElement>(U($"/api/admin/empresas?busca={marca}&ordenar=nome:asc&tamanho=2"));
-        var pagina2 = await _admin.GetFromJsonAsync<JsonElement>(U($"/api/admin/empresas?busca={marca}&ordenar=nome:asc&tamanho=2&pagina=2"));
+        var pagina1 = await _admin.GetFromJsonAsync<JsonElement>(U($"/api/administracao/empresas?busca={marca}&ordenar=nome:asc&tamanho=2"));
+        var pagina2 = await _admin.GetFromJsonAsync<JsonElement>(U($"/api/administracao/empresas?busca={marca}&ordenar=nome:asc&tamanho=2&pagina=2"));
 
         Assert.Equal(3, pagina1.GetProperty("total").GetInt32());
         Assert.Equal([$"{marca} Alfa", $"{marca} Beta"], pagina1.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("nome").GetString()));
@@ -297,7 +297,7 @@ public sealed class ListagemNaApiTests(PostgresFixture postgres) : IAsyncLifetim
     [Fact]
     public async Task Filtro_por_situacao_funciona_e_o_padrao_e_ordenado_por_nome()
     {
-        var resposta = await _admin.GetFromJsonAsync<JsonElement>(U("/api/admin/usuarios?filtro=administrador:true&tamanho=100"));
+        var resposta = await _admin.GetFromJsonAsync<JsonElement>(U("/api/administracao/usuarios?filtro=administrador:true&tamanho=100"));
 
         Assert.All(resposta.GetProperty("itens").EnumerateArray(), u => Assert.True(u.GetProperty("administrador").GetBoolean()));
         Assert.True(resposta.GetProperty("total").GetInt32() >= 1);

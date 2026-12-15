@@ -1,6 +1,6 @@
 import { mensagensDeErro } from "./erros";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
@@ -11,7 +11,9 @@ import { useBloqueioDeNavegacao } from "@/app/navegacao";
 import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { SomenteLeituraProvider } from "./contexto";
-import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { useFocoNoPrimeiroCampo } from "./useFocoNoPrimeiroCampo";
+import { DesvioContexto, VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { useAtalho } from "@/app/atalhos";
 
 z.config(z.locales.ptBR());
 
@@ -84,11 +86,13 @@ export function FormularioPadrao<T extends FieldValues>({
   const aoVoltar = voltar ?? aoCancelar;
 
   useBloqueioDeNavegacao(isDirty && !somenteLeitura);
+  const areaDosCampos = useFocoNoPrimeiroCampo(!somenteLeitura);
 
   const { submitCount, errors } = form.formState;
 
   // Toda validação sai como toast (o campo só fica marcado em vermelho). Cada mensagem avisa uma vez enquanto durar; ao tentar salvar de novo
-  // com o mesmo erro, avisa outra vez.
+  // com o mesmo erro, avisa outra vez. Antes de tentar salvar, só avisa quem continua nos campos: sair do campo para mudar de tela (menu,
+  // aba, Voltar, Cancelar) não é erro de preenchimento.
   const avisadas = useRef(new Set<string>());
   const ultimaTentativa = useRef(0);
   useEffect(() => {
@@ -96,10 +100,16 @@ export function FormularioPadrao<T extends FieldValues>({
       ultimaTentativa.current = submitCount;
       avisadas.current.clear();
     }
-    const atuais = mensagensDeErro(errors);
-    for (const mensagem of atuais) if (!avisadas.current.has(mensagem)) notificar({ tipo: "erro", texto: mensagem });
-    avisadas.current = atuais;
-  }, [submitCount, errors, notificar]);
+    // Um instante depois: no clique, o campo antigo perde o foco antes de o novo ganhar, e só então dá para saber para onde se foi.
+    const espera = setTimeout(() => {
+      const atuais = mensagensDeErro(errors);
+      const avisar = submitCount > 0 || Boolean(areaDosCampos.ref.current?.contains(document.activeElement));
+      if (avisar) for (const mensagem of atuais) if (!avisadas.current.has(mensagem)) notificar({ tipo: "erro", texto: mensagem });
+      // O que não foi avisado agora continua podendo avisar depois.
+      avisadas.current = avisar ? atuais : new Set([...atuais].filter((m) => avisadas.current.has(m)));
+    });
+    return () => clearTimeout(espera);
+  }, [submitCount, errors, notificar, areaDosCampos.ref]);
 
   const salvar = form.handleSubmit(async (valores) => {
     if (emAndamento.current) return;
@@ -137,11 +147,18 @@ export function FormularioPadrao<T extends FieldValues>({
     }
   }
 
-  const motivoSalvar = salvando ? "Salvando..." : !isDirty && !salvarSemAlteracoes ? "Nenhuma alteração para salvar." : undefined;
+  const motivoSalvar = !isDirty && !salvarSemAlteracoes ? "Nenhuma alteração para salvar." : undefined;
+
+  // Atalhos: salvar (só quando o botão estaria habilitado) e voltar. Só valem com o cursor neste formulário, que vence o da tela de baixo quando há um painel por cima.
+  const formulario = useRef<HTMLFormElement>(null);
+  const desvio = useContext(DesvioContexto);
+  useAtalho("salvar", () => void salvar(), { ativo: !somenteLeitura && !motivoSalvar && !salvando, escopo: formulario });
+  useAtalho("voltar", () => void (aoVoltar ? aoVoltar() : desvio?.voltar()), { ativo: Boolean(aoVoltar ?? desvio), escopo: formulario });
 
   return (
     <SomenteLeituraProvider value={somenteLeitura}>
       <form
+        ref={formulario}
         className="flex min-h-full flex-col bg-fundo-suave"
         onSubmit={(e) => void salvar(e)}
         noValidate
@@ -175,7 +192,7 @@ export function FormularioPadrao<T extends FieldValues>({
         </div>
 
         <div className={cn("flex-1", lateral ? colunasComPainel(lateralRecolhida) : "flex flex-col")}>
-          <div className="@container min-w-0 px-6 py-8">
+          <div {...areaDosCampos} className="@container min-w-0 px-6 py-8">
             <div className={cn("mx-auto flex w-full flex-col gap-6", largo ? "max-w-5xl" : "max-w-[46.5rem]")}>
               <h2 className="sr-only">{titulo}</h2>
               {cabecalho && <div className="flex flex-col gap-3">{cabecalho}</div>}
@@ -199,15 +216,20 @@ export function FormularioPadrao<T extends FieldValues>({
                   variante="fantasma"
                   className="gap-2 [&_svg]:size-4"
                   lado="acima"
-                  motivoDesabilitado={aoCancelar || (isDirty && !salvando) ? undefined : "Não há alterações para descartar."}
+                  motivoDesabilitado={aoCancelar || isDirty ? undefined : "Não há alterações para descartar."}
+                  disabled={!aoCancelar && salvando}
                   onClick={() => void (aoCancelar ? aoCancelar() : descartar())}
                 >
                   <IconeFechar />
                   {aoCancelar ? "Cancelar" : "Descartar"}
                 </Button>
-                <Button type="submit" className="gap-2 [&_svg]:size-4" lado="acima" motivoDesabilitado={motivoSalvar}>
+                <Button type="submit" className="gap-2 [&_svg]:size-4" lado="acima" ocupado={salvando} motivoDesabilitado={motivoSalvar}>
                   <IconeSalvar />
-                  {salvando ? "Salvando..." : rotuloSalvar}
+                  {/* Os dois textos ocupam o mesmo lugar: o botão tem a largura do maior e não pula ao trocar. */}
+                  <span className="inline-grid">
+                    <span aria-hidden={salvando} className={cn("col-start-1 row-start-1", salvando && "invisible")}>{rotuloSalvar}</span>
+                    <span aria-hidden={!salvando} className={cn("col-start-1 row-start-1", !salvando && "invisible")}>Salvando...</span>
+                  </span>
                 </Button>
               </>
             )}

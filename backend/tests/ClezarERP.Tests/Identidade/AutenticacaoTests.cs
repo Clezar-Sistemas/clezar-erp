@@ -4,7 +4,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ClezarERP.Application.Identidade.Administracao;
 using ClezarERP.Application.Identidade.Auth;
+using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Tests.Infra;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 
@@ -66,9 +70,35 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         return Como((await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!.AccessToken);
     }
 
+    [Fact]
+    public async Task Login_regrava_a_senha_quando_o_hash_foi_feito_com_menos_voltas_que_o_atual()
+    {
+        var admin = await AdminAsync();
+        var empresa = await CriarEmpresaAsync(admin, "Voltas da senha");
+        var login = await CriarUsuarioAsync(admin, empresa.Id);
+
+        string antigo;
+        await using (var db = postgres.CriarContextoDaEmpresa(null))
+        {
+            var usuario = await db.Usuarios.SingleAsync(u => u.Login == login);
+            antigo = new PasswordHasher<Usuario>(Options.Create(new PasswordHasherOptions { IterationCount = ApiFactory.IteracoesDaSenha / 2 })).HashPassword(usuario, "Temporaria-789");
+            usuario.SenhaHash = antigo;
+            await db.SaveChangesAsync();
+        }
+
+        await LoginOkAsync(login, "Temporaria-789"); // o hash antigo ainda vale
+
+        await using var depois = postgres.CriarContextoDaEmpresa(null);
+        var novo = (await depois.Usuarios.AsNoTracking().SingleAsync(u => u.Login == login)).SenhaHash;
+        Assert.NotEqual(antigo, novo);
+        // O hash novo tem as voltas configuradas: com elas, o Identity não pede nova regravação.
+        var usuarioDoBanco = new Usuario { Login = login, Nome = "x", SenhaHash = novo };
+        Assert.Equal(PasswordVerificationResult.Success, new PasswordHasher<Usuario>(Options.Create(new PasswordHasherOptions { IterationCount = ApiFactory.IteracoesDaSenha })).VerifyHashedPassword(usuarioDoBanco, novo, "Temporaria-789"));
+    }
+
     private async Task<EmpresaDto> CriarEmpresaAsync(HttpClient admin, string nome)
     {
-        var resposta = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome });
+        var resposta = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome });
         resposta.EnsureSuccessStatusCode();
         return (await resposta.Content.ReadFromJsonAsync<EmpresaDto>())!;
     }
@@ -77,7 +107,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var login = $"u{Guid.NewGuid():N}"[..16];
         var resposta = await admin.PostAsJsonAsync(
-            U("/api/admin/usuarios"), new { nome = "Usuário", login, senhaTemporaria = "Temporaria-789", empresaIds = empresas });
+            U("/api/administracao/usuarios"), new { nome = "Usuário", login, senhaTemporaria = "Temporaria-789", empresaIds = empresas });
         resposta.EnsureSuccessStatusCode();
         return login;
     }
@@ -91,7 +121,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
 
         async Task ConferirAsync(string comLogin, string senha, HttpStatusCode status, string campo)
         {
-            var resposta = await admin.PostAsJsonAsync(U("/api/admin/usuarios"), new { nome = "Usuário", login = comLogin, senhaTemporaria = senha, empresaIds = new[] { empresa.Id } });
+            var resposta = await admin.PostAsJsonAsync(U("/api/administracao/usuarios"), new { nome = "Usuário", login = comLogin, senhaTemporaria = senha, empresaIds = new[] { empresa.Id } });
             Assert.Equal(status, resposta.StatusCode);
             Assert.Contains($"\"{campo}\"", await resposta.Content.ReadAsStringAsync());
         }
@@ -106,7 +136,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var admin = await AdminAsync();
         var png = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00]);
 
-        var criada = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Com logo", logoBase64 = png });
+        var criada = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Com logo", logoBase64 = png });
         criada.EnsureSuccessStatusCode();
         var empresa = (await criada.Content.ReadFromJsonAsync<EmpresaDto>())!;
         Assert.Contains($"{empresa.Id}/logo-", empresa.LogoUrl);
@@ -117,7 +147,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         // Sem `logoBase64`, a logo fica; vazio, sai.
         async Task<EmpresaDto> AtualizarAsync(object pedido)
         {
-            var resposta = await admin.PutAsJsonAsync(U($"/api/admin/empresas/{empresa.Id}"), pedido);
+            var resposta = await admin.PutAsJsonAsync(U($"/api/administracao/empresas/{empresa.Id}"), pedido);
             resposta.EnsureSuccessStatusCode();
             return (await resposta.Content.ReadFromJsonAsync<EmpresaDto>())!;
         }
@@ -127,7 +157,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var semLogo = await AtualizarAsync(new { nome = "Outro nome", versao = renomeada.Versao, logoBase64 = "" });
         Assert.Null(semLogo.LogoUrl);
 
-        var invalida = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Ruim", logoBase64 = Convert.ToBase64String("<svg/>"u8) });
+        var invalida = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Ruim", logoBase64 = Convert.ToBase64String("<svg/>"u8) });
         Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
     }
 
@@ -135,7 +165,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Cor_da_empresa_chega_na_sessao_e_so_aceita_o_formato_rrggbb()
     {
         var admin = await AdminAsync();
-        var criada = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Colorida", cor = "#E6A23C" });
+        var criada = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Colorida", cor = "#E6A23C" });
         criada.EnsureSuccessStatusCode();
         var empresa = (await criada.Content.ReadFromJsonAsync<EmpresaDto>())!;
         Assert.Equal("#e6a23c", empresa.Cor);
@@ -143,11 +173,11 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var sessao = await LoginOkAsync(await CriarUsuarioAsync(admin, empresa.Id), "Temporaria-789");
         Assert.Equal("#e6a23c", Assert.Single(sessao.Empresas).Cor);
 
-        var semCor = await admin.PutAsJsonAsync(U($"/api/admin/empresas/{empresa.Id}"), new { nome = "Colorida", versao = empresa.Versao, cor = "" });
+        var semCor = await admin.PutAsJsonAsync(U($"/api/administracao/empresas/{empresa.Id}"), new { nome = "Colorida", versao = empresa.Versao, cor = "" });
         semCor.EnsureSuccessStatusCode();
         Assert.Null((await semCor.Content.ReadFromJsonAsync<EmpresaDto>())!.Cor);
 
-        var invalida = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Ruim", cor = "red; x" });
+        var invalida = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Ruim", cor = "red; x" });
         Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
     }
 
@@ -163,18 +193,18 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         troca.EnsureSuccessStatusCode();
         var usuario = Como((await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!.AccessToken);
 
-        var lista = await usuario.GetFromJsonAsync<System.Text.Json.JsonElement>(U("/api/empresas"));
+        var lista = await usuario.GetFromJsonAsync<System.Text.Json.JsonElement>(U("/api/administracao/minha-empresa"));
         Assert.Equal(dele.Id, Assert.Single(lista.GetProperty("itens").EnumerateArray()).GetProperty("id").GetGuid());
 
-        var editada = await usuario.PutAsJsonAsync(U($"/api/empresas/{dele.Id}"), new { nome = "Dele, editada", versao = dele.Versao, cor = "#112233" });
+        var editada = await usuario.PutAsJsonAsync(U($"/api/administracao/minha-empresa/{dele.Id}"), new { nome = "Dele, editada", versao = dele.Versao, cor = "#112233" });
         editada.EnsureSuccessStatusCode();
         Assert.Equal("Dele, editada", (await editada.Content.ReadFromJsonAsync<EmpresaDto>())!.Nome);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await usuario.GetAsync(U($"/api/empresas/{alheia.Id}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await usuario.PutAsJsonAsync(U($"/api/empresas/{alheia.Id}"), new { nome = "Tomada", versao = alheia.Versao })).StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await usuario.PostAsJsonAsync(U("/api/empresas"), new { nome = "Nova" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await usuario.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Nova" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(U("/api/empresas"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await usuario.GetAsync(U($"/api/administracao/minha-empresa/{alheia.Id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await usuario.PutAsJsonAsync(U($"/api/administracao/minha-empresa/{alheia.Id}"), new { nome = "Tomada", versao = alheia.Versao })).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await usuario.PostAsJsonAsync(U("/api/administracao/minha-empresa"), new { nome = "Nova" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await usuario.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Nova" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(U("/api/administracao/minha-empresa"))).StatusCode);
     }
 
     [Fact]
@@ -202,7 +232,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var sessao = (await admin.Content.ReadFromJsonAsync<SessaoAutenticada>())!;
         Assert.True(sessao.DeveTrocarSenha);
 
-        var bloqueado = await Como(sessao.AccessToken).GetAsync(U("/api/admin/empresas"));
+        var bloqueado = await Como(sessao.AccessToken).GetAsync(U("/api/administracao/empresas"));
         Assert.Equal(HttpStatusCode.Forbidden, bloqueado.StatusCode);
 
         var fraca = await Como(sessao.AccessToken).PostAsJsonAsync(
@@ -215,7 +245,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var admin = await AdminAsync();
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(U("/api/admin/empresas"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(U("/api/administracao/empresas"))).StatusCode);
     }
 
     [Fact]
@@ -307,10 +337,10 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var empresa = await CriarEmpresaAsync(admin, $"E {Guid.NewGuid():N}");
         var login = await CriarUsuarioAsync(admin, empresa.Id);
         var sessao = await LoginOkAsync(login, "Temporaria-789");
-        var usuarios = (await admin.GetFromJsonAsync<ClezarERP.Application.Comum.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/admin/usuarios?filtro=login:{login}")))!;
+        var usuarios = (await admin.GetFromJsonAsync<ClezarERP.Application.Comum.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/administracao/usuarios?filtro=login:{login}")))!;
         var alvo = usuarios.Itens.Single(u => u.Login == login);
 
-        var resposta = await admin.PostAsync(U($"/api/admin/usuarios/{alvo.Id}/desativar"), null);
+        var resposta = await admin.PostAsync(U($"/api/administracao/usuarios/{alvo.Id}/desativar"), null);
         resposta.EnsureSuccessStatusCode();
 
         var renovar = await _http.PostAsJsonAsync(U("/api/auth/refresh"), new { refreshToken = sessao.RefreshToken });
@@ -330,7 +360,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
             U("/api/auth/trocar-senha"), new { senhaAtual = "Temporaria-789", novaSenha = Senha });
         var comum = Como((await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!.AccessToken);
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await comum.GetAsync(U("/api/admin/usuarios"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await comum.GetAsync(U("/api/administracao/usuarios"))).StatusCode);
     }
 
     [Fact]
@@ -396,8 +426,8 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var cliente = Como(sessao.AccessToken);
         var empresa = await CriarEmpresaAsync(cliente, $"E {Guid.NewGuid():N}");
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/clientes"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/marcas"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/vendas/clientes"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/estoque/marcas"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await cliente.PostAsJsonAsync(U("/api/auth/empresa"), new { empresaId = empresa.Id })).StatusCode);
     }
 
@@ -416,12 +446,12 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var admin = Como((await LoginAdminAsync()).AccessToken);
         var empresa = await CriarEmpresaAsync(admin, $"E {Guid.NewGuid():N}");
-        var contas = (await admin.GetFromJsonAsync<ClezarERP.Application.Comum.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/admin/usuarios?filtro=login:{ApiFactory.AdminLogin}")))!;
+        var contas = (await admin.GetFromJsonAsync<ClezarERP.Application.Comum.Listagem.PaginaDeResultado<UsuarioDto>>(U($"/api/administracao/usuarios?filtro=login:{ApiFactory.AdminLogin}")))!;
         var conta = contas.Itens.Single(u => u.Login == ApiFactory.AdminLogin);
 
         var vincular = await admin.PutAsJsonAsync(
-            U($"/api/admin/usuarios/{conta.Id}"), new { nome = conta.Nome, empresaIds = new[] { empresa.Id }, versao = conta.Versao });
-        var desativar = await admin.PostAsync(U($"/api/admin/usuarios/{conta.Id}/desativar"), null);
+            U($"/api/administracao/usuarios/{conta.Id}"), new { nome = conta.Nome, empresaIds = new[] { empresa.Id }, versao = conta.Versao });
+        var desativar = await admin.PostAsync(U($"/api/administracao/usuarios/{conta.Id}/desativar"), null);
 
         Assert.Equal(HttpStatusCode.Conflict, vincular.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, desativar.StatusCode);

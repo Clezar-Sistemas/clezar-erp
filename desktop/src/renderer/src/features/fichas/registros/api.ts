@@ -79,8 +79,8 @@ export interface OpcaoDeCadastro {
   ativo: boolean;
 }
 
-export const carregarRevendedoresParaFicha = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/revendedores", { params: { query } }));
-export const carregarMeiosParaFicha = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
+export const carregarRevendedoresParaFicha = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/fichas/revendedores", { params: { query } }));
+export const carregarMeiosParaFicha = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/fichas/meios-de-pagamento", { params: { query } }));
 
 /** Os produtos com preços e saldo por tamanho (a busca do PDV). Lança se o servidor não responde. */
 export async function buscarProdutosParaFicha(busca: string, sinal?: AbortSignal): Promise<ProdutoParaPdv[]> {

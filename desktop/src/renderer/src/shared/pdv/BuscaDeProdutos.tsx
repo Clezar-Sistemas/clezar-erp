@@ -143,6 +143,7 @@ export function BuscaDeProdutos({ tipoDePreco, destacarSemSaldo = true, buscar, 
               ref={entrada}
               data-foco-inicial
               aria-label="Buscar produto"
+              data-busca-de-produto=""
               aria-expanded={aberta}
               autoComplete="off"
               className={escolhido ? "pl-12 pr-36" : "pl-11"}

@@ -123,7 +123,7 @@ public sealed class NucleoDaApiTests(PostgresFixture postgres) : IAsyncLifetime
         var admin = await AdminAsync();
 
         var resposta = await admin.PostAsJsonAsync(
-            U("/api/admin/usuarios"), new { nome = "A", login = "inválido!", senhaTemporaria = "", empresaIds = Array.Empty<Guid>() });
+            U("/api/administracao/usuarios"), new { nome = "A", login = "inválido!", senhaTemporaria = "", empresaIds = Array.Empty<Guid>() });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var corpo = await resposta.Content.ReadAsStringAsync();
@@ -206,11 +206,11 @@ public sealed class NucleoDaApiTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Auditoria_nunca_guarda_senha_nem_hash()
     {
         var admin = await AdminAsync();
-        var empresa = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = $"E {Guid.NewGuid():N}" });
+        var empresa = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = $"E {Guid.NewGuid():N}" });
         var empresaId = (await empresa.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var login = $"aud{Guid.NewGuid():N}"[..14];
         (await admin.PostAsJsonAsync(
-            U("/api/admin/usuarios"),
+            U("/api/administracao/usuarios"),
             new { nome = "Auditado", login, senhaTemporaria = "Temporaria-789", empresaIds = new[] { empresaId } })).EnsureSuccessStatusCode();
 
         await using var db = postgres.CriarContextoDaEmpresa(null);
@@ -230,7 +230,7 @@ public sealed class NucleoDaApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static HttpRequestMessage CriarEmpresa(string nome, string? chave)
     {
-        var requisicao = new HttpRequestMessage(HttpMethod.Post, U("/api/admin/empresas")) { Content = JsonContent.Create(new { nome }) };
+        var requisicao = new HttpRequestMessage(HttpMethod.Post, U("/api/administracao/empresas")) { Content = JsonContent.Create(new { nome }) };
         if (chave is not null)
         {
             requisicao.Headers.Add("Idempotency-Key", chave);
@@ -241,7 +241,7 @@ public sealed class NucleoDaApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<int> ContarEmpresasAsync(HttpClient admin, string nome)
     {
-        var empresas = (await admin.GetFromJsonAsync<JsonElement>(U($"/api/admin/empresas?filtro=nome:{Uri.EscapeDataString(nome)}"))).GetProperty("itens").EnumerateArray();
+        var empresas = (await admin.GetFromJsonAsync<JsonElement>(U($"/api/administracao/empresas?filtro=nome:{Uri.EscapeDataString(nome)}"))).GetProperty("itens").EnumerateArray();
         return empresas.Count(e => e.GetProperty("nome").GetString() == nome);
     }
 

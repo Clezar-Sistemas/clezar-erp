@@ -16,27 +16,6 @@ function gravarAtomico(arquivo: string, conteudo: string | Buffer): void {
   renameSync(temporario, arquivo);
 }
 
-export class ConfigLocal {
-  /** `padrao`: servidor usado enquanto nenhum foi escolhido. */
-  constructor(
-    private readonly arquivo: string,
-    private readonly padrao: string | null = null,
-  ) {}
-
-  servidor(): string | null {
-    try {
-      const dados = JSON.parse(readFileSync(this.arquivo, "utf8")) as { servidor?: unknown };
-      return typeof dados.servidor === "string" ? dados.servidor : this.padrao;
-    } catch {
-      return this.padrao;
-    }
-  }
-
-  definirServidor(url: string): void {
-    gravarAtomico(this.arquivo, JSON.stringify({ servidor: url }));
-  }
-}
-
 /** Refresh token guardado cifrado em disco. Sem cofre do sistema, nada é gravado (a sessão fica só em memória). */
 export class RefreshTokenGuardado {
   /** Gravações em fila: uma só por vez e na ordem pedida, já que a cifragem é assíncrona. */

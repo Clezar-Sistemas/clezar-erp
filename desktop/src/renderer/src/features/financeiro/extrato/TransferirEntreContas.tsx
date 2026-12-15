@@ -77,7 +77,7 @@ function Formulario({ contas, aoFechar, aoTransferido }: Props) {
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Transferindo..." : motivo}>
+          <Button type="submit" ocupado={salvando} motivoDesabilitado={motivo}>
             {salvando ? "Transferindo..." : "Transferir"}
           </Button>
         </div>

@@ -1,10 +1,12 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { IconeFechar, IconeImprimir, IconeSalvar } from "@/shared/ui/icones";
 import { BlocoLateral, PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { useBloqueioDeNavegacao } from "@/app/navegacao";
-import { VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { DesvioContexto, VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
+import { useAtalho } from "@/app/atalhos";
+import { useNotificarSeHouver } from "@/shared/ui/Toasts";
 
 interface Props {
   /** Nome da tela, para leitores de tela ("Nova venda"). */
@@ -39,8 +41,30 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
     aoRegistrar();
   }
 
+  // Atalhos: salvar (se ainda não pode, diz por quê), voltar, imprimir e "+" para ir à busca de produtos.
+  const formulario = useRef<HTMLFormElement>(null);
+  const desvio = useContext(DesvioContexto);
+  const notificar = useNotificarSeHouver();
+  useAtalho(
+    "salvar",
+    () => {
+      if (salvando) return;
+      if (motivoDeNaoRegistrar) notificar({ tipo: "aviso", texto: motivoDeNaoRegistrar });
+      else aoRegistrar();
+    },
+    { escopo: formulario },
+  );
+  useAtalho("voltar", () => void (aoCancelar ? aoCancelar() : desvio?.voltar()), { ativo: Boolean(aoCancelar ?? desvio), escopo: formulario });
+  useAtalho("imprimir", () => (imprimir?.motivoDesabilitado ? notificar({ tipo: "aviso", texto: imprimir.motivoDesabilitado }) : imprimir?.aoClicar()), { ativo: Boolean(imprimir), escopo: formulario });
+  useAtalho("novo", () => {
+    const busca = formulario.current?.querySelector<HTMLInputElement>("[data-busca-de-produto]");
+    if (!busca) return false;
+    busca.focus();
+    busca.select();
+  });
+
   return (
-    <form className="flex min-h-full flex-col bg-fundo-suave" noValidate aria-label={titulo} aria-busy={salvando} onSubmit={aoEnviar}>
+    <form ref={formulario} className="flex min-h-full flex-col bg-fundo-suave" noValidate aria-label={titulo} aria-busy={salvando} onSubmit={aoEnviar}>
       <div className={cn("flex-1", lateral ? colunasComPainel(lateralRecolhida) : "flex flex-col")}>
         <div className="flex min-w-0 flex-col">
           {/* No alto da coluna da esquerda, como nos cadastros: voltar, o título e o estado. O painel da direita sobe até o topo. */}
@@ -80,7 +104,7 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
               Imprimir
             </Button>
           )}
-          <Button type="submit" className="h-11 gap-2 rounded-full px-6 [&_svg]:size-4" lado="acima" motivoDesabilitado={salvando ? rotuloRegistrando : motivoDeNaoRegistrar}>
+          <Button type="submit" className="h-11 gap-2 rounded-full px-6 [&_svg]:size-4" lado="acima" ocupado={salvando} motivoDesabilitado={motivoDeNaoRegistrar}>
             <IconeSalvar />
             {salvando ? rotuloRegistrando : rotuloDoRegistrar}
           </Button>

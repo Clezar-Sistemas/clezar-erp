@@ -27,7 +27,7 @@ Levantado em 2026-11-24 comparando o legado (`sono-leve`) com o ClezarERP. O que
 
 **Já existe:** a entidade `AuditLog` (empresa, usuário, entidade, id, ação, alterações em JSON) é gravada a cada `SaveChanges`. Falta consultar.
 
-- **Backend:** `GET /api/auditoria` (administrador da empresa), paginado, com filtros por usuário, entidade, ação, período e id da entidade. Resposta traz o nome do usuário e as alterações por campo (antes e depois). Só leitura: o log continua imutável.
+- **Backend:** `GET /api/administracao/auditoria` (administrador da empresa), paginado, com filtros por usuário, entidade, ação, período e id da entidade. Resposta traz o nome do usuário e as alterações por campo (antes e depois). Só leitura: o log continua imutável.
 - **Desktop:** Administração › **Auditoria** (lista + detalhe das alterações). Nos detalhes de venda, ficha, encomenda e conta, um atalho **Ver histórico** que abre a auditoria já filtrada pelo registro.
 - **Cuidado:** os campos sensíveis (senha, token) não podem aparecer no JSON; conferir o que o interceptor grava hoje. A tabela é com RLS (`empresa_id` nulo = operação de sistema, que a empresa não vê).
 - **Pronto quando:** dá para responder "quem alterou esta venda, quando e o que mudou" sem abrir o banco.

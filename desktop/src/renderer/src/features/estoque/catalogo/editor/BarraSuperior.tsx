@@ -77,7 +77,7 @@ export function BarraSuperior({ editor, modelo, zoom, vista, aoMudarVista }: Pro
       </div>
       <BotaoDeIcone nome="painel" rotulo="Mostrar páginas" ativo={vista.paginas} aoClicar={() => aoMudarVista({ ...vista, paginas: !vista.paginas })} />
       <BotaoDeIcone nome="opcoes" rotulo="Mais opções" aoClicar={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.right - 220, y: r.bottom + 6 }); }} />
-      <Button tamanho="pequeno" className="h-9 px-5" aria-label="Salvar modelo" title={`Salvar (${tecla("mod", "S")})`} onClick={() => void modelo.salvar()} motivoDesabilitado={modelo.salvando ? "Salvando..." : !modelo.sujo && modelo.id ? "Nenhuma alteração para salvar." : undefined} dica="fim">
+      <Button tamanho="pequeno" className="h-9 px-5" aria-label="Salvar modelo" title={`Salvar (${tecla("mod", "S")})`} onClick={() => void modelo.salvar()} ocupado={modelo.salvando} motivoDesabilitado={!modelo.sujo && modelo.id ? "Nenhuma alteração para salvar." : undefined} dica="fim">
         {modelo.salvando ? "Salvando..." : "Salvar"}
       </Button>
 

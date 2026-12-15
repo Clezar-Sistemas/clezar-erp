@@ -46,7 +46,7 @@ const COLUNAS_EMPRESAS: ColunaGrid<EmpresaDaApi>[] = [
   },
 ];
 
-const carregarEmpresas = carregarDoServidor<EmpresaDaApi>((query) => clienteApi().GET("/api/admin/empresas", { params: { query } }));
+const carregarEmpresas = carregarDoServidor<EmpresaDaApi>((query) => clienteApi().GET("/api/administracao/empresas", { params: { query } }));
 
 const SITUACOES: Record<SituacaoDoPedido, { rotulo: string; tom: TomDoSelo }> = {
   novo: { rotulo: "Novo", tom: "neutro" },

@@ -78,7 +78,7 @@ export function ConfiguracaoDeEncomendas({ aoSalvar }: { aoSalvar?: () => void }
       <p className="text-xs text-suave">Use {"{cliente}"} e {"{referencia}"} onde quiser o nome do cliente e o número da encomenda. Vazio volta ao texto padrão.</p>
 
       <div className="flex justify-end">
-        <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : motivoDeNaoSalvar}>
+        <Button type="submit" ocupado={salvando} motivoDesabilitado={motivoDeNaoSalvar}>
           {salvando ? "Salvando..." : "Salvar"}
         </Button>
       </div>

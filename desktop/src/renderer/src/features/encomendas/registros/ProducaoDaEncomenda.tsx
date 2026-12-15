@@ -69,7 +69,7 @@ function FormularioDaProducao({ encomenda, aoFechar, aoRegistrada }: Props & { e
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={producao.salvando ? "Registrando..." : producao.motivo}>
+          <Button type="submit" ocupado={producao.salvando} motivoDesabilitado={producao.motivo}>
             {producao.salvando ? "Registrando..." : "Registrar produção"}
           </Button>
         </div>

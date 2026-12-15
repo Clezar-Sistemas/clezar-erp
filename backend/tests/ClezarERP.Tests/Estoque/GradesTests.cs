@@ -45,7 +45,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<JsonElement> CriarAsync(HttpClient cliente, string nome, params string[] tamanhos)
     {
-        var r = await cliente.PostAsJsonAsync(U("/api/grades"), Dados(nome, Nomes(tamanhos)));
+        var r = await cliente.PostAsJsonAsync(U("/api/estoque/grades"), Dados(nome, Nomes(tamanhos)));
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await CorpoAsync(r);
     }
@@ -59,7 +59,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
     private static Guid IdDoTamanho(JsonElement g, string nome) => g.GetProperty("tamanhos").EnumerateArray().Single(t => t.GetProperty("nome").GetString() == nome).GetProperty("id").GetGuid();
 
     private static Task<HttpResponseMessage> EditarAsync(HttpClient cliente, JsonElement grade, string nome, IEnumerable<object> tamanhos, uint? versao = null) =>
-        cliente.PutAsJsonAsync(U($"/api/grades/{Id(grade)}"), Dados(nome, tamanhos, versao ?? Versao(grade)));
+        cliente.PutAsJsonAsync(U($"/api/estoque/grades/{Id(grade)}"), Dados(nome, tamanhos, versao ?? Versao(grade)));
 
     private static async Task<JsonElement> ErrosAsync(HttpResponseMessage r) => (await CorpoAsync(r)).GetProperty("errors");
 
@@ -72,7 +72,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(["P", "M", "G", "GG"], NomesDosTamanhos(grade));
         Assert.True(grade.GetProperty("ativo").GetBoolean());
 
-        var lida = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(grade)}"));
+        var lida = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(grade)}"));
         Assert.Equal(["P", "M", "G", "GG"], NomesDosTamanhos(lida));
     }
 
@@ -85,32 +85,32 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         var editada = await EditarAsync(_ana, grade, "Adulto", [Tam("m", IdDoTamanho(grade, "P")), Tam("g")]);
         Assert.Equal(HttpStatusCode.OK, editada.StatusCode);
         Assert.Equal(["M", "G"], NomesDosTamanhos(await CorpoAsync(editada)));
-        Assert.Equal(["M", "G"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(grade)}"))));
+        Assert.Equal(["M", "G"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(grade)}"))));
     }
 
     [Fact]
     public async Task Recusa_grade_sem_tamanho_com_tamanho_vazio_ou_repetido_e_com_nome_curto()
     {
-        var semTamanho = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("Vazia", []));
+        var semTamanho = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("Vazia", []));
         Assert.Equal(HttpStatusCode.BadRequest, semTamanho.StatusCode);
         Assert.True((await ErrosAsync(semTamanho)).TryGetProperty("Tamanhos", out _));
 
-        var tamanhoVazio = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("Com vazio", Nomes("P", " ")));
+        var tamanhoVazio = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("Com vazio", Nomes("P", " ")));
         Assert.Equal(HttpStatusCode.BadRequest, tamanhoVazio.StatusCode);
         Assert.True((await ErrosAsync(tamanhoVazio)).TryGetProperty("Tamanhos[1].Nome", out _));
 
-        var repetido = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("Repetida", Nomes("P", "M", "p")));
+        var repetido = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("Repetida", Nomes("P", "M", "p")));
         Assert.Equal(HttpStatusCode.BadRequest, repetido.StatusCode);
 
-        var longo = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("Longo", Nomes(new string('x', 21))));
+        var longo = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("Longo", Nomes(new string('x', 21))));
         Assert.Equal(HttpStatusCode.BadRequest, longo.StatusCode);
 
-        var demais = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("Demais", Nomes([.. Enumerable.Range(1, 31).Select(i => $"T{i}")])));
+        var demais = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("Demais", Nomes([.. Enumerable.Range(1, 31).Select(i => $"T{i}")])));
         Assert.Equal(HttpStatusCode.BadRequest, demais.StatusCode);
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/grades"), Dados("A", Nomes("P")))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("A", Nomes("P")))).StatusCode);
 
-        var comId = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("Com id", [Tam("P", Guid.NewGuid())]));
+        var comId = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("Com id", [Tam("P", Guid.NewGuid())]));
         Assert.Equal(HttpStatusCode.BadRequest, comId.StatusCode);
         Assert.True((await ErrosAsync(comId)).TryGetProperty("tamanhos", out _));
     }
@@ -120,7 +120,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var adulto = await CriarAsync(_ana, "Adulto", "P", "M");
 
-        var repetida = await _ana.PostAsJsonAsync(U("/api/grades"), Dados("ADULTO", Nomes("G")));
+        var repetida = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), Dados("ADULTO", Nomes("G")));
         Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
         Assert.True((await ErrosAsync(repetida)).TryGetProperty("nome", out _));
 
@@ -148,7 +148,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(idG, IdDoTamanho(editada, "G"));
         Assert.Equal(idM, IdDoTamanho(editada, "MÉDIO"));
 
-        var lida = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(grade)}"));
+        var lida = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(grade)}"));
         Assert.Equal(["G", "GG", "MÉDIO"], NomesDosTamanhos(lida));
 
         // Só reordenar, mantendo os nomes, não esbarra na unicidade.
@@ -166,7 +166,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, troca.StatusCode);
         Assert.True((await ErrosAsync(troca)).TryGetProperty("tamanhos", out _));
-        Assert.Equal(["P", "M"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(grade)}"))));
+        Assert.Equal(["P", "M"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(grade)}"))));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, idRepetido.StatusCode);
 
         // Nada foi gravado pelas tentativas recusadas.
-        Assert.Equal(["P", "M"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(adulto)}"))));
+        Assert.Equal(["P", "M"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(adulto)}"))));
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         var velha = await EditarAsync(_ana, grade, "Adulto", Nomes("P"), v1);
         Assert.Equal(HttpStatusCode.Conflict, velha.StatusCode);
 
-        var semVersao = await _ana.PutAsJsonAsync(U($"/api/grades/{Id(grade)}"), Dados("Adulto", Nomes("P")));
+        var semVersao = await _ana.PutAsJsonAsync(U($"/api/estoque/grades/{Id(grade)}"), Dados("Adulto", Nomes("P")));
         Assert.Equal(HttpStatusCode.BadRequest, semVersao.StatusCode);
     }
 
@@ -211,9 +211,9 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         var adulto = await CriarAsync(_ana, "Adulto", "P", "M", "G", "GG");
         await CriarAsync(_ana, "Infantil", "2", "4", "6");
         var antiga = await CriarAsync(_ana, "Antiga", "U");
-        (await _ana.PostAsync(U($"/api/grades/{Id(antiga)}/desativar"), null)).EnsureSuccessStatusCode();
+        (await _ana.PostAsync(U($"/api/estoque/grades/{Id(antiga)}/desativar"), null)).EnsureSuccessStatusCode();
 
-        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U("/api/grades"));
+        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/grades"));
         Assert.Equal(3, pagina.GetProperty("total").GetInt32());
         var linhas = pagina.GetProperty("itens").EnumerateArray().ToList();
         Assert.Equal(["Adulto", "Antiga", "Infantil"], linhas.Select(l => l.GetProperty("nome").GetString()));
@@ -221,15 +221,15 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(["2", "4", "6"], linhas[2].GetProperty("tamanhos").EnumerateArray().Select(t => t.GetString()));
 
         static async Task<List<string>> NomesAsync(HttpClient c, string consulta) =>
-            [.. (await c.GetFromJsonAsync<JsonElement>(U($"/api/grades?{consulta}"))).GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("nome").GetString()!)];
+            [.. (await c.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades?{consulta}"))).GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("nome").GetString()!)];
 
         Assert.Equal(["Infantil"], await NomesAsync(_ana, "busca=infa"));
         Assert.Equal(["Antiga"], await NomesAsync(_ana, "filtro=ativo:false"));
         Assert.Equal(["Infantil", "Antiga", "Adulto"], await NomesAsync(_ana, "ordenar=nome:desc"));
 
-        (await _ana.PostAsync(U($"/api/grades/{Id(antiga)}/reativar"), null)).EnsureSuccessStatusCode();
+        (await _ana.PostAsync(U($"/api/estoque/grades/{Id(antiga)}/reativar"), null)).EnsureSuccessStatusCode();
         Assert.Empty(await NomesAsync(_ana, "filtro=ativo:false"));
-        Assert.Equal(["P", "M", "G", "GG"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(adulto)}"))));
+        Assert.Equal(["P", "M", "G", "GG"], NomesDosTamanhos(await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(adulto)}"))));
     }
 
     [Fact]
@@ -237,14 +237,14 @@ public sealed class GradesTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var daAna = await CriarAsync(_ana, "Sigilo", "P", "M");
 
-        Assert.Empty((await _bia.GetFromJsonAsync<JsonElement>(U("/api/grades"))).GetProperty("itens").EnumerateArray());
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/grades/{Id(daAna)}"))).StatusCode);
+        Assert.Empty((await _bia.GetFromJsonAsync<JsonElement>(U("/api/estoque/grades"))).GetProperty("itens").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/estoque/grades/{Id(daAna)}"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await EditarAsync(_bia, daAna, "Invasão", Nomes("P"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/grades/{Id(daAna)}/desativar"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/estoque/grades/{Id(daAna)}/desativar"), null)).StatusCode);
 
         var a = await _cenario.CriarEmpresaAsync(_admin);
         var b = await _cenario.CriarEmpresaAsync(_admin);
         using var semEmpresa = await _cenario.UsuarioSemEmpresaAtivaAsync(_admin, a, b);
-        Assert.Equal(HttpStatusCode.Forbidden, (await semEmpresa.GetAsync(U("/api/grades"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await semEmpresa.GetAsync(U("/api/estoque/grades"))).StatusCode);
     }
 }

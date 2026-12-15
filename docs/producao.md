@@ -129,7 +129,7 @@ scripts/publicar.sh
 
 ## 7. Aplicativo
 
-Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorPadrao` em `desktop/src/main/servidor.ts`; outro endereço no build com `MAIN_VITE_SERVIDOR_PADRAO`, ou em "trocar servidor" no app).
+Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorDoApp` em `desktop/src/main/servidor.ts`). O usuário não vê nem troca o endereço; para outro, gere o build com `MAIN_VITE_SERVIDOR_PADRAO`.
 
 ## 8. Dados
 

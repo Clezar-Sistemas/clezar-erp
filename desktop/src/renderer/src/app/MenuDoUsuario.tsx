@@ -3,10 +3,10 @@ import { Avatar } from "@/app/Avatar";
 import { OrdemDasColunasDialogo } from "@/app/OrdemDasColunasDialogo";
 import { useSaida } from "@/shared/lib/useSaida";
 import { useTema } from "@/shared/lib/tema";
-import { IconeGrade, IconeLua, IconeSair, IconeSeta, IconeSol } from "@/shared/ui/icones";
+import { IconeGrade, IconeLua, IconeSair, IconeSeta, IconeSol, IconeTeclado } from "@/shared/ui/icones";
 
 /** A foto (iniciais) da conta e o menu que ela abre: nome e login, trocar o tema (claro/escuro), ordenar as colunas dos módulos e Sair. Fecha com Esc ou clicando fora. */
-export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: string; aoSair: () => void }) {
+export function MenuDoUsuario({ nome, login, aoSair, aoAbrirAtalhos }: { nome: string; login: string; aoSair: () => void; aoAbrirAtalhos: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [ordemAberta, setOrdemAberta] = useState(false);
   const area = useRef<HTMLDivElement>(null);
@@ -44,7 +44,7 @@ export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: st
         <span aria-hidden="true" className="hidden max-w-40 truncate xl:inline">
           Olá, <span className="font-semibold">{nome.split(" ")[0]}</span>
         </span>
-        <IconeSeta className={aberto ? "rotate-180 transition-transform duration-300" : "transition-transform duration-300"} />
+        <IconeSeta className={aberto ? "rotate-180 transition-transform duration-150" : "transition-transform duration-150"} />
       </button>
       {montado && (
         <div ref={painel} role="menu" data-saindo={saindo || undefined} className="painel-entrando menu-da-conta absolute right-0 top-full z-30 mt-3 w-64 rounded-3xl border border-borda bg-cartao p-2 shadow-cartao">
@@ -78,6 +78,18 @@ export function MenuDoUsuario({ nome, login, aoSair }: { nome: string; login: st
           >
             <IconeGrade className="size-4 text-suave" />
             Ordem das colunas
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              setAberto(false);
+              aoAbrirAtalhos();
+            }}
+          >
+            <IconeTeclado className="size-4 text-suave" />
+            Atalhos de teclado
           </button>
           <button
             type="button"

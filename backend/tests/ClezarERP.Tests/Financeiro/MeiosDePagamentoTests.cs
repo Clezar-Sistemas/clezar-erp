@@ -50,7 +50,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
 
     private static async Task<Guid> CriarContaAsync(HttpClient c)
     {
-        var r = await c.PostAsJsonAsync(U("/api/contas-bancarias"), new { nome = $"Conta {Guid.NewGuid():N}"[..20], tipo = "Caixa", saldoInicial = 0 });
+        var r = await c.PostAsJsonAsync(U("/api/financeiro/contas-bancarias"), new { nome = $"Conta {Guid.NewGuid():N}"[..20], tipo = "Caixa", saldoInicial = 0 });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return (await CorpoAsync(r)).GetProperty("id").GetGuid();
     }
@@ -64,7 +64,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     public async Task Cria_um_meio_de_cartao_com_as_taxas_e_devolve_na_ordem()
     {
         var conta = await CriarContaAsync(_ana);
-        var r = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio("Crédito Stone", "CartaoDeCredito", aceitaParcelas: true, quemPaga: "Cliente", conciliacao: true, conta: conta, prazo: 2, modo: "ParcelaAParcela", taxas:
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio("Crédito Stone", "CartaoDeCredito", aceitaParcelas: true, quemPaga: "Cliente", conciliacao: true, conta: conta, prazo: 2, modo: "ParcelaAParcela", taxas:
         [
             Taxa("Visa", 3, 4.5m),
             Taxa("Qualquer", 1, 3.1m),
@@ -86,7 +86,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
         // Por parcelas e, dentro delas, pela bandeira na ordem das colunas da tela (Qualquer, Visa, Mastercard, Elo...).
         Assert.Equal([("Qualquer", 1, 3.1m), ("Visa", 1, 3.2m), ("Elo", 1, 3.5m), ("Visa", 3, 4.5m)], Taxas(meio));
 
-        var lido = await CorpoAsync(await _ana.GetAsync(U($"/api/meios-de-pagamento/{meio.GetProperty("id").GetGuid()}")));
+        var lido = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/meios-de-pagamento/{meio.GetProperty("id").GetGuid()}")));
         Assert.Equal(Taxas(meio), Taxas(lido));
     }
 
@@ -96,16 +96,16 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
         var prefixo = Nome("Cred");
         foreach (var operadora in new[] { "Stone", "Cielo" })
         {
-            var r = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio($"{prefixo} {operadora}", "CartaoDeCredito", aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3m)]));
+            var r = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio($"{prefixo} {operadora}", "CartaoDeCredito", aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3m)]));
             Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         }
 
-        var vale = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio($"{prefixo} Vale-presente", "Outros"));
+        var vale = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio($"{prefixo} Vale-presente", "Outros"));
         Assert.Equal(HttpStatusCode.Created, vale.StatusCode);
 
-        var lista = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/meios-de-pagamento?busca={prefixo}"));
+        var lista = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/financeiro/meios-de-pagamento?busca={prefixo}"));
         Assert.Equal(3, lista.GetProperty("total").GetInt32());
-        var cartoes = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/meios-de-pagamento?busca={prefixo}&filtro=tipo:CartaoDeCredito"));
+        var cartoes = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/financeiro/meios-de-pagamento?busca={prefixo}&filtro=tipo:CartaoDeCredito"));
         Assert.Equal(2, cartoes.GetProperty("total").GetInt32());
     }
 
@@ -120,7 +120,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     [InlineData("Dinheiro", false, true)]
     public async Task So_credito_e_boleto_aceitam_parcelas(string tipo, bool aceitaParcelas, bool valido)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("Meio"), tipo, aceitaParcelas: aceitaParcelas));
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("Meio"), tipo, aceitaParcelas: aceitaParcelas));
         Assert.Equal(valido ? HttpStatusCode.Created : HttpStatusCode.BadRequest, r.StatusCode);
     }
 
@@ -131,7 +131,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     [InlineData("Outros")]
     public async Task So_cartao_tem_tabela_de_taxas(string tipo)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("Meio"), tipo, taxas: [Taxa("Qualquer", 1, 1m)]));
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("Meio"), tipo, taxas: [Taxa("Qualquer", 1, 1m)]));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
 
@@ -147,7 +147,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     [InlineData("CartaoDeCredito", "Inexistente", 1, 1, false)]
     public async Task Valida_cada_taxa(string tipo, string bandeira, int parcelas, double percentual, bool valida)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("Cartao"), tipo, aceitaParcelas: tipo == "CartaoDeCredito", taxas: [Taxa(bandeira, parcelas, (decimal)percentual)]));
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("Cartao"), tipo, aceitaParcelas: tipo == "CartaoDeCredito", taxas: [Taxa(bandeira, parcelas, (decimal)percentual)]));
         Assert.Equal(valida ? HttpStatusCode.Created : HttpStatusCode.BadRequest, r.StatusCode);
     }
 
@@ -156,38 +156,38 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     {
         var conta = await CriarContaAsync(_ana);
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "CartaoDeCredito", taxas: [Taxa("Visa", 1, 1m), Taxa("Visa", 1, 2m)]))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: conta, prazo: -1))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: conta, prazo: 366))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "Inexistente"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "Pix", quemPaga: "Governo"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: Guid.NewGuid()))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(" ", "Pix"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "CartaoDeCredito", taxas: [Taxa("Visa", 1, 1m), Taxa("Visa", 1, 2m)]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: conta, prazo: -1))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: conta, prazo: 366))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "Inexistente"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "Pix", quemPaga: "Governo"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: Guid.NewGuid()))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(" ", "Pix"))).StatusCode);
 
         var contaDaBia = await CriarContaAsync(_bia);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: contaDaBia))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(Nome("M"), "Pix", conta: contaDaBia))).StatusCode);
     }
 
     [Fact]
     public async Task Atualizar_substitui_as_taxas_e_mexer_so_nelas_muda_a_versao()
     {
         var nome = Nome("Cred");
-        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(nome, "CartaoDeCredito", aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3m), Taxa("Visa", 2, 4m)])));
+        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(nome, "CartaoDeCredito", aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3m), Taxa("Visa", 2, 4m)])));
         var id = criado.GetProperty("id").GetGuid();
         var v1 = Versao(criado);
 
         // Mesmos parâmetros: só as taxas mudam (uma sai, uma é ajustada, uma entra).
-        var edicao = await _ana.PutAsJsonAsync(U($"/api/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeCredito", v1, aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3.5m), Taxa("Mastercard", 3, 5m)]));
+        var edicao = await _ana.PutAsJsonAsync(U($"/api/financeiro/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeCredito", v1, aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3.5m), Taxa("Mastercard", 3, 5m)]));
         Assert.Equal(HttpStatusCode.OK, edicao.StatusCode);
         var editado = await CorpoAsync(edicao);
         Assert.Equal([("Qualquer", 1, 3.5m), ("Mastercard", 3, 5m)], Taxas(editado));
         Assert.NotEqual(v1, Versao(editado));
 
         // Quem partiu da versão antiga não sobrescreve a edição nova.
-        var velha = await _ana.PutAsJsonAsync(U($"/api/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeCredito", v1, aceitaParcelas: true));
+        var velha = await _ana.PutAsJsonAsync(U($"/api/financeiro/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeCredito", v1, aceitaParcelas: true));
         Assert.Equal(HttpStatusCode.Conflict, velha.StatusCode);
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PutAsJsonAsync(U($"/api/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeCredito"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PutAsJsonAsync(U($"/api/financeiro/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeCredito"))).StatusCode);
     }
 
     [Fact]
@@ -195,13 +195,13 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     {
         var conta = await CriarContaAsync(_ana);
         var nome = Nome("Meio");
-        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(nome, "CartaoDeCredito", aceitaParcelas: true, conta: conta, taxas: [Taxa("Qualquer", 1, 3m)])));
+        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(nome, "CartaoDeCredito", aceitaParcelas: true, conta: conta, taxas: [Taxa("Qualquer", 1, 3m)])));
         var id = criado.GetProperty("id").GetGuid();
 
         // Virar débito exige que as parcelas deixem de valer e as taxas sejam de 1 parcela.
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PutAsJsonAsync(U($"/api/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeDebito", Versao(criado), aceitaParcelas: true, conta: conta))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PutAsJsonAsync(U($"/api/financeiro/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeDebito", Versao(criado), aceitaParcelas: true, conta: conta))).StatusCode);
 
-        var r = await _ana.PutAsJsonAsync(U($"/api/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeDebito", Versao(criado), conta: null));
+        var r = await _ana.PutAsJsonAsync(U($"/api/financeiro/meios-de-pagamento/{id}"), Meio(nome, "CartaoDeDebito", Versao(criado), conta: null));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var meio = await CorpoAsync(r);
         Assert.Equal("CartaoDeDebito", meio.GetProperty("tipo").GetString());
@@ -214,66 +214,66 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     public async Task Nome_e_unico_por_empresa_sem_diferenciar_maiusculas_e_a_outra_empresa_aceita()
     {
         var nome = Nome("Unico");
-        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(nome, "Pix")));
+        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(nome, "Pix")));
 
-        var repetido = await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(nome.ToUpperInvariant(), "Dinheiro"));
+        var repetido = await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(nome.ToUpperInvariant(), "Dinheiro"));
         Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await _bia.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(nome, "Pix"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await _bia.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(nome, "Pix"))).StatusCode);
 
         var id = criado.GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/meios-de-pagamento/{id}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/meios-de-pagamento/{id}/desativar"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/financeiro/meios-de-pagamento/{id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/financeiro/meios-de-pagamento/{id}/desativar"), null)).StatusCode);
     }
 
     [Fact]
     public async Task Desativar_e_reativar_mantem_as_taxas_e_o_meio_sai_das_buscas_de_ativos()
     {
         var nome = Nome("Cred");
-        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio(nome, "CartaoDeCredito", aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3m)])));
+        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio(nome, "CartaoDeCredito", aceitaParcelas: true, taxas: [Taxa("Qualquer", 1, 3m)])));
         var id = criado.GetProperty("id").GetGuid();
 
-        var desativado = await CorpoAsync(await _ana.PostAsync(U($"/api/meios-de-pagamento/{id}/desativar"), null));
+        var desativado = await CorpoAsync(await _ana.PostAsync(U($"/api/financeiro/meios-de-pagamento/{id}/desativar"), null));
         Assert.False(desativado.GetProperty("ativo").GetBoolean());
         Assert.Single(Taxas(desativado));
 
-        var ativos = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/meios-de-pagamento?busca={nome}&filtro=ativo:true"));
+        var ativos = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/financeiro/meios-de-pagamento?busca={nome}&filtro=ativo:true"));
         Assert.Equal(0, ativos.GetProperty("total").GetInt32());
-        (await _ana.PostAsync(U($"/api/meios-de-pagamento/{id}/reativar"), null)).EnsureSuccessStatusCode();
+        (await _ana.PostAsync(U($"/api/financeiro/meios-de-pagamento/{id}/reativar"), null)).EnsureSuccessStatusCode();
     }
 
     [Fact]
     public async Task Criar_os_meios_comuns_cria_dinheiro_pix_debito_e_credito_com_os_padroes_e_nao_duplica()
     {
-        var primeira = await _ana.PostAsync(U("/api/meios-de-pagamento/comuns"), null);
+        var primeira = await _ana.PostAsync(U("/api/financeiro/meios-de-pagamento/comuns"), null);
         Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
         var criados = (await CorpoAsync(primeira)).EnumerateArray().ToList();
         Assert.Equal(["Dinheiro", "PIX", "Cartão de débito", "Cartão de crédito"], criados.Select(m => m.GetProperty("nome").GetString()));
 
-        var lista = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/meios-de-pagamento?tamanho=100"))).GetProperty("itens").EnumerateArray().ToList();
+        var lista = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/financeiro/meios-de-pagamento?tamanho=100"))).GetProperty("itens").EnumerateArray().ToList();
         var credito = lista.Single(m => m.GetProperty("nome").GetString() == "Cartão de crédito");
         Assert.True(credito.GetProperty("aceitaParcelas").GetBoolean());
-        var dinheiro = await CorpoAsync(await _ana.GetAsync(U($"/api/meios-de-pagamento/{lista.Single(m => m.GetProperty("nome").GetString() == "Dinheiro").GetProperty("id").GetGuid()}")));
+        var dinheiro = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/meios-de-pagamento/{lista.Single(m => m.GetProperty("nome").GetString() == "Dinheiro").GetProperty("id").GetGuid()}")));
         Assert.False(dinheiro.GetProperty("aceitaParcelas").GetBoolean());
         Assert.False(dinheiro.GetProperty("aguardaConciliacao").GetBoolean());
         Assert.Equal(0, dinheiro.GetProperty("prazoEmDiasUteis").GetInt32());
-        var debito = await CorpoAsync(await _ana.GetAsync(U($"/api/meios-de-pagamento/{lista.Single(m => m.GetProperty("nome").GetString() == "Cartão de débito").GetProperty("id").GetGuid()}")));
+        var debito = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/meios-de-pagamento/{lista.Single(m => m.GetProperty("nome").GetString() == "Cartão de débito").GetProperty("id").GetGuid()}")));
         Assert.True(debito.GetProperty("aguardaConciliacao").GetBoolean());
         Assert.Equal(1, debito.GetProperty("prazoEmDiasUteis").GetInt32());
         Assert.False(debito.GetProperty("aceitaParcelas").GetBoolean());
 
         // De novo não cria nada: já existem.
-        var segunda = await CorpoAsync(await _ana.PostAsync(U("/api/meios-de-pagamento/comuns"), null));
+        var segunda = await CorpoAsync(await _ana.PostAsync(U("/api/financeiro/meios-de-pagamento/comuns"), null));
         Assert.Equal(0, segunda.GetArrayLength());
 
         // A outra empresa tem os dela, sem enxergar os da primeira.
-        Assert.Equal(4, (await CorpoAsync(await _bia.PostAsync(U("/api/meios-de-pagamento/comuns"), null))).GetArrayLength());
+        Assert.Equal(4, (await CorpoAsync(await _bia.PostAsync(U("/api/financeiro/meios-de-pagamento/comuns"), null))).GetArrayLength());
     }
 
     [Fact]
     public async Task Criar_os_meios_comuns_respeita_o_que_a_empresa_ja_tem_com_o_mesmo_nome()
     {
-        (await _bia.PostAsJsonAsync(U("/api/meios-de-pagamento"), Meio("pix", "Pix"))).EnsureSuccessStatusCode();
-        var criados = (await CorpoAsync(await _bia.PostAsync(U("/api/meios-de-pagamento/comuns"), null))).EnumerateArray().Select(m => m.GetProperty("nome").GetString()).ToList();
+        (await _bia.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), Meio("pix", "Pix"))).EnsureSuccessStatusCode();
+        var criados = (await CorpoAsync(await _bia.PostAsync(U("/api/financeiro/meios-de-pagamento/comuns"), null))).EnumerateArray().Select(m => m.GetProperty("nome").GetString()).ToList();
         Assert.Equal(["Dinheiro", "Cartão de débito", "Cartão de crédito"], criados);
     }
 
@@ -282,7 +282,7 @@ public sealed class MeiosDePagamentoTests(PostgresFixture postgres) : IAsyncLife
     [InlineData("POST", "/comuns")]
     public async Task Sem_empresa_na_sessao_o_acesso_e_negado(string metodo, string caminho)
     {
-        var r = await _admin.SendAsync(new HttpRequestMessage(new HttpMethod(metodo), U($"/api/meios-de-pagamento{caminho}")));
+        var r = await _admin.SendAsync(new HttpRequestMessage(new HttpMethod(metodo), U($"/api/financeiro/meios-de-pagamento{caminho}")));
         Assert.True(r.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized, r.StatusCode.ToString());
     }
 

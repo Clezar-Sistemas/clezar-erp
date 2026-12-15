@@ -1,5 +1,4 @@
 import { memo, useEffect, useState } from "react";
-import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { Layout } from "@/app/Layout";
 import { deveAbrirComAnimacao } from "@/app/entradaNoSistema";
@@ -92,7 +91,8 @@ import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo"
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
 import { useVersaoExigida } from "@/app/useVersaoExigida";
-import { ConectandoAoServidor, AbrindoOSistema, AtualizacaoObrigatoria, ConfigurarServidor, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
+import { AbrindoOSistema, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
+import { AtualizacaoObrigatoria, SemConexao } from "@/features/hub/TelasDeManutencao";
 import type { EstadoSessao } from "@comum/tipos";
 
 const DESENVOLVIMENTO = import.meta.env.DEV;
@@ -129,7 +129,6 @@ export function App() {
 
 function Sessao() {
   const [estado, setEstado] = useState<EstadoSessao | null>(null);
-  const [editandoServidor, setEditandoServidor] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
 
   useEffect(() => {
@@ -138,27 +137,24 @@ function Sessao() {
       if (deveAbrirComAnimacao(atual, novo)) setAbrindo(true);
       atual = novo;
       setEstado(novo);
-      setEditandoServidor(false);
     };
     void window.clezar.sessao.estado().then(receber);
     return window.clezar.sessao.aoMudar(receber);
   }, []);
 
-  const servidorNoAr = useServidorDisponivel(estado?.servidor ?? null, Boolean(estado && estado.servidor && !estado.autenticado && !editandoServidor));
+  const servidorNoAr = useServidorDisponivel(estado?.servidor ?? null, Boolean(estado && !estado.autenticado));
 
-  const versaoExigida = useVersaoExigida(estado?.servidor ?? null);
+  const versao = useVersaoExigida(estado?.servidor ?? null, estado?.autenticado ?? false);
 
   if (!estado) return <AbrindoOSistema />;
 
   let tela;
-  if (!estado.servidor || editandoServidor) {
-    tela = <ConfigurarServidor servidorAtual={estado.servidor} aoVoltar={estado.servidor ? () => setEditandoServidor(false) : undefined} />;
-  } else if (versaoExigida) {
-    tela = <AtualizacaoObrigatoria situacao={versaoExigida} aoTrocarServidor={() => setEditandoServidor(true)} />;
-  } else if (!estado.autenticado && !servidorNoAr) {
-    tela = <ConectandoAoServidor servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
+  if (versao.exigida) {
+    tela = <AtualizacaoObrigatoria situacao={versao.exigida} />;
+  } else if (!estado.autenticado && (!servidorNoAr || !versao.respondida)) {
+    tela = <SemConexao />;
   } else if (!estado.autenticado) {
-    tela = <Login servidor={estado.servidor} aoTrocarServidor={() => setEditandoServidor(true)} />;
+    tela = <Login />;
   } else if (estado.deveTrocarSenha) {
     tela = <TrocarSenha />;
   } else if (!estado.administrador && !estado.empresaAtivaId) {
@@ -174,7 +170,6 @@ function Sessao() {
 
   return (
     <div className="flex h-full flex-col">
-      <AvisoDeAtualizacao />
       <div className="min-h-0 flex-1">{tela}</div>
       {abrindo && <AberturaDoSistema aoTerminar={() => setAbrindo(false)} />}
     </div>

@@ -61,6 +61,20 @@ describe("atualizador do macOS", () => {
     expect(m.substituirESair).toHaveBeenCalledWith(expect.stringContaining("ClezarERP.app"));
   });
 
+  it("avisa a porcentagem quando o servidor diz o tamanho", async () => {
+    const m = montar(feed("0.1.7"));
+    m.buscar.mockImplementation(async (url: string) =>
+      url.endsWith(".yml") ? new Response(feed("0.1.7")) : new Response(conteudo, { headers: { "content-length": String(conteudo.length) } }),
+    );
+    const porcentagens: number[] = [];
+    m.atualizador.on("download-progress", (info) => porcentagens.push(info!.percent!));
+
+    await m.atualizador.checkForUpdates();
+
+    expect(porcentagens.at(-1)).toBe(100);
+    expect(readFileSync(m.extrair.mock.calls[0]![0], "utf8")).toBe("pacote novo");
+  });
+
   it("não baixa a mesma versão nem a anterior, e sem publicação não faz nada", async () => {
     for (const m of [montar(feed("0.1.0")), montar(feed("0.0.9")), montar("", 404)]) {
       await m.atualizador.checkForUpdates();
