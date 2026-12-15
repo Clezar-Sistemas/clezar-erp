@@ -52,14 +52,14 @@ public sealed class CondicoesDePagamentoTests(PostgresFixture postgres) : IAsync
     [InlineData(1, -1, 0, false)]
     public async Task Valida_parcelas_e_prazos(int parcelas, int primeiro, int intervalo, bool valida)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/condicoes-de-pagamento"), new { nome = Nome("Condicao"), numeroDeParcelas = parcelas, primeiroVencimentoEmDias = primeiro, intervaloEmDias = intervalo });
+        var r = await _ana.PostAsJsonAsync(U("/api/compras/condicoes-de-pagamento"), new { nome = Nome("Condicao"), numeroDeParcelas = parcelas, primeiroVencimentoEmDias = primeiro, intervaloEmDias = intervalo });
         Assert.Equal(valida ? HttpStatusCode.Created : HttpStatusCode.BadRequest, r.StatusCode);
     }
 
     [Fact]
     public async Task A_vista_zera_o_intervalo()
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/condicoes-de-pagamento"), new { nome = Nome("Vista"), numeroDeParcelas = 1, primeiroVencimentoEmDias = 0, intervaloEmDias = 15 });
+        var r = await _ana.PostAsJsonAsync(U("/api/compras/condicoes-de-pagamento"), new { nome = Nome("Vista"), numeroDeParcelas = 1, primeiroVencimentoEmDias = 0, intervaloEmDias = 15 });
         Assert.Equal(0, (await CorpoAsync(r)).GetProperty("intervaloEmDias").GetInt32());
     }
 
@@ -68,13 +68,13 @@ public sealed class CondicoesDePagamentoTests(PostgresFixture postgres) : IAsync
     {
         var nome = Nome("Unica");
         object dados(string n) => new { nome = n, numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 };
-        var criada = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/condicoes-de-pagamento"), dados(nome)));
+        var criada = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/compras/condicoes-de-pagamento"), dados(nome)));
 
-        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U("/api/condicoes-de-pagamento"), dados(nome.ToUpperInvariant()))).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await _bia.PostAsJsonAsync(U("/api/condicoes-de-pagamento"), dados(nome))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/condicoes-de-pagamento/{criada.GetProperty("id").GetGuid()}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U("/api/compras/condicoes-de-pagamento"), dados(nome.ToUpperInvariant()))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await _bia.PostAsJsonAsync(U("/api/compras/condicoes-de-pagamento"), dados(nome))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/compras/condicoes-de-pagamento/{criada.GetProperty("id").GetGuid()}"))).StatusCode);
 
-        var semEmpresa = await _admin.GetAsync(U("/api/condicoes-de-pagamento"));
+        var semEmpresa = await _admin.GetAsync(U("/api/compras/condicoes-de-pagamento"));
         Assert.True(semEmpresa.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized, semEmpresa.StatusCode.ToString());
     }
 }

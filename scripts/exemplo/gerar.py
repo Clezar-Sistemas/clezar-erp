@@ -218,8 +218,8 @@ def montar_empresa(adm, idx, cfg, empresa_id, login):
     print("    meios:", ", ".join(f"{k}({v['tipo']})" for k, v in meios.items()))
     for nome_c in ["À vista", "30 dias", "2x (30/60)", "3x (30/60/90)"]:
         parcelas = {"À vista": 1, "30 dias": 1, "2x (30/60)": 2, "3x (30/60/90)": 3}[nome_c]
-        s("POST", "/api/condicoes-de-pagamento", {"nome": nome_c, "numeroDeParcelas": parcelas, "primeiroVencimentoEmDias": 0 if nome_c == "À vista" else 30, "intervaloEmDias": 30, "versao": None})
-    condicoes = {c["nome"]: c["id"] for c in s.listar("/api/condicoes-de-pagamento")}
+        s("POST", "/api/compras/condicoes-de-pagamento", {"nome": nome_c, "numeroDeParcelas": parcelas, "primeiroVencimentoEmDias": 0 if nome_c == "À vista" else 30, "intervaloEmDias": 30, "versao": None})
+    condicoes = {c["nome"]: c["id"] for c in s.listar("/api/compras/condicoes-de-pagamento")}
     cat_fin = {c["nome"]: c["id"] for c in s.listar("/api/categorias-financeiras")}
     for nome_c, nat in [("Venda de pijamas", "Receita"), ("Outras receitas", "Receita"), ("Tecidos e aviamentos", "Despesa"), ("Aluguel", "Despesa"),
                         ("Energia e água", "Despesa"), ("Salários", "Despesa"), ("Marketing", "Despesa"), ("Fretes", "Despesa"), ("Costura terceirizada", "Despesa")]:
@@ -252,7 +252,7 @@ def popular(s, idx, cfg, base, n):
     # --- pessoas ---
     clientes = [s("POST", "/api/clientes", pessoa(nome_pessoa(i + idx * 31), cpf() if i % 9 else None))["id"] for i in range(n(60))]
     revendedores = [s("POST", "/api/revendedores", pessoa(nome_pessoa(i + 100 + idx * 17), cpf(), {"comissaoPadrao": rnd.choice([15, 20, 25, 30])}))["id"] for i in range(n(12))]
-    fornecedores = [s("POST", "/api/fornecedores", pessoa(nome, cnpj()))["id"] for nome in ["Malharia Fio Fino", "Tecidos Boa Vista", "Aviamentos Central", "Embalagens Pack", "Etiquetas & Cia", "Facção Costura Certa", "Estamparia Cores", "Transportes Rápido"][: max(2, n(8))]]
+    fornecedores = [s("POST", "/api/compras/fornecedores", pessoa(nome, cnpj()))["id"] for nome in ["Malharia Fio Fino", "Tecidos Boa Vista", "Aviamentos Central", "Embalagens Pack", "Etiquetas & Cia", "Facção Costura Certa", "Estamparia Cores", "Transportes Rápido"][: max(2, n(8))]]
 
     # --- produtos (com estoque inicial, fotos entram depois pelo shell) ---
     produtos = []
