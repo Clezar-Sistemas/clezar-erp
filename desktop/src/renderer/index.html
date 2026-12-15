@@ -4,9 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ClezarERP</title>
+    <script type="module" src="/src/app/tema-inicial.ts"></script>
+    <!-- Tela de abertura: a coruja no meio até o app montar (o React troca o conteúdo de #raiz). Cores e tamanhos fixos, porque o estilo do app ainda não chegou. -->
+    <style>
+      /* O fundo do tema antes de o estilo chegar: as cores são as de --moldura em global.css. */
+      html { background: oklch(0.935 0.006 250); }
+      html[data-tema="escuro"] { background: oklch(0.182 0.004 286); }
+      .abertura { position: fixed; inset: 0; display: grid; place-items: center; }
+      .abertura svg { width: 9rem; height: 9rem; }
+      .abertura .m-manutencao, .abertura .m-zzz { display: none; }
+      .abertura .m-fechados { opacity: 0; }
+      .abertura .m-corpo { transform-origin: 256px 462px; animation: abertura-respirar 3.8s ease-in-out infinite; }
+      @keyframes abertura-respirar { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.028); } }
+      @media (prefers-reduced-motion: reduce) { .abertura .m-corpo { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="raiz"></div>
+    <div id="raiz"><div class="abertura"><!--coruja--></div></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

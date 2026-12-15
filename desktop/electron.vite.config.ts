@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -16,6 +17,11 @@ export default defineConfig({
     plugins: [
       react(),
       tailwindcss(),
+      {
+        // A coruja da tela de abertura vai dentro do HTML (o app ainda não carregou nada quando ela aparece).
+        name: "coruja-na-abertura",
+        transformIndexHtml: (html) => html.replace("<!--coruja-->", readFileSync(resolve("src/renderer/src/assets/mascote/coruja-erp.svg"), "utf8")),
+      },
       {
         // O build de produção carrega o HTML por file://, onde o cabeçalho CSP não se aplica: vai como <meta>.
         name: "csp-meta",

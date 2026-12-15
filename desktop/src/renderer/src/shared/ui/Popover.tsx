@@ -48,6 +48,7 @@ export function Popover({ aberto, aoFechar, gatilho, titulo, children, rodape, a
         <section
           role="group"
           aria-label={titulo}
+          data-sobreposicao=""
           className={cn("menu-descendo absolute top-full z-30 mt-2 flex w-80 flex-col rounded-2xl border border-borda bg-cartao shadow-lg", alinhar === "direita" ? "right-0" : "left-0", !semRolagem && "max-h-[min(34rem,70vh)]")}
         >
           <h2 className="px-5 pb-2 pt-4 text-base font-semibold">{titulo}</h2>

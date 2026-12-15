@@ -368,7 +368,11 @@ describe("DataGrid", () => {
 
   it("Enter abre a linha e as setas movem o foco", async () => {
     const aoAbrir = vi.fn();
-    render(<DataGrid chave="t9" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(3), total: 3 })} idDaLinha={(l) => l.id} aoAbrir={aoAbrir} />);
+    render(
+      <AtalhosProvider>
+        <DataGrid chave="t9" titulo="Pessoas" colunas={COLUNAS} carregar={async () => ({ itens: linhas(3), total: 3 })} idDaLinha={(l) => l.id} aoAbrir={aoAbrir} />
+      </AtalhosProvider>,
+    );
     const primeira = (await screen.findByText("Pessoa 0")).closest("tr")!;
     primeira.focus();
 
@@ -1033,12 +1037,12 @@ describe("Layout", () => {
     expect(within(menu).getByRole("button", { name: "Início" })).not.toHaveAttribute("aria-current");
   });
 
-  it("por enquanto o único atalho de teclado é o Ctrl/⌘+K da busca: os demais não fazem nada", async () => {
+  it("só os atalhos do catálogo fazem algo: as outras combinações não mexem na tela", async () => {
     render(<Montado />);
     const menu = screen.getByRole("navigation", { name: "Módulos" });
     const antes = document.body.innerHTML;
 
-    for (const combinacao of ["{Control>}b{/Control}", "{Control>}1{/Control}", "{Control>}2{/Control}", "{Control>}n{/Control}", "{Control>}s{/Control}", "{Control>}/{/Control}", "{F1}", "{Control>}{Shift>}x{/Shift}{/Control}", "{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}"]) {
+    for (const combinacao of ["{Control>}b{/Control}", "{Control>}n{/Control}", "{Control>}s{/Control}", "{F1}", "{Control>}{Shift>}x{/Shift}{/Control}", "{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}"]) {
       await userEvent.keyboard(combinacao);
     }
 
@@ -1049,6 +1053,22 @@ describe("Layout", () => {
 
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(await screen.findByRole("combobox")).toBeInTheDocument(); // o da busca continua
+  });
+
+  it("Ctrl+número vai para o módulo da barra lateral naquela posição, e Ctrl+1 volta ao Início", async () => {
+    render(<Montado />);
+    const menu = screen.getByRole("navigation", { name: "Módulos" });
+    const segundo = within(menu).getAllByRole("button")[1]!;
+    expect(segundo).not.toHaveAttribute("aria-current");
+
+    await userEvent.keyboard("{Control>}2{/Control}");
+    await waitFor(() => expect(segundo).toHaveAttribute("aria-current", "page"));
+
+    await userEvent.keyboard("{Control>}1{/Control}");
+    await waitFor(() => expect(screen.getByRole("button", { name: /Início/ })).toHaveAttribute("aria-current", "page"));
+    const nono = within(menu).getAllByRole("button")[8]!;
+    await userEvent.keyboard("{Control>}9{/Control}");
+    await waitFor(() => expect(nono).toHaveAttribute("aria-current", "page"));
   });
 
   it("com mais de uma empresa, o seletor abre a lista e troca pela escolhida", async () => {

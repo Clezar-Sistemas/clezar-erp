@@ -76,6 +76,11 @@ interface Props<T> {
 /** Os ícones do fim da barra: atualizar, agrupar, visualizações salvas e colunas. */
 export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, aoAgrupar, configAtual, aoAplicarVisao, carregando, aoAtualizar, aoExportar }: Props<T>) {
   const [painel, setPainel] = useState<Painel | null>(null);
+  // O ícone gira enquanto consulta e, mesmo que a resposta chegue antes, termina a volta que começou.
+  const [girando, setGirando] = useState(false);
+  useEffect(() => {
+    if (carregando) setGirando(true);
+  }, [carregando]);
   const [visoes, setVisoes] = useState<Visao[]>(() => lerVisoes(chave));
   const [nomeDaVisao, setNomeDaVisao] = useState("");
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -97,7 +102,14 @@ export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, ao
   return (
     <>
       <button type="button" className={BOTAO} aria-label="Atualizar" title="Consultar de novo com os filtros atuais" disabled={carregando} onClick={aoAtualizar}>
-        <IconeAtualizar width={18} height={18} className={cn(carregando && "animate-spin motion-reduce:animate-none")} />
+        <IconeAtualizar
+          width={18}
+          height={18}
+          className={cn(girando && "animate-spin motion-reduce:animate-none")}
+          onAnimationIteration={() => {
+            if (!carregando) setGirando(false);
+          }}
+        />
       </button>
       <button type="button" className={BOTAO} aria-label="Imprimir ou exportar" title="Imprimir, PDF, Excel ou CSV" onClick={aoExportar}>
         <IconeExportar width={18} height={18} />
