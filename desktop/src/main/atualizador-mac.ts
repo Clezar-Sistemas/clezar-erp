@@ -83,7 +83,12 @@ export class AtualizadorDoMac implements Atualizador {
     if (r.status === 404) return;
     if (!r.ok) throw new Error(`Feed de atualização respondeu ${r.status}.`);
     const publicacao = lerPublicacao(await r.text());
-    if (!publicacao || !menorQue(this.d.versaoAtual, publicacao.versao)) return;
+    if (!publicacao) return;
+    if (!menorQue(this.d.versaoAtual, publicacao.versao)) {
+      // Já está na versão publicada: o zip baixado antes (~110 MB) cumpriu o papel e não serve mais.
+      if (!this.pronto) await this.d.apagar(this.d.pasta).catch(() => undefined);
+      return;
+    }
     if (this.pronto?.versao === publicacao.versao) return;
 
     const zip = escolherZip(publicacao, this.d.arquitetura);
