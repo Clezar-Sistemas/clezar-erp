@@ -17,6 +17,8 @@ public sealed class PoliticasDeAcessoTests(PostgresFixture postgres)
     private static readonly Dictionary<string, string?> ForaDoNegocio = new()
     {
         ["/api/auth/trocar-senha"] = PoliticasDeSeguranca.ApenasAutenticado,
+        // Escolhas pessoais (atalhos de teclado): seguem o usuário, em qualquer empresa.
+        ["/api/conta/atalhos"] = PoliticasDeSeguranca.ApenasAutenticado,
         // Troca de empresa: autenticado e sem pendência de senha, mas ainda sem empresa na sessão (é aqui que ela é escolhida).
         ["/api/auth/empresa"] = null,
     };

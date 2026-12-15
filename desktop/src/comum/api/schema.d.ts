@@ -3218,6 +3218,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conta/atalhos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AtalhosDoUsuarioDto"];
+                        "application/json": components["schemas"]["AtalhosDoUsuarioDto"];
+                        "text/json": components["schemas"]["AtalhosDoUsuarioDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AtalhosDoUsuarioDto"];
+                    "text/json": components["schemas"]["AtalhosDoUsuarioDto"];
+                    "application/*+json": components["schemas"]["AtalhosDoUsuarioDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AtalhosDoUsuarioDto"];
+                        "application/json": components["schemas"]["AtalhosDoUsuarioDto"];
+                        "text/json": components["schemas"]["AtalhosDoUsuarioDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contas-bancarias": {
         parameters: {
             query?: never;
@@ -9534,6 +9598,14 @@ export interface components {
         };
         ArquivosDoModeloDto: {
             imagens: {
+                [key: string]: string;
+            };
+        };
+        AtalhosDoUsuarioDto: {
+            mac: {
+                [key: string]: string;
+            };
+            windows: {
                 [key: string]: string;
             };
         };

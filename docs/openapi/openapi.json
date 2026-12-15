@@ -4393,6 +4393,82 @@
         }
       }
     },
+    "/api/conta/atalhos": {
+      "get": {
+        "tags": [
+          "Conta"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Conta"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtalhosDoUsuarioDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/contas-bancarias": {
       "get": {
         "tags": [
@@ -13231,6 +13307,27 @@
         "type": "object",
         "properties": {
           "imagens": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AtalhosDoUsuarioDto": {
+        "required": [
+          "mac",
+          "windows"
+        ],
+        "type": "object",
+        "properties": {
+          "mac": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "windows": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
@@ -24903,6 +25000,9 @@
     },
     {
       "name": "ConsultasFinanceiras"
+    },
+    {
+      "name": "Conta"
     },
     {
       "name": "ContasBancarias"
