@@ -25,19 +25,20 @@ function montar(yml: string, status = 200) {
   const buscar = vi.fn(async (url: string) => (url.endsWith(".yml") ? new Response(status === 200 ? yml : "", { status }) : new Response(conteudo)));
   const extrair = vi.fn(async (_zip: string, destino: string) => join(destino, "ClezarERP.app"));
   const substituirESair = vi.fn();
+  const apagar = vi.fn(async () => undefined);
   const atualizador = new AtualizadorDoMac({
     buscar,
     versaoAtual: "0.1.0",
     arquitetura: "arm64",
     pasta: join(mkdtempSync(join(tmpdir(), "clezar-mac-")), "atualizacao"),
-    apagar: async () => undefined,
+    apagar,
     extrair,
     substituirESair,
   });
   const eventos: string[] = [];
   for (const evento of ["update-available", "update-downloaded", "error"] as const) atualizador.on(evento, () => eventos.push(evento));
   atualizador.setFeedURL({ url: "https://erp.test/updates" });
-  return { atualizador, buscar, extrair, substituirESair, eventos };
+  return { atualizador, buscar, extrair, substituirESair, apagar, eventos };
 }
 
 describe("atualizador do macOS", () => {
@@ -81,6 +82,32 @@ describe("atualizador do macOS", () => {
       expect(m.eventos).toEqual([]);
       expect(m.buscar).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("na versão publicada (ou mais nova), apaga o zip baixado antes; sem publicação, não mexe em nada", async () => {
+    for (const versao of ["0.1.0", "0.0.9"]) {
+      const m = montar(feed(versao));
+      await m.atualizador.checkForUpdates();
+      expect(m.apagar).toHaveBeenCalledTimes(1);
+    }
+
+    const semPublicacao = montar("", 404);
+    await semPublicacao.atualizador.checkForUpdates();
+    expect(semPublicacao.apagar).not.toHaveBeenCalled();
+
+    const comNova = montar(feed("0.2.0"));
+    await comNova.atualizador.checkForUpdates();
+    // Baixar a versão nova limpa a pasta uma vez, para recomeçar; depois ela é o pacote pronto e não é apagada.
+    expect(comNova.apagar).toHaveBeenCalledTimes(1);
+    await comNova.atualizador.checkForUpdates();
+    expect(comNova.apagar).toHaveBeenCalledTimes(1);
+  });
+
+  it("falha ao apagar a pasta não vira erro de atualização", async () => {
+    const m = montar(feed("0.1.0"));
+    m.apagar.mockRejectedValueOnce(new Error("sem permissão"));
+    await expect(m.atualizador.checkForUpdates()).resolves.toBeUndefined();
+    expect(m.eventos).toEqual([]);
   });
 
   it("arquivo diferente do publicado é recusado e nada é trocado", async () => {
