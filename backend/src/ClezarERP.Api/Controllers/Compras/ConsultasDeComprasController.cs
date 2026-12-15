@@ -3,7 +3,7 @@ using ClezarERP.Application.Compras.Consultas;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Compras;
 
 /// <summary>Consultas sobre as compras: por fornecedor e o resumo de um fornecedor. Só leitura.</summary>
 [ApiController]

@@ -49,8 +49,8 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     private sealed record Referencias(Guid Fornecedor, Guid Condicao, Guid Categoria);
 
     private static async Task<Referencias> ReferenciasAsync(HttpClient c) => new(
-        await CriarAsync(c, "/api/fornecedores", new { nome = Nome("Tecidos") }),
-        await CriarAsync(c, "/api/condicoes-de-pagamento", new { nome = Nome("30/60/90"), numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 }),
+        await CriarAsync(c, "/api/compras/fornecedores", new { nome = Nome("Tecidos") }),
+        await CriarAsync(c, "/api/compras/condicoes-de-pagamento", new { nome = Nome("30/60/90"), numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 }),
         await CriarAsync(c, "/api/categorias-financeiras", new { nome = Nome("Insumos"), natureza = "Despesa" }));
 
     /// <summary>125 + 10 de itens, menos 15 de desconto, mais 10 de frete: R$ 130,00.</summary>
@@ -232,7 +232,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Lista_filtra_por_status_e_por_fornecedor_e_busca_pelo_documento()
     {
         var r = await ReferenciasAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Aviamentos") });
+        var outro = await CriarAsync(_ana, "/api/compras/fornecedores", new { nome = Nome("Aviamentos") });
         var primeira = (await RegistrarAsync(_ana, Compra(r))).GetProperty("id").GetGuid();
         await RegistrarAsync(_ana, Compra(r with { Fornecedor = outro }));
         await _ana.PostAsJsonAsync(U($"/api/compras/{primeira}/cancelar"), new { motivo = "Duplicada" });
@@ -266,7 +266,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     private static async Task<Guid> AVistaAsync(HttpClient c) =>
-        await CriarAsync(c, "/api/condicoes-de-pagamento", new { nome = Nome("À vista"), numeroDeParcelas = 1, primeiroVencimentoEmDias = 0, intervaloEmDias = 0 });
+        await CriarAsync(c, "/api/compras/condicoes-de-pagamento", new { nome = Nome("À vista"), numeroDeParcelas = 1, primeiroVencimentoEmDias = 0, intervaloEmDias = 0 });
 
     private static async Task<decimal> SaldoAsync(HttpClient c, Guid conta)
     {
@@ -323,7 +323,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Por_fornecedor_soma_so_as_compras_registradas_do_periodo()
     {
         var r = await ReferenciasAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Aviamentos") });
+        var outro = await CriarAsync(_ana, "/api/compras/fornecedores", new { nome = Nome("Aviamentos") });
         await RegistrarAsync(_ana, Compra(r));
         await RegistrarAsync(_ana, Compra(r, data: "2026-11-20"));
         var cancelada = (await RegistrarAsync(_ana, Compra(r with { Fornecedor = outro }, data: "2026-11-18"))).GetProperty("id").GetGuid();
@@ -403,7 +403,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Totais_seguem_a_busca_e_os_filtros_da_lista()
     {
         var r = await ReferenciasAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Aviamentos") });
+        var outro = await CriarAsync(_ana, "/api/compras/fornecedores", new { nome = Nome("Aviamentos") });
         await RegistrarAsync(_ana, Compra(r));
         var cancelada = (await RegistrarAsync(_ana, Compra(r))).GetProperty("id").GetGuid();
         await RegistrarAsync(_ana, Compra(r with { Fornecedor = outro }, itens: [new { descricao = "Linha", unidade = "un", quantidade = 1m, valorUnitario = 50m }], desconto: 0m, frete: 0m));

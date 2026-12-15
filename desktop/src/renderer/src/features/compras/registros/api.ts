@@ -72,7 +72,7 @@ export interface OpcaoDeCadastro {
 }
 
 // Os seletores do formulário leem as listas direto da API: a compra não importa de outras features (Pessoas, Financeiro).
-export const carregarFornecedoresParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/fornecedores", { params: { query } }));
+export const carregarFornecedoresParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/compras/fornecedores", { params: { query } }));
 export const carregarContasParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/contas-bancarias", { params: { query } }));
 export const carregarMeiosParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
 

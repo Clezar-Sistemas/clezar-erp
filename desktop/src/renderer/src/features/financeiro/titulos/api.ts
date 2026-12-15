@@ -96,8 +96,8 @@ export interface OpcaoDePessoa {
 // Os seletores do formulário de título leem as listas direto da API: o financeiro não importa de outras features (Pessoas, Compras).
 export const carregarClientesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
 export const carregarRevendedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/revendedores", { params: { query } }));
-export const carregarFornecedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/fornecedores", { params: { query } }));
-export const carregarCondicoesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/condicoes-de-pagamento", { params: { query } }));
+export const carregarFornecedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/financeiro/fornecedores", { params: { query } }));
+export const carregarCondicoesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/financeiro/condicoes-de-pagamento", { params: { query } }));
 
 /** Troca títulos a receber por outros (ver a substituição financeira no ADR 0010). */
 export async function substituirTitulos(pedido: PedidoDeSubstituicao): Promise<ResultadoDoTitulo<Substituicao>> {

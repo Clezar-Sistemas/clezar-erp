@@ -5,7 +5,7 @@ using ClezarERP.Application.Compras.Registros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Compras;
 
 /// <summary>Compras de fornecedor: listar, ver, registrar (gera as contas a pagar) e cancelar. Não há edição: cancela e refaz.</summary>
 [ApiController]

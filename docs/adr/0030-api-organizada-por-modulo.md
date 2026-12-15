@@ -1,6 +1,6 @@
 # ADR 0030: API organizada por módulo
 
-**Status:** aceita (migração em andamento: Estoque primeiro)
+**Status:** aceita (migração em andamento: Estoque e Compras feitos)
 
 ## Contexto
 A tela é dividida em módulos (Vendas, Estoque, Compras...), mas a API não era: os controllers ficavam numa pasta só e as
@@ -16,7 +16,7 @@ Application e Infra já são por assunto; faltava a Api.
   rota por módulo** (`[Route("api/vendas/clientes")]` e `[Route("api/encomendas/clientes")]`). O conceito interno de
   Pessoas continua no Domain, no Application e na Infra; a API só fala nos termos do usuário (cliente, revendedor...).
 - Ficam fora de módulo: `auth`, `conta`, `versao` e `whatsapp` (usados com caminho fixo pelo Electron e pelo worker).
-- Um teste (`RotasPorModuloTests`) falha se a rota de um controller numa pasta de módulo não começar com `api/<módulo>/`.
+- Um teste (`RotasPorModuloTests`) falha se um controller numa pasta de módulo não tiver ao menos uma rota `api/<módulo>/` ou tiver rota que não comece com o nome de um módulo.
 
 ## Migração
 Um PR por módulo, na ordem: Estoque, Compras, Vendas, Encomendas, Fichas, Financeiro, Plataforma e Impressão. Cada PR move

@@ -187,8 +187,8 @@ public sealed class TitulosTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Pagar_com_condicao_de_pagamento_usa_as_parcelas_e_os_prazos_dela()
     {
         var categoria = await CategoriaAsync(_ana, "Despesa");
-        var condicao = await CriarAsync(_ana, "/api/condicoes-de-pagamento", new { nome = Nome("30/60/90"), numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 });
-        var fornecedor = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Tecidos") });
+        var condicao = await CriarAsync(_ana, "/api/financeiro/condicoes-de-pagamento", new { nome = Nome("30/60/90"), numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 });
+        var fornecedor = await CriarAsync(_ana, "/api/financeiro/fornecedores", new { nome = Nome("Tecidos") });
 
         var titulos = await ListaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-pagar"), new
         {
