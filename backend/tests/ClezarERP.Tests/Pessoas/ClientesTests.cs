@@ -124,14 +124,14 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
 
     private async Task<JsonElement> CriarAsync(HttpClient cliente, object dados)
     {
-        var r = await cliente.PostAsJsonAsync(U("/api/clientes"), dados);
+        var r = await cliente.PostAsJsonAsync(U("/api/vendas/clientes"), dados);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await CorpoAsync(r);
     }
 
     private static async Task<List<string>> NomesAsync(HttpClient cliente, string consulta)
     {
-        var pagina = await cliente.GetFromJsonAsync<JsonElement>(U($"/api/clientes?{consulta}"));
+        var pagina = await cliente.GetFromJsonAsync<JsonElement>(U($"/api/vendas/clientes?{consulta}"));
         return [.. pagina.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("nome").GetString()!)];
     }
 
@@ -143,11 +143,11 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(-25.4284, criado.GetProperty("latitude").GetDouble());
         Assert.Equal(-49.2733, criado.GetProperty("longitude").GetDouble());
 
-        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/clientes/{id}"));
+        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/vendas/clientes/{id}"));
         Assert.Equal(-49.2733, lido.GetProperty("longitude").GetDouble());
 
         // Limpar a localização: os dois voltam a nulo.
-        var limpo = await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados(lido.GetProperty("nome").GetString()!, versao: lido.GetProperty("versao").GetUInt32()));
+        var limpo = await _ana.PutAsJsonAsync(U($"/api/vendas/clientes/{id}"), Dados(lido.GetProperty("nome").GetString()!, versao: lido.GetProperty("versao").GetUInt32()));
         Assert.Equal(HttpStatusCode.OK, limpo.StatusCode);
         var corpo = await CorpoAsync(limpo);
         Assert.Equal(JsonValueKind.Null, corpo.GetProperty("latitude").ValueKind);
@@ -161,7 +161,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     [InlineData(-25.4, 181.0)]
     public async Task Posicao_incompleta_ou_fora_do_mundo_e_recusada_com_o_campo(double? latitude, double? longitude)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/clientes"), Dados("Posição ruim", latitude: latitude, longitude: longitude));
+        var r = await _ana.PostAsJsonAsync(U("/api/vendas/clientes"), Dados("Posição ruim", latitude: latitude, longitude: longitude));
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         var erros = (await CorpoAsync(r)).GetProperty("errors");
@@ -171,7 +171,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Cria_normaliza_e_devolve_o_cadastro_com_versao()
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/clientes"), Dados(documento: "529.982.247-25", telefone: "(41) 99999-8888"));
+        var r = await _ana.PostAsJsonAsync(U("/api/vendas/clientes"), Dados(documento: "529.982.247-25", telefone: "(41) 99999-8888"));
 
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         Assert.NotNull(r.Headers.Location);
@@ -198,7 +198,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
             ["nome"] = "Ana", [campo] = valor,
         };
 
-        var r = await _ana.PostAsJsonAsync(U("/api/clientes"), dados);
+        var r = await _ana.PostAsJsonAsync(U("/api/vendas/clientes"), dados);
         var texto = await r.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
@@ -211,7 +211,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await CriarAsync(_ana, Dados("Primeira", documento: "52998224725"));
 
-        var repetido = await _ana.PostAsJsonAsync(U("/api/clientes"), Dados("Segunda", documento: "529.982.247-25"));
+        var repetido = await _ana.PostAsJsonAsync(U("/api/vendas/clientes"), Dados("Segunda", documento: "529.982.247-25"));
         var erros = (await CorpoAsync(repetido)).GetProperty("errors");
 
         Assert.Equal(HttpStatusCode.Conflict, repetido.StatusCode);
@@ -228,15 +228,15 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         var id = criado.GetProperty("id").GetGuid();
         var v1 = (uint)criado.GetProperty("versao").GetInt64();
 
-        var ok = await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados("Versionada editada", versao: v1));
-        var velha = await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados("Outra edição", versao: v1));
-        var ausente = await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados("Sem versão"));
+        var ok = await _ana.PutAsJsonAsync(U($"/api/vendas/clientes/{id}"), Dados("Versionada editada", versao: v1));
+        var velha = await _ana.PutAsJsonAsync(U($"/api/vendas/clientes/{id}"), Dados("Outra edição", versao: v1));
+        var ausente = await _ana.PutAsJsonAsync(U($"/api/vendas/clientes/{id}"), Dados("Sem versão"));
 
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         Assert.Equal("Versionada editada", (await CorpoAsync(ok)).GetProperty("nome").GetString());
         Assert.Equal(HttpStatusCode.Conflict, velha.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, ausente.StatusCode);
-        var atual = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/clientes/{id}"));
+        var atual = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/vendas/clientes/{id}"));
         Assert.Equal("Versionada editada", atual.GetProperty("nome").GetString());
     }
 
@@ -247,13 +247,13 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         var criado = await CriarAsync(_ana, Dados($"{marca} Cliente"));
         var id = criado.GetProperty("id").GetGuid();
 
-        (await _ana.PostAsync(U($"/api/clientes/{id}/desativar"), null)).EnsureSuccessStatusCode();
+        (await _ana.PostAsync(U($"/api/vendas/clientes/{id}/desativar"), null)).EnsureSuccessStatusCode();
         Assert.Empty(await NomesAsync(_ana, $"busca={marca}&filtro=ativo:true"));
         Assert.Single(await NomesAsync(_ana, $"busca={marca}&filtro=ativo:false"));
 
-        (await _ana.PostAsync(U($"/api/clientes/{id}/reativar"), null)).EnsureSuccessStatusCode();
+        (await _ana.PostAsync(U($"/api/vendas/clientes/{id}/reativar"), null)).EnsureSuccessStatusCode();
         Assert.Single(await NomesAsync(_ana, $"busca={marca}&filtro=ativo:true"));
-        Assert.Equal(HttpStatusCode.NotFound, (await _ana.DeleteAsync(U($"/api/clientes/{id}"))).StatusCode == HttpStatusCode.MethodNotAllowed ? HttpStatusCode.NotFound : HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.DeleteAsync(U($"/api/vendas/clientes/{id}"))).StatusCode == HttpStatusCode.MethodNotAllowed ? HttpStatusCode.NotFound : HttpStatusCode.OK);
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         // Alterar de verdade o mais antigo o leva para o topo (salvar sem mudar nada não conta como alteração).
         var id = primeiro.GetProperty("id").GetGuid();
         var versao = (uint)primeiro.GetProperty("versao").GetInt64();
-        Assert.Equal(HttpStatusCode.OK, (await _ana.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados($"{marca} 1", telefone: "41999998888", versao: versao))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _ana.PutAsJsonAsync(U($"/api/vendas/clientes/{id}"), Dados($"{marca} 1", telefone: "41999998888", versao: versao))).StatusCode);
         Assert.Equal([$"{marca} 1", $"{marca} 3", $"{marca} 2"], await NomesAsync(_ana, $"busca={marca}"));
         Assert.NotEqual(Guid.Empty, segundo.GetProperty("id").GetGuid());
     }
@@ -316,9 +316,9 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         var versao = (uint)criado.GetProperty("versao").GetInt64();
 
         Assert.Empty(await NomesAsync(_bia, $"busca={marca}"));
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/clientes/{id}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PutAsJsonAsync(U($"/api/clientes/{id}"), Dados("Invasão", versao: versao))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/clientes/{id}/desativar"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/vendas/clientes/{id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PutAsJsonAsync(U($"/api/vendas/clientes/{id}"), Dados("Invasão", versao: versao))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/vendas/clientes/{id}/desativar"), null)).StatusCode);
         Assert.Single(await NomesAsync(_ana, $"busca={marca}"));
     }
 
@@ -329,8 +329,8 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
         var b = await _cenario.CriarEmpresaAsync(_admin);
         using var semEmpresa = await _cenario.UsuarioSemEmpresaAtivaAsync(_admin, a, b);
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await semEmpresa.GetAsync(U("/api/clientes"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await semEmpresa.PostAsJsonAsync(U("/api/clientes"), Dados())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await semEmpresa.GetAsync(U("/api/vendas/clientes"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await semEmpresa.PostAsJsonAsync(U("/api/vendas/clientes"), Dados())).StatusCode);
     }
 
     [Fact]
@@ -338,7 +338,7 @@ public sealed class ClientesApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var marca = $"Idem{Guid.NewGuid():N}"[..8];
         var chave = Guid.NewGuid().ToString("N");
-        HttpRequestMessage Pedido() => new(HttpMethod.Post, U("/api/clientes")) { Content = JsonContent.Create(Dados($"{marca} Cliente")), Headers = { { "Idempotency-Key", chave } } };
+        HttpRequestMessage Pedido() => new(HttpMethod.Post, U("/api/vendas/clientes")) { Content = JsonContent.Create(Dados($"{marca} Cliente")), Headers = { { "Idempotency-Key", chave } } };
 
         var primeira = await _ana.SendAsync(Pedido());
         var segunda = await _ana.SendAsync(Pedido());

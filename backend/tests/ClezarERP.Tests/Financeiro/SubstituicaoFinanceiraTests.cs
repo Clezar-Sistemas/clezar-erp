@@ -49,16 +49,16 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         return (await CorpoAsync(r)).GetProperty("id").GetGuid();
     }
 
-    private static Task<Guid> ClienteAsync(HttpClient c) => CriarAsync(c, "/api/clientes", new { nome = Nome("Cliente") });
+    private static Task<Guid> ClienteAsync(HttpClient c) => CriarAsync(c, "/api/vendas/clientes", new { nome = Nome("Cliente") });
 
-    private static Task<Guid> ContaAsync(HttpClient c) => CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Conta"), tipo = "Caixa", saldoInicial = 0m });
+    private static Task<Guid> ContaAsync(HttpClient c) => CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Conta"), tipo = "Caixa", saldoInicial = 0m });
 
     /// <summary>O meio "Crédito Stone": cai tudo junto, e a operadora Stone é quem paga.</summary>
     private static async Task<(Guid Meio, Guid Operadora)> MeioComOperadoraAsync(HttpClient c)
     {
-        var operadora = await CriarAsync(c, "/api/operadoras", new { nome = Nome("Stone") });
+        var operadora = await CriarAsync(c, "/api/financeiro/operadoras", new { nome = Nome("Stone") });
         var conta = await ContaAsync(c);
-        var meio = await CriarAsync(c, "/api/meios-de-pagamento", new
+        var meio = await CriarAsync(c, "/api/financeiro/meios-de-pagamento", new
         {
             nome = Nome("Crédito Stone"),
             tipo = "CartaoDeCredito",
@@ -89,7 +89,7 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         var (meio, operadora) = await MeioComOperadoraAsync(_ana);
         var cliente = await ClienteAsync(_ana);
 
-        var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 300m, 2, "2026-11-13", meio)));
+        var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 300m, 2, "2026-11-13", meio)));
 
         Assert.Equal(3, titulos.GetArrayLength());
         var doCliente = titulos.EnumerateArray().Where(t => t.GetProperty("operadoraId").ValueKind != JsonValueKind.String).OrderBy(t => t.GetProperty("parcela").GetInt32()).ToList();
@@ -122,7 +122,7 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         var (meio, _) = await MeioComOperadoraAsync(_ana);
         var cliente = await ClienteAsync(_ana);
 
-        var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-13", meio)));
+        var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-13", meio)));
 
         var titulo = Assert.Single(titulos.EnumerateArray());
         Assert.Equal("Aberto", titulo.GetProperty("status").GetString());
@@ -134,18 +134,18 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
     {
         var (meio, _) = await MeioComOperadoraAsync(_ana);
         var cliente = await ClienteAsync(_ana);
-        var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 300m, 2, "2026-11-13", meio)));
+        var titulos = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 300m, 2, "2026-11-13", meio)));
 
-        var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?filtro=clienteId:{cliente}")));
+        var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/totais?filtro=clienteId:{cliente}")));
         // Só o título da operadora (R$ 300) conta: as parcelas substituídas ficam de fora.
         Assert.Equal(300m, totais.GetProperty("aberto").GetDecimal());
 
         var substituido = titulos.EnumerateArray().First(t => t.GetProperty("status").GetString() == "Substituido");
         var conta = await ContaAsync(_ana);
-        var baixa = await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{substituido.GetProperty("id").GetGuid()}/baixas"), new { data = "2026-11-16", valor = 150m, juros = 0m, multa = 0m, desconto = 0m, taxa = (decimal?)null, contaBancariaId = conta });
+        var baixa = await _ana.PostAsJsonAsync(U($"/api/financeiro/contas-a-receber/{substituido.GetProperty("id").GetGuid()}/baixas"), new { data = "2026-11-16", valor = 150m, juros = 0m, multa = 0m, desconto = 0m, taxa = (decimal?)null, contaBancariaId = conta });
         Assert.Equal(HttpStatusCode.Conflict, baixa.StatusCode);
 
-        var cancelar = await _ana.PostAsync(U($"/api/contas-a-receber/{substituido.GetProperty("id").GetGuid()}/cancelar"), null);
+        var cancelar = await _ana.PostAsync(U($"/api/financeiro/contas-a-receber/{substituido.GetProperty("id").GetGuid()}/cancelar"), null);
         Assert.Equal(HttpStatusCode.Conflict, cancelar.StatusCode);
     }
 
@@ -156,11 +156,11 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         var originais = new List<Guid>();
         for (var i = 0; i < 3; i++)
         {
-            var criados = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02")));
+            var criados = await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02")));
             originais.Add(criados[0].GetProperty("id").GetGuid());
         }
 
-        var r = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-01",
             titulosIds = originais,
@@ -188,11 +188,11 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         Assert.All(novos, t => Assert.Equal("Aberto", t.GetProperty("status").GetString()));
 
         // Nada entrou nem saiu das contas.
-        var extrato = await CorpoAsync(await _ana.GetAsync(U("/api/extrato")));
+        var extrato = await CorpoAsync(await _ana.GetAsync(U("/api/financeiro/extrato")));
         Assert.Equal(0, extrato.GetProperty("total").GetInt32());
 
         // Os trocados não valem mais: não se substitui de novo.
-        var outra = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var outra = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-02",
             titulosIds = new[] { originais[0] },
@@ -208,11 +208,11 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
     {
         var cliente = await ClienteAsync(_ana);
         var conta = await ContaAsync(_ana);
-        var id = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
-        var baixa = await _ana.PostAsJsonAsync(U($"/api/contas-a-receber/{id}/baixas"), new { data = "2026-11-03", valor = 40m, juros = 0m, multa = 0m, desconto = 0m, taxa = (decimal?)null, contaBancariaId = conta });
+        var id = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
+        var baixa = await _ana.PostAsJsonAsync(U($"/api/financeiro/contas-a-receber/{id}/baixas"), new { data = "2026-11-03", valor = 40m, juros = 0m, multa = 0m, desconto = 0m, taxa = (decimal?)null, contaBancariaId = conta });
         Assert.True(baixa.IsSuccessStatusCode);
 
-        var r = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-01",
             titulosIds = new[] { id },
@@ -226,16 +226,16 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         var trocado = s.GetProperty("substituidos")[0];
         Assert.Equal(60m, trocado.GetProperty("valor").GetDecimal());
 
-        var lista = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=clienteId:{cliente}")))).GetProperty("itens").EnumerateArray().ToList();
+        var lista = (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber?filtro=clienteId:{cliente}")))).GetProperty("itens").EnumerateArray().ToList();
         var quitado = Assert.Single(lista, t => t.GetProperty("status").GetString() == "Quitado");
         Assert.Equal(40m, quitado.GetProperty("valor").GetDecimal());
         Assert.Equal(0m, quitado.GetProperty("saldo").GetDecimal());
         Assert.Equal(s.GetProperty("referencia").GetString(), quitado.GetProperty("substituicaoDeOrigemReferencia").GetString());
 
         // A baixa foi junto, e o que foi recebido continua contando como quitado.
-        var baixas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{quitado.GetProperty("id").GetGuid()}/baixas")));
+        var baixas = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/{quitado.GetProperty("id").GetGuid()}/baixas")));
         Assert.Equal(1, baixas.GetArrayLength());
-        var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?filtro=clienteId:{cliente}")));
+        var totais = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/totais?filtro=clienteId:{cliente}")));
         Assert.Equal(40m, totais.GetProperty("quitado").GetDecimal());
         Assert.Equal(60m, totais.GetProperty("aberto").GetDecimal());
     }
@@ -245,10 +245,10 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
     {
         var a = await ClienteAsync(_ana);
         var b = await ClienteAsync(_ana);
-        var t1 = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(a, 50m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
-        var t2 = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(b, 50m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
+        var t1 = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(a, 50m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
+        var t2 = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(b, 50m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
 
-        var misturadas = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var misturadas = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-01",
             titulosIds = new[] { t1, t2 },
@@ -258,7 +258,7 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         });
         Assert.Equal(HttpStatusCode.Conflict, misturadas.StatusCode);
 
-        var zerado = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var zerado = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-01",
             titulosIds = new[] { t1 },
@@ -274,9 +274,9 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
     {
         var (_, operadora) = await MeioComOperadoraAsync(_ana);
         var cliente = await ClienteAsync(_ana);
-        var titulo = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 200m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
+        var titulo = (await ListaCriadaAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 200m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
 
-        var r = await _ana.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var r = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-01",
             titulosIds = new[] { titulo },
@@ -295,9 +295,9 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
     [Fact]
     public async Task Operadora_de_outra_empresa_nao_vale_no_meio_nem_na_substituicao()
     {
-        var operadoraDaAna = await CriarAsync(_ana, "/api/operadoras", new { nome = Nome("Stone") });
+        var operadoraDaAna = await CriarAsync(_ana, "/api/financeiro/operadoras", new { nome = Nome("Stone") });
 
-        var meio = await _bia.PostAsJsonAsync(U("/api/meios-de-pagamento"), new
+        var meio = await _bia.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), new
         {
             nome = Nome("Crédito"),
             tipo = "CartaoDeCredito",
@@ -312,8 +312,8 @@ public sealed class SubstituicaoFinanceiraTests(PostgresFixture postgres) : IAsy
         Assert.Equal(HttpStatusCode.BadRequest, meio.StatusCode);
 
         var cliente = await ClienteAsync(_bia);
-        var titulo = (await ListaCriadaAsync(await _bia.PostAsJsonAsync(U("/api/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
-        var troca = await _bia.PostAsJsonAsync(U("/api/contas-a-receber/substituicoes"), new
+        var titulo = (await ListaCriadaAsync(await _bia.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), Receber(cliente, 100m, 1, "2026-11-02"))))[0].GetProperty("id").GetGuid();
+        var troca = await _bia.PostAsJsonAsync(U("/api/financeiro/contas-a-receber/substituicoes"), new
         {
             data = "2026-12-01",
             titulosIds = new[] { titulo },

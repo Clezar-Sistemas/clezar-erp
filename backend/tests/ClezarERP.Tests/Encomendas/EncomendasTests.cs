@@ -72,9 +72,9 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var encomendado = await ProdutoAsync(c, Nome("ENC"));
         var deEstoque = await ProdutoAsync(c, Nome("EST"));
-        var conta = await CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
-        var dinheiro = await CriarAsync(c, "/api/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
-        var cliente = await CriarAsync(c, "/api/clientes", new { nome = Nome("Cliente") });
+        var conta = await CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
+        var dinheiro = await CriarAsync(c, "/api/financeiro/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
+        var cliente = await CriarAsync(c, "/api/vendas/clientes", new { nome = Nome("Cliente") });
         return new Loja(encomendado[0], encomendado[1], deEstoque[0], conta, dinheiro, cliente);
     }
 
@@ -128,7 +128,7 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<decimal> SaldoDaContaAsync(HttpClient c, Guid conta)
     {
-        var saldos = await CorpoAsync(await c.GetAsync(U("/api/extrato/saldos")));
+        var saldos = await CorpoAsync(await c.GetAsync(U("/api/financeiro/extrato/saldos")));
         return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == conta).GetProperty("saldo").GetDecimal();
     }
 
@@ -444,7 +444,7 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Entrega_leva_encomendas_de_clientes_diferentes_numa_venda_de_quem_retira_e_leva_os_recebiveis_de_cada_uma()
     {
         var l = await LojaAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/clientes", new { nome = Nome("Quem retira") });
+        var outro = await CriarAsync(_ana, "/api/vendas/clientes", new { nome = Nome("Quem retira") });
         // A do cliente da loja tem sinal de R$ 50; a do outro, nenhum.
         var daAna = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }], pagamentos: [Pago(l.Dinheiro, 50m)]));
         var doOutro = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }], cliente: outro));
@@ -471,7 +471,7 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Cancelar_a_venda_de_varios_clientes_devolve_as_pecas_a_cada_encomenda()
     {
         var l = await LojaAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/clientes", new { nome = Nome("Quem retira 2") });
+        var outro = await CriarAsync(_ana, "/api/vendas/clientes", new { nome = Nome("Quem retira 2") });
         var daAna = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }]));
         var doOutro = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 1, precoUnitario = (decimal?)null }], cliente: outro));
         var pA = ItemDe(daAna, "P");

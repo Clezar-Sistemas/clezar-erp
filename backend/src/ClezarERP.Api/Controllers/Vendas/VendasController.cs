@@ -7,7 +7,7 @@ using ClezarERP.Application.Vendas.Registros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Vendas;
 
 /// <summary>Vendas de balcão e de WhatsApp: listar, ver, registrar (estoque, contas a receber e recebimento na hora) e cancelar. Não há edição: cancela e refaz.</summary>
 [ApiController]

@@ -42,7 +42,7 @@ export function paraConsulta(params: ParamsGrid): ConsultaDeListagem {
 /**
  * Liga o DataGrid a um endpoint de listagem. Basta dizer qual chamada tipada fazer:
  *
- *   carregarDoServidor((query) => clienteApi().GET("/api/admin/empresas", { params: { query } }))
+ *   carregarDoServidor((query) => clienteApi().GET("/api/administracao/empresas", { params: { query } }))
  *
  * Respostas de erro viram o estado de erro padrão da grid (sessão, permissão, rede, servidor...).
  */

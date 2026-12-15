@@ -73,12 +73,12 @@ export interface OpcaoDeCadastro {
 
 // Os seletores do formulário leem as listas direto da API: a compra não importa de outras features (Pessoas, Financeiro).
 export const carregarFornecedoresParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/compras/fornecedores", { params: { query } }));
-export const carregarContasParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/contas-bancarias", { params: { query } }));
-export const carregarMeiosParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
+export const carregarContasParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/compras/contas-bancarias", { params: { query } }));
+export const carregarMeiosParaCompra = carregarDoServidor<OpcaoDeCadastro>((query) => clienteApi().GET("/api/compras/meios-de-pagamento", { params: { query } }));
 
 /** As categorias de despesa ativas, com o caminho na árvore. Falha se o servidor não responde. */
 export async function carregarCategoriasDeDespesa(): Promise<{ valor: string; rotulo: string }[]> {
-  const { data } = await clienteApi().GET("/api/categorias-financeiras/arvore");
+  const { data } = await clienteApi().GET("/api/compras/categorias-financeiras/arvore");
   if (!data) throw new Error("Não foi possível carregar as categorias.");
   return data.filter((c) => c.natureza === "Despesa" && c.ativo).map((c) => ({ valor: c.id, rotulo: c.caminho }));
 }

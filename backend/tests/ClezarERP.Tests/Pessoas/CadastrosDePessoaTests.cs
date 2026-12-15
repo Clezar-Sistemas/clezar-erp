@@ -75,7 +75,7 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
+    [InlineData("fichas/revendedores")]
     [InlineData("compras/fornecedores")]
     public async Task Cria_normaliza_valida_e_atualiza_com_a_versao_certa(string rota)
     {
@@ -105,7 +105,7 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
+    [InlineData("fichas/revendedores")]
     [InlineData("compras/fornecedores")]
     public async Task Documento_e_unico_por_empresa_e_a_outra_empresa_aceita(string rota)
     {
@@ -121,7 +121,7 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
+    [InlineData("fichas/revendedores")]
     [InlineData("compras/fornecedores")]
     public async Task Desativar_reativar_busca_e_ordem_padrao_da_lista(string rota)
     {
@@ -142,7 +142,7 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
+    [InlineData("fichas/revendedores")]
     [InlineData("compras/fornecedores")]
     public async Task Uma_empresa_nao_ve_nem_altera_o_cadastro_da_outra_e_sem_empresa_o_acesso_e_negado(string rota)
     {

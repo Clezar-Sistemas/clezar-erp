@@ -1,13 +1,17 @@
 using ClezarERP.Application.Financeiro.Meios;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
 /// <summary>
 /// Meios de pagamento da empresa (dinheiro, PIX, cartão...), cadastrados com os parâmetros de como o dinheiro chega e, no cartão, a
 /// tabela de taxas por bandeira e parcelas.
 /// </summary>
-[Route("api/meios-de-pagamento")]
+[Route("api/financeiro/meios-de-pagamento")]
+[Route("api/compras/meios-de-pagamento")]
+[Route("api/encomendas/meios-de-pagamento")]
+[Route("api/fichas/meios-de-pagamento")]
+[Route("api/vendas/meios-de-pagamento")]
 public sealed class MeiosDePagamentoController(IMeioDePagamentoService meios)
     : CadastrosComNomeController<MeioDePagamentoDto, MeioDePagamentoResumoDto, MeioDePagamentoRequest>(meios)
 {

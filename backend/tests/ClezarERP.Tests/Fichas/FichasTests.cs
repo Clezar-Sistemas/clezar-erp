@@ -72,9 +72,9 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var primeiro = await ProdutoAsync(c, Nome("REF"), saldoP, saldoM);
         var segundo = await ProdutoAsync(c, Nome("OUT"), 20, 20);
-        var conta = await CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
-        var dinheiro = await CriarAsync(c, "/api/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
-        var revendedor = await CriarAsync(c, "/api/revendedores", new { nome = Nome("Revendedora") });
+        var conta = await CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
+        var dinheiro = await CriarAsync(c, "/api/financeiro/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
+        var revendedor = await CriarAsync(c, "/api/fichas/revendedores", new { nome = Nome("Revendedora") });
         return new Loja(primeiro[0], primeiro[1], segundo[0], conta, dinheiro, revendedor);
     }
 
@@ -210,7 +210,7 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         // As 6 peças saíram na remessa; a devolução voltou 2. A venda do acerto não mexe mais no estoque.
         Assert.Equal(6, await SaldoAsync(_ana, l.SkuP));
         Assert.Equal(1, await SaldoAsync(_ana, l.SkuM));
-        var aReceber = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber?filtro=revendedorId:{l.Revendedor}")));
+        var aReceber = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber?filtro=revendedorId:{l.Revendedor}")));
         Assert.Equal(2, aReceber.GetProperty("total").GetInt32());
     }
 

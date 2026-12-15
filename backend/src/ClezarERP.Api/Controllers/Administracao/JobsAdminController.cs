@@ -4,11 +4,11 @@ using ClezarERP.Application.Plataforma.Jobs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Administracao;
 
 /// <summary>Tarefas que só o administrador dispara (consulta de bancos etc.), com o histórico das execuções.</summary>
 [ApiController]
-[Route("api/admin/jobs")]
+[Route("api/administracao/jobs")]
 [Authorize(Policy = PoliticasDeSeguranca.Administrador)]
 public sealed class JobsAdminController(IJobsAdminService jobs, ITenantContext usuario) : ControllerBase
 {

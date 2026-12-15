@@ -3,9 +3,9 @@ using ClezarERP.Application.Financeiro.ContasRecorrentes;
 using ClezarERP.Application.Financeiro.Titulos;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
-[Route("api/contas-recorrentes")]
+[Route("api/financeiro/contas-recorrentes")]
 public sealed class ContasRecorrentesController(IContaRecorrenteService servico) : CadastrosComNomeController<ContaRecorrenteDto, ContaRecorrenteResumoDto, ContaRecorrenteRequest>(servico)
 {
     protected override string MensagemDeNomeEmUso => "Já existe uma conta recorrente com este nome.";

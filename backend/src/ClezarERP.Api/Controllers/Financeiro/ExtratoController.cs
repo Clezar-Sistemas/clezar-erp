@@ -6,11 +6,11 @@ using ClezarERP.Application.Financeiro.Titulos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
 /// <summary>Extrato das contas: lançamentos, saldos, transferências e ajustes.</summary>
 [ApiController]
-[Route("api/extrato")]
+[Route("api/financeiro/extrato")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class ExtratoController(IExtratoService extrato) : ControllerBase
 {

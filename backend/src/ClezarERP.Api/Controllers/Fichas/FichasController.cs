@@ -5,7 +5,7 @@ using ClezarERP.Application.Fichas.Registros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Fichas;
 
 /// <summary>Fichas de consignação do revendedor: enviar, acertar (venda do vendido, devolução e saldo mantido) e cancelar. Não há edição.</summary>
 [ApiController]

@@ -17,7 +17,7 @@ type Criar = typeof criarCliente;
 
 /** Busca do PDV: só clientes ativos, os 8 primeiros por nome. */
 const buscarNaApi: Buscar = async (termo) => {
-  const { data, response } = await clienteApi().GET("/api/clientes", {
+  const { data, response } = await clienteApi().GET("/api/vendas/clientes", {
     params: { query: { busca: termo.trim() || undefined, filtro: ["ativo:true"], tamanho: 8, ordenar: "nome:asc", pagina: 1 } },
   });
   if (!data) throw new Error(`Falha ${response.status}`);

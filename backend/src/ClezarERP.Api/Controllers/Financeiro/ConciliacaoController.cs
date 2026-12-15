@@ -6,11 +6,11 @@ using ClezarERP.Application.Financeiro.Titulos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
 /// <summary>Importação do extrato OFX do banco e conciliação dos lançamentos com os títulos.</summary>
 [ApiController]
-[Route("api/conciliacao")]
+[Route("api/financeiro/conciliacao")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class ConciliacaoController(IConciliacaoService conciliacao) : ControllerBase
 {

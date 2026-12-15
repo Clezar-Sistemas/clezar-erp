@@ -12,7 +12,7 @@ public sealed class RotasPorModuloTests
 {
     private const string BaseDosControllers = "ClezarERP.Api.Controllers.";
 
-    private static readonly string[] Modulos = ["estoque", "compras", "vendas", "encomendas", "fichas", "financeiro", "plataforma", "impressao"];
+    private static readonly string[] Modulos = ["estoque", "compras", "vendas", "encomendas", "fichas", "financeiro", "administracao", "impressao"];
 
     [Fact]
     public void Controller_de_modulo_responde_em_api_modulo()

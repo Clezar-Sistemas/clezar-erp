@@ -4,7 +4,7 @@ using ClezarERP.Application.Financeiro.Titulos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
 /// <summary>As consultas do Financeiro: fluxo de caixa projetado, agenda de recebimento do cartão e posição de uma pessoa.</summary>
 [ApiController]

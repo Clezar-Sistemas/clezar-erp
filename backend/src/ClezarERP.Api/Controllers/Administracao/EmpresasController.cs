@@ -5,11 +5,11 @@ using ClezarERP.Application.Identidade.Administracao;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Administracao;
 
 /// <summary>As empresas do usuário logado: listar, ver e editar. Criar e desativar ficam em <c>/api/admin/empresas</c>.</summary>
 [ApiController]
-[Route("api/empresas")]
+[Route("api/administracao/minha-empresa")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class EmpresasController(IMinhasEmpresasService empresas, ITenantContext tenant) : ControllerBase
 {

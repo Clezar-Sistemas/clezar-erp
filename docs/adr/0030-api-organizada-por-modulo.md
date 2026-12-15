@@ -1,6 +1,6 @@
 # ADR 0030: API organizada por módulo
 
-**Status:** aceita (migração em andamento: Estoque e Compras feitos)
+**Status:** aceita (migração concluída)
 
 ## Contexto
 A tela é dividida em módulos (Vendas, Estoque, Compras...), mas a API não era: os controllers ficavam numa pasta só e as
@@ -18,8 +18,13 @@ Application e Infra já são por assunto; faltava a Api.
 - Ficam fora de módulo: `auth`, `conta`, `versao` e `whatsapp` (usados com caminho fixo pelo Electron e pelo worker).
 - Um teste (`RotasPorModuloTests`) falha se um controller numa pasta de módulo não tiver ao menos uma rota `api/<módulo>/` ou tiver rota que não comece com o nome de um módulo.
 
-## Migração
-Um PR por módulo, na ordem: Estoque, Compras, Vendas, Encomendas, Fichas, Financeiro, Plataforma e Impressão. Cada PR move
-os controllers, troca as rotas, regenera o contrato OpenAPI e o `schema.d.ts` e atualiza os testes. Enquanto não migrados,
-os controllers continuam soltos em `Api/Controllers` e o teste não os cobra. O app ainda não está em produção, então não há
-cliente antigo para manter.
+## Mapa
+Módulos: `estoque`, `compras`, `vendas`, `encomendas`, `fichas`, `financeiro`, `administracao`, `impressao`. A Administração
+tem `/api/administracao` (empresas e usuários da plataforma, só administrador), `integracoes`, `jobs`, `auditoria` e
+`minha-empresa`. Cadastros usados por outros módulos (cliente, meio de pagamento, conta bancária...) têm uma rota por módulo
+que de fato os chama (`/api/vendas/clientes`, `/api/encomendas/clientes`, `/api/financeiro/clientes`); o desktop usa a rota do
+próprio módulo. Rota nova de outro módulo só entra quando uma tela dele passa a usar o cadastro. Ficam fora: `auth`, `conta`,
+`versao`, `whatsapp` e `interno/whatsapp`.
+
+A migração foi feita em três PRs (Estoque, Compras e o restante). O app ainda não estava em produção, então não houve cliente
+antigo para manter.
