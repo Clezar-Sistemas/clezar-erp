@@ -281,7 +281,7 @@ function FormularioDaEntrega({ encomenda, aoFechar, aoEntregue }: Props & { enco
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Registrando..." : motivoDeNaoEntregar}>
+          <Button type="submit" ocupado={salvando} motivoDesabilitado={motivoDeNaoEntregar}>
             {salvando ? "Registrando..." : "Registrar entrega"}
           </Button>
         </div>

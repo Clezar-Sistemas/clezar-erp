@@ -58,8 +58,8 @@ export function ComprasPorFornecedor() {
       >
         <Campo rotulo="De">{(id) => <CampoDeData id={id} className="w-44" value={de} onChange={(e) => setDe(e.target.value)} />}</Campo>
         <Campo rotulo="Até">{(id) => <CampoDeData id={id} className="w-44" value={ate} onChange={(e) => setAte(e.target.value)} />}</Campo>
-        <Button type="submit" variante="contorno" motivoDesabilitado={carregando ? "Carregando..." : de === "" || ate === "" ? "Informe as duas datas." : undefined}>
-          Atualizar
+        <Button type="submit" variante="contorno" ocupado={carregando} motivoDesabilitado={de === "" || ate === "" ? "Informe as duas datas." : undefined}>
+          {carregando ? "Carregando..." : "Atualizar"}
         </Button>
       </form>
 

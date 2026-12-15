@@ -61,7 +61,7 @@ export function GerarContasRecorrentes() {
             <Button type="button" variante="fantasma" onClick={() => void fechar({ forcar: true })}>
               Cancelar
             </Button>
-            <Button type="submit" motivoDesabilitado={gerando ? "Gerando..." : mes === "" ? "Escolha o mês." : undefined}>
+            <Button type="submit" ocupado={gerando} motivoDesabilitado={mes === "" ? "Escolha o mês." : undefined}>
               {gerando ? "Gerando..." : "Gerar"}
             </Button>
           </div>

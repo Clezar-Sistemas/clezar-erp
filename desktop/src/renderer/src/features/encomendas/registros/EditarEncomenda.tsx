@@ -95,8 +95,8 @@ function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: E
         <Button type="button" variante="fantasma" onClick={aoFechar}>
           Voltar
         </Button>
-        <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : previsao === "" ? "Informe a previsão de entrega." : undefined}>
-          Salvar
+        <Button type="submit" ocupado={salvando} motivoDesabilitado={previsao === "" ? "Informe a previsão de entrega." : undefined}>
+          {salvando ? "Salvando..." : "Salvar"}
         </Button>
       </div>
     </form>

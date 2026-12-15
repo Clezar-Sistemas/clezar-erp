@@ -113,7 +113,7 @@ export function ConfiguracaoDeVendas({ aoSalvar }: { aoSalvar?: () => void } = {
       </fieldset>
 
       <div className="flex justify-end">
-        <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : undefined}>
+        <Button type="submit" ocupado={salvando}>
           {salvando ? "Salvando..." : "Salvar"}
         </Button>
       </div>

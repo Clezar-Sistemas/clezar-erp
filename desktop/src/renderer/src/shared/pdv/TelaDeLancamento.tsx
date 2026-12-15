@@ -80,7 +80,7 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
               Imprimir
             </Button>
           )}
-          <Button type="submit" className="h-11 gap-2 rounded-full px-6 [&_svg]:size-4" lado="acima" motivoDesabilitado={salvando ? rotuloRegistrando : motivoDeNaoRegistrar}>
+          <Button type="submit" className="h-11 gap-2 rounded-full px-6 [&_svg]:size-4" lado="acima" ocupado={salvando} motivoDesabilitado={motivoDeNaoRegistrar}>
             <IconeSalvar />
             {salvando ? rotuloRegistrando : rotuloDoRegistrar}
           </Button>

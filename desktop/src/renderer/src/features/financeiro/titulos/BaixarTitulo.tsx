@@ -192,7 +192,7 @@ function FormularioDaBaixa({ lado, titulo, aoFechar, aoBaixado }: Props & { titu
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Lançando..." : motivoDeNaoBaixar}>
+          <Button type="submit" ocupado={salvando} motivoDesabilitado={motivoDeNaoBaixar}>
             {salvando ? "Lançando..." : receber ? "Receber" : "Pagar"}
           </Button>
         </div>
@@ -251,7 +251,7 @@ function EstornarUmaBaixa({ baixa, aoFechar, aoConfirmar }: { baixa: Baixa | nul
             <Button type="button" variante="fantasma" onClick={aoFechar}>
               Voltar
             </Button>
-            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Estornando..." : curto ? "Explique o motivo do estorno." : undefined}>
+            <Button type="submit" variante="perigo" ocupado={enviando} motivoDesabilitado={curto ? "Explique o motivo do estorno." : undefined}>
               {enviando ? "Estornando..." : "Estornar baixa"}
             </Button>
           </div>

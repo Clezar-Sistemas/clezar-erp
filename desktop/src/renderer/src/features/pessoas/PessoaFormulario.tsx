@@ -295,7 +295,7 @@ function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<Valo
               latitude={latitude}
               longitude={longitude}
               aoOcultar={() => setOculto(true)}
-              aoLocalizarDeNovo={somenteLeitura ? undefined : { aoClicar: () => void localizar(), indisponivelPorque: busca.tipo === "buscando" ? "Localizando..." : motivoSemEndereco }}
+              aoLocalizarDeNovo={somenteLeitura ? undefined : { aoClicar: () => void localizar(), ocupado: busca.tipo === "buscando", indisponivelPorque: motivoSemEndereco }}
             />
           )}
         </>

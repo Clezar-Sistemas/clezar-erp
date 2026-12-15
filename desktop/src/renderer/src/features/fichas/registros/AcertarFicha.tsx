@@ -205,7 +205,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Registrando..." : motivoDeNaoAcertar}>
+          <Button type="submit" ocupado={salvando} motivoDesabilitado={motivoDeNaoAcertar}>
             {salvando ? "Registrando..." : "Registrar acerto"}
           </Button>
         </div>
