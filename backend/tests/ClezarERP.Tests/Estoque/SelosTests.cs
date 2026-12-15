@@ -110,12 +110,12 @@ public sealed class SelosTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task A_empresa_guarda_os_contatos_limpos()
     {
-        var r = await _admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Ronca", whatsapp = "(48) 99960-5706", instagram = "@roncafuca", endereco = " Rua A, 1 " });
+        var r = await _admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Ronca", whatsapp = "(48) 99960-5706", instagram = "@roncafuca", endereco = " Rua A, 1 " });
 
         var empresa = await CorpoAsync(r);
         Assert.Equal("48999605706", empresa.GetProperty("whatsapp").GetString());
         Assert.Equal("roncafuca", empresa.GetProperty("instagram").GetString());
         Assert.Equal("Rua A, 1", empresa.GetProperty("endereco").GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, (await _admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = "Outra", whatsapp = "123" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = "Outra", whatsapp = "123" })).StatusCode);
     }
 }

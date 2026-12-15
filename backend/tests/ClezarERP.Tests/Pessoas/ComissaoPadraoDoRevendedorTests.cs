@@ -33,17 +33,17 @@ public sealed class ComissaoPadraoDoRevendedorTests(PostgresFixture postgres) : 
     [Fact]
     public async Task Grava_devolve_no_cadastro_e_no_resumo_e_permite_limpar()
     {
-        var criado = await _ana.PostAsJsonAsync(U("/api/revendedores"), new { nome = "Revendedora Com Padrão", comissaoPadrao = 12.5 });
+        var criado = await _ana.PostAsJsonAsync(U("/api/fichas/revendedores"), new { nome = "Revendedora Com Padrão", comissaoPadrao = 12.5 });
         Assert.Equal(HttpStatusCode.Created, criado.StatusCode);
         var corpo = await criado.Content.ReadFromJsonAsync<JsonElement>();
         var id = corpo.GetProperty("id").GetString();
         Assert.Equal(12.5m, corpo.GetProperty("comissaoPadrao").GetDecimal());
 
-        var lista = await _ana.GetFromJsonAsync<JsonElement>(U("/api/revendedores?busca=Padr%C3%A3o"));
+        var lista = await _ana.GetFromJsonAsync<JsonElement>(U("/api/fichas/revendedores?busca=Padr%C3%A3o"));
         Assert.Equal(12.5m, lista.GetProperty("itens")[0].GetProperty("comissaoPadrao").GetDecimal());
 
         var versao = corpo.GetProperty("versao").GetUInt32();
-        var limpo = await _ana.PutAsJsonAsync(U($"/api/revendedores/{id}"), new { nome = "Revendedora Com Padrão", versao });
+        var limpo = await _ana.PutAsJsonAsync(U($"/api/fichas/revendedores/{id}"), new { nome = "Revendedora Com Padrão", versao });
         Assert.Equal(HttpStatusCode.OK, limpo.StatusCode);
         Assert.Equal(JsonValueKind.Null, (await limpo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("comissaoPadrao").ValueKind);
     }
@@ -54,7 +54,7 @@ public sealed class ComissaoPadraoDoRevendedorTests(PostgresFixture postgres) : 
     [InlineData(10.123)]
     public async Task Recusa_comissao_fora_de_0_a_100_ou_com_mais_de_duas_casas(double comissao)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/revendedores"), new { nome = "Revendedora Inválida", comissaoPadrao = comissao });
+        var r = await _ana.PostAsJsonAsync(U("/api/fichas/revendedores"), new { nome = "Revendedora Inválida", comissaoPadrao = comissao });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
 }

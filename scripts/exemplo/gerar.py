@@ -195,36 +195,36 @@ def montar_empresa(adm, idx, cfg, empresa_id, login):
     print(f"  - {cfg['nome']} (escala {esc})")
 
     # --- financeiro básico ---
-    bancos = s.listar("/api/bancos", busca="")
+    bancos = s.listar("/api/financeiro/bancos", busca="")
     banco = bancos[0]["id"] if bancos else None
-    caixa = s("POST", "/api/contas-bancarias", {"nome": "Caixa da loja", "tipo": "Caixa", "bancoId": None, "agencia": None, "numero": None, "saldoInicial": 500, "versao": None})
-    conta = s("POST", "/api/contas-bancarias", {"nome": "Conta principal", "tipo": "ContaCorrente", "bancoId": banco, "agencia": "0001", "numero": "12345-6", "saldoInicial": 8000, "versao": None})
-    s("POST", "/api/meios-de-pagamento/comuns")
-    operadora = s("POST", "/api/operadoras", {"nome": "Cielo", "versao": None})
+    caixa = s("POST", "/api/financeiro/contas-bancarias", {"nome": "Caixa da loja", "tipo": "Caixa", "bancoId": None, "agencia": None, "numero": None, "saldoInicial": 500, "versao": None})
+    conta = s("POST", "/api/financeiro/contas-bancarias", {"nome": "Conta principal", "tipo": "ContaCorrente", "bancoId": banco, "agencia": "0001", "numero": "12345-6", "saldoInicial": 8000, "versao": None})
+    s("POST", "/api/financeiro/meios-de-pagamento/comuns")
+    operadora = s("POST", "/api/financeiro/operadoras", {"nome": "Cielo", "versao": None})
     # Cada meio precisa dizer em que conta o dinheiro cai (caixa para dinheiro, a conta principal para o resto) e, no cartão, as taxas.
-    for resumo in s.listar("/api/meios-de-pagamento"):
-        m = s("GET", f"/api/meios-de-pagamento/{resumo['id']}")
+    for resumo in s.listar("/api/financeiro/meios-de-pagamento"):
+        m = s("GET", f"/api/financeiro/meios-de-pagamento/{resumo['id']}")
         cartao = m["tipo"] in ("CartaoDeCredito", "CartaoDeDebito")
         taxas = []
         if m["tipo"] == "CartaoDeDebito":
             taxas = [{"bandeira": "Qualquer", "parcelas": 1, "taxaPercentual": 1.6}]
         elif m["tipo"] == "CartaoDeCredito":
             taxas = [{"bandeira": "Qualquer", "parcelas": p, "taxaPercentual": round(2.9 + 0.7 * (p - 1), 2)} for p in (1, 2, 3, 4, 5, 6)]
-        s("PUT", f"/api/meios-de-pagamento/{m['id']}", {
+        s("PUT", f"/api/financeiro/meios-de-pagamento/{m['id']}", {
             "nome": m["nome"], "tipo": m["tipo"], "aceitaParcelas": m["aceitaParcelas"], "quemPagaATaxa": m["quemPagaATaxa"], "aguardaConciliacao": m["aguardaConciliacao"],
             "contaBancariaId": (caixa if m["tipo"] == "Dinheiro" else conta)["id"], "prazoEmDiasUteis": 1 if m["tipo"] == "CartaoDeDebito" else (30 if m["tipo"] == "CartaoDeCredito" else 0),
             "modo": m["modo"], "operadoraId": operadora["id"] if cartao else None, "taxas": taxas, "versao": m["versao"]})
-    meios = {m["nome"]: m for m in s.listar("/api/meios-de-pagamento")}
+    meios = {m["nome"]: m for m in s.listar("/api/financeiro/meios-de-pagamento")}
     print("    meios:", ", ".join(f"{k}({v['tipo']})" for k, v in meios.items()))
     for nome_c in ["À vista", "30 dias", "2x (30/60)", "3x (30/60/90)"]:
         parcelas = {"À vista": 1, "30 dias": 1, "2x (30/60)": 2, "3x (30/60/90)": 3}[nome_c]
         s("POST", "/api/compras/condicoes-de-pagamento", {"nome": nome_c, "numeroDeParcelas": parcelas, "primeiroVencimentoEmDias": 0 if nome_c == "À vista" else 30, "intervaloEmDias": 30, "versao": None})
     condicoes = {c["nome"]: c["id"] for c in s.listar("/api/compras/condicoes-de-pagamento")}
-    cat_fin = {c["nome"]: c["id"] for c in s.listar("/api/categorias-financeiras")}
+    cat_fin = {c["nome"]: c["id"] for c in s.listar("/api/financeiro/categorias-financeiras")}
     for nome_c, nat in [("Venda de pijamas", "Receita"), ("Outras receitas", "Receita"), ("Tecidos e aviamentos", "Despesa"), ("Aluguel", "Despesa"),
                         ("Energia e água", "Despesa"), ("Salários", "Despesa"), ("Marketing", "Despesa"), ("Fretes", "Despesa"), ("Costura terceirizada", "Despesa")]:
         if nome_c not in cat_fin:
-            cat_fin[nome_c] = s("POST", "/api/categorias-financeiras", {"nome": nome_c, "natureza": nat, "parentId": None, "versao": None})["id"]
+            cat_fin[nome_c] = s("POST", "/api/financeiro/categorias-financeiras", {"nome": nome_c, "natureza": nat, "parentId": None, "versao": None})["id"]
     s("PUT", "/api/vendas/configuracao", {"permitirVendaSemEstoque": idx == 3, "avisarVendaSemEstoque": True, "destacarTamanhosSemEstoque": True, "diasDeAlertaDeEncomenda": 3,
                                           "mensagemDeEncomendaParcial": None, "mensagemDeEncomendaConcluida": None, "identificacaoNoAviso": "Referencia"})
     return s, {"caixa": caixa, "conta": conta, "meios": meios, "condicoes": condicoes, "cat_fin": cat_fin, "operadora": operadora}, n
@@ -250,8 +250,8 @@ def popular(s, idx, cfg, base, n):
     selos = [s("POST", "/api/estoque/selos", {"nome": x, "versao": None})["id"] for x in ["Novidade", "Promoção", "100% algodão", "Brilha no escuro", "Edição limitada"]]
 
     # --- pessoas ---
-    clientes = [s("POST", "/api/clientes", pessoa(nome_pessoa(i + idx * 31), cpf() if i % 9 else None))["id"] for i in range(n(60))]
-    revendedores = [s("POST", "/api/revendedores", pessoa(nome_pessoa(i + 100 + idx * 17), cpf(), {"comissaoPadrao": rnd.choice([15, 20, 25, 30])}))["id"] for i in range(n(12))]
+    clientes = [s("POST", "/api/vendas/clientes", pessoa(nome_pessoa(i + idx * 31), cpf() if i % 9 else None))["id"] for i in range(n(60))]
+    revendedores = [s("POST", "/api/fichas/revendedores", pessoa(nome_pessoa(i + 100 + idx * 17), cpf(), {"comissaoPadrao": rnd.choice([15, 20, 25, 30])}))["id"] for i in range(n(12))]
     fornecedores = [s("POST", "/api/compras/fornecedores", pessoa(nome, cnpj()))["id"] for nome in ["Malharia Fio Fino", "Tecidos Boa Vista", "Aviamentos Central", "Embalagens Pack", "Etiquetas & Cia", "Facção Costura Certa", "Estamparia Cores", "Transportes Rápido"][: max(2, n(8))]]
 
     # --- produtos (com estoque inicial, fotos entram depois pelo shell) ---
@@ -417,7 +417,7 @@ def popular(s, idx, cfg, base, n):
     print("    financeiro...")
     receber = []
     for i in range(n(10)):
-        r = tentar("conta a receber", s, "POST", "/api/contas-a-receber", {
+        r = tentar("conta a receber", s, "POST", "/api/financeiro/contas-a-receber", {
             "clienteId": rnd.choice(clientes), "revendedorId": None, "descricao": rnd.choice(["Venda a prazo", "Entrega de encomenda", "Acerto de ficha", "Venda para evento"]), "valor": dinheiro(rnd.randint(120, 1500)),
             "parcelas": rnd.choice([1, 2, 3]), "emissao": dia(rnd.randint(10, 60)), "primeiroVencimento": dia_a_frente(rnd.randint(-30, 30)), "meioDePagamentoId": None, "bandeira": None,
             "categoriaFinanceiraId": cat_fin["Venda de pijamas"], "observacao": None, "repassarTaxaAoCliente": False})
@@ -426,7 +426,7 @@ def popular(s, idx, cfg, base, n):
     pagar = []
     for i, (desc, cat, valor) in enumerate([("Aluguel da loja", "Aluguel", 2800), ("Conta de energia", "Energia e água", 640), ("Folha de pagamento", "Salários", 7200), ("Campanha no Instagram", "Marketing", 450),
                                              ("Frete de matéria-prima", "Fretes", 310), ("Facção de costura", "Costura terceirizada", 1900), ("Aluguel da loja", "Aluguel", 2800), ("Conta de energia", "Energia e água", 702)]):
-        p = tentar("conta a pagar", s, "POST", "/api/contas-a-pagar", {
+        p = tentar("conta a pagar", s, "POST", "/api/financeiro/contas-a-pagar", {
             "fornecedorId": rnd.choice(fornecedores), "descricao": desc, "valor": valor, "parcelas": 3 if cat in ("Fretes", "Marketing") else 1, "emissao": dia(rnd.randint(5, 70)), "primeiroVencimento": dia(rnd.randint(-15, 60)) if i % 2 else dia_a_frente(rnd.randint(1, 25)),
             "condicaoDePagamentoId": None, "categoriaFinanceiraId": cat_fin[cat], "observacao": None})
         if p:
@@ -441,10 +441,10 @@ def popular(s, idx, cfg, base, n):
                     baixa["troco"] = round(50 - valor % 50, 2)
                 tentar("baixa", s, "POST", f"/api/{caminho}/{t['id']}/baixas", baixa)
     for nome_r, valor, dv in [("Aluguel da loja", 2800, 5), ("Internet e telefone", 190, 10), ("Contador", 650, 15)]:
-        tentar("recorrente", s, "POST", "/api/contas-recorrentes", {"nome": nome_r, "valor": valor, "diaDoVencimento": dv, "fornecedorId": rnd.choice(fornecedores), "categoriaFinanceiraId": cat_fin["Aluguel"], "inicio": dia(120), "fim": None, "observacao": None, "versao": None})
-    tentar("gerar recorrentes", s, "POST", "/api/contas-recorrentes/gerar")
-    tentar("transferência", s, "POST", "/api/extrato/transferencias", {"contaDeOrigemId": conta["id"], "contaDeDestinoId": caixa["id"], "data": dia(12), "valor": 1000, "observacao": "Troco do caixa"})
-    tentar("ajuste", s, "POST", "/api/extrato/ajustes", {"contaBancariaId": caixa["id"], "data": dia(6), "valor": -12.5, "motivo": "Diferença de caixa"})
+        tentar("recorrente", s, "POST", "/api/financeiro/contas-recorrentes", {"nome": nome_r, "valor": valor, "diaDoVencimento": dv, "fornecedorId": rnd.choice(fornecedores), "categoriaFinanceiraId": cat_fin["Aluguel"], "inicio": dia(120), "fim": None, "observacao": None, "versao": None})
+    tentar("gerar recorrentes", s, "POST", "/api/financeiro/contas-recorrentes/gerar")
+    tentar("transferência", s, "POST", "/api/financeiro/extrato/transferencias", {"contaDeOrigemId": conta["id"], "contaDeDestinoId": caixa["id"], "data": dia(12), "valor": 1000, "observacao": "Troco do caixa"})
+    tentar("ajuste", s, "POST", "/api/financeiro/extrato/ajustes", {"contaBancariaId": caixa["id"], "data": dia(6), "valor": -12.5, "motivo": "Diferença de caixa"})
 
 
 def main():
@@ -452,10 +452,10 @@ def main():
     print("Empresas e usuários")
     ids = []
     for cfg in EMPRESAS:
-        e = adm("POST", "/api/admin/empresas", {"nome": cfg["nome"], "versao": None, "logoBase64": None, "cor": cfg["cor"], "whatsapp": cfg["whatsapp"], "instagram": cfg["instagram"], "endereco": cfg["endereco"]})
+        e = adm("POST", "/api/administracao/empresas", {"nome": cfg["nome"], "versao": None, "logoBase64": None, "cor": cfg["cor"], "whatsapp": cfg["whatsapp"], "instagram": cfg["instagram"], "endereco": cfg["endereco"]})
         ids.append(e["id"])
     for nome, login, quais in USUARIOS:
-        adm("POST", "/api/admin/usuarios", {"nome": nome, "login": login, "senhaTemporaria": SENHA_INICIAL, "empresaIds": [ids[i] for i in quais]})
+        adm("POST", "/api/administracao/usuarios", {"nome": nome, "login": login, "senhaTemporaria": SENHA_INICIAL, "empresaIds": [ids[i] for i in quais]})
 
     print("Operação de cada empresa")
     try:

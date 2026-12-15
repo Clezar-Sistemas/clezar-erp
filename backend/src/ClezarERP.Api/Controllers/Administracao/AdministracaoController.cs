@@ -6,7 +6,7 @@ using ClezarERP.Application.Comum.Listagem;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Administracao;
 
 /// <summary>
 /// `Versao` é obrigatória ao atualizar (concorrência otimista) e ignorada ao criar. `LogoBase64` nulo mantém a logo; vazio a remove. `Cor` ("#rrggbb") vazia volta à cor padrão.
@@ -30,7 +30,7 @@ public sealed record AtualizarUsuarioRequest(
 public sealed record RedefinirSenhaRequest(string SenhaTemporaria);
 
 [ApiController]
-[Route("api/admin")]
+[Route("api/administracao")]
 [Authorize(Policy = PoliticasDeSeguranca.Administrador)]
 public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsuariosAdminService usuarios) : ControllerBase
 {

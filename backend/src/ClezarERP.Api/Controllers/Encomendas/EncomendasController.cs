@@ -5,7 +5,7 @@ using ClezarERP.Application.Encomendas.Registros;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Encomendas;
 
 /// <summary>Encomendas do cliente: registrar (com o sinal), fabricar por item, entregar (vira venda) e cancelar. Não há edição.</summary>
 [ApiController]

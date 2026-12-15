@@ -4,12 +4,12 @@ using ClezarERP.Api.Infraestrutura.Seguranca;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
 /// <summary>A lista de bancos do Brasil (do Banco Central), igual para todas as empresas. Só leitura.</summary>
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
-[Route("api/bancos")]
+[Route("api/financeiro/bancos")]
 public sealed class BancosController(IBancoService bancos) : ControllerBase
 {
     [HttpGet]

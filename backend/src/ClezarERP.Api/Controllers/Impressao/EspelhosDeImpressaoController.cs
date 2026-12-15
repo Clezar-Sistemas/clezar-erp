@@ -1,9 +1,9 @@
 using ClezarERP.Application.Impressao;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Impressao;
 
-[Route("api/espelhos-de-impressao")]
+[Route("api/impressao/espelhos-de-impressao")]
 public sealed class EspelhosDeImpressaoController(IEspelhoDeImpressaoService espelhos)
     : CadastrosComNomeController<EspelhoDeImpressaoDto, EspelhoDeImpressaoDto, EspelhoDeImpressaoRequest>(espelhos)
 {

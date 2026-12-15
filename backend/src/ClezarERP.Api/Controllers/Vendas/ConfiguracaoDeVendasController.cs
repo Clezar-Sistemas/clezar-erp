@@ -3,7 +3,7 @@ using ClezarERP.Application.Vendas.Configuracao;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Vendas;
 
 /// <summary>As escolhas da empresa para vender (venda sem estoque, alerta de encomenda, mensagens de WhatsApp).</summary>
 [ApiController]

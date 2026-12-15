@@ -12,7 +12,7 @@ namespace ClezarERP.Tests.Financeiro;
 [Collection(PostgresCollection.Nome)]
 public sealed class CategoriasFinanceirasTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    private const string Rota = "/api/categorias-financeiras";
+    private const string Rota = "/api/financeiro/categorias-financeiras";
 
     private ApiFactory _api = null!;
     private HttpClient _admin = null!;

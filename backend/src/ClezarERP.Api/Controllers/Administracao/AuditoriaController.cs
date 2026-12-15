@@ -4,12 +4,12 @@ using ClezarERP.Application.Plataforma.Auditoria;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Administracao;
 
 /// <summary>Consulta do log de alterações da empresa (só leitura: o log é imutável).</summary>
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
-[Route("api/auditoria")]
+[Route("api/administracao/auditoria")]
 public sealed class AuditoriaController(IAuditoriaService auditoria) : ControllerBase
 {
     [HttpGet]

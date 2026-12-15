@@ -6,7 +6,7 @@ using ClezarERP.Application.Financeiro.Titulos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Financeiro;
 
 /// <summary>
 /// Os endpoints de todo título (a receber e a pagar): listar, ver, lançar, baixar, estornar a baixa e cancelar. Cada um só dá a rota e o serviço.
@@ -69,7 +69,7 @@ public abstract class TitulosController<TDto, TRequest>(ITituloService<TDto, TRe
     }
 }
 
-[Route("api/contas-a-receber")]
+[Route("api/financeiro/contas-a-receber")]
 public sealed class ContasAReceberController(IContaReceberService contas) : TitulosController<ContaReceberDto, ContaReceberRequest>(contas)
 {
     /// <summary>
@@ -85,5 +85,5 @@ public sealed class ContasAReceberController(IContaReceberService contas) : Titu
     }
 }
 
-[Route("api/contas-a-pagar")]
+[Route("api/financeiro/contas-a-pagar")]
 public sealed class ContasAPagarController(IContaPagarService contas) : TitulosController<ContaPagarDto, ContaPagarRequest>(contas);

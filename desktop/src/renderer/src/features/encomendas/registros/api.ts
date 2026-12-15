@@ -52,7 +52,7 @@ export async function editarEncomenda(id: string, pedido: PedidoDeEdicao): Promi
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
-export const carregarClientesParaEdicao = carregarDoServidor<{ id: string; nome: string; ativo: boolean }>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
+export const carregarClientesParaEdicao = carregarDoServidor<{ id: string; nome: string; ativo: boolean }>((query) => clienteApi().GET("/api/encomendas/clientes", { params: { query } }));
 
 export async function iniciarProducao(id: string): Promise<ResultadoDaEncomenda<Encomenda>> {
   const { data, error, response } = await clienteApi().POST("/api/encomendas/{id}/iniciar-producao", { params: { path: { id } }, headers: chaveDeIdempotencia() });
@@ -102,7 +102,7 @@ export async function carregarProntasDeOutrosClientes(clienteId: string, exceto:
   return prontasDeOutrosClientes(listas.flatMap((l) => l.data?.itens ?? []), clienteId, exceto);
 }
 
-export const carregarMeiosParaEncomenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
+export const carregarMeiosParaEncomenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/encomendas/meios-de-pagamento", { params: { query } }));
 
 /** Os produtos com preços e saldo por tamanho (a busca do PDV). Lança se o servidor não responde. */
 export async function buscarProdutosParaEncomenda(busca: string, sinal?: AbortSignal): Promise<ProdutoParaPdv[]> {

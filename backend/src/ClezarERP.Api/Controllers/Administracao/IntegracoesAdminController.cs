@@ -3,14 +3,14 @@ using ClezarERP.Application.Plataforma.Integracoes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Administracao;
 
 /// <summary>`Valores`: campo → valor. Segredo em branco mantém o já salvo. `Versao` é obrigatória quando a integração já foi salva.</summary>
 public sealed record SalvarIntegracaoRequest(bool Ativo, IReadOnlyDictionary<string, string?> Valores, uint? Versao = null);
 
 /// <summary>Hub de integrações com terceiros (Cloudflare, e-commerce...). Só a administração.</summary>
 [ApiController]
-[Route("api/admin/integracoes")]
+[Route("api/administracao/integracoes")]
 [Authorize(Policy = PoliticasDeSeguranca.Administrador)]
 public sealed class IntegracoesAdminController(IIntegracoesAdminService integracoes) : ControllerBase
 {

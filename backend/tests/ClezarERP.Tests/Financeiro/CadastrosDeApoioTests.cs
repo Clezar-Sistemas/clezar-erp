@@ -46,14 +46,14 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
     /// <summary>Um banco da lista que vem pronta (a lista é a mesma para todas as empresas).</summary>
     private static async Task<JsonElement> BancoAsync(HttpClient c, string codigo = "341")
     {
-        var pagina = await c.GetFromJsonAsync<JsonElement>(U($"/api/bancos?filtro=codigo:{codigo}"));
+        var pagina = await c.GetFromJsonAsync<JsonElement>(U($"/api/financeiro/bancos?filtro=codigo:{codigo}"));
         return pagina.GetProperty("itens").EnumerateArray().Single();
     }
 
     private async Task<JsonElement> CriarContaAsync(HttpClient c, string? nome = null)
     {
         var banco = await BancoAsync(c);
-        var r = await c.PostAsJsonAsync(U("/api/contas-bancarias"), new
+        var r = await c.PostAsJsonAsync(U("/api/financeiro/contas-bancarias"), new
         {
             nome = nome ?? Nome("Conta"),
             tipo = "ContaCorrente",
@@ -69,7 +69,7 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
     [Fact]
     public async Task Lista_de_bancos_vem_pronta_e_e_igual_para_todas_as_empresas()
     {
-        var daAna = await _ana.GetFromJsonAsync<JsonElement>(U("/api/bancos?tamanho=100"));
+        var daAna = await _ana.GetFromJsonAsync<JsonElement>(U("/api/financeiro/bancos?tamanho=100"));
         Assert.True(daAna.GetProperty("total").GetInt32() > 400);
 
         // Sem ordem pedida, vem pelo código.
@@ -88,7 +88,7 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
     [InlineData("nu pagamentos", "260")]
     public async Task Busca_de_banco_acha_por_codigo_ou_nome_sem_diferenciar_acento_nem_caixa(string busca, string esperado)
     {
-        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/bancos?busca={Uri.EscapeDataString(busca)}"));
+        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/financeiro/bancos?busca={Uri.EscapeDataString(busca)}"));
         var codigos = pagina.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("codigo").GetString()).ToList();
         Assert.Contains(esperado, codigos);
     }
@@ -98,23 +98,23 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
     {
         var banco = await BancoAsync(_ana, "237");
         var id = banco.GetProperty("id").GetGuid();
-        var completo = await CorpoAsync(await _ana.GetAsync(U($"/api/bancos/{id}")));
+        var completo = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/bancos/{id}")));
         Assert.Equal("237", completo.GetProperty("codigo").GetString());
         Assert.Equal(8, completo.GetProperty("ispb").GetString()!.Length);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await _ana.GetAsync(U($"/api/bancos/{Guid.NewGuid()}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _ana.PostAsJsonAsync(U("/api/bancos"), new { codigo = "999", nome = "Meu banco" })).StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _ana.PutAsJsonAsync(U($"/api/bancos/{id}"), new { codigo = "999", nome = "Outro" })).StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _ana.DeleteAsync(U($"/api/bancos/{id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.GetAsync(U($"/api/financeiro/bancos/{Guid.NewGuid()}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _ana.PostAsJsonAsync(U("/api/financeiro/bancos"), new { codigo = "999", nome = "Meu banco" })).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _ana.PutAsJsonAsync(U($"/api/financeiro/bancos/{id}"), new { codigo = "999", nome = "Outro" })).StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _ana.DeleteAsync(U($"/api/financeiro/bancos/{id}"))).StatusCode);
     }
 
     [Fact]
     public async Task Conta_corrente_exige_banco_e_caixa_nao_guarda_dados_de_banco()
     {
-        var semBanco = await _ana.PostAsJsonAsync(U("/api/contas-bancarias"), new { nome = Nome("Conta"), tipo = "ContaCorrente", saldoInicial = 0 });
+        var semBanco = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-bancarias"), new { nome = Nome("Conta"), tipo = "ContaCorrente", saldoInicial = 0 });
         Assert.Equal(HttpStatusCode.BadRequest, semBanco.StatusCode);
 
-        var inexistente = await _ana.PostAsJsonAsync(U("/api/contas-bancarias"), new { nome = Nome("Conta"), tipo = "ContaCorrente", bancoId = Guid.NewGuid(), saldoInicial = 0 });
+        var inexistente = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-bancarias"), new { nome = Nome("Conta"), tipo = "ContaCorrente", bancoId = Guid.NewGuid(), saldoInicial = 0 });
         Assert.Equal(HttpStatusCode.BadRequest, inexistente.StatusCode);
 
         var conta = await CriarContaAsync(_ana);
@@ -123,7 +123,7 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
 
         // Caixa não tem banco, agência nem número: o que vier é descartado.
         var banco = await BancoAsync(_ana);
-        var caixa = await _ana.PostAsJsonAsync(U("/api/contas-bancarias"), new
+        var caixa = await _ana.PostAsJsonAsync(U("/api/financeiro/contas-bancarias"), new
         {
             nome = Nome("Caixa"),
             tipo = "Caixa",
@@ -143,11 +143,11 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
     public async Task Categoria_filtra_por_natureza()
     {
         var prefixo = Nome("Cat");
-        (await _ana.PostAsJsonAsync(U("/api/categorias-financeiras"), new { nome = $"{prefixo} receita", natureza = "Receita" })).EnsureSuccessStatusCode();
-        (await _ana.PostAsJsonAsync(U("/api/categorias-financeiras"), new { nome = $"{prefixo} despesa", natureza = "Despesa" })).EnsureSuccessStatusCode();
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/categorias-financeiras"), new { nome = Nome("Cat"), natureza = "Outra" })).StatusCode);
+        (await _ana.PostAsJsonAsync(U("/api/financeiro/categorias-financeiras"), new { nome = $"{prefixo} receita", natureza = "Receita" })).EnsureSuccessStatusCode();
+        (await _ana.PostAsJsonAsync(U("/api/financeiro/categorias-financeiras"), new { nome = $"{prefixo} despesa", natureza = "Despesa" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/financeiro/categorias-financeiras"), new { nome = Nome("Cat"), natureza = "Outra" })).StatusCode);
 
-        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/categorias-financeiras?busca={prefixo}&filtro=natureza:Despesa"));
+        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/financeiro/categorias-financeiras?busca={prefixo}&filtro=natureza:Despesa"));
         var nomes = pagina.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("nome").GetString()).ToList();
         Assert.Equal([$"{prefixo} despesa"], nomes);
     }
@@ -156,17 +156,17 @@ public sealed class CadastrosDeApoioTests(PostgresFixture postgres) : IAsyncLife
     public async Task Nome_e_unico_por_empresa_e_uma_empresa_nao_ve_o_cadastro_da_outra()
     {
         var nome = Nome("Unico");
-        var criada = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/categorias-financeiras"), new { nome, natureza = "Despesa" }));
-        var repetida = await _ana.PostAsJsonAsync(U("/api/categorias-financeiras"), new { nome = nome.ToUpperInvariant(), natureza = "Receita" });
+        var criada = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/categorias-financeiras"), new { nome, natureza = "Despesa" }));
+        var repetida = await _ana.PostAsJsonAsync(U("/api/financeiro/categorias-financeiras"), new { nome = nome.ToUpperInvariant(), natureza = "Receita" });
         Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await _bia.PostAsJsonAsync(U("/api/categorias-financeiras"), new { nome, natureza = "Despesa" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await _bia.PostAsJsonAsync(U("/api/financeiro/categorias-financeiras"), new { nome, natureza = "Despesa" })).StatusCode);
 
         var id = criada.GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/categorias-financeiras/{id}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/categorias-financeiras/{id}/desativar"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/financeiro/categorias-financeiras/{id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/financeiro/categorias-financeiras/{id}/desativar"), null)).StatusCode);
 
         var contaDaAna = await CriarContaAsync(_ana);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/contas-bancarias/{contaDaAna.GetProperty("id").GetGuid()}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/financeiro/contas-bancarias/{contaDaAna.GetProperty("id").GetGuid()}"))).StatusCode);
     }
 
     [Theory]
