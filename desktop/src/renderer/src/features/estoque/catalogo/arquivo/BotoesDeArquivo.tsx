@@ -65,7 +65,7 @@ export function BotoesDeArquivo() {
           if (escolhido) void importar(escolhido);
         }}
       />
-      <Button type="button" variante="contorno" tamanho="pequeno" motivoDesabilitado={importando ? "Importando..." : undefined} onClick={() => campo.current?.click()}>
+      <Button type="button" variante="contorno" tamanho="pequeno" ocupado={importando} onClick={() => campo.current?.click()}>
         {importando ? "Importando..." : "Importar"}
       </Button>
       <Button type="button" variante="contorno" tamanho="pequeno" title="Baixa um texto com as instruções e um exemplo, para a IA criar um modelo" onClick={() => void exportarParaIa()}>

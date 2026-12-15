@@ -234,7 +234,7 @@ export function CriarEmLote() {
 
   const total = aCriar.length;
   // Conferir não desabilita o botão nem troca o texto ao lado: piscaria a cada tecla (e o servidor confere de novo ao gravar).
-  const motivo = gravando ?? (problemas.length > 0 || faltam.size > 0 ? "Corrija os problemas." : undefined);
+  const motivo = problemas.length > 0 || faltam.size > 0 ? "Corrija os problemas." : undefined;
   const situacao =
     total === 0 || problemas.length > 0 || faltam.size > 0
       ? ""
@@ -305,7 +305,7 @@ export function CriarEmLote() {
                 aoImportar={() => setPlanilhaAberta(true)}
                 aoBaixar={() => (total === 0 ? baixarModelo() : baixarArquivo("produtos-em-lote.xlsx", montarXlsx(linhasEmPlanilha(opcoes?.colunas ?? [], aCriar)), XLSX))}
               />
-              <Button type="button" className={barra} motivoDesabilitado={motivo} lado="acima" onClick={() => void criar()}>
+              <Button type="button" className={barra} ocupado={gravando !== null} motivoDesabilitado={motivo} lado="acima" onClick={() => void criar()}>
                 <IconeSalvar />
                 {gravando ?? (total === 0 ? "Criar produtos" : total === 1 ? "Criar 1 produto" : `Criar ${total} produtos`)}
               </Button>

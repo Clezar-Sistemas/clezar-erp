@@ -168,7 +168,7 @@ function IgnorarLancamento({ transacao, aoFechar, aoIgnorado }: { transacao: Tra
             <Button type="button" variante="fantasma" onClick={aoFechar}>
               Voltar
             </Button>
-            <Button type="submit" motivoDesabilitado={enviando ? "Ignorando..." : undefined}>
+            <Button type="submit" ocupado={enviando}>
               {enviando ? "Ignorando..." : "Ignorar"}
             </Button>
           </div>
@@ -220,7 +220,7 @@ function DesfazerLancamento({ transacao, aoFechar, aoDesfeito }: { transacao: Tr
             <Button type="button" variante="fantasma" onClick={aoFechar}>
               Voltar
             </Button>
-            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Desfazendo..." : undefined}>
+            <Button type="submit" variante="perigo" ocupado={enviando}>
               {enviando ? "Desfazendo..." : "Desfazer conciliação"}
             </Button>
           </div>

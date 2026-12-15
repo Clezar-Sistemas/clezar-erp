@@ -184,7 +184,7 @@ function FormularioDaDevolucao({ venda, aoFechar, aoDevolvida }: Props & { venda
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Registrando..." : motivoDeNaoDevolver}>
+          <Button type="submit" ocupado={salvando} motivoDesabilitado={motivoDeNaoDevolver}>
             {salvando ? "Registrando..." : troca.length > 0 ? "Registrar troca" : "Registrar devolução"}
           </Button>
         </div>

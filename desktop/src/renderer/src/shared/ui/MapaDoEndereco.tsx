@@ -28,7 +28,7 @@ export function MapaDoEndereco({
   longitude: number;
   aoOcultar?: () => void;
   /** Botão "Localizar de novo" no rodapé. `indisponivelPorque` o mantém visível, sem efeito, com o motivo no tooltip. */
-  aoLocalizarDeNovo?: { aoClicar: () => void; indisponivelPorque?: string };
+  aoLocalizarDeNovo?: { aoClicar: () => void; indisponivelPorque?: string; ocupado?: boolean };
 }) {
   const [zoom, setZoom] = useState(ZOOM_INICIAL);
   // Centro da vista, em pixels do mundo no zoom atual. Voltar à posição do alfinete quando ela muda.
@@ -151,11 +151,11 @@ export function MapaDoEndereco({
             <button
               type="button"
               title={aoLocalizarDeNovo.indisponivelPorque}
-              aria-disabled={aoLocalizarDeNovo.indisponivelPorque ? true : undefined}
+              aria-disabled={aoLocalizarDeNovo.ocupado || aoLocalizarDeNovo.indisponivelPorque ? true : undefined}
               className="cursor-pointer hover:text-texto aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:text-suave"
-              onClick={() => !aoLocalizarDeNovo.indisponivelPorque && aoLocalizarDeNovo.aoClicar()}
+              onClick={() => !aoLocalizarDeNovo.ocupado && !aoLocalizarDeNovo.indisponivelPorque && aoLocalizarDeNovo.aoClicar()}
             >
-              Localizar de novo
+              {aoLocalizarDeNovo.ocupado ? "Localizando..." : "Localizar de novo"}
             </button>
           )}
           {aoOcultar && (

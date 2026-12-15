@@ -205,7 +205,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             <Button type="button" variante="fantasma" onClick={() => setCancelando(false)}>
               Voltar
             </Button>
-            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Cancelando..." : motivo.trim().length < 3 ? "Explique o motivo do cancelamento." : undefined}>
+            <Button type="submit" variante="perigo" ocupado={enviando} motivoDesabilitado={motivo.trim().length < 3 ? "Explique o motivo do cancelamento." : undefined}>
               {enviando ? "Cancelando..." : "Cancelar encomenda"}
             </Button>
           </div>
@@ -227,12 +227,12 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             </Button>
           )}
           {encomenda.status === "Aberta" && (
-            <Button type="button" variante="contorno" motivoDesabilitado={enviando ? "Enviando..." : undefined} onClick={() => void colocarEmProducao()}>
-              Colocar em produção
+            <Button type="button" variante="contorno" ocupado={enviando} onClick={() => void colocarEmProducao()}>
+              {enviando ? "Enviando..." : "Colocar em produção"}
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" variante="contorno" motivoDesabilitado={!temProducao ? "Todas as peças saem do estoque: não há o que produzir." : producao.salvando ? "Registrando..." : producao.motivo} onClick={() => void producao.registrar()}>
+            <Button type="button" variante="contorno" ocupado={producao.salvando} motivoDesabilitado={!temProducao ? "Todas as peças saem do estoque: não há o que produzir." : producao.motivo} onClick={() => void producao.registrar()}>
               {producao.salvando ? "Registrando..." : "Registrar produção"}
             </Button>
           )}

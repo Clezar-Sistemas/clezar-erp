@@ -329,8 +329,8 @@ export function CadastroRapido({ aberto, nomeInicial, telefoneInicial = "", titu
           <Button type="button" variante="contorno" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : undefined}>
-            {rotuloDoSalvar}
+          <Button type="submit" ocupado={salvando}>
+            {salvando ? "Salvando..." : rotuloDoSalvar}
           </Button>
         </div>
       </form>

@@ -223,7 +223,7 @@ export function GerarCatalogo({ produtosIniciais = [] }: { produtosIniciais?: st
           </div>
         </div>
 
-        <Button onClick={() => setImprimindo(true)} motivoDesabilitado={imprimindo ? "Gerando o PDF..." : montando ? "Aguarde a prévia atualizar." : !previa ? "Não há o que salvar nesse recorte." : undefined}>
+        <Button onClick={() => setImprimindo(true)} ocupado={imprimindo} motivoDesabilitado={montando ? "Aguarde a prévia atualizar." : !previa ? "Não há o que salvar nesse recorte." : undefined}>
           {imprimindo ? "Gerando..." : "Salvar PDF"}
         </Button>
         <p className="text-xs text-suave">Os modelos ficam em {CADASTRO_DE_MODELOS.plural}, nas Configurações da empresa.</p>

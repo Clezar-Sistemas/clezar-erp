@@ -216,7 +216,7 @@ function FormularioDaSubstituicao({ titulos, aoFechar, aoSubstituido }: Props & 
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" lado="acima" dica="fim" motivoDesabilitado={salvando ? "Substituindo..." : motivoDeNaoSubstituir}>
+          <Button type="submit" lado="acima" dica="fim" ocupado={salvando} motivoDesabilitado={motivoDeNaoSubstituir}>
             {salvando ? "Substituindo..." : "Substituir"}
           </Button>
         </div>
