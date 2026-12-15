@@ -51,10 +51,10 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>Um produto com grade P, M, G e o estoque inicial dado (por tamanho).</summary>
     private static async Task<JsonElement> ProdutoAsync(HttpClient c, string referencia = "R1", params (string Tamanho, int Quantidade)[] inicial)
     {
-        var marca = await CriarIdAsync(c, "/api/marcas", new { nome = "Marca" + referencia });
-        var gradeResposta = await c.PostAsJsonAsync(U("/api/grades"), new { nome = "Adulto" + referencia, tamanhos = Tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
+        var marca = await CriarIdAsync(c, "/api/estoque/marcas", new { nome = "Marca" + referencia });
+        var gradeResposta = await c.PostAsJsonAsync(U("/api/estoque/grades"), new { nome = "Adulto" + referencia, tamanhos = Tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
         var grade = Id(await CorpoAsync(gradeResposta));
-        var r = await c.PostAsJsonAsync(U("/api/produtos"), new
+        var r = await c.PostAsJsonAsync(U("/api/estoque/produtos"), new
         {
             referencia,
             nome = "Pijama",
@@ -104,24 +104,24 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Estoque_inicial_com_tamanho_que_nao_e_da_grade_ou_repetido_recusa_o_cadastro_inteiro()
     {
-        var marca = await CriarIdAsync(_ana, "/api/marcas", new { nome = "Marca X" });
-        var gradeResposta = await _ana.PostAsJsonAsync(U("/api/grades"), new { nome = "G1", tamanhos = new[] { new { id = (Guid?)null, nome = "P" } } });
+        var marca = await CriarIdAsync(_ana, "/api/estoque/marcas", new { nome = "Marca X" });
+        var gradeResposta = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), new { nome = "G1", tamanhos = new[] { new { id = (Guid?)null, nome = "P" } } });
         var grade = Id(await CorpoAsync(gradeResposta));
 
         object Pedido(object[] inicial) => new { referencia = "X1", nome = "Pijama", marcaId = marca, fechado = false, gradeId = grade, precoVarejo = 1m, precoAtacado = 1m, estoqueInicial = inicial };
 
-        var inexistente = await _ana.PostAsJsonAsync(U("/api/produtos"), Pedido([new { tamanho = "GG", quantidade = 3 }]));
+        var inexistente = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Pedido([new { tamanho = "GG", quantidade = 3 }]));
         Assert.Equal(HttpStatusCode.BadRequest, inexistente.StatusCode);
         Assert.True((await ErrosAsync(inexistente)).TryGetProperty("estoqueInicial", out _));
 
-        var repetido = await _ana.PostAsJsonAsync(U("/api/produtos"), Pedido([new { tamanho = "P", quantidade = 1 }, new { tamanho = "p", quantidade = 2 }]));
+        var repetido = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Pedido([new { tamanho = "P", quantidade = 1 }, new { tamanho = "p", quantidade = 2 }]));
         Assert.Equal(HttpStatusCode.BadRequest, repetido.StatusCode);
 
         // Nada foi criado.
-        var lista = await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos"));
+        var lista = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos"));
         Assert.Equal(0, lista.GetProperty("total").GetInt32());
 
-        var negativo = await _ana.PostAsJsonAsync(U("/api/produtos"), Pedido([new { tamanho = "P", quantidade = -1 }]));
+        var negativo = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Pedido([new { tamanho = "P", quantidade = -1 }]));
         Assert.Equal(HttpStatusCode.BadRequest, negativo.StatusCode);
     }
 
@@ -153,7 +153,7 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.True((await ErrosAsync(r)).TryGetProperty("itens", out _));
-        var depois = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var depois = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Equal(new Dictionary<string, int> { ["P"] = 2, ["M"] = 10, ["G"] = 0 }, Saldos(depois));
         var historico = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/movimentacoes"));
         Assert.Equal(2, historico.GetProperty("total").GetInt32());
@@ -231,7 +231,7 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
     {
         await ProdutoAsync(_ana, "B-2", ("M", 7));
         await ProdutoAsync(_ana, "A-1", ("M", 4), ("P", 1));
-        var gradeDeA = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos?busca=A-1"))).GetProperty("itens")[0].GetProperty("gradeId").GetGuid();
+        var gradeDeA = (await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos?busca=A-1"))).GetProperty("itens")[0].GetProperty("gradeId").GetGuid();
 
         async Task<List<string?>> Referencias(string consulta) =>
             (await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/saldos?{consulta}"))).GetProperty("itens").EnumerateArray().Select(s => s.GetProperty("referencia").GetString()).ToList();
@@ -248,16 +248,16 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Filtra_o_saldo_pela_categoria_e_inclui_as_de_baixo()
     {
-        var feminino = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Feminino", parentId = (Guid?)null });
-        var adulto = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Adulto", parentId = (Guid?)feminino });
-        var infantil = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Infantil", parentId = (Guid?)null });
-        var marca = await CriarIdAsync(_ana, "/api/marcas", new { nome = "Marca" });
-        var gradeResposta = await _ana.PostAsJsonAsync(U("/api/grades"), new { nome = "Adulto", tamanhos = Tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
+        var feminino = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Feminino", parentId = (Guid?)null });
+        var adulto = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Adulto", parentId = (Guid?)feminino });
+        var infantil = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Infantil", parentId = (Guid?)null });
+        var marca = await CriarIdAsync(_ana, "/api/estoque/marcas", new { nome = "Marca" });
+        var gradeResposta = await _ana.PostAsJsonAsync(U("/api/estoque/grades"), new { nome = "Adulto", tamanhos = Tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
         var grade = Id(await CorpoAsync(gradeResposta));
 
         async Task CriarAsync(string referencia, Guid? categoria)
         {
-            var r = await _ana.PostAsJsonAsync(U("/api/produtos"), new { referencia, nome = "Pijama", marcaId = marca, categoriaId = categoria, fechado = false, gradeId = grade, precoVarejo = 10m, precoAtacado = 8m });
+            var r = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), new { referencia, nome = "Pijama", marcaId = marca, categoriaId = categoria, fechado = false, gradeId = grade, precoVarejo = 10m, precoAtacado = 8m });
             Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         }
 
@@ -277,22 +277,22 @@ public sealed class EstoqueTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Tamanho_com_movimentacao_nao_pode_ser_removido_da_grade_e_o_sem_movimentacao_sai_com_o_sku()
     {
         var produto = await ProdutoAsync(_ana, "R1", ("G", 3));
-        var grade = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{produto.GetProperty("gradeId").GetGuid()}"));
+        var grade = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{produto.GetProperty("gradeId").GetGuid()}"));
         var tamanhos = grade.GetProperty("tamanhos").EnumerateArray().Select(t => new { id = (Guid?)t.GetProperty("id").GetGuid(), nome = t.GetProperty("nome").GetString() }).ToList();
 
-        var r = await _ana.PutAsJsonAsync(U($"/api/grades/{Id(grade)}"), new { nome = "Adulto", tamanhos = tamanhos.Where(x => x.nome != "G"), versao = (uint)grade.GetProperty("versao").GetInt64() });
+        var r = await _ana.PutAsJsonAsync(U($"/api/estoque/grades/{Id(grade)}"), new { nome = "Adulto", tamanhos = tamanhos.Where(x => x.nome != "G"), versao = (uint)grade.GetProperty("versao").GetInt64() });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.True((await ErrosAsync(r)).TryGetProperty("tamanhos", out _));
-        var depois = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var depois = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Equal(3, Saldos(depois)["G"]);
 
         // O M nunca se moveu: sai da grade e leva o SKU dele.
         var semM = tamanhos.Where(x => x.nome != "M");
-        var grade2 = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{Id(grade)}"));
-        var ok = await _ana.PutAsJsonAsync(U($"/api/grades/{Id(grade)}"), new { nome = "Adulto", tamanhos = semM, versao = (uint)grade2.GetProperty("versao").GetInt64() });
+        var grade2 = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{Id(grade)}"));
+        var ok = await _ana.PutAsJsonAsync(U($"/api/estoque/grades/{Id(grade)}"), new { nome = "Adulto", tamanhos = semM, versao = (uint)grade2.GetProperty("versao").GetInt64() });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        var final = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var final = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Equal(["P", "G"], final.GetProperty("skus").EnumerateArray().Select(s => s.GetProperty("tamanho").GetString()));
     }
 }

@@ -41,15 +41,15 @@ public sealed class SelosTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<JsonElement> SeloAsync(HttpClient c, string nome)
     {
-        var r = await c.PostAsJsonAsync(U("/api/selos"), new { nome });
+        var r = await c.PostAsJsonAsync(U("/api/estoque/selos"), new { nome });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await CorpoAsync(r);
     }
 
     private static async Task<object> PedidoDeProdutoAsync(HttpClient c, Guid[]? seloIds)
     {
-        var marca = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/marcas"), new { nome = "Marca" })));
-        var grade = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/grades"), new { nome = "Infantil", tamanhos = new[] { new { id = (Guid?)null, nome = "2" } } })));
+        var marca = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/estoque/marcas"), new { nome = "Marca" })));
+        var grade = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/estoque/grades"), new { nome = "Infantil", tamanhos = new[] { new { id = (Guid?)null, nome = "2" } } })));
         return new { referencia = "R1", nome = "Pijama", marcaId = marca, fechado = false, gradeId = grade, precoVarejo = 1m, precoAtacado = 1m, seloIds };
     }
 
@@ -60,15 +60,15 @@ public sealed class SelosTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var selo = await SeloAsync(_ana, "Brilha no escuro");
 
-        var com = await _ana.PutAsJsonAsync(U($"/api/selos/{Id(selo)}/imagem"), new { dadosBase64 = Png });
+        var com = await _ana.PutAsJsonAsync(U($"/api/estoque/selos/{Id(selo)}/imagem"), new { dadosBase64 = Png });
         Assert.Equal(HttpStatusCode.OK, com.StatusCode);
         var url = (await CorpoAsync(com)).GetProperty("imagemUrl").GetString()!;
         Assert.Equal(HttpStatusCode.OK, (await _ana.GetAsync(new Uri(url))).StatusCode);
 
-        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/selos")));
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/estoque/selos")));
         Assert.Equal(url, lista.GetProperty("itens")[0].GetProperty("imagemUrl").GetString());
 
-        var sem = await CorpoAsync(await _ana.DeleteAsync(U($"/api/selos/{Id(selo)}/imagem")));
+        var sem = await CorpoAsync(await _ana.DeleteAsync(U($"/api/estoque/selos/{Id(selo)}/imagem")));
         Assert.Equal(JsonValueKind.Null, sem.GetProperty("imagemUrl").ValueKind);
         Assert.Equal(HttpStatusCode.NotFound, (await _ana.GetAsync(new Uri(url))).StatusCode);
     }
@@ -78,11 +78,11 @@ public sealed class SelosTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var selo = await SeloAsync(_ana, "Novidade");
 
-        var ruim = await _ana.PutAsJsonAsync(U($"/api/selos/{Id(selo)}/imagem"), new { dadosBase64 = Convert.ToBase64String([1, 2, 3]) });
+        var ruim = await _ana.PutAsJsonAsync(U($"/api/estoque/selos/{Id(selo)}/imagem"), new { dadosBase64 = Convert.ToBase64String([1, 2, 3]) });
         Assert.Equal(HttpStatusCode.BadRequest, ruim.StatusCode);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PutAsJsonAsync(U($"/api/selos/{Id(selo)}/imagem"), new { dadosBase64 = Png })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _bia.PostAsJsonAsync(U("/api/produtos"), await PedidoDeProdutoAsync(_bia, [Id(selo)]))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PutAsJsonAsync(U($"/api/estoque/selos/{Id(selo)}/imagem"), new { dadosBase64 = Png })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _bia.PostAsJsonAsync(U("/api/estoque/produtos"), await PedidoDeProdutoAsync(_bia, [Id(selo)]))).StatusCode);
     }
 
     [Fact]
@@ -92,19 +92,19 @@ public sealed class SelosTests(PostgresFixture postgres) : IAsyncLifetime
         var novo = Id(await SeloAsync(_ana, "Novidade"));
         var pedido = JsonSerializer.SerializeToNode(await PedidoDeProdutoAsync(_ana, [brilha]))!.AsObject();
 
-        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/produtos"), pedido));
+        var criado = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), pedido));
         Assert.Equal(["Brilha no escuro"], Selos(criado));
 
         pedido["versao"] = criado.GetProperty("versao").GetUInt32();
         pedido["seloIds"] = JsonSerializer.SerializeToNode(new[] { brilha, novo });
-        var trocado = await CorpoAsync(await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(criado)}"), pedido));
+        var trocado = await CorpoAsync(await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(criado)}"), pedido));
         Assert.Equal(["Brilha no escuro", "Novidade"], Selos(trocado));
         Assert.NotEqual(criado.GetProperty("versao").GetUInt32(), trocado.GetProperty("versao").GetUInt32());
 
         // Sem o campo, os selos ficam como estão.
         pedido["versao"] = trocado.GetProperty("versao").GetUInt32();
         pedido.Remove("seloIds");
-        Assert.Equal(2, Selos(await CorpoAsync(await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(criado)}"), pedido))).Count);
+        Assert.Equal(2, Selos(await CorpoAsync(await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(criado)}"), pedido))).Count);
     }
 
     [Fact]

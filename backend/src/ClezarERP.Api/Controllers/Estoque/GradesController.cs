@@ -5,10 +5,10 @@ using ClezarERP.Application.Estoque.Grades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
 [ApiController]
-[Route("api/grades")]
+[Route("api/estoque/grades")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class GradesController(IGradeService grades) : ControllerBase
 {

@@ -53,14 +53,14 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
 
     private async Task<JsonElement> ProdutoAsync(HttpClient c, string referencia = "R1")
     {
-        var marca = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/marcas"), new { nome = "Marca " + referencia })));
-        var grade = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/grades"), new { nome = "Adulto " + referencia, tamanhos = new[] { new { id = (Guid?)null, nome = "P" } } })));
-        var r = await c.PostAsJsonAsync(U("/api/produtos"), new { referencia, nome = "Pijama", marcaId = marca, fechado = false, gradeId = grade, precoVarejo = 1m, precoAtacado = 1m });
+        var marca = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/estoque/marcas"), new { nome = "Marca " + referencia })));
+        var grade = Id(await CorpoAsync(await c.PostAsJsonAsync(U("/api/estoque/grades"), new { nome = "Adulto " + referencia, tamanhos = new[] { new { id = (Guid?)null, nome = "P" } } })));
+        var r = await c.PostAsJsonAsync(U("/api/estoque/produtos"), new { referencia, nome = "Pijama", marcaId = marca, fechado = false, gradeId = grade, precoVarejo = 1m, precoAtacado = 1m });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await CorpoAsync(r);
     }
 
-    private static Task<HttpResponseMessage> EnviarAsync(HttpClient c, JsonElement produto, string dados) => c.PostAsJsonAsync(U($"/api/produtos/{Id(produto)}/imagens"), new { dadosBase64 = dados });
+    private static Task<HttpResponseMessage> EnviarAsync(HttpClient c, JsonElement produto, string dados) => c.PostAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}/imagens"), new { dadosBase64 = dados });
 
     private static List<JsonElement> Imagens(JsonElement produto) => [.. produto.GetProperty("imagens").EnumerateArray()];
 
@@ -111,7 +111,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
 
         Assert.Equal(HttpStatusCode.BadRequest, excedente.StatusCode);
         Assert.True((await CorpoAsync(excedente)).GetProperty("errors").TryGetProperty("imagens", out _));
-        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Equal(10, Imagens(lido).Count);
     }
 
@@ -126,7 +126,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         var grande = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. new byte[(3 * 1024 * 1024) + 1]]);
         Assert.Equal(HttpStatusCode.BadRequest, (await EnviarAsync(_ana, produto, grande)).StatusCode);
 
-        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Empty(Imagens(lido));
     }
 
@@ -139,7 +139,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         var tres = Imagens(await CorpoAsync(await EnviarAsync(_ana, produto, Foto(marca: 3))));
         var ids = tres.Select(Id).ToList();
 
-        var r = await _ana.PostAsync(U($"/api/produtos/{Id(produto)}/imagens/{ids[2]}/principal"), null);
+        var r = await _ana.PostAsync(U($"/api/estoque/produtos/{Id(produto)}/imagens/{ids[2]}/principal"), null);
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var depois = Imagens(await CorpoAsync(r));
@@ -154,7 +154,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         await EnviarAsync(_ana, produto, Foto(marca: 1));
         await EnviarAsync(_ana, produto, Foto(marca: 2));
         var ids = Imagens(await CorpoAsync(await EnviarAsync(_ana, produto, Foto(marca: 3)))).Select(Id).ToList();
-        var url = U($"/api/produtos/{Id(produto)}/imagens/ordem");
+        var url = U($"/api/estoque/produtos/{Id(produto)}/imagens/ordem");
 
         var r = await _ana.PutAsJsonAsync(url, new { imagemIds = new[] { ids[0], ids[2], ids[1] } });
 
@@ -162,7 +162,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal([ids[0], ids[2], ids[1]], Imagens(await CorpoAsync(r)).Select(Id));
         Assert.Equal(HttpStatusCode.NotFound, (await _ana.PutAsJsonAsync(url, new { imagemIds = new[] { ids[0], ids[1] } })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _ana.PutAsJsonAsync(url, new { imagemIds = new[] { ids[0], ids[1], ids[1] } })).StatusCode);
-        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var lido = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Equal([ids[0], ids[2], ids[1]], Imagens(lido).Select(Id));
     }
 
@@ -174,7 +174,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         var duas = Imagens(await CorpoAsync(await EnviarAsync(_ana, produto, Foto(marca: 2))));
         var urlDaPrincipal = duas[0].GetProperty("url").GetString()!;
 
-        var r = await _ana.DeleteAsync(U($"/api/produtos/{Id(produto)}/imagens/{Id(duas[0])}"));
+        var r = await _ana.DeleteAsync(U($"/api/estoque/produtos/{Id(produto)}/imagens/{Id(duas[0])}"));
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var depois = Imagens(await CorpoAsync(r));
@@ -182,7 +182,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         Assert.Equal(Id(duas[1]), Id(depois[0]));
         Assert.True(depois[0].GetProperty("principal").GetBoolean());
         Assert.Equal(HttpStatusCode.NotFound, (await _ana.GetAsync(new Uri(urlDaPrincipal))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _ana.DeleteAsync(U($"/api/produtos/{Id(produto)}/imagens/{Id(duas[0])}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.DeleteAsync(U($"/api/estoque/produtos/{Id(produto)}/imagens/{Id(duas[0])}"))).StatusCode);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         await ProdutoAsync(_ana, "B-2");
         var imagens = Imagens(await CorpoAsync(await EnviarAsync(_ana, com, Foto())));
 
-        var lista = await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos"));
+        var lista = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos"));
 
         var itens = lista.GetProperty("itens").EnumerateArray().ToList();
         Assert.Equal(imagens[0].GetProperty("url").GetString(), itens[0].GetProperty("imagemUrl").GetString());
@@ -206,7 +206,7 @@ public sealed class ImagensDoProdutoTests(PostgresFixture postgres) : IAsyncLife
         var imagens = Imagens(await CorpoAsync(await EnviarAsync(_ana, produto, Foto())));
 
         Assert.Equal(HttpStatusCode.NotFound, (await EnviarAsync(_bia, produto, Foto(marca: 9))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.DeleteAsync(U($"/api/produtos/{Id(produto)}/imagens/{Id(imagens[0])}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/produtos/{Id(produto)}/imagens/{Id(imagens[0])}/principal"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.DeleteAsync(U($"/api/estoque/produtos/{Id(produto)}/imagens/{Id(imagens[0])}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/estoque/produtos/{Id(produto)}/imagens/{Id(imagens[0])}/principal"), null)).StatusCode);
     }
 }

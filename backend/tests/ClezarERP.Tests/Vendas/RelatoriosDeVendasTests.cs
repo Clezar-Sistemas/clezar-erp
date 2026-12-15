@@ -51,9 +51,9 @@ public sealed class RelatoriosDeVendasTests(PostgresFixture postgres) : IAsyncLi
     private static async Task<Loja> LojaAsync(HttpClient c, int saldoP = 10, int saldoM = 5, decimal? custo = 20m)
     {
         var referencia = Nome("REF");
-        var marca = await CriarAsync(c, "/api/marcas", new { nome = Nome("Marca") });
-        var grade = await CriarAsync(c, "/api/grades", new { nome = Nome("Grade"), tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
-        var produto = await c.PostAsJsonAsync(U("/api/produtos"), new
+        var marca = await CriarAsync(c, "/api/estoque/marcas", new { nome = Nome("Marca") });
+        var grade = await CriarAsync(c, "/api/estoque/grades", new { nome = Nome("Grade"), tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
+        var produto = await c.PostAsJsonAsync(U("/api/estoque/produtos"), new
         {
             referencia,
             nome = "Pijama",

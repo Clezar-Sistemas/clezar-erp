@@ -8,7 +8,7 @@ using ClezarERP.Application.Estoque.Produtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
 [ApiController]
 [Route("api/estoque")]

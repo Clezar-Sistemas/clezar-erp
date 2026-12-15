@@ -2,9 +2,9 @@ using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Selos;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
-[Route("api/selos")]
+[Route("api/estoque/selos")]
 public sealed class SelosController(ISeloService selos, IImagemDoSeloService imagens) : CadastrosComNomeController<SeloDto, SeloResumoDto, SeloRequest>(selos)
 {
     protected override string MensagemDeNomeEmUso => "Já existe um selo com este nome.";
