@@ -11,20 +11,20 @@ namespace ClezarERP.Api.Controllers.Fichas;
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 [Route("api/fichas")]
-public sealed class FichasController(IFichaService fichas) : ControllerBase
+public sealed class FichasController(IFichaService fichas, IConsultasDeFichasService consultas) : ControllerBase
 {
     [HttpGet]
     public async Task<PaginaDeResultado<FichaResumoDto>> Listar([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
-        await fichas.ListarAsync(consulta.ParaParametros(), ct);
+        await consultas.ListarAsync(consulta.ParaParametros(), ct);
 
     /// <summary>Os totais do que a lista mostra (em aberto, atrasadas e o que está com os revendedores), com a mesma busca e os mesmos filtros dela.</summary>
     [HttpGet("totais")]
     public async Task<TotaisDeFichasDto> Totais([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
-        await fichas.TotaisAsync(consulta.ParaParametros(), ct);
+        await consultas.TotaisAsync(consulta.ParaParametros(), ct);
 
     /// <summary>As fichas em aberto por revendedor: quanto está com cada um e há quanto tempo.</summary>
     [HttpGet("em-aberto-por-revendedor")]
-    public async Task<IReadOnlyList<LinhaDeRevendedorDto>> EmAbertoPorRevendedor(CancellationToken ct) => await fichas.EmAbertoPorRevendedorAsync(ct);
+    public async Task<IReadOnlyList<LinhaDeRevendedorDto>> EmAbertoPorRevendedor(CancellationToken ct) => await consultas.EmAbertoPorRevendedorAsync(ct);
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<FichaDto>> Obter(Guid id, CancellationToken ct) => Responder(await fichas.ObterAsync(id, ct));

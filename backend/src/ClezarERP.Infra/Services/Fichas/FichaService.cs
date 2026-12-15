@@ -1,5 +1,4 @@
 using ClezarERP.Application.Comum.Abstractions;
-using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Fichas.Registros;
@@ -10,7 +9,6 @@ using ClezarERP.Domain.Entities.Fichas;
 using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
-using ClezarERP.Infra.Listagem;
 using ClezarERP.Infra.Services.Comum;
 using ClezarERP.Infra.Services.Estoque;
 using ClezarERP.Infra.Services.Financeiro;
@@ -35,69 +33,6 @@ public sealed class FichaService(
     public const string Origem = "Ficha";
 
     private DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
-
-    private static MapaDeListagem<Ficha> CriarMapa(DateOnly hoje) => new MapaDeListagem<Ficha>(f => f.Id)
-        .Busca(f => f.Revendedor.Nome)
-        .Ordenavel("envio", f => f.DataDeEnvio, padrao: true, direcaoPadrao: DirecaoDeOrdem.Desc)
-        .Ordenavel("numero", f => f.Numero)
-        .Ordenavel("revendedor", f => f.Revendedor.Nome)
-        .Ordenavel("prazo", f => f.PrazoDeAcerto)
-        .Ordenavel("status", f => f.Status)
-        .FiltroIgual("status", f => f.Status, texto => (Enum.TryParse<StatusDaFicha>(texto, true, out var status), status))
-        .FiltroIgual("revendedorId", f => f.RevendedorId, texto => (Guid.TryParse(texto, out var id), id))
-        .Filtro("situacao", texto => texto.Trim().ToLowerInvariant() switch
-        {
-            "atrasada" => f => (f.Status == StatusDaFicha.Aberta || f.Status == StatusDaFicha.Parcial) && f.PrazoDeAcerto != null && f.PrazoDeAcerto < hoje,
-            _ => throw new ListagemInvalidaException("filtro.situacao", "A situação é 'atrasada'."),
-        })
-        .Filtro("envio", texto =>
-        {
-            var (de, ate) = PeriodoDeDatas.Ler("envio", texto);
-            return f => (de == null || f.DataDeEnvio >= de) && (ate == null || f.DataDeEnvio <= ate);
-        })
-        .Filtro("prazo", texto =>
-        {
-            var (de, ate) = PeriodoDeDatas.Ler("prazo", texto);
-            return f => f.PrazoDeAcerto != null && (de == null || f.PrazoDeAcerto >= de) && (ate == null || f.PrazoDeAcerto <= ate);
-        });
-
-    public async Task<PaginaDeResultado<FichaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
-    {
-        var hoje = Hoje;
-        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Fichas.AsNoTracking(), parametros, TipoDeNumeracao.Ficha, ct);
-        var pagina = await origem.ListarAsync(
-            CriarMapa(hoje),
-            ajustados,
-            f => new FichaResumoDto(
-                f.Id,
-                f.Numero,
-                "",
-                f.DataDeEnvio,
-                f.PrazoDeAcerto,
-                f.RevendedorId,
-                f.Revendedor.Nome,
-                f.Status,
-                (f.Status == StatusDaFicha.Aberta || f.Status == StatusDaFicha.Parcial) && f.PrazoDeAcerto != null && f.PrazoDeAcerto < hoje,
-                f.Itens.Sum(i => i.Enviada),
-                f.Status == StatusDaFicha.Cancelada ? 0 : f.Itens.Sum(i => i.Enviada - i.Vendida - i.Devolvida - i.Transferida),
-                f.Status == StatusDaFicha.Cancelada ? 0m : f.Itens.Sum(i => (i.Enviada - i.Vendida - i.Devolvida - i.Transferida) * i.PrecoUnitario)),
-            ct);
-
-        return new PaginaDeResultado<FichaResumoDto>([.. pagina.Itens.Select(f => f with { Referencia = Referenciar(f.Numero) })], pagina.Total);
-    }
-
-    public async Task<TotaisDeFichasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
-    {
-        var hoje = Hoje;
-        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Fichas.AsNoTracking(), parametros, TipoDeNumeracao.Ficha, ct);
-        var emAberto = origem.Filtrar(CriarMapa(hoje), ajustados).Where(f => f.Status == StatusDaFicha.Aberta || f.Status == StatusDaFicha.Parcial);
-
-        return new TotaisDeFichasDto(
-            await emAberto.CountAsync(ct),
-            await emAberto.CountAsync(f => f.PrazoDeAcerto != null && f.PrazoDeAcerto < hoje, ct),
-            await emAberto.SumAsync(f => (int?)f.Itens.Sum(i => i.Enviada - i.Vendida - i.Devolvida - i.Transferida), ct) ?? 0,
-            await emAberto.SumAsync(f => (decimal?)f.Itens.Sum(i => (i.Enviada - i.Vendida - i.Devolvida - i.Transferida) * i.PrecoUnitario), ct) ?? 0m);
-    }
 
     public async Task<ResultadoDeFicha<FichaDto>> ObterAsync(Guid id, CancellationToken ct)
     {
@@ -124,14 +59,14 @@ public sealed class FichaService(
         return ResultadoDeFicha.Ok(new FichaDto(
             ficha.Id,
             ficha.Numero,
-            Referenciar(ficha.Numero),
+            ApresentacaoDaFicha.Referenciar(ficha.Numero),
             ficha.DataDeEnvio,
             ficha.PrazoDeAcerto,
             ficha.ComissaoPercentual,
             ficha.RevendedorId,
             ficha.Revendedor.Nome,
             ficha.Status,
-            EstaAtrasada(ficha, hoje),
+            ApresentacaoDaFicha.EstaAtrasada(ficha, hoje),
             ficha.Observacao,
             ficha.CanceladaEm,
             ficha.MotivoDoCancelamento,
@@ -148,7 +83,7 @@ public sealed class FichaService(
                 a.VendaId is { } v && vendasDosAcertos.TryGetValue(v, out var venda) ? Referencia.Formatar(TipoDeNumeracao.Venda.PrefixoPadrao(), venda.Numero) : null,
                 a.VendaId is { } vc && vendasDosAcertos.TryGetValue(vc, out var cancelada) && cancelada.Status == StatusDaVenda.Cancelada,
                 a.NovaFichaId,
-                a.NovaFichaId is { } n && novas.TryGetValue(n, out var nova) ? Referenciar(nova.Numero) : null,
+                a.NovaFichaId is { } n && novas.TryGetValue(n, out var nova) ? ApresentacaoDaFicha.Referenciar(nova.Numero) : null,
                 a.Observacao))],
             ficha.Version));
     }
@@ -157,7 +92,7 @@ public sealed class FichaService(
     {
         ArgumentNullException.ThrowIfNull(dados);
 
-        if (ValidarRemessa(dados, Hoje) is { } invalida)
+        if (ValidacaoDaFicha.Remessa(dados, Hoje) is { } invalida)
         {
             return ResultadoDeFicha.Invalido<FichaDto>(invalida.Campo, invalida.Mensagem);
         }
@@ -206,7 +141,7 @@ public sealed class FichaService(
     {
         ArgumentNullException.ThrowIfNull(dados);
 
-        if (ValidarAcerto(dados, Hoje) is { } invalido)
+        if (ValidacaoDaFicha.Acerto(dados, Hoje) is { } invalido)
         {
             return ResultadoDeFicha.Invalido<ResultadoDoAcertoDto>(invalido.Campo, invalido.Mensagem);
         }
@@ -290,7 +225,7 @@ public sealed class FichaService(
                 [.. devolvidas.Select(p => new MovimentoDeSku(ficha.Itens.First(x => x.Id == p.ItemDeFichaId).SkuId, TipoDeMovimentacao.Devolucao, p.Devolvida))],
                 Origem,
                 ficha.Id,
-                $"Devolução da ficha {Referenciar(ficha.Numero)}",
+                $"Devolução da ficha {ApresentacaoDaFicha.Referenciar(ficha.Numero)}",
                 ExigenciaDeSaldo.Nenhuma,
                 ct);
             if (!devolucao.Sucesso)
@@ -399,7 +334,7 @@ public sealed class FichaService(
             [.. existente.Itens.Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Devolucao, i.Enviada))],
             Origem,
             id,
-            $"Cancelamento da ficha {Referenciar(existente.Numero)}",
+            $"Cancelamento da ficha {ApresentacaoDaFicha.Referenciar(existente.Numero)}",
             ExigenciaDeSaldo.Nenhuma,
             ct);
         if (!devolucao.Sucesso)
@@ -426,29 +361,6 @@ public sealed class FichaService(
         return await ObterAsync(id, ct);
     }
 
-    public async Task<IReadOnlyList<LinhaDeRevendedorDto>> EmAbertoPorRevendedorAsync(CancellationToken ct)
-    {
-        var hoje = Hoje;
-        var agrupadas = await db.Fichas.AsNoTracking()
-            .Where(f => f.Status == StatusDaFicha.Aberta || f.Status == StatusDaFicha.Parcial)
-            .GroupBy(f => new { f.RevendedorId, f.Revendedor.Nome })
-            .Select(g => new
-            {
-                g.Key.RevendedorId,
-                g.Key.Nome,
-                Fichas = g.Count(),
-                Atrasadas = g.Count(f => f.PrazoDeAcerto != null && f.PrazoDeAcerto < hoje),
-                Pecas = g.Sum(f => f.Itens.Sum(i => i.Enviada - i.Vendida - i.Devolvida - i.Transferida)),
-                Valor = g.Sum(f => f.Itens.Sum(i => (i.Enviada - i.Vendida - i.Devolvida - i.Transferida) * i.PrecoUnitario)),
-                MaisAntiga = g.Min(f => f.DataDeEnvio),
-            })
-            .ToListAsync(ct);
-
-        return [.. agrupadas
-            .OrderByDescending(l => l.Valor)
-            .ThenBy(l => l.Nome, StringComparer.CurrentCultureIgnoreCase)
-            .Select(l => new LinhaDeRevendedorDto(l.RevendedorId, l.Nome, l.Fichas, l.Atrasadas, l.Pecas, l.Valor, l.MaisAntiga))];
-    }
 
     /// <summary>Tira do estoque as peças enviadas (a partir do item de ordem <paramref name="soDaOrdem"/>). Devolve a recusa, ou nada.</summary>
     private async Task<RecusaDeEstoque?> SairDoEstoqueAsync(Ficha ficha, Dictionary<Guid, Sku> skus, CancellationToken ct, int soDaOrdem = 1)
@@ -458,7 +370,7 @@ public sealed class FichaService(
             [.. ficha.Itens.Where(i => i.Ordem >= soDaOrdem).Select(i => new MovimentoDeSku(i.SkuId, TipoDeMovimentacao.Saida, i.Enviada))],
             Origem,
             ficha.Id,
-            $"Envio da ficha {Referenciar(ficha.Numero)}",
+            $"Envio da ficha {ApresentacaoDaFicha.Referenciar(ficha.Numero)}",
             politica.PermitirVendaSemEstoque ? ExigenciaDeSaldo.Nenhuma : ExigenciaDeSaldo.Disponivel,
             ct);
         if (lote.Sucesso)
@@ -500,125 +412,4 @@ public sealed class FichaService(
         var lista = ids.Distinct().ToList();
         return await db.Skus.AsNoTracking().Include(s => s.Produto).Include(s => s.Tamanho).Where(s => lista.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
     }
-
-    internal static (string Campo, string Mensagem)? ValidarRemessa(FichaRequest dados, DateOnly hoje)
-    {
-        if (dados.RevendedorId == Guid.Empty)
-        {
-            return ("revendedorId", "Escolha o revendedor.");
-        }
-
-        if (dados.DataDeEnvio > hoje)
-        {
-            return ("dataDeEnvio", "A data de envio não pode ser no futuro.");
-        }
-
-        if (dados.PrazoDeAcerto is { } prazo && prazo < dados.DataDeEnvio)
-        {
-            return ("prazoDeAcerto", "O prazo de acerto não pode ser antes do envio.");
-        }
-
-        if (!ComissaoValida(dados.ComissaoPercentual))
-        {
-            return ("comissaoPercentual", "A comissão vai de 0 a 100%, com até 2 casas.");
-        }
-
-        if (dados.Observacao is { Length: > 1000 })
-        {
-            return ("observacao", "A observação tem no máximo 1000 letras.");
-        }
-
-        return ValidarItens(dados.Itens, "itens");
-    }
-
-    private static (string Campo, string Mensagem)? ValidarAcerto(AcertoDeFichaRequest dados, DateOnly hoje)
-    {
-        if (dados.Data > hoje)
-        {
-            return ("data", "A data do acerto não pode ser no futuro.");
-        }
-
-        if (dados.Observacao is { Length: > 1000 })
-        {
-            return ("observacao", "A observação tem no máximo 1000 letras.");
-        }
-
-        if (dados.Itens is null || dados.Pagamentos is null)
-        {
-            return ("itens", "Informe o que foi vendido e devolvido.");
-        }
-
-        for (var i = 0; i < dados.Itens.Count; i++)
-        {
-            var item = dados.Itens[i];
-            if (item.ItemDeFichaId == Guid.Empty || item.Vendida < 0 || item.Devolvida < 0 || item.Vendida > 99_999 || item.Devolvida > 99_999)
-            {
-                return ($"itens[{i}].vendida", "Vendida e devolvida não podem ser negativas.");
-            }
-        }
-
-        if (dados.Itens.Select(i => i.ItemDeFichaId).Distinct().Count() != dados.Itens.Count)
-        {
-            return ("itens", "Há item repetido no acerto.");
-        }
-
-        if (dados.Itens.All(i => i.Vendida == 0 && i.Devolvida == 0) && dados.NovaFicha is null)
-        {
-            return ("itens", "Informe o que foi vendido ou devolvido.");
-        }
-
-        if (dados.NovaFicha is { } nova)
-        {
-            if (nova.ComissaoPercentual is { } comissao && !ComissaoValida(comissao))
-            {
-                return ("novaFicha.comissaoPercentual", "A comissão vai de 0 a 100%, com até 2 casas.");
-            }
-
-            if (nova.Itens is null)
-            {
-                return ("novaFicha.itens", "Informe os itens novos (pode ser nenhum).");
-            }
-
-            if (nova.Itens.Count > 0 && ValidarItens(nova.Itens, "novaFicha.itens") is { } itensInvalidos)
-            {
-                return itensInvalidos;
-            }
-        }
-
-        return null;
-    }
-
-    private static (string Campo, string Mensagem)? ValidarItens(IReadOnlyList<ItemDeFichaRequest> itens, string campo)
-    {
-        if (itens is not { Count: > 0 })
-        {
-            return (campo, "Informe ao menos um item.");
-        }
-
-        if (itens.Count > 200)
-        {
-            return (campo, "A ficha aceita no máximo 200 itens.");
-        }
-
-        for (var i = 0; i < itens.Count; i++)
-        {
-            if (itens[i].SkuId == Guid.Empty)
-            {
-                return ($"{campo}[{i}].skuId", "Escolha o produto e o tamanho.");
-            }
-
-            if (itens[i].Quantidade is < 1 or > 99_999)
-            {
-                return ($"{campo}[{i}].quantidade", "A quantidade vai de 1 a 99999.");
-            }
-        }
-
-        return null;
-    }
-
-    private static bool ComissaoValida(decimal comissao) => comissao is >= 0 and <= 100 && comissao == decimal.Round(comissao, 2);
-
-    private static bool EstaAtrasada(Ficha f, DateOnly hoje) => f.Status is StatusDaFicha.Aberta or StatusDaFicha.Parcial && f.PrazoDeAcerto is { } prazo && prazo < hoje;
-
-    private static string Referenciar(long numero) => Referencia.Formatar(TipoDeNumeracao.Ficha.PrefixoPadrao(), numero);
 }

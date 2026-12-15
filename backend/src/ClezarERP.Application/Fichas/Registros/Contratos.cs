@@ -119,7 +119,8 @@ public static class ResultadoDeFicha
     public static ResultadoDeFicha<T> Conflito<T>() => new(default, FalhaDeFicha.Conflito);
 }
 
-public interface IFichaService
+/// <summary>Só leitura: a lista, os totais e as fichas em aberto por revendedor.</summary>
+public interface IConsultasDeFichasService
 {
     /// <summary>
     /// Busca por revendedor e pelo número (<c>FIC-000001</c> ou só <c>1</c>, se existir). Filtros: <c>status</c>, <c>revendedorId</c>, <c>situacao=atrasada</c>
@@ -129,6 +130,12 @@ public interface IFichaService
 
     Task<TotaisDeFichasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
+    /// <summary>As fichas em aberto por revendedor: quanto está com cada um e há quanto tempo.</summary>
+    Task<IReadOnlyList<LinhaDeRevendedorDto>> EmAbertoPorRevendedorAsync(CancellationToken ct);
+}
+
+public interface IFichaService
+{
     Task<ResultadoDeFicha<FichaDto>> ObterAsync(Guid id, CancellationToken ct);
 
     /// <summary>Envia a ficha: número FIC e saída do estoque, na mesma transação (a política de venda sem estoque vale aqui também).</summary>
@@ -140,6 +147,4 @@ public interface IFichaService
     /// <summary>Cancela a ficha aberta, sem acerto, e devolve as peças ao estoque.</summary>
     Task<ResultadoDeFicha<FichaDto>> CancelarAsync(Guid id, CancelamentoDeFichaRequest dados, CancellationToken ct);
 
-    /// <summary>As fichas em aberto por revendedor: quanto está com cada um e há quanto tempo.</summary>
-    Task<IReadOnlyList<LinhaDeRevendedorDto>> EmAbertoPorRevendedorAsync(CancellationToken ct);
 }
