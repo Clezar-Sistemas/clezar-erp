@@ -151,6 +151,7 @@ internal static class ServicosDaAplicacao
         services.AddScoped<IFichaService, FichaService>();
         services.AddScoped<IOrigemDosItensDeVenda, OrigemEncomendaDosItensDeVenda>();
         services.AddScoped<IEncomendaService, EncomendaService>();
+        services.AddScoped<IConsultasDeEncomendasService, ConsultasDeEncomendasService>();
         services.AddScoped<IEdicaoDeVendaService, EdicaoDeVendaService>();
         services.AddScoped<IEdicaoDeFichaService, EdicaoDeFichaService>();
         services.AddScoped<IEdicaoDeEncomendaService, EdicaoDeEncomendaService>();

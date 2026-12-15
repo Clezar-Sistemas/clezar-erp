@@ -11,21 +11,21 @@ namespace ClezarERP.Api.Controllers.Encomendas;
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 [Route("api/encomendas")]
-public sealed class EncomendasController(IEncomendaService encomendas) : ControllerBase
+public sealed class EncomendasController(IEncomendaService encomendas, IConsultasDeEncomendasService consultas) : ControllerBase
 {
     [HttpGet]
     public async Task<PaginaDeResultado<EncomendaResumoDto>> Listar([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
-        await encomendas.ListarAsync(consulta.ParaParametros(), ct);
+        await consultas.ListarAsync(consulta.ParaParametros(), ct);
 
     /// <summary>Os totais do que a lista mostra (em andamento, atrasadas, próximas do prazo e o que falta entregar), com a mesma busca e os mesmos filtros dela.</summary>
     [HttpGet("totais")]
     public async Task<TotaisDeEncomendasDto> Totais([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
-        await encomendas.TotaisAsync(consulta.ParaParametros(), ct);
+        await consultas.TotaisAsync(consulta.ParaParametros(), ct);
 
     /// <summary>As encomendas do cliente que ainda não foram entregues nem canceladas, pela previsão de entrega.</summary>
     [HttpGet("cliente/{clienteId:guid}/em-andamento")]
     public async Task<IReadOnlyList<EncomendaResumoDto>> EmAndamentoDoCliente(Guid clienteId, CancellationToken ct) =>
-        await encomendas.EmAndamentoDoClienteAsync(clienteId, ct);
+        await consultas.EmAndamentoDoClienteAsync(clienteId, ct);
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<EncomendaDto>> Obter(Guid id, CancellationToken ct) => Responder(await encomendas.ObterAsync(id, ct));

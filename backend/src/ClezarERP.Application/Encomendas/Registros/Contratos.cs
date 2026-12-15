@@ -137,7 +137,8 @@ public static class ResultadoDeEncomenda
     public static ResultadoDeEncomenda<T> Conflito<T>() => new(default, FalhaDeEncomenda.Conflito);
 }
 
-public interface IEncomendaService
+/// <summary>Só leitura: a lista, os totais e as encomendas em andamento de um cliente.</summary>
+public interface IConsultasDeEncomendasService
 {
     Task<IReadOnlyList<EncomendaResumoDto>> EmAndamentoDoClienteAsync(Guid clienteId, CancellationToken ct);
 
@@ -148,7 +149,10 @@ public interface IEncomendaService
     Task<PaginaDeResultado<EncomendaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct);
 
     Task<TotaisDeEncomendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct);
+}
 
+public interface IEncomendaService
+{
     Task<ResultadoDeEncomenda<EncomendaDto>> ObterAsync(Guid id, CancellationToken ct);
 
     /// <summary>Registra a encomenda: número ENC, o sinal recebido (na hora, se dinheiro ou PIX) e o restante a receber, tudo ou nada.</summary>
