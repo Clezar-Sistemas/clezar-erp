@@ -6,10 +6,10 @@ using ClezarERP.Application.Estoque.Produtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
 [ApiController]
-[Route("api/produtos")]
+[Route("api/estoque/produtos")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class ProdutosController(IProdutoService produtos, IImagemDoProdutoService imagens) : ControllerBase
 {

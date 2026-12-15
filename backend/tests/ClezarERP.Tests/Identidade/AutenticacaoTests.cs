@@ -397,7 +397,7 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var empresa = await CriarEmpresaAsync(cliente, $"E {Guid.NewGuid():N}");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/clientes"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/marcas"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.GetAsync(U("/api/estoque/marcas"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await cliente.PostAsJsonAsync(U("/api/auth/empresa"), new { empresaId = empresa.Id })).StatusCode);
     }
 

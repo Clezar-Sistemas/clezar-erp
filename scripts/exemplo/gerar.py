@@ -234,20 +234,20 @@ def popular(s, idx, cfg, base, n):
     meios, conta, caixa, cat_fin, condicoes = base["meios"], base["conta"], base["caixa"], base["cat_fin"], base["condicoes"]
 
     # --- cadastros de produto ---
-    marcas = [s("POST", "/api/marcas", {"nome": m, "versao": None})["id"] for m in cfg["marcas"]]
-    colecoes = [s("POST", "/api/colecoes", {"nome": c, "versao": None})["id"] for c in ["Verão", "Inverno", "Outono/Primavera", "Dia das Mães", "Natal"][: max(2, n(5))]]
-    comps = [s("POST", "/api/composicoes", {"nome": c, "versao": None})["id"] for c in TECIDOS[: max(2, n(6))]]
+    marcas = [s("POST", "/api/estoque/marcas", {"nome": m, "versao": None})["id"] for m in cfg["marcas"]]
+    colecoes = [s("POST", "/api/estoque/colecoes", {"nome": c, "versao": None})["id"] for c in ["Verão", "Inverno", "Outono/Primavera", "Dia das Mães", "Natal"][: max(2, n(5))]]
+    comps = [s("POST", "/api/estoque/composicoes", {"nome": c, "versao": None})["id"] for c in TECIDOS[: max(2, n(6))]]
     arvore = {}
     for nome, pai in [("Feminino", None), ("Masculino", None), ("Infantil", None), ("Bebê", None), ("Adulto longo", "Feminino"), ("Adulto curto", "Feminino"), ("Camisolas", "Feminino"),
                       ("Pijama masculino", "Masculino"), ("Menina", "Infantil"), ("Menino", "Infantil")]:
         if idx >= 2 and nome in ("Menina", "Menino", "Masculino", "Pijama masculino"):
             continue
-        arvore[nome] = s("POST", "/api/categorias", {"nome": nome, "parentId": arvore.get(pai) if pai else None, "versao": None})["id"]
+        arvore[nome] = s("POST", "/api/estoque/categorias", {"nome": nome, "parentId": arvore.get(pai) if pai else None, "versao": None})["id"]
     categorias = list(arvore.values())
-    adulto = s("POST", "/api/grades", {"nome": "Adulto", "tamanhos": [{"id": None, "nome": x} for x in ["P", "M", "G", "GG"]], "versao": None})
-    infantil = s("POST", "/api/grades", {"nome": "Infantil", "tamanhos": [{"id": None, "nome": x} for x in ["2", "4", "6", "8", "10", "12"]], "versao": None})
+    adulto = s("POST", "/api/estoque/grades", {"nome": "Adulto", "tamanhos": [{"id": None, "nome": x} for x in ["P", "M", "G", "GG"]], "versao": None})
+    infantil = s("POST", "/api/estoque/grades", {"nome": "Infantil", "tamanhos": [{"id": None, "nome": x} for x in ["2", "4", "6", "8", "10", "12"]], "versao": None})
     grades = [adulto, infantil]
-    selos = [s("POST", "/api/selos", {"nome": x, "versao": None})["id"] for x in ["Novidade", "Promoção", "100% algodão", "Brilha no escuro", "Edição limitada"]]
+    selos = [s("POST", "/api/estoque/selos", {"nome": x, "versao": None})["id"] for x in ["Novidade", "Promoção", "100% algodão", "Brilha no escuro", "Edição limitada"]]
 
     # --- pessoas ---
     clientes = [s("POST", "/api/clientes", pessoa(nome_pessoa(i + idx * 31), cpf() if i % 9 else None))["id"] for i in range(n(60))]
@@ -268,28 +268,28 @@ def popular(s, idx, cfg, base, n):
             "seloIds": rnd.sample(selos, rnd.choice([0, 0, 1, 1, 2])),
         }
         corpo["estoqueInicial"] = [e for e in corpo["estoqueInicial"] if e["quantidade"] > 0]
-        p = s("POST", "/api/produtos", corpo)
+        p = s("POST", "/api/estoque/produtos", corpo)
         produtos.append(p)
-    skus = [(p, k) for p in produtos for k in s("GET", f"/api/produtos/{p['id']}")["skus"]]
+    skus = [(p, k) for p in produtos for k in s("GET", f"/api/estoque/produtos/{p['id']}")["skus"]]
     print(f"    {len(clientes)} clientes, {len(revendedores)} revendedores, {len(fornecedores)} fornecedores, {len(produtos)} produtos, {len(skus)} SKUs")
 
     def com_estoque(minimo=1):
         atuais = []
         for p in produtos:
-            d = s("GET", f"/api/produtos/{p['id']}")
+            d = s("GET", f"/api/estoque/produtos/{p['id']}")
             atuais += [(d, k) for k in d["skus"] if k["saldo"] >= minimo]
         return atuais
 
     # --- estoque: entradas e saídas avulsas, e um inventário ---
     for p in produtos[: n(12)]:
-        d = s("GET", f"/api/produtos/{p['id']}")
+        d = s("GET", f"/api/estoque/produtos/{p['id']}")
         tentar("entrada", s, "POST", "/api/estoque/movimentacoes", {"produtoId": p["id"], "tipo": "Entrada", "observacao": "Reposição de estoque", "itens": [{"skuId": k["id"], "quantidade": rnd.randint(3, 12)} for k in d["skus"][:3]]})
     for p in produtos[n(12): n(12) + n(5)]:
-        d = s("GET", f"/api/produtos/{p['id']}")
+        d = s("GET", f"/api/estoque/produtos/{p['id']}")
         com = [k for k in d["skus"] if k["saldo"] > 2]
         if com:
             tentar("saída", s, "POST", "/api/estoque/movimentacoes", {"produtoId": p["id"], "tipo": "Saida", "observacao": "Peça com defeito de costura", "itens": [{"skuId": com[0]["id"], "quantidade": 1}]})
-    d = s("GET", f"/api/produtos/{produtos[0]['id']}")
+    d = s("GET", f"/api/estoque/produtos/{produtos[0]['id']}")
     tentar("inventário", s, "POST", "/api/estoque/inventario", {"observacao": "Contagem do mostruário", "itens": [{"skuId": k["id"], "contado": max(0, k["saldo"] - rnd.choice([0, 0, 1])), "saldoVisto": k["saldo"]} for k in d["skus"]]})
 
     # --- compras de matéria-prima (algumas pagas na hora) ---

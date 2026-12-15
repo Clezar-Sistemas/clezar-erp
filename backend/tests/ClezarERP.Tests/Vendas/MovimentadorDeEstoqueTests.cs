@@ -54,9 +54,9 @@ public sealed class MovimentadorDeEstoqueTests(PostgresFixture postgres) : IAsyn
     /// <summary>Um produto de grade P e M, com o estoque inicial dado; devolve o SKU do P e o do M.</summary>
     private static async Task<(Guid P, Guid M)> ProdutoAsync(HttpClient c, string referencia, int estoqueP, int estoqueM)
     {
-        var marca = await CriarIdAsync(c, "/api/marcas", new { nome = "Marca" + referencia });
-        var grade = await CriarIdAsync(c, "/api/grades", new { nome = "Grade" + referencia, tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
-        var r = await c.PostAsJsonAsync(U("/api/produtos"), new
+        var marca = await CriarIdAsync(c, "/api/estoque/marcas", new { nome = "Marca" + referencia });
+        var grade = await CriarIdAsync(c, "/api/estoque/grades", new { nome = "Grade" + referencia, tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
+        var r = await c.PostAsJsonAsync(U("/api/estoque/produtos"), new
         {
             referencia,
             nome = "Pijama",

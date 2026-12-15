@@ -46,7 +46,7 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
 
     private async Task<JsonElement> DadosAsync(HttpClient c, object selecao)
     {
-        var r = await c.PostAsJsonAsync(U("/api/catalogo/dados"), selecao);
+        var r = await c.PostAsJsonAsync(U("/api/estoque/catalogo/dados"), selecao);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         return await CorpoAsync(r);
     }
@@ -57,10 +57,10 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
     [Fact]
     public async Task Os_dados_vem_por_categoria_e_a_selecao_soma_categorias_e_produtos()
     {
-        var feminino = await CriarAsync("/api/categorias", new { nome = "Feminino" });
-        var curto = await CriarAsync("/api/categorias", new { nome = "Curto", parentId = feminino });
-        var marca = await CriarAsync("/api/marcas", new { nome = "Marca" });
-        var grade = await CriarAsync("/api/grades", new { nome = "Infantil", tamanhos = new[] { new { id = (Guid?)null, nome = "2" }, new { id = (Guid?)null, nome = "4" } } });
+        var feminino = await CriarAsync("/api/estoque/categorias", new { nome = "Feminino" });
+        var curto = await CriarAsync("/api/estoque/categorias", new { nome = "Curto", parentId = feminino });
+        var marca = await CriarAsync("/api/estoque/marcas", new { nome = "Marca" });
+        var grade = await CriarAsync("/api/estoque/grades", new { nome = "Infantil", tamanhos = new[] { new { id = (Guid?)null, nome = "2" }, new { id = (Guid?)null, nome = "4" } } });
         object Produto(string referencia, Guid? categoriaId, int estoque) => new
         {
             referencia,
@@ -73,15 +73,15 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
             precoAtacado = 30m,
             estoqueInicial = new[] { new { tamanho = "4", quantidade = estoque } },
         };
-        var comFotos = await CriarAsync("/api/produtos", Produto("C1", curto, 3));
+        var comFotos = await CriarAsync("/api/estoque/produtos", Produto("C1", curto, 3));
         foreach (byte numero in new byte[] { 1, 2 })
         {
             var foto = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, numero]);
-            Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/produtos/{comFotos}/imagens"), new { dadosBase64 = foto })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/estoque/produtos/{comFotos}/imagens"), new { dadosBase64 = foto })).StatusCode);
         }
 
-        await CriarAsync("/api/produtos", Produto("C2", curto, 0));
-        var solto = await CriarAsync("/api/produtos", Produto("S1", null, 1));
+        await CriarAsync("/api/estoque/produtos", Produto("C2", curto, 0));
+        var solto = await CriarAsync("/api/estoque/produtos", Produto("S1", null, 1));
 
         var tudo = await DadosAsync(_ana, new { });
         Assert.Equal(["C1", "C2", "S1"], Referencias(tudo));
@@ -107,21 +107,21 @@ public sealed class CatalogoTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task O_modelo_guarda_o_desenho_e_devolve_os_enderecos_das_imagens()
     {
         var png = Convert.ToBase64String([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1]);
-        var imagem = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/modelos-de-catalogo/imagens"), new { dadosBase64 = png }));
+        var imagem = await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/estoque/modelos-de-catalogo/imagens"), new { dadosBase64 = png }));
         var chave = imagem.GetProperty("chave").GetString()!;
         var documento = new { paginas = new[] { new { elementos = new[] { new { imagemChave = chave }, new { imagemChave = "outra-empresa/x.png" } } } } };
 
-        var id = await CriarAsync("/api/modelos-de-catalogo", new { nome = "Varejo", documento });
+        var id = await CriarAsync("/api/estoque/modelos-de-catalogo", new { nome = "Varejo", documento });
 
-        var modelo = await CorpoAsync(await _ana.GetAsync(U($"/api/modelos-de-catalogo/{id}")));
+        var modelo = await CorpoAsync(await _ana.GetAsync(U($"/api/estoque/modelos-de-catalogo/{id}")));
         Assert.Equal(chave, modelo.GetProperty("documento").GetProperty("paginas")[0].GetProperty("elementos")[0].GetProperty("imagemChave").GetString());
         var imagens = modelo.GetProperty("imagens").EnumerateObject().ToList();
         Assert.Equal(chave, Assert.Single(imagens).Name);
-        var arquivos = await CorpoAsync(await _ana.GetAsync(U($"/api/modelos-de-catalogo/{id}/imagens")));
+        var arquivos = await CorpoAsync(await _ana.GetAsync(U($"/api/estoque/modelos-de-catalogo/{id}/imagens")));
         var arquivo = Assert.Single(arquivos.GetProperty("imagens").EnumerateObject().ToList());
         Assert.Equal((chave, png), (arquivo.Name, arquivo.Value.GetString()));
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/modelos-de-catalogo/{id}/imagens"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/modelos-de-catalogo/{id}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/modelos-de-catalogo"), new { nome = "Ruim", documento = 3 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/estoque/modelos-de-catalogo/{id}/imagens"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/estoque/modelos-de-catalogo/{id}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U("/api/estoque/modelos-de-catalogo"), new { nome = "Ruim", documento = 3 })).StatusCode);
     }
 }

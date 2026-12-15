@@ -2,9 +2,9 @@ using ClezarERP.Application.Catalogo;
 using ClezarERP.Application.Estoque.Imagens;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
-[Route("api/modelos-de-catalogo")]
+[Route("api/estoque/modelos-de-catalogo")]
 public sealed class ModelosDeCatalogoController(IModeloDeCatalogoService modelos, IImagemDoModeloService imagens)
     : CadastrosComNomeController<ModeloDeCatalogoDto, ModeloDeCatalogoResumoDto, ModeloDeCatalogoRequest>(modelos)
 {

@@ -3,10 +3,10 @@ using ClezarERP.Application.Catalogo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
 [ApiController]
-[Route("api/catalogo")]
+[Route("api/estoque/catalogo")]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
 public sealed class CatalogoController(IDadosDoCatalogoService dados) : ControllerBase
 {

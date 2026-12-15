@@ -3,12 +3,12 @@ using ClezarERP.Application.Estoque.Importacao;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ClezarERP.Api.Controllers;
+namespace ClezarERP.Api.Controllers.Estoque;
 
 /// <summary>Importação de produtos por planilha: lê o arquivo, confere as linhas (que a tela deixa corrigir) e grava só se todas valem.</summary>
 [ApiController]
 [Authorize(Policy = PoliticasDeSeguranca.ComEmpresa)]
-[Route("api/produtos/importacao")]
+[Route("api/estoque/produtos/importacao")]
 public sealed class ImportacaoDeProdutosController(IImportadorDeProdutos importador, ILeitorDaImportacao leitor, IOpcoesDaImportacao opcoes) : ControllerBase
 {
     [HttpGet("opcoes")]

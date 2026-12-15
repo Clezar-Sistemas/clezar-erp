@@ -166,7 +166,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
     [Fact]
     public async Task Arquivo_gigante_e_recusado_antes_de_decodificar()
     {
-        var resposta = await _ana.PostAsJsonAsync(U("/api/produtos/importacao/leitura"), new { nomeDoArquivo = "p.csv", dadosBase64 = new string('A', 8 * 1024 * 1024) });
+        var resposta = await _ana.PostAsJsonAsync(U("/api/estoque/produtos/importacao/leitura"), new { nomeDoArquivo = "p.csv", dadosBase64 = new string('A', 8 * 1024 * 1024) });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         Assert.Contains("passa de 5 MB", await resposta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -178,7 +178,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
 
     private static async Task<string> GradeAsync(HttpClient c, string nome = "Adulto")
     {
-        var r = await c.PostAsJsonAsync(U("/api/grades"), new { nome, tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" }, new { id = (Guid?)null, nome = "GG" } } });
+        var r = await c.PostAsJsonAsync(U("/api/estoque/grades"), new { nome, tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" }, new { id = (Guid?)null, nome = "GG" } } });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return nome;
     }
@@ -186,21 +186,21 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
     /// <summary>O caminho da tela: lê o arquivo e importa as linhas lidas. Arquivo recusado devolve a resposta da leitura.</summary>
     private static async Task<HttpResponseMessage> EnviarAsync(HttpClient c, string arquivo, byte[] dados, bool apenasValidar = false, bool criarCadastros = true)
     {
-        var leitura = await c.PostAsJsonAsync(U("/api/produtos/importacao/leitura"), new { nomeDoArquivo = arquivo, dadosBase64 = Convert.ToBase64String(dados) });
+        var leitura = await c.PostAsJsonAsync(U("/api/estoque/produtos/importacao/leitura"), new { nomeDoArquivo = arquivo, dadosBase64 = Convert.ToBase64String(dados) });
         if (!leitura.IsSuccessStatusCode)
         {
             return leitura;
         }
 
         var linhas = (await CorpoAsync(leitura)).GetProperty("linhas");
-        return await c.PostAsJsonAsync(U("/api/produtos/importacao"), new { linhas, apenasValidar, criarCadastros });
+        return await c.PostAsJsonAsync(U("/api/estoque/produtos/importacao"), new { linhas, apenasValidar, criarCadastros });
     }
 
     private static Task<HttpResponseMessage> EnviarCsvAsync(HttpClient c, string csv, bool apenasValidar = false) => EnviarAsync(c, "produtos.csv", Encoding.UTF8.GetBytes(csv), apenasValidar);
 
     private const string Cabecalho = "referencia;nome;marca;categoria;colecao;composicao;fechado;grade;preco_varejo;preco_atacado;custo;estoque_p;estoque_m;estoque_gg";
 
-    private static async Task<int> TotalDeProdutosAsync(HttpClient c) => (await CorpoAsync(await c.GetAsync(U("/api/produtos")))).GetProperty("total").GetInt32();
+    private static async Task<int> TotalDeProdutosAsync(HttpClient c) => (await CorpoAsync(await c.GetAsync(U("/api/estoque/produtos")))).GetProperty("total").GetInt32();
 
     [Fact]
     public async Task Importa_produtos_cria_o_que_falta_e_grava_o_estoque_inicial_por_tamanho()
@@ -216,9 +216,9 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         Assert.Empty(corpo.GetProperty("erros").EnumerateArray());
         Assert.Equal([("marca", 1), ("categoria", 1), ("colecao", 1), ("composicao", 1)], Criados(corpo));
 
-        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos?ordenar=referencia")));
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/estoque/produtos?ordenar=referencia")));
         Assert.Equal(["PJ-001", "PJ-002"], lista.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
-        var primeiro = await CorpoAsync(await _ana.GetAsync(U($"/api/produtos/{lista.GetProperty("itens")[0].GetProperty("id").GetGuid()}")));
+        var primeiro = await CorpoAsync(await _ana.GetAsync(U($"/api/estoque/produtos/{lista.GetProperty("itens")[0].GetProperty("id").GetGuid()}")));
         Assert.Equal((89.90m, 69.90m, 35.50m, true), (primeiro.GetProperty("precoVarejo").GetDecimal(), primeiro.GetProperty("precoAtacado").GetDecimal(), primeiro.GetProperty("custo").GetDecimal(), primeiro.GetProperty("fechado").GetBoolean()));
         Assert.Equal([5, 3, 0], primeiro.GetProperty("skus").EnumerateArray().Select(s => s.GetProperty("saldo").GetInt32()));
     }
@@ -234,7 +234,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         Assert.Equal((1, false), (corpo.GetProperty("importados").GetInt32(), corpo.GetProperty("aplicada").GetBoolean()));
         Assert.Empty(Criados(corpo));
         Assert.Equal(0, await TotalDeProdutosAsync(_ana));
-        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/marcas")))).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/estoque/marcas")))).GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -276,7 +276,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         var corpo = await CorpoAsync(await EnviarCsvAsync(_ana, csv));
 
         Assert.True(corpo.GetProperty("aplicada").GetBoolean());
-        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos?ordenar=referencia")));
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/estoque/produtos?ordenar=referencia")));
         Assert.Equal(["REF-00001", "REF-00002"], lista.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
     }
 
@@ -323,7 +323,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
 
         Assert.True(deXlsx.GetProperty("aplicada").GetBoolean());
         Assert.True(deCsv.GetProperty("aplicada").GetBoolean());
-        var nomes = (await CorpoAsync(await _ana.GetAsync(U("/api/produtos")))).GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("nome").GetString()).Order().ToList();
+        var nomes = (await CorpoAsync(await _ana.GetAsync(U("/api/estoque/produtos")))).GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("nome").GetString()).Order().ToList();
         Assert.Equal(["Camisola Verão", "Pijama X"], nomes);
     }
 
@@ -383,8 +383,8 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         var grade = await GradeAsync(_ana);
         await EnviarCsvAsync(_ana, $"{Cabecalho}\nPJ-1;Um;Alfa;;Verão;;não;{grade};10;8;;;;\n");
 
-        var daAna = await CorpoAsync(await _ana.GetAsync(U("/api/produtos/importacao/opcoes")));
-        var daBia = await CorpoAsync(await _bia.GetAsync(U("/api/produtos/importacao/opcoes")));
+        var daAna = await CorpoAsync(await _ana.GetAsync(U("/api/estoque/produtos/importacao/opcoes")));
+        var daBia = await CorpoAsync(await _bia.GetAsync(U("/api/estoque/produtos/importacao/opcoes")));
 
         Assert.Equal(["P", "M", "GG"], daAna.GetProperty("grades")[0].GetProperty("tamanhos").EnumerateArray().Select(t => t.GetString()));
         Assert.Equal("Alfa", daAna.GetProperty("cadastros").GetProperty("marca")[0].GetString());
@@ -406,7 +406,7 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
 
         Assert.Equal([("marca", 1), ("categoria", 4)], Criados(primeira));
         Assert.True(segunda.GetProperty("aplicada").GetBoolean(), segunda.ToString());
-        var opcoes = await CorpoAsync(await _ana.GetAsync(U("/api/produtos/importacao/opcoes")));
+        var opcoes = await CorpoAsync(await _ana.GetAsync(U("/api/estoque/produtos/importacao/opcoes")));
         Assert.Equal(["Adulto", "Adulto>Inverno", "Adulto>Inverno>Curto", "Adulto>Inverno>Longo"], opcoes.GetProperty("cadastros").GetProperty("categoria").EnumerateArray().Select(c => c.GetString()));
     }
 
@@ -422,8 +422,8 @@ public sealed class ImportacaoDeProdutosTests(PostgresFixture postgres) : IAsync
         Assert.Contains(("selos", 2), Criados(corpo));
         Assert.Equal(2, corpo.GetProperty("produtos")[0].GetProperty("linha").GetInt32());
         Assert.NotEqual(Guid.Empty, corpo.GetProperty("produtos")[0].GetProperty("id").GetGuid());
-        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/produtos")));
-        var produto = await CorpoAsync(await _ana.GetAsync(U($"/api/produtos/{lista.GetProperty("itens")[0].GetProperty("id").GetGuid()}")));
+        var lista = await CorpoAsync(await _ana.GetAsync(U("/api/estoque/produtos")));
+        var produto = await CorpoAsync(await _ana.GetAsync(U($"/api/estoque/produtos/{lista.GetProperty("itens")[0].GetProperty("id").GetGuid()}")));
         Assert.Equal(2, produto.GetProperty("selos").GetArrayLength());
         Assert.True(produto.GetProperty("precoPorTamanho").GetBoolean());
         var gg = produto.GetProperty("skus").EnumerateArray().Single(k => k.GetProperty("tamanho").GetString() == "GG");
