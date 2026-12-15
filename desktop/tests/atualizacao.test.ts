@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { GerenteDeAtualizacao, INTERVALO_VERIFICACAO_MS, type Atualizador } from "../src/main/atualizacao";
 
 function falso() {
-  const ouvintes: Record<string, (info?: { version?: string }) => void> = {};
+  const ouvintes: Record<string, (info?: { version?: string; percent?: number }) => void> = {};
   const atualizador: Atualizador = {
     autoDownload: false,
     autoInstallOnAppQuit: false,
@@ -57,14 +57,36 @@ describe("GerenteDeAtualizacao", () => {
     expect(atualizador.quitAndInstall).not.toHaveBeenCalled();
   });
 
-  it("download que falha tira o aviso de baixando", () => {
+  it("acompanha a porcentagem, só quando ela muda", () => {
+    const { atualizador, ouvintes } = falso();
+    const emitidos: unknown[] = [];
+    new GerenteDeAtualizacao(atualizador, true, (e) => emitidos.push(e.status === "baixando" ? e.progresso : e.status));
+
+    ouvintes["update-available"]?.({ version: "1.2.0" });
+    for (const percent of [10.2, 10.9, 55]) ouvintes["download-progress"]?.({ percent });
+
+    expect(emitidos).toEqual([0, 10, 55]);
+  });
+
+  it("uma nova verificação não desfaz o que já está pronto", () => {
+    const { atualizador, ouvintes } = falso();
+    const g = new GerenteDeAtualizacao(atualizador, true, () => undefined);
+
+    ouvintes["update-available"]?.({ version: "1.2.0" });
+    ouvintes["update-downloaded"]?.({ version: "1.2.0" });
+    ouvintes["update-available"]?.({ version: "1.2.0" });
+
+    expect(g.estado()).toEqual({ status: "pronta", versao: "1.2.0" });
+  });
+
+  it("download que falha deixa de estar baixando", () => {
     const { atualizador, ouvintes } = falso();
     const g = new GerenteDeAtualizacao(atualizador, true, () => undefined);
 
     ouvintes["update-available"]?.({ version: "1.2.0" });
     ouvintes["error"]?.();
 
-    expect(g.estado()).toEqual({ status: "nenhuma" });
+    expect(g.estado()).toEqual({ status: "falhou", versao: "1.2.0" });
   });
 
   it("falha de rede ao verificar não derruba nem muda o estado", async () => {

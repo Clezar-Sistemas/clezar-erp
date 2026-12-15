@@ -34,7 +34,7 @@ Os apps consultam o último GitHub Release do repositório ao abrir e a cada 6 h
 
 ## Obrigar a atualizar
 
-Quando a API mudar de um jeito que o app antigo não aguenta, defina `APP_VERSAO_MINIMA` (e `APP_LINK_DOWNLOAD`) na stack e reimplante. Ao abrir, o app abaixo dessa versão só mostra a tela de atualização. Publique o instalador novo **antes** de subir a versão mínima. Vale para apps que já tenham essa checagem (os gerados depois dela).
+Quando a API mudar de um jeito que o app antigo não aguenta, defina `APP_VERSAO_MINIMA` (e `APP_LINK_DOWNLOAD`) na stack e reimplante. Ao abrir, ou ao voltar para o login, o app abaixo dessa versão só mostra a tela de atualização, sem campos de login. Publique o instalador novo **antes** de subir a versão mínima. Vale para apps que já tenham essa checagem (os gerados depois dela).
 
 ## Decisão pendente
 

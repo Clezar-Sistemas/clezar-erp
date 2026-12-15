@@ -243,6 +243,27 @@ dialog::backdrop {
 }
 
 /*
+ * Botões da janela que o Windows desenha no canto de cima, sobre o app: quanto eles ocupam. No macOS, que os põe à
+ * esquerda (o topo já recua por eles), dá zero.
+ */
+:root {
+  --botoes-da-janela: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+
+.longe-dos-botoes {
+  padding-right: calc(var(--botoes-da-janela) + 1rem);
+}
+
+.canto-da-janela {
+  right: calc(var(--botoes-da-janela) + 1rem);
+}
+
+/* A gaveta vai até o canto de cima: o título e o botão de fechar descem para baixo dos botões da janela. */
+dialog.gaveta {
+  padding-top: max(1.5rem, env(titlebar-area-height, 0px));
+}
+
+/*
  * Cor por módulo: cada módulo tem a sua (aba, botões, foco, sublinhado). Dentro de [data-modulo] os tokens
  * primários passam a ser os do módulo, então componentes não precisam saber a qual módulo pertencem.
  * A cor do módulo (botões, abas, ícones) é a mesma nos dois temas. No escuro, só a "tinta" (texto e foco) fica mais clara,
@@ -962,6 +983,26 @@ dialog.gaveta[open] {
 }
 :root:not([data-tema="escuro"]) .nuvem-perto {
   fill: oklch(0.98 0.012 265);
+}
+
+/* As engrenagens do quadro em manutenção. */
+.engrenagem {
+  fill: oklch(0.45 0.1 274);
+  animation: engrenar 8s linear infinite;
+}
+.engrenagem-furo {
+  fill: oklch(0.33 0.095 272);
+}
+:root:not([data-tema="escuro"]) .engrenagem {
+  fill: oklch(0.76 0.08 265);
+}
+:root:not([data-tema="escuro"]) .engrenagem-furo {
+  fill: oklch(0.86 0.065 265);
+}
+@keyframes engrenar {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes nuvem-boiar {

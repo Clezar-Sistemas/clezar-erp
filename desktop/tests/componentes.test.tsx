@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Button } from "@/shared/ui/button";
 import { Dialogo } from "@/shared/ui/Dialogo";
@@ -958,6 +958,11 @@ describe("Toasts", () => {
       vi.useRealTimers();
     }
   });
+});
+
+// O topo e a barra lateral ouvem a atualização do app pela ponte do Electron.
+beforeEach(() => {
+  Object.assign(window, { clezar: { atualizacao: { estado: async () => ({ status: "nenhuma" }), aoMudar: () => () => undefined }, app: { versao: async () => "1.2.3" } } });
 });
 
 describe("Layout", () => {

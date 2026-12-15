@@ -4,7 +4,9 @@ import { BuscaGlobal } from "@/app/BuscaGlobal";
 import { BarraDeModulos } from "@/app/BarraDeModulos";
 import { BotaoDoWhatsapp } from "@/app/BotaoDoWhatsapp";
 import { Cenario } from "@/shared/ui/Cenario";
-import { Marca, Mascote } from "@/shared/ui/Mascote";
+import { Mascote } from "@/shared/ui/Mascote";
+import { SobreOApp } from "@/app/SobreOApp";
+import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { useBarraExpandida } from "@/app/useBarraExpandida";
 import { ehMac, useAtalho } from "@/app/atalhos";
 import { moduloAtivo, modulosVisiveis, rotaDoModulo, rotaInicial, type Modulo } from "@/app/modulos";
@@ -64,7 +66,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
       <div className="janela-abrir vidro-janela flex min-h-0 min-w-0 flex-1 flex-col" style={{ "--barra": barra.expandida ? "220px" : "64px" } as CSSProperties}>
         {/* No macOS os botões da janela ficam aqui dentro, no começo do topo. A altura (60px) e o recuo casam com
             trafficLightPosition em main/index.ts. */}
-        <header className="topo arrastavel vidro-faixa relative z-20 grid h-[60px] shrink-0 items-center gap-3 pr-4">
+        <header className="topo arrastavel vidro-faixa relative z-20 grid h-[60px] shrink-0 items-center gap-3 longe-dos-botoes">
           <div className={cn("flex min-w-0 items-center gap-2", mac ? "pl-[84px]" : "pl-4")}>
             {/* A coruja expande e recolhe a barra lateral. */}
             <button
@@ -78,7 +80,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
               <Mascote estado="acordada" className="size-8" />
             </button>
             <div className="flex min-w-0 flex-col items-start leading-tight">
-              <Marca className="whitespace-nowrap text-base" />
+              <SobreOApp />
               {estado.administrador ? (
                 <span className="truncate text-xs text-suave">Administração da plataforma</span>
               ) : (
@@ -103,7 +105,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </header>
 
         <div className="flex min-h-0 flex-1 border-t border-borda">
-          <BarraDeModulos modulos={modulos} logoDaEmpresa={empresa?.logoUrl} rota={rota} aoEscolher={irParaModulo} expandida={barra.expandida} aoConfigurar={estado.administrador ? undefined : () => void abrir("empresa")} />
+          <BarraDeModulos modulos={modulos} logoDaEmpresa={empresa?.logoUrl} rota={rota} aoEscolher={irParaModulo} expandida={barra.expandida} aoConfigurar={estado.administrador ? undefined : () => void abrir("empresa")} rodape={<AvisoDeAtualizacao recolhido={!barra.expandida} />} />
           <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none">
             {children}
           </main>
