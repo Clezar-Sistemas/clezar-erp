@@ -15,6 +15,8 @@ interface Props {
   logoDaEmpresa?: string | null;
   /** Sem ele, a engrenagem não aparece (o administrador não tem configurações de empresa). */
   aoConfigurar?: () => void;
+  /** Preso no pé, embaixo da engrenagem. */
+  rodape?: ReactNode;
 }
 
 interface PropsDoBotao {
@@ -64,7 +66,7 @@ function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabili
  * Os módulos numa coluna à esquerda, dentro da janela: recolhida, só ícones (o nome vai na dica e no rótulo); expandida, ícone e
  * nome. O Início leva a logo da empresa, e a engrenagem das configurações fica presa no pé. O que está aberto ganha a cor dele.
  */
-export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmpresa, aoConfigurar }: Props) {
+export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmpresa, aoConfigurar, rodape }: Props) {
   const largura = expandida ? "w-full px-3" : "";
 
   return (
@@ -98,6 +100,7 @@ export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmp
           </BotaoDaBarra>
         </div>
       )}
+      {rodape && <div className={cn("flex shrink-0 justify-center pt-1 empty:hidden", largura)}>{rodape}</div>}
     </nav>
   );
 }

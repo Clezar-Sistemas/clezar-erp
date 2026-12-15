@@ -98,7 +98,7 @@ export class AtualizadorDoMac implements Atualizador {
   private async baixar(zip: { nome: string; sha512: string }): Promise<string> {
     const r = await this.d.buscar(`${this.feed}/${encodeURIComponent(zip.nome)}`, { signal: AbortSignal.timeout(10 * 60_000) });
     if (!r.ok) throw new Error(`Download da atualização respondeu ${r.status}.`);
-    const conteudo = Buffer.from(await r.arrayBuffer());
+    const conteudo = await this.ler(r);
     if (createHash("sha512").update(conteudo).digest("base64") !== zip.sha512) throw new Error("A atualização chegou corrompida.");
 
     await this.d.apagar(this.d.pasta);
@@ -107,5 +107,21 @@ export class AtualizadorDoMac implements Atualizador {
     const arquivo = join(this.d.pasta, "atualizacao.zip");
     await writeFile(arquivo, conteudo);
     return this.d.extrair(arquivo, destino);
+  }
+
+  /** O corpo inteiro, avisando a porcentagem quando o servidor diz o tamanho. */
+  private async ler(r: Response): Promise<Buffer> {
+    const total = Number(r.headers.get("content-length")) || 0;
+    if (!r.body || !total) return Buffer.from(await r.arrayBuffer());
+
+    const leitor = r.body.getReader();
+    const pedacos: Uint8Array[] = [];
+    let recebido = 0;
+    for (let parte = await leitor.read(); !parte.done; parte = await leitor.read()) {
+      pedacos.push(parte.value);
+      recebido += parte.value.length;
+      this.ouvintes["download-progress"]?.({ percent: (recebido / total) * 100 });
+    }
+    return Buffer.concat(pedacos);
   }
 }

@@ -48,7 +48,7 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
     <main className="relative isolate flex h-full items-center justify-center p-6">
       <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
-      <ToggleTema className="absolute right-4 top-4" />
+      <ToggleTema className="canto-da-janela absolute top-4" />
       <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
           <Marca className="text-3xl" />

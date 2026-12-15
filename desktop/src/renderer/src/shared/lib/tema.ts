@@ -29,6 +29,8 @@ export function aplicarTema(tema: TemaEfetivo): void {
   const aplicar = () => {
     raiz.dataset["tema"] = tema;
     raiz.style.colorScheme = tema === "escuro" ? "dark" : "light";
+    // Os botões da janela no Windows são desenhados pelo sistema: o processo principal troca a cor deles.
+    void window.clezar?.janela?.tema(tema);
   };
   const semMovimento = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (trocando && !semMovimento && typeof document.startViewTransition === "function") {

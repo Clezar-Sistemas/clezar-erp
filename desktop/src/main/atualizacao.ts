@@ -8,7 +8,7 @@ export interface Atualizador {
   setFeedURL(opcoes: { provider: "generic"; url: string; useMultipleRangeRequest: boolean }): void;
   checkForUpdates(): Promise<unknown>;
   quitAndInstall(): void;
-  on(evento: "update-available" | "update-downloaded" | "error", ouvinte: (info?: { version?: string }) => void): void;
+  on(evento: "update-available" | "update-downloaded" | "download-progress" | "error", ouvinte: (info?: { version?: string; percent?: number }) => void): void;
 }
 
 export const INTERVALO_VERIFICACAO_MS = 6 * 60 * 60 * 1000;
@@ -31,12 +31,19 @@ export class GerenteDeAtualizacao {
 
     atualizador.on("update-available", (info) => {
       const versao = info?.version ?? "";
-      this.definir(automatica ? { status: "baixando", versao } : { status: "manual", versao });
+      // Uma nova verificação não desfaz o que já está pronto para instalar.
+      if (this.estadoAtual.status === "pronta" && this.estadoAtual.versao === versao) return;
+      this.definir(automatica ? { status: "baixando", versao, progresso: 0 } : { status: "manual", versao });
+    });
+    atualizador.on("download-progress", (info) => {
+      if (this.estadoAtual.status !== "baixando") return;
+      const progresso = Math.min(100, Math.max(0, Math.floor(info?.percent ?? 0)));
+      if (progresso !== this.estadoAtual.progresso) this.definir({ ...this.estadoAtual, progresso });
     });
     atualizador.on("update-downloaded", (info) => this.definir({ status: "pronta", versao: info?.version ?? "" }));
     atualizador.on("error", () => {
-      // Sem isso o aviso "Baixando..." ficaria preso até a próxima verificação.
-      if (this.estadoAtual.status === "baixando") this.definir({ status: "nenhuma" });
+      // Sem isso o "Baixando..." ficaria preso até a próxima verificação.
+      if (this.estadoAtual.status === "baixando") this.definir({ status: "falhou", versao: this.estadoAtual.versao });
       this.registrarErro("Falha ao verificar atualização.");
     });
   }
@@ -63,7 +70,7 @@ export class GerenteDeAtualizacao {
     this.temporizador = null;
   }
 
-  private async verificar(): Promise<void> {
+  async verificar(): Promise<void> {
     try {
       await this.atualizador.checkForUpdates();
     } catch {

@@ -43,7 +43,7 @@
   <path d="M242 275h28" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
   <ellipse cx="146" cy="304" rx="22" ry="14" fill="#FF8FA3" opacity=".6" filter="url(#mc-fSuave)"/>
   <ellipse cx="366" cy="304" rx="22" ry="14" fill="#FF8FA3" opacity=".6" filter="url(#mc-fSuave)"/>
-  <path d="M108 176C100 90 160 22 252 20C330 18 396 44 428 98C446 128 458 176 460 226C446 196 428 156 410 132C402 124 398 130 398 142C400 156 402 168 402 180Z" fill="url(#mc-gTouca)"/>
+  <g class="m-touca"><path d="M108 176C100 90 160 22 252 20C330 18 396 44 428 98C446 128 458 176 460 226C446 196 428 156 410 132C402 124 398 130 398 142C400 156 402 168 402 180Z" fill="url(#mc-gTouca)"/>
   <path d="M414 132C424 150 438 186 452 214" fill="none" stroke="#23266F" stroke-width="9" stroke-linecap="round" opacity=".4" filter="url(#mc-fSuave)"/>
   <path d="M398 140c0-8 4-12 10-8" fill="none" stroke="#23266F" stroke-width="8" stroke-linecap="round" opacity=".5" filter="url(#mc-fSuave)"/>
   <path d="M122 150C128 84 184 46 252 44c58 0 106 14 142 46" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="12" stroke-linecap="round" filter="url(#mc-fSuave)"/>
@@ -53,7 +53,15 @@
   <path d="M116 176Q256 82 396 176" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8" filter="url(#mc-fSuave)"/>
   <g class="m-pompom"><g fill="#A9A5E0" opacity=".6" transform="translate(0 6)"><circle cx="479.0" cy="238.0" r="14.0"/><circle cx="476.0" cy="248.3" r="14.0"/><circle cx="467.9" cy="255.3" r="14.0"/><circle cx="457.3" cy="256.8" r="14.0"/><circle cx="447.6" cy="252.4" r="14.0"/><circle cx="441.8" cy="243.4" r="14.0"/><circle cx="441.8" cy="232.6" r="14.0"/><circle cx="447.6" cy="223.6" r="14.0"/><circle cx="457.3" cy="219.2" r="14.0"/><circle cx="467.9" cy="220.7" r="14.0"/><circle cx="476.0" cy="227.7" r="14.0"/><circle cx="460" cy="238" r="26"/></g>
   <g fill="url(#mc-gFelpa)"><circle cx="479.0" cy="238.0" r="14.0"/><circle cx="476.0" cy="248.3" r="14.6"/><circle cx="467.9" cy="255.3" r="12.9"/><circle cx="457.3" cy="256.8" r="15.4"/><circle cx="447.6" cy="252.4" r="12.6"/><circle cx="441.8" cy="243.4" r="15.1"/><circle cx="441.8" cy="232.6" r="13.3"/><circle cx="447.6" cy="223.6" r="14.1"/><circle cx="457.3" cy="219.2" r="14.5"/><circle cx="467.9" cy="220.7" r="13.0"/><circle cx="476.0" cy="227.7" r="15.3"/><circle cx="460" cy="238" r="26"/></g>
-  <ellipse cx="451" cy="228" rx="12" ry="8" fill="#fff" opacity=".9"/></g></g><g class="m-zzz" fill="#0E7FD0" font-family="Georgia,serif" font-weight="700">
+  <ellipse cx="451" cy="228" rx="12" ry="8" fill="#fff" opacity=".9"/></g></g><g class="m-manutencao">
+  <path d="M112 176C116 82 178 40 256 40s140 42 144 136z" fill="#F7B500"/>
+  <path d="M150 112c24-36 58-54 94-56" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
+  <path d="M230 44h52l6 130h-64z" fill="#FFCB2E"/>
+  <rect x="84" y="164" width="344" height="30" rx="15" fill="#E79B00"/>
+  <g class="m-chave"><g transform="translate(420 356) rotate(35)">
+    <rect x="-14" y="-20" width="28" height="140" rx="14" fill="#AEB8C6"/>
+    <path d="M-40-60a44 44 0 1 0 80 0l-22 4v30h-36v-30z" fill="#C9D2DE"/>
+  </g></g></g></g><g class="m-zzz" fill="#0E7FD0" font-family="Georgia,serif" font-weight="700">
     <text class="m-z m-z1" x="486" y="150" font-size="52">Z</text>
     <text class="m-z m-z2" x="486" y="150" font-size="52">Z</text>
     <text class="m-z m-z3" x="486" y="150" font-size="52">Z</text></g></svg>

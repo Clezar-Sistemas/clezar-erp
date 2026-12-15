@@ -8,9 +8,13 @@ const aoChegarEventoDeWhatsapp = (_evento: unknown, evento: EventoDeWhatsapp) =>
 };
 
 const bridge: ClezarBridge = {
-  versao: process.env["npm_package_version"] ?? "",
+  app: {
+    versao: () => ipcRenderer.invoke("app:versao"),
+  },
+  janela: {
+    tema: (tema) => ipcRenderer.invoke("janela:tema", tema),
+  },
   servidor: {
-    definir: (url) => ipcRenderer.invoke("servidor:definir", url),
     disponivel: () => ipcRenderer.invoke("servidor:disponivel"),
     versao: () => ipcRenderer.invoke("servidor:versao"),
     baixarNovaVersao: () => ipcRenderer.invoke("servidor:baixar"),
@@ -56,6 +60,7 @@ const bridge: ClezarBridge = {
   atualizacao: {
     estado: () => ipcRenderer.invoke("atualizacao:estado"),
     instalar: () => ipcRenderer.invoke("atualizacao:instalar"),
+    verificar: () => ipcRenderer.invoke("atualizacao:verificar"),
     aoMudar: (ouvinte) => {
       const tratador = (_evento: unknown, estado: EstadoAtualizacao) => ouvinte(estado);
       ipcRenderer.on("atualizacao:mudou", tratador);
