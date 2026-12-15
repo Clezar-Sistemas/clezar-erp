@@ -4,7 +4,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ClezarERP.Application.Identidade.Administracao;
 using ClezarERP.Application.Identidade.Auth;
+using ClezarERP.Domain.Entities.Identidade;
 using ClezarERP.Tests.Infra;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 
@@ -64,6 +68,32 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
             U("/api/auth/trocar-senha"), new { senhaAtual = ApiFactory.AdminSenhaInicial, novaSenha = Senha });
         troca.EnsureSuccessStatusCode();
         return Como((await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!.AccessToken);
+    }
+
+    [Fact]
+    public async Task Login_regrava_a_senha_quando_o_hash_foi_feito_com_menos_voltas_que_o_atual()
+    {
+        var admin = await AdminAsync();
+        var empresa = await CriarEmpresaAsync(admin, "Voltas da senha");
+        var login = await CriarUsuarioAsync(admin, empresa.Id);
+
+        string antigo;
+        await using (var db = postgres.CriarContextoDaEmpresa(null))
+        {
+            var usuario = await db.Usuarios.SingleAsync(u => u.Login == login);
+            antigo = new PasswordHasher<Usuario>(Options.Create(new PasswordHasherOptions { IterationCount = ApiFactory.IteracoesDaSenha / 2 })).HashPassword(usuario, "Temporaria-789");
+            usuario.SenhaHash = antigo;
+            await db.SaveChangesAsync();
+        }
+
+        await LoginOkAsync(login, "Temporaria-789"); // o hash antigo ainda vale
+
+        await using var depois = postgres.CriarContextoDaEmpresa(null);
+        var novo = (await depois.Usuarios.AsNoTracking().SingleAsync(u => u.Login == login)).SenhaHash;
+        Assert.NotEqual(antigo, novo);
+        // O hash novo tem as voltas configuradas: com elas, o Identity não pede nova regravação.
+        var usuarioDoBanco = new Usuario { Login = login, Nome = "x", SenhaHash = novo };
+        Assert.Equal(PasswordVerificationResult.Success, new PasswordHasher<Usuario>(Options.Create(new PasswordHasherOptions { IterationCount = ApiFactory.IteracoesDaSenha })).VerifyHashedPassword(usuarioDoBanco, novo, "Temporaria-789"));
     }
 
     private async Task<EmpresaDto> CriarEmpresaAsync(HttpClient admin, string nome)

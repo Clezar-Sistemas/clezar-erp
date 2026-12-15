@@ -218,6 +218,10 @@ internal static class ServicosDaAplicacao
             });
         services.AddAuthorization(options => options.Configurar());
 
+        // PBKDF2-HMAC-SHA512 com 210 mil voltas (o mínimo do OWASP para ele; o padrão do Identity é 100 mil). O hash guarda a conta de voltas
+        // com que foi feito: senhas antigas continuam valendo e são regravadas no próximo login (AuthService).
+        services.Configure<PasswordHasherOptions>(o => o.IterationCount = configuration.GetValue("Seguranca:IteracoesDaSenha", 210_000));
+
         var limiteAuth = configuration.GetValue("RateLimit:Auth:PorMinuto", 10);
         services.AddRateLimiter(options =>
         {
