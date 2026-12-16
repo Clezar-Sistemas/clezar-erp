@@ -25,6 +25,7 @@ const bridge: ClezarBridge = {
     selecionarEmpresa: (id) => ipcRenderer.invoke("sessao:selecionar-empresa", id),
     trocarSenha: (atual, nova) => ipcRenderer.invoke("sessao:trocar-senha", atual, nova),
     sair: () => ipcRenderer.invoke("sessao:sair"),
+    recarregar: () => ipcRenderer.invoke("sessao:recarregar"),
     aoMudar: (ouvinte) => {
       const tratador = (_evento: unknown, estado: EstadoSessao) => ouvinte(estado);
       ipcRenderer.on("sessao:mudou", tratador);

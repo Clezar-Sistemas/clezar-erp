@@ -141,7 +141,7 @@ export function CalendarioDeEntregas() {
         {visao === "semana" ? (
           <SemanaDeEntregas inicio={semana} hoje={hoje} selecionado={selecionado} doDia={doDia} aoSelecionar={setSelecionado} aoAbrir={setAberta} aoCriar={abrirMenu} rolagem={rolarSemana} />
         ) : (
-        <div className="flex flex-col gap-1 [--linha:clamp(3.5rem,calc((100vh-28rem)/5),8rem)]">
+        <div className="flex flex-col gap-1 [--linha:clamp(3.5rem,calc((100vh-19.5rem)/5),8rem)]">
         <div className="grid grid-cols-7 gap-1 px-0.5">
           {DIAS_DA_SEMANA.map((nome) => (
             <span key={nome} className="py-1 text-center text-xs text-suave">
@@ -149,7 +149,7 @@ export function CalendarioDeEntregas() {
             </span>
           ))}
         </div>
-        <div ref={rolarMes} className="relative grid h-[calc(var(--linha)*5+1.25rem)] grid-cols-7 content-start gap-1 overflow-y-auto overscroll-contain p-0.5 [overflow-anchor:none] [scrollbar-width:none]">
+        <div ref={rolarMes} className="relative grid h-[calc(var(--linha)*5+1.25rem)] grid-cols-7 content-start gap-1 overflow-y-auto overscroll-contain p-0.5 [overflow-anchor:none]">
           {dias.map((d, i) => {
             const itens = doDia.get(d.iso) ?? [];
             const pontos = pontosDoDia(itens);

@@ -15,12 +15,14 @@ interface Props<T> {
   vazio: string;
   /** O conteúdo de cada linha. */
   linha: (item: T) => ReactNode;
-  /** A consulta do registro (um diálogo sobre a conversa). */
-  detalhe: (id: string | null, aoFechar: () => void, aoMudar: () => void) => ReactNode;
+  /** A consulta do registro (um diálogo sobre a tela). */
+  detalhe?: (id: string | null, aoFechar: () => void, aoMudar: () => void) => ReactNode;
+  /** Para o registro sem diálogo de consulta: o que o clique na linha faz. */
+  aoEscolher?: (item: T) => void;
 }
 
 /** Os registros do contato num módulo: cada linha abre a consulta dele. */
-export function ListaDoContato<T extends { id: string }>({ carregar, raiz, vazio, linha, detalhe }: Props<T>) {
+export function ListaDoContato<T extends { id: string }>({ carregar, raiz, vazio, linha, detalhe, aoEscolher }: Props<T>) {
   const [pagina, setPagina] = useState<PaginaGrid<T> | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function ListaDoContato<T extends { id: string }>({ carregar, raiz, vazio
       <ul className="flex flex-col gap-2">
         {pagina.itens.map((item) => (
           <li key={item.id}>
-            <button type="button" className="flex w-full flex-col gap-1 rounded-lg border border-borda bg-cartao p-3 text-left text-sm hover:bg-realce" onClick={() => setAberto(item.id)}>
+            <button type="button" className="flex w-full flex-col gap-1 rounded-lg border border-borda bg-cartao p-3 text-left text-sm hover:bg-realce" onClick={() => (aoEscolher ? aoEscolher(item) : setAberto(item.id))}>
               {linha(item)}
             </button>
           </li>
@@ -63,7 +65,7 @@ export function ListaDoContato<T extends { id: string }>({ carregar, raiz, vazio
           Mostrando {pagina.itens.length} de {pagina.total}.
         </p>
       )}
-      {detalhe(aberto, () => setAberto(null), recarregar)}
+      {detalhe?.(aberto, () => setAberto(null), recarregar)}
     </>
   );
 }

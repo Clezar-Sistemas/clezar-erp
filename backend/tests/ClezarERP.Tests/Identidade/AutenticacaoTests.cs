@@ -266,6 +266,48 @@ public sealed class AutenticacaoTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Trocar_a_propria_senha_mantem_a_empresa_em_que_se_estava()
+    {
+        var admin = await AdminAsync();
+        var a = await CriarEmpresaAsync(admin, $"Empresa A {Guid.NewGuid():N}");
+        var b = await CriarEmpresaAsync(admin, $"Empresa B {Guid.NewGuid():N}");
+        var inicial = await LoginOkAsync(await CriarUsuarioAsync(admin, a.Id, b.Id), "Temporaria-789");
+        async Task<SessaoAutenticada> PostarAsync(string token, string caminho, object corpo)
+        {
+            var resposta = await Como(token).PostAsJsonAsync(U(caminho), corpo);
+            resposta.EnsureSuccessStatusCode();
+            return (await resposta.Content.ReadFromJsonAsync<SessaoAutenticada>())!;
+        }
+
+        // Com a senha temporária não se escolhe empresa: primeiro a troca obrigatória.
+        var liberada = await PostarAsync(inicial.AccessToken, "/api/auth/trocar-senha", new { senhaAtual = "Temporaria-789", novaSenha = Senha });
+        var naB = await PostarAsync(liberada.AccessToken, "/api/auth/empresa", new { empresaId = b.Id });
+
+        var troca = await Como(naB.AccessToken).PostAsJsonAsync(U("/api/auth/trocar-senha"), new { senhaAtual = Senha, novaSenha = "Mais-Uma-Senha-123" });
+
+        troca.EnsureSuccessStatusCode();
+        Assert.Equal(b.Id, (await troca.Content.ReadFromJsonAsync<SessaoAutenticada>())!.EmpresaAtivaId);
+    }
+
+    [Fact]
+    public async Task Administrador_redefine_a_senha_que_derruba_a_sessao_e_obriga_a_troca()
+    {
+        var admin = await AdminAsync();
+        var login = await CriarUsuarioAsync(admin, (await CriarEmpresaAsync(admin, $"Empresa {Guid.NewGuid():N}")).Id);
+        var antiga = await LoginOkAsync(login, "Temporaria-789");
+        var pagina = await admin.GetFromJsonAsync<System.Text.Json.JsonElement>(U($"/api/administracao/usuarios?busca={login}"));
+        var id = pagina.GetProperty("itens")[0].GetProperty("id").GetGuid();
+        var caminho = U($"/api/administracao/usuarios/{id}/senha-temporaria");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync(caminho, new { senhaTemporaria = "curta" })).StatusCode);
+        (await admin.PostAsJsonAsync(caminho, new { senhaTemporaria = "Redefinida-456" })).EnsureSuccessStatusCode();
+
+        var renovacao = await _http.PostAsJsonAsync(U("/api/auth/refresh"), new { refreshToken = antiga.RefreshToken });
+        Assert.Equal(HttpStatusCode.Unauthorized, renovacao.StatusCode);
+        Assert.True((await LoginOkAsync(login, "Redefinida-456")).DeveTrocarSenha);
+    }
+
+    [Fact]
     public async Task Usuario_nao_troca_para_empresa_sem_vinculo()
     {
         var admin = await AdminAsync();

@@ -19,6 +19,8 @@ public sealed class PoliticasDeAcessoTests(PostgresFixture postgres)
         ["/api/auth/trocar-senha"] = PoliticasDeSeguranca.ApenasAutenticado,
         // Escolhas pessoais (atalhos de teclado): seguem o usuário, em qualquer empresa.
         ["/api/conta/atalhos"] = PoliticasDeSeguranca.ApenasAutenticado,
+        // A foto da conta, como os atalhos: é do usuário.
+        ["/api/conta/foto"] = PoliticasDeSeguranca.ApenasAutenticado,
         // Troca de empresa: autenticado e sem pendência de senha, mas ainda sem empresa na sessão (é aqui que ela é escolhida).
         ["/api/auth/empresa"] = null,
     };

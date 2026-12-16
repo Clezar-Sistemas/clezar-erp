@@ -89,14 +89,14 @@ export const MODULOS: Modulo[] = [
       { id: "estoque/marcas", rotulo: "Marcas", disponivel: true, icone: "marca" },
     ],
     operacoes: [
+      { id: "estoque/inventario", rotulo: "Ajustar estoque", disponivel: true, icone: "caixa" },
       { id: "estoque/editar-produtos-em-lote", rotulo: "Editar produtos em lote", disponivel: true, icone: "produto" },
       { id: "estoque/gerar-catalogo", rotulo: "Gerar catálogo", disponivel: true, icone: "documento" },
       { id: "estoque/criar-produtos-em-lote", rotulo: "Criar produtos em lote", disponivel: true, icone: "produto" },
     ],
     registros: [
-      { id: "estoque/saldos", rotulo: "Saldo de estoque", disponivel: true, icone: "caixa" },
+      { id: "estoque/saldos", rotulo: "Inventário", disponivel: true, icone: "caixa" },
       { id: "estoque/movimentacoes", rotulo: "Movimentações de estoque", disponivel: true, icone: "documento" },
-      { id: "estoque/inventario", rotulo: "Inventário", disponivel: true, icone: "caixa" },
     ],
   }),
   modulo("financeiro", "Financeiro", {

@@ -37,6 +37,14 @@ export async function atualizarUsuario(id: string, pedido: PedidoDeUsuario): Pro
   return data ? { ok: true, registro: data } : paraResultadoDoSalvar(response.status, error as CorpoDeErro);
 }
 
+/** A senha nova é temporária: o usuário a troca ao entrar, e as sessões abertas caem. Devolve a mensagem de erro, se houver. */
+export async function redefinirSenhaDoUsuario(id: string, senhaTemporaria: string): Promise<string | null> {
+  const { error, response } = await clienteApi().POST("/api/administracao/usuarios/{id}/senha-temporaria", { params: { path: { id } }, body: { senhaTemporaria } });
+  if (response.ok) return null;
+  const erro = error as CorpoDeErro;
+  return Object.values(erro?.errors ?? {})[0]?.[0] ?? erro?.title ?? "Não foi possível redefinir a senha.";
+}
+
 export async function alterarSituacaoDoUsuario(id: string, ativo: boolean): Promise<boolean> {
   const caminho = ativo ? "/api/administracao/usuarios/{id}/reativar" : "/api/administracao/usuarios/{id}/desativar";
   const { response } = await clienteApi().POST(caminho, { params: { path: { id } } });

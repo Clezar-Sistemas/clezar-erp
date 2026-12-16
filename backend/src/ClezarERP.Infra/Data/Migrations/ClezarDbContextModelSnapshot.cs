@@ -3153,6 +3153,11 @@ namespace ClezarERP.Infra.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("deve_trocar_senha");
 
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("foto_chave");
+
                     b.Property<string>("Login")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -3325,6 +3330,11 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
+
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("foto_chave");
 
                     b.Property<double?>("Latitude")
                         .HasColumnType("double precision")

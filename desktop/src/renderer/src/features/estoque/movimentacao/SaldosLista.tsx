@@ -135,7 +135,9 @@ export function SaldosLista() {
   return (
     <>
       <TelaDeListagem
-        nome="Saldo de estoque"
+        nome="Inventário"
+        // A chave antiga, para as visões já salvas neste computador continuarem valendo.
+        chave="saldo-de-estoque"
         colunas={colunas}
         carregar={carregarSaldos}
         idDaLinha={(s) => s.produtoId}

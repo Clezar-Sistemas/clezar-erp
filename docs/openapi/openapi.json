@@ -314,6 +314,82 @@
         }
       }
     },
+    "/api/conta/foto": {
+      "put": {
+        "tags": [
+          "Conta"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagemRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagemRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDoUsuarioDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDoUsuarioDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDoUsuarioDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Conta"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDoUsuarioDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDoUsuarioDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDoUsuarioDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/whatsapp/conversas": {
       "get": {
         "tags": [
@@ -18160,6 +18236,12 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "fotoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18278,6 +18360,12 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "foto": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18326,6 +18414,12 @@
           },
           "ativo": {
             "type": "boolean"
+          },
+          "fotoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -22184,6 +22278,20 @@
           },
           "ativo": {
             "type": "boolean"
+          }
+        }
+      },
+      "FotoDoUsuarioDto": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27447,7 +27555,8 @@
           "usuarioNome",
           "usuarioLogin",
           "empresaAtivaId",
-          "empresas"
+          "empresas",
+          "usuarioFotoUrl"
         ],
         "type": "object",
         "properties": {
@@ -27489,6 +27598,12 @@
             "items": {
               "$ref": "#/components/schemas/EmpresaResumo"
             }
+          },
+          "usuarioFotoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

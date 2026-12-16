@@ -26,7 +26,8 @@ public sealed record SessaoAutenticada(
     string UsuarioNome,
     string UsuarioLogin,
     Guid? EmpresaAtivaId,
-    IReadOnlyList<EmpresaResumo> Empresas);
+    IReadOnlyList<EmpresaResumo> Empresas,
+    string? UsuarioFotoUrl);
 
 public enum FalhaAuth
 {
@@ -57,7 +58,8 @@ public interface IAuthService
 
     Task LogoutAsync(string refreshToken, CancellationToken ct);
 
-    Task<ResultadoAuth<SessaoAutenticada>> TrocarSenhaAsync(Guid usuarioId, string senhaAtual, string novaSenha, CancellationToken ct);
+    /// <summary>A sessão nova continua na empresa em que se estava (<paramref name="empresaAtivaId"/>).</summary>
+    Task<ResultadoAuth<SessaoAutenticada>> TrocarSenhaAsync(Guid usuarioId, Guid? empresaAtivaId, string senhaAtual, string novaSenha, CancellationToken ct);
 
     Task<ResultadoAuth<SessaoAutenticada>> TrocarEmpresaAsync(Guid usuarioId, Guid empresaId, CancellationToken ct);
 }

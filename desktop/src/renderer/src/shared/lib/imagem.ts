@@ -19,6 +19,9 @@ export function reduzirFoto(arquivo: Blob, maximo = LADO_MAXIMO_DA_FOTO): Promis
   return reduzir(arquivo, maximo, "image/jpeg");
 }
 
+/** Maior lado da foto de uma pessoa (usuário, cliente): ela só aparece num círculo pequeno. */
+export const LADO_DA_FOTO_DE_PESSOA = 512;
+
 /** A logo é pequena e vai em PNG, que mantém o fundo transparente. */
 export function reduzirLogo(arquivo: Blob, maximo = 256): Promise<Blob> {
   return reduzir(arquivo, maximo, "image/png");
