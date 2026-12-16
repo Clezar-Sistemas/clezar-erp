@@ -40,6 +40,7 @@ import { linhasParaExportar } from "./exportar";
 import { useNotificarSeHouver } from "@/shared/ui/Toasts";
 import { abrirImpressao } from "@/shared/impressao/fila";
 import { PainelDeFiltros } from "./FiltrosDaGrid";
+import { BotaoAtualizar } from "./BotaoAtualizar";
 import { OpcoesDaGrid } from "./OpcoesDaGrid";
 import { RodapeDaGrid } from "./RodapeDaGrid";
 import { useCargaDaGrid } from "./useCargaDaGrid";
@@ -422,6 +423,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           />
           <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
+        <BotaoAtualizar carregando={carregando} aoAtualizar={recarregar} />
         {principal && (
           <Segmentado
             semRotulo
@@ -467,14 +469,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             aoAgrupar={agruparPor}
             configAtual={configAtual}
             aoAplicarVisao={aplicarVisao}
-            carregando={carregando}
-            aoAtualizar={recarregar}
             aoExportar={() => void exportar()}
           />
         </div>
       </div>
 
-      <div className={cn("min-h-0 flex-1 overflow-auto rounded-b-3xl px-2", carregando && pagina && "opacity-60")} aria-busy={carregando}>
+      {/* Margem, e não padding: as colunas presas param antes do padding, e o conteúdo rolado aparecia nessa fresta. */}
+      <div className={cn("mx-2 min-h-0 flex-1 overflow-auto rounded-b-3xl", carregando && pagina && "opacity-60")} aria-busy={carregando}>
         {carregando && pagina && <div role="progressbar" aria-label="Atualizando a lista" className="barra-atualizando sticky top-0 z-10" />}
         {erro ? (
           <EstadoErro
@@ -766,7 +767,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   {visiveis.map((coluna) => (
                     <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {/* O conteúdo é para ler e copiar: clicar nele não abre o registro; o resto da célula e da linha, sim. */}
-                      <span data-conteudo="" className="-m-0.5 inline-block max-w-full overflow-hidden text-ellipsis p-0.5 align-middle">
+                      {/* A folga (margem negativa e recheio) é onde cabe a caixa dos vínculos, que passa do texto e senão sairia cortada. */}
+                      <span data-conteudo="" className="-mx-1.5 -my-0.5 inline-block max-w-[calc(100%+0.75rem)] overflow-hidden text-ellipsis px-1.5 py-0.5 align-middle">
                         {coluna.celula(linha, ramo)}
                       </span>
                     </td>

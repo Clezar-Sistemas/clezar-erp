@@ -12,6 +12,7 @@ export type TipoDePreco = components["schemas"]["TipoDePreco"];
 export type BandeiraDeCartao = NonNullable<components["schemas"]["BandeiraDeCartao"]>;
 export type VendaResumo = components["schemas"]["VendaResumoDto"];
 export type Venda = components["schemas"]["VendaDto"];
+export type DocumentoDaVenda = components["schemas"]["DocumentoDaVendaDto"];
 export type PedidoDeVenda = components["schemas"]["VendaRequest"];
 export type ItemDoPedido = components["schemas"]["ItemDeVendaRequest"];
 export type PagamentoDoPedido = components["schemas"]["PagamentoDaVendaRequest"];

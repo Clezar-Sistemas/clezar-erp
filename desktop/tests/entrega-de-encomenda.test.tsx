@@ -75,12 +75,12 @@ describe("venda da entrega", () => {
   it("abre preenchida com as peças prontas e registra a entrega sem cobrar o que a encomenda já cobrou", async () => {
     abrirVenda();
 
-    expect(await screen.findByRole("heading", { name: "Entregar ENC-000001" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Fazer a venda da ENC-000001" })).toBeInTheDocument();
     expect(screen.getByLabelText("Quantidade de R1 P")).toHaveValue("3");
     expect(screen.getByLabelText("Quantidade de R1 M")).toHaveValue("2");
     expect(screen.getByLabelText("Preço de R1 P")).toBeDisabled();
-    expect(screen.getByText("Nada a cobrar nesta entrega.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Registrar entrega" }));
+    expect(screen.getByText("Nada a cobrar nesta venda.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Registrar venda" }));
 
     await waitFor(() => expect(api.entregarEncomendas).toHaveBeenCalledOnce());
     expect(api.entregarEncomendas).toHaveBeenCalledWith(
@@ -135,7 +135,7 @@ describe("entregar pelo número", () => {
   });
 
   it("tem aba própria, sem tomar a da Nova venda, igual pelos dois módulos", () => {
-    expect(tituloDaRota("vendas/entregar-encomenda/e1")).toBe("Entregar encomenda");
+    expect(tituloDaRota("vendas/entregar-encomenda/e1")).toBe("Fazer a venda da encomenda");
     expect(tipoDaRota("encomendas/entregar-encomenda/e1")).toBe(tipoDaRota("vendas/entregar-encomenda"));
     expect(tipoDaRota("vendas/entregar-encomenda")).not.toBe(tipoDaRota("vendas/vendas/nova"));
   });

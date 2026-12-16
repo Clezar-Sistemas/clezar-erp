@@ -33,6 +33,9 @@ public sealed record VendaRequest(
 /// <summary>Cancela a venda: devolve cada peça ao lugar de origem e cancela o que foi a receber (estornando o recebido na hora). O motivo é obrigatório; sem data, vale hoje.</summary>
 public sealed record CancelamentoDeVendaRequest(string Motivo, DateOnly? Data);
 
+/// <summary>A encomenda ou a ficha de onde vieram peças da venda (<c>Tipo</c> diz qual).</summary>
+public sealed record DocumentoDaVendaDto(OrigemDoItem Tipo, Guid Id, string Referencia);
+
 public sealed record VendaResumoDto(
     Guid Id,
     long Numero,
@@ -44,7 +47,8 @@ public sealed record VendaResumoDto(
     OrigemDaVenda Origem,
     int Pecas,
     decimal Total,
-    StatusDaVenda Status);
+    StatusDaVenda Status,
+    IReadOnlyList<DocumentoDaVendaDto> Documentos);
 
 public sealed record ItemDeVendaDto(
     Guid Id,

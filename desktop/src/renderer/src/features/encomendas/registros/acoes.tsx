@@ -1,7 +1,7 @@
 import type { AcaoDaGrid } from "@/shared/grid/DataGrid";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
-import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeEnviar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento, IconeImprimir, IconeLapis } from "@/shared/ui/icones";
+import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento, IconeImprimir, IconeLapis, IconeVendas } from "@/shared/ui/icones";
 import { useEntregarEncomenda } from "@/app/entrega/useEntregarEncomenda";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { desfazerProducao, iniciarProducao, obterEncomenda, registrarProducao, type Encomenda, type EncomendaResumo, type ResultadoDaEncomenda } from "./api";
@@ -71,7 +71,7 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
           { id: "pronta", rotulo: "Marcar tudo como pronto", icone: <IconeConfirmar />, tom: "sucesso" as const, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => void marcarTudoComoPronto(e) },
         ],
       }),
-      secundaria({ id: "entregar", rotulo: "Entregar", icone: <IconeEnviar />, tom: "info", indisponivelPorque: s.motivoParaNaoEntregar, aoClicar: () => void entregar(e.id) }),
+      secundaria({ id: "entregar", rotulo: "Fazer a venda", icone: <IconeVendas />, tom: "sucesso", indisponivelPorque: s.motivoParaNaoEntregar, aoClicar: () => void entregar(e.id) }),
       secundaria({ id: "editar", rotulo: "Editar", icone: <IconeLapis />, indisponivelPorque: e.status === "Cancelada" ? "A encomenda está cancelada." : e.status === "Entregue" ? "A encomenda já foi toda entregue." : undefined, aoClicar: () => abrir(e.id, "editar") }),
       secundaria({ id: "avisar", rotulo: "Avisar pelo WhatsApp", icone: <IconeWhatsapp />, indisponivelPorque: s.motivoParaNaoAvisar, aoClicar: () => abrir(e.id, "avisar") }),
       secundaria({ id: "pedido", rotulo: "Pedido em PDF", icone: <IconeImprimir />, aoClicar: () => void imprimirPedido(e.id) }),

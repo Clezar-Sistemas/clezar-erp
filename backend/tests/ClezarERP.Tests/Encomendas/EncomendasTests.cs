@@ -213,6 +213,27 @@ public sealed class EncomendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_venda_de_encomenda_aponta_o_documento_e_o_numero_dela_rastreia_o_estoque()
+    {
+        var l = await LojaAsync(_ana);
+        var encomenda = await RegistrarAsync(_ana, Pedido(l, itens: [new { skuId = l.SkuP, quantidade = 4, precoUnitario = (decimal?)null, doEstoque = true }]));
+        var entrega = await _ana.PostAsJsonAsync(U("/api/encomendas/entregas"), Entrega(l, [(ItemDe(encomenda, "P"), 4)], []));
+        Assert.True(entrega.IsSuccessStatusCode, await entrega.Content.ReadAsStringAsync());
+
+        var venda = (await CorpoAsync(await _ana.GetAsync(U("/api/vendas")))).GetProperty("itens")[0];
+        var documento = Assert.Single(venda.GetProperty("documentos").EnumerateArray());
+        Assert.Equal("Encomenda", documento.GetProperty("tipo").GetString());
+        Assert.Equal(encomenda.GetProperty("id").GetGuid(), documento.GetProperty("id").GetGuid());
+        Assert.Equal(encomenda.GetProperty("referencia").GetString(), documento.GetProperty("referencia").GetString());
+
+        var daEncomenda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas?busca={encomenda.GetProperty("referencia").GetString()}")));
+        Assert.Equal(venda.GetProperty("id").GetGuid(), Assert.Single(daEncomenda.GetProperty("itens").EnumerateArray()).GetProperty("id").GetGuid());
+
+        var movimentos = await CorpoAsync(await _ana.GetAsync(U($"/api/estoque/movimentacoes?busca={venda.GetProperty("referencia").GetString()}")));
+        Assert.Equal(-4, Assert.Single(movimentos.GetProperty("itens").EnumerateArray()).GetProperty("quantidade").GetInt32());
+    }
+
+    [Fact]
     public async Task Cancelar_a_encomenda_libera_a_peca_separada_sem_dar_entrada_em_estoque()
     {
         var l = await LojaAsync(_ana);

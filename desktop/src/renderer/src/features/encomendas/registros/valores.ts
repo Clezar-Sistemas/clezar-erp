@@ -214,7 +214,7 @@ export function situacaoDaEncomenda(e: Pick<EncomendaResumo, "status" | "pedidas
     podeVoltarParaAberta: e.status === "EmProducao" && Boolean(e.producaoIniciadaEm) && !entregues,
     motivoParaNaoIniciar: encerrada ?? semProducao ?? (e.status === "Aberta" ? undefined : "A produção já começou."),
     motivoParaNaoProduzir: encerrada ?? semProducao,
-    motivoParaNaoEntregar: encerrada ?? (prontas ? undefined : "Ainda não há peça pronta para entregar."),
+    motivoParaNaoEntregar: encerrada ?? (prontas ? undefined : "Ainda não há peça pronta para vender."),
     motivoParaNaoAvisar: encerrada ?? (prontas && e.status !== "Aberta" ? undefined : "Ainda não há o que avisar."),
     motivoParaNaoCancelar: encerrada ?? (entregues ? "Só se cancela a encomenda sem nenhuma entrega." : undefined),
   };

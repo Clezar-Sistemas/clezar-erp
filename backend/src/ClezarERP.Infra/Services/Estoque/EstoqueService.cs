@@ -81,12 +81,15 @@ public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos,
 
     private sealed record LinhaDeSaldo(Guid ProdutoId, string Referencia, string Produto, string Marca, string Grade, Guid? CategoriaId, string? ImagemChave, int Total, bool Ativo, List<SaldoDoTamanhoDto> Tamanhos);
 
-    public Task<PaginaDeResultado<MovimentacaoResumoDto>> ListarMovimentacoesAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
-        db.Movimentacoes.AsNoTracking().ListarAsync(
+    public async Task<PaginaDeResultado<MovimentacaoResumoDto>> ListarMovimentacoesAsync(ParametrosDeListagem parametros, CancellationToken ct)
+    {
+        var (origem, ajustados) = await MovimentacoesDaVenda.AplicarAsync(db, db.Movimentacoes.AsNoTracking(), parametros, ct);
+        return await origem.ListarAsync(
             MapaDeMovimentacoes,
-            parametros,
+            ajustados,
             m => new MovimentacaoResumoDto(m.Id, m.CriadoEm, m.Sku.ProdutoId, m.Sku.Produto.Referencia, m.Sku.Produto.Nome, m.Sku.Tamanho.Nome, m.Tipo, m.Quantidade, m.SaldoApos, m.Observacao),
             ct);
+    }
 
     public async Task<ResultadoDeMovimentacao> MovimentarAsync(MovimentarRequest dados, CancellationToken ct)
     {

@@ -54,9 +54,16 @@ public sealed class VendaService(
             return v => (de == null || v.Data >= de) && (ate == null || v.Data <= ate);
         });
 
+    /// <summary>A busca da lista e dos totais: além do texto, aceita o número da venda ou o da encomenda entregue.</summary>
+    private async Task<(IQueryable<Venda> Origem, ParametrosDeListagem Parametros)> BuscarAsync(ParametrosDeListagem parametros, CancellationToken ct)
+    {
+        var (origem, ajustados) = await VendasDaEncomenda.AplicarAsync(db, db.Vendas.AsNoTracking(), parametros, ct);
+        return await BuscaPorNumero.AplicarAsync(origem, ajustados, TipoDeNumeracao.Venda, ct);
+    }
+
     public async Task<PaginaDeResultado<VendaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
-        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Vendas.AsNoTracking(), parametros, TipoDeNumeracao.Venda, ct);
+        var (origem, ajustados) = await BuscarAsync(parametros, ct);
         var pagina = await origem.ListarAsync(
             Mapa,
             ajustados,
@@ -71,16 +78,18 @@ public sealed class VendaService(
                 v.Origem,
                 v.Itens.Sum(i => i.Quantidade),
                 v.Total,
-                v.Status),
+                v.Status,
+                new List<DocumentoDaVendaDto>()),
             ct);
 
         // A referência (VEN-000001) é só apresentação: monta-se depois da consulta, como nas contas.
-        return new PaginaDeResultado<VendaResumoDto>([.. pagina.Itens.Select(v => v with { Referencia = Referenciar(v.Numero) })], pagina.Total);
+        var documentos = await DocumentosDasVendas.ObterAsync(db, [.. pagina.Itens.Select(v => v.Id)], ct);
+        return new PaginaDeResultado<VendaResumoDto>([.. pagina.Itens.Select(v => v with { Referencia = Referenciar(v.Numero), Documentos = [.. documentos[v.Id]] })], pagina.Total);
     }
 
     public async Task<TotaisDeVendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
     {
-        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Vendas.AsNoTracking(), parametros, TipoDeNumeracao.Venda, ct);
+        var (origem, ajustados) = await BuscarAsync(parametros, ct);
         var filtradas = origem.Filtrar(Mapa, ajustados);
 
         // Uma consulta por total: cada uma é uma soma simples no banco.

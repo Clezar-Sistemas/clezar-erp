@@ -13241,6 +13241,12 @@ export interface components {
             /** Format: double */
             saldoAcumulado: number | string;
         };
+        DocumentoDaVendaDto: {
+            tipo: components["schemas"]["OrigemDoItem"];
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+        };
         EdicaoDeEncomendaRequest: {
             /** Format: uuid */
             clienteId: string;
@@ -15178,6 +15184,7 @@ export interface components {
             /** Format: double */
             total: number | string;
             status: components["schemas"]["StatusDaVenda"];
+            documentos: components["schemas"]["DocumentoDaVendaDto"][];
         };
         VendasDoClienteDto: {
             /** Format: uuid */

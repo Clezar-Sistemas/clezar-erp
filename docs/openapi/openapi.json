@@ -20556,6 +20556,26 @@
           }
         }
       },
+      "DocumentoDaVendaDto": {
+        "required": [
+          "tipo",
+          "id",
+          "referencia"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/OrigemDoItem"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referencia": {
+            "type": "string"
+          }
+        }
+      },
       "EdicaoDeEncomendaRequest": {
         "required": [
           "clienteId",
@@ -28676,7 +28696,8 @@
           "origem",
           "pecas",
           "total",
-          "status"
+          "status",
+          "documentos"
         ],
         "type": "object",
         "properties": {
@@ -28737,6 +28758,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/StatusDaVenda"
+          },
+          "documentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDaVendaDto"
+            }
           }
         }
       },

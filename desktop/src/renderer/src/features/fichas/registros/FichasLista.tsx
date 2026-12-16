@@ -3,6 +3,8 @@ import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { IconeAbrir, IconeConfirmar, IconeDocumento, IconeImprimir, IconeInativar, IconeLapis } from "@/shared/ui/icones";
+import { VinculoDePessoa } from "@/app/VinculoDePessoa";
+import { VinculoDeRastreio } from "@/app/VinculoDeRastreio";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
@@ -25,9 +27,9 @@ const SITUACOES = [{ valor: "atrasada", rotulo: "Atrasadas", tom: "perigo" as co
 const COLUNAS: ColunaGrid<FichaResumo>[] = [
   { id: "numero", titulo: "Número", celula: (f) => f.referencia, larguraPadrao: 120, ordenavel: true },
   { id: "envio", titulo: "Envio", celula: (f) => formatarData(f.dataDeEnvio), larguraPadrao: 120, ordenavel: true, filtro: { tipo: "periodo" } },
-  { id: "revendedor", titulo: "Revendedor", celula: (f) => f.revendedor, larguraPadrao: 240, ordenavel: true },
+  { id: "revendedor", titulo: "Revendedor", celula: (f) => <VinculoDePessoa nome={f.revendedor} revendedorId={f.revendedorId} />, larguraPadrao: 240, ordenavel: true },
   { id: "prazo", titulo: "Prazo de acerto", celula: (f) => (f.prazoDeAcerto ? formatarData(f.prazoDeAcerto) : "—"), larguraPadrao: 140, ordenavel: true, filtro: { tipo: "periodo" } },
-  { id: "emPoder", titulo: "Com o revendedor", celula: (f) => `${Number(f.emPoder)} de ${Number(f.enviadas)}`, larguraPadrao: 150, alinharDireita: true },
+  { id: "emPoder", titulo: "Com o revendedor", celula: (f) => <VinculoDeRastreio destino="estoque" referencia={f.referencia}>{`${Number(f.emPoder)} de ${Number(f.enviadas)}`}</VinculoDeRastreio>, larguraPadrao: 150, alinharDireita: true },
   { id: "valor", titulo: "Valor no atacado", celula: (f) => emReais(f.valorEmPoder), larguraPadrao: 150, alinharDireita: true },
   {
     id: "status",
