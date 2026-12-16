@@ -15,7 +15,7 @@ export interface FiltroDaAuditoria {
 export const TAMANHO_DA_PAGINA = 25;
 
 export async function listarAuditoria(filtro: FiltroDaAuditoria): Promise<{ itens: RegistroDeAuditoria[]; total: number } | null> {
-  const { data } = await clienteApi().GET("/api/auditoria", {
+  const { data } = await clienteApi().GET("/api/administracao/auditoria", {
     params: {
       query: {
         Entidade: filtro.entidade || undefined,
@@ -32,6 +32,6 @@ export async function listarAuditoria(filtro: FiltroDaAuditoria): Promise<{ iten
 }
 
 export async function listarEntidadesAuditadas(): Promise<string[]> {
-  const { data } = await clienteApi().GET("/api/auditoria/entidades");
+  const { data } = await clienteApi().GET("/api/administracao/auditoria/entidades");
   return data ?? [];
 }

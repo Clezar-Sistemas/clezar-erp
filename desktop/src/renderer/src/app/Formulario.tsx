@@ -33,6 +33,7 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
+    if (enviando) return;
     const invalido = validar?.(valores) ?? null;
     if (invalido) {
       notificar({ tipo: "erro", texto: invalido });
@@ -48,7 +49,7 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
     <main className="relative isolate flex h-full items-center justify-center p-6">
       <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
-      <ToggleTema className="absolute right-4 top-4" />
+      <ToggleTema className="canto-da-janela absolute top-4" />
       <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
           <Marca className="text-3xl" />
@@ -65,7 +66,7 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
                   id={campo.nome}
                   autoComplete={campo.autoComplete}
                   autoFocus={indice === 0}
-                  disabled={enviando}
+                  readOnly={enviando}
                   value={valores[campo.nome] ?? ""}
                   onChange={(e) => setValores((v) => ({ ...v, [campo.nome]: e.target.value }))}
                 />
@@ -76,15 +77,23 @@ export function Formulario({ titulo, descricao, campos, acao, aoEnviar, rodape, 
                   type="text"
                   autoComplete={campo.autoComplete}
                   autoFocus={indice === 0}
-                  disabled={enviando}
+                  readOnly={enviando}
                   value={valores[campo.nome] ?? ""}
                   onChange={(e) => setValores((v) => ({ ...v, [campo.nome]: e.target.value }))}
                 />
               )}
             </div>
           ))}
-          <Button type="submit" className="h-11" disabled={enviando}>
-            {enviando ? "Aguarde..." : acao}
+          <Button type="submit" className="h-11" ocupado={enviando}>
+            {/* Os dois textos ocupam o mesmo lugar: o botão não muda de tamanho ao trocar. */}
+            <span className="inline-grid">
+              <span aria-hidden={enviando} className={enviando ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>
+                {acao}
+              </span>
+              <span aria-hidden={!enviando} className={enviando ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}>
+                Aguarde...
+              </span>
+            </span>
           </Button>
         </form>
         {rodape && <div className="mt-4 text-center text-sm">{rodape}</div>}

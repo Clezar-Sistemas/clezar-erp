@@ -8,7 +8,7 @@ Servidor Debian, gerido pelo Portainer, acessível só pelo Tailscale em `https:
 git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
 ```
 
-O workflow `imagens` publica `clezarerp-api` e `clezarerp-db` no GHCR (o worker do WhatsApp tem repositório e versão próprios, [ADR 0030](adr/0030-worker-do-whatsapp-em-repositorio-proprio.md)). O servidor precisa ter a mesma arquitetura do CI (x86-64).
+O workflow `imagens` publica `clezarerp-api` e `clezarerp-db` no GHCR, e o app desktop como GitHub Release (o worker do WhatsApp tem repositório e stack próprios, [ADR 0031](adr/0031-worker-do-whatsapp-central.md)). O servidor precisa ter a mesma arquitetura do CI (x86-64).
 
 ## 2. Servidor
 
@@ -44,7 +44,7 @@ Alguns roteadores descartam respostas de DNS que apontam para faixas privadas. S
 ## 4. Portainer
 
 1. Em **Registries**, cadastre `ghcr.io` com um token do GitHub com `read:packages`.
-2. **Stacks → Add stack → Repository**, com o nome `clezar-erp`, a URL do repositório, um token de leitura, e o caminho `infra/compose.yaml`.
+2. **Stacks → Add stack → Repository**, com o nome `clezar-erp`, a URL do repositório, um token de leitura, o caminho `infra/compose.yaml` e, em **Repository reference**, `refs/heads/main` (vazio, o Portainer usaria a branch padrão, que é a `develop`).
 3. Preencha as variáveis e guarde uma cópia num cofre de senhas:
 
 | Variável | Valor |
@@ -65,18 +65,21 @@ Opcionais, com o padrão entre parênteses:
 | `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
 | `APP_VERSAO_MINIMA` (vazio) | app desktop mais antigo que isto (ex.: `0.2.0`) fica bloqueado |
 | `APP_LINK_DOWNLOAD` (vazio) | endereço `https` que o botão de baixar abre |
-| `APP_IMAGEM_VERSAO` (`latest`) | qual imagem dos instaladores do app a stack publica em `/updates` |
 | `BACKUP_MANTER` (`14`) | quantos backups de antes da subida ficam guardados |
 | `PULL_POLICY` (`always`) | `always` baixa as imagens a cada subida |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
 | `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
-| `PASTA_UPDATES` (`/srv/clezar-erp/updates`) | instaladores para a atualização do desktop |
-| `WHATSAPP_WORKER_MEMORIA` (`1536m`) | limite de memória do worker |
-| `WHATSAPP_WORKER_IMAGEM` (`ghcr.io/charlesclezar/whatsapp-worker:1.0.0`) | versão do worker |
+| `REDE_DO_WHATSAPP` (`interna`) | rede Docker compartilhada com o worker do WhatsApp |
 | `ARMAZENAMENTO_PROVEDOR` e `R2_*` | R2 por variável, em vez de cadastrar na Administração |
 
-Para o worker do WhatsApp: `COMPOSE_PROFILES=whatsapp`, `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO`.
+Antes de subir a stack, crie a rede compartilhada com o worker do WhatsApp (uma vez, mesmo sem usar o WhatsApp):
+
+```bash
+docker network create interna
+```
+
+Para ligar o WhatsApp, suba a stack do worker na mesma rede (README do [whatsapp-worker](https://github.com/CharlesClezar/whatsapp-worker)), cadastre o ERP no painel dele com o endereço de retorno `http://clezarerp-api:8080` e preencha aqui `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO` com a chave que o painel mostrou. Vindo do worker antigo: em cada número, **Desconectar** e depois **Conectar** (o QR é lido de novo), e apague o volume `clezar-erp_whatsapp_sessoes`, que ainda dá acesso às contas.
 
 4. Depois de subir, `https://erp.seudominio.com.br/health/ready` deve responder num computador com Tailscale. O primeiro certificado pode levar um ou dois minutos.
 
@@ -91,23 +94,16 @@ Detalhes e restauração em [backup.md](backup.md).
 
 ## 6. Atualizar
 
-Cada push na `main` publica as imagens (`latest` e `sha-<commit>`) e atualiza o servidor sozinho. Antes das migrations, o passo `backup` copia o banco e a pasta `dados` para o volume `backups` (os 14 mais recentes); se falhar, a atualização para.
+Só o que entra na `main` é publicado (o trabalho do dia fica na `develop`). Cada push na `main` publica as imagens (`latest` e `sha-<commit>`) e atualiza o servidor sozinho. Antes das migrations, o passo `backup` copia o banco e a pasta `dados` para o volume `backups` (os 14 mais recentes); se falhar, a atualização para.
 
 Configure uma vez:
 
 1. **Portainer → stack:** `VERSAO=latest`, ligue **Create a Webhook** e copie o endereço.
-2. **GitHub → repositório → Settings → Secrets and variables → Actions:** `PORTAINER_WEBHOOK`.
-3. **No Mac, o executor** (ADR 0029): baixe em *Settings → Actions → Runners → New self-hosted runner*, registre com a etiqueta `mac-clezar` e instale como serviço:
+2. **Tailscale → Access controls:** acrescente `"tagOwners": { "tag:ci": ["autogroup:admin"] }`.
+3. **Tailscale → Settings → OAuth clients:** crie um com a permissão **Auth Keys** (write) e a tag `tag:ci`.
+4. **GitHub → repositório → Settings → Secrets and variables → Actions:** `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` e `PORTAINER_WEBHOOK`.
 
-```bash
-./config.sh --url https://github.com/<organização>/<repositório> --token <token da tela> --labels mac-clezar
-```
-
-```bash
-./svc.sh install && ./svc.sh start
-```
-
-Sem o segredo, as imagens são publicadas e o servidor não é tocado. Com o Mac desligado, o merge fica na fila.
+Sem os três segredos, as imagens são publicadas e o servidor não é tocado.
 
 **Voltar atrás:** troque `VERSAO` pelo `sha-<commit>` anterior (ou uma versão `servidor-v*`) e atualize a stack. Se a versão nova mudou o banco, restaure também o backup:
 
@@ -119,7 +115,7 @@ Use `scripts/restaurar-backup.sh db <arquivo>` com a API parada ([backup.md](bac
 
 ### Publicar a partir do Mac
 
-Faz o mesmo sem o GitHub Actions (por exemplo, com os minutos do mês esgotados) e é o único caminho que publica o app. Precisa do Docker aberto, da rede Tailscale e da `main` limpa e igual à do GitHub.
+Faz o mesmo sem o GitHub Actions (por exemplo, se ele estiver fora do ar ou, com o repositório privado, sem minutos). Precisa do Docker aberto, da rede Tailscale e da `main` limpa e igual à do GitHub.
 
 Uma vez: dê ao `gh` o envio de pacotes e guarde o endereço do webhook (**Copy link** na stack).
 
@@ -139,7 +135,7 @@ scripts/publicar.sh
 
 ## 7. Aplicativo
 
-Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorPadrao` em `desktop/src/main/servidor.ts`; outro endereço no build com `MAIN_VITE_SERVIDOR_PADRAO`, ou em "trocar servidor" no app).
+Gere a versão e publique o instalador como em [desktop-release.md](desktop-release.md). Em cada computador, instale: o app já abre apontado para a produção (`servidorDoApp` em `desktop/src/main/servidor.ts`). O usuário não vê nem troca o endereço; para outro, gere o build com `MAIN_VITE_SERVIDOR_PADRAO`.
 
 ## 8. Dados
 

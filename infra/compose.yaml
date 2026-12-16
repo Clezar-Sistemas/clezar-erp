@@ -52,15 +52,6 @@ services:
       retries: 5
     networks: [interna]
 
-  # Copia o app desktop para a pasta servida em /updates e termina. A imagem só muda quando o desktop muda.
-  instaladores:
-    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-app:${APP_IMAGEM_VERSAO:-latest}
-    pull_policy: ${PULL_POLICY:-always}
-    restart: "no"
-    network_mode: none
-    volumes:
-      - ${PASTA_UPDATES:-/srv/clezar-erp/updates}:/destino
-
   # Antes de qualquer migration, copia o banco e o volume `dados` para o volume `backups` e termina. Protege de uma
   # atualização ruim; não protege de defeito no disco.
   backup:
@@ -99,23 +90,19 @@ services:
     restart: unless-stopped
     depends_on:
       # Passo que termina precisa de alguém esperando por ele, senão `up --wait` conta a saída como falha.
-      instaladores:
-        condition: service_completed_successfully
       migrar:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Serilog__MinimumLevel__Default: ${LOG_NIVEL:-Information}
       # Só aceita requisições para o domínio do ERP; "localhost" é o healthcheck.
-      AllowedHosts: localhost;${ERP_DOMINIO:?defina ERP_DOMINIO}
+      AllowedHosts: localhost;clezarerp-api;${ERP_DOMINIO:?defina ERP_DOMINIO}
       ConnectionStrings__Default: Host=db;Database=clezar;Username=clezar_app;Password=${DB_APP_PASSWORD}
       Jwt__Key: ${JWT_KEY:?defina JWT_KEY (mínimo 32 caracteres)}
       # Cria o primeiro administrador global se ainda não existir; a senha obriga troca no primeiro login.
       Bootstrap__Login: ${BOOTSTRAP_LOGIN:-}
       Bootstrap__Senha: ${BOOTSTRAP_SENHA:-}
       Bootstrap__Nome: ${BOOTSTRAP_NOME:-Administrador}
-      # Feed de auto-update do desktop: copie os instaladores gerados no release para a pasta PASTA_UPDATES do servidor.
-      Updates__Directory: /updates
       # App desktop abaixo de APP_VERSAO_MINIMA (ex.: 0.2.0) só mostra a tela de atualização, com o link de APP_LINK_DOWNLOAD (https).
       Desktop__VersaoMinima: ${APP_VERSAO_MINIMA:-}
       Desktop__LinkDeDownload: ${APP_LINK_DOWNLOAD:-}
@@ -130,16 +117,17 @@ services:
       Armazenamento__R2__Bucket: ${R2_BUCKET:-}
       Armazenamento__R2__AccessKeyId: ${R2_ACCESS_KEY_ID:-}
       Armazenamento__R2__SecretAccessKey: ${R2_SECRET_ACCESS_KEY:-}
-      # WhatsApp automático (ADR 0018): liga quando as duas variáveis estão preenchidas (WHATSAPP_WORKER_URL=http://whatsapp-worker:3110 e
-      # um segredo longo em WHATSAPP_WORKER_SEGREDO), e o worker abaixo sobe com `--profile whatsapp`. Vazias, o recurso fica desligado.
+      # WhatsApp automático (ADR 0031): o worker é um serviço central, em stack própria. Liga quando as duas variáveis estão preenchidas:
+      # WHATSAPP_WORKER_URL=http://whatsapp-worker:3110 e, em WHATSAPP_WORKER_SEGREDO, a chave dada no cadastro pelo painel do worker.
       Whatsapp__Worker__Url: ${WHATSAPP_WORKER_URL:-}
       Whatsapp__Worker__Segredo: ${WHATSAPP_WORKER_SEGREDO:-}
     volumes:
-      - ${PASTA_UPDATES:-/srv/clezar-erp/updates}:/updates:ro
       - dados:/dados
     # Sem `ports`: de fora só se chega pelo Traefik.
     labels:
       - traefik.enable=true
+      # A API está em duas redes: o Traefik precisa saber por qual chegar.
+      - traefik.docker.network=clezar-erp_interna
       - traefik.http.routers.erp.rule=Host(`${ERP_DOMINIO}`)
       - traefik.http.routers.erp.entrypoints=https
       - traefik.http.routers.erp.tls.certresolver=cloudflare
@@ -154,48 +142,20 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-    networks: [interna]
-
-  # Worker do WhatsApp (ADR 0018). Opcional: só sobe com o perfil whatsapp (no Portainer, COMPOSE_PROFILES=whatsapp).
-  # Sem `ports`: só a API, pela rede interna, alcança o worker. O segredo é o mesmo da API (WHATSAPP_WORKER_SEGREDO, 16+ letras;
-  # o worker se recusa a subir sem ele). Cada número conectado é um Chromium inteiro: meça a memória antes de ligar mais de um.
-  whatsapp-worker:
-    profiles: ["whatsapp"]
-    # Repositório próprio, com versão própria (ADR 0030).
-    image: ${WHATSAPP_WORKER_IMAGEM:-ghcr.io/charlesclezar/whatsapp-worker:1.0.0}
-    pull_policy: ${PULL_POLICY:-always}
-    init: true # o Chromium deixa processos filhos para trás; o init os recolhe
-    restart: unless-stopped
-    depends_on:
-      api:
-        condition: service_healthy
-    environment:
-      WORKER_SEGREDO: ${WHATSAPP_WORKER_SEGREDO:-}
-      API_URL: http://api:8080
-    volumes:
-      - whatsapp_sessoes:/dados
-    # Um Chromium que vaza memória não pode derrubar o banco e a API: o limite o reinicia sozinho (as sessões voltam do volume).
-    mem_limit: ${WHATSAPP_WORKER_MEMORIA:-1536m}
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "5"
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3110/saude').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-    networks: [interna]
+    networks:
+      interna:
+      whatsapp:
+        aliases: [clezarerp-api] # é o endereço de retorno cadastrado no worker: http://clezarerp-api:8080
 
 networks:
   interna:
+  # Compartilhada com a stack do worker do WhatsApp. Precisa existir antes (docs/producao.md).
+  whatsapp:
+    name: ${REDE_DO_WHATSAPP:-interna}
+    external: true
 
 volumes:
   backups:
   certificados:
   pgdata:
   dados:
-  # As sessões do WhatsApp (equivalem a estar logado nas contas): trate como segredo.
-  whatsapp_sessoes:

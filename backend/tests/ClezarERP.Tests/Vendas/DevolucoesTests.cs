@@ -51,9 +51,9 @@ public sealed class DevolucoesTests(PostgresFixture postgres) : IAsyncLifetime
     private static async Task<Loja> LojaAsync(HttpClient c, int saldoP = 10, int saldoM = 5)
     {
         var referencia = Nome("REF");
-        var marca = await CriarAsync(c, "/api/marcas", new { nome = Nome("Marca") });
-        var grade = await CriarAsync(c, "/api/grades", new { nome = Nome("Grade"), tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
-        var produto = await c.PostAsJsonAsync(U("/api/produtos"), new
+        var marca = await CriarAsync(c, "/api/estoque/marcas", new { nome = Nome("Marca") });
+        var grade = await CriarAsync(c, "/api/estoque/grades", new { nome = Nome("Grade"), tamanhos = new[] { new { id = (Guid?)null, nome = "P" }, new { id = (Guid?)null, nome = "M" } } });
+        var produto = await c.PostAsJsonAsync(U("/api/estoque/produtos"), new
         {
             referencia,
             nome = "Pijama",
@@ -67,9 +67,9 @@ public sealed class DevolucoesTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, produto.StatusCode);
         var skus = (await CorpoAsync(produto)).GetProperty("skus").EnumerateArray().ToDictionary(s => s.GetProperty("tamanho").GetString()!, s => s.GetProperty("id").GetGuid());
 
-        var conta = await CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
-        var dinheiro = await CriarAsync(c, "/api/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
-        var credito = await CriarAsync(c, "/api/meios-de-pagamento", new
+        var conta = await CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0m });
+        var dinheiro = await CriarAsync(c, "/api/financeiro/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, contaBancariaId = conta, prazoEmDiasUteis = 0, modo = "TudoJunto", taxas = Array.Empty<object>() });
+        var credito = await CriarAsync(c, "/api/financeiro/meios-de-pagamento", new
         {
             nome = Nome("Crédito"),
             tipo = "CartaoDeCredito",
@@ -81,7 +81,7 @@ public sealed class DevolucoesTests(PostgresFixture postgres) : IAsyncLifetime
             modo = "TudoJunto",
             taxas = new[] { new { bandeira = "Qualquer", parcelas = 1, taxaPercentual = 3m }, new { bandeira = "Qualquer", parcelas = 2, taxaPercentual = 5m } },
         });
-        var cliente = await CriarAsync(c, "/api/clientes", new { nome = Nome("Cliente") });
+        var cliente = await CriarAsync(c, "/api/vendas/clientes", new { nome = Nome("Cliente") });
         return new Loja(skus["P"], skus["M"], conta, dinheiro, credito, cliente, referencia);
     }
 
@@ -118,7 +118,7 @@ public sealed class DevolucoesTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<decimal> SaldoDaContaAsync(HttpClient c, Guid conta)
     {
-        var saldos = await CorpoAsync(await c.GetAsync(U("/api/extrato/saldos")));
+        var saldos = await CorpoAsync(await c.GetAsync(U("/api/financeiro/extrato/saldos")));
         return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == conta).GetProperty("saldo").GetDecimal();
     }
 

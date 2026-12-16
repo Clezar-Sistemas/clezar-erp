@@ -4,7 +4,7 @@ import type { components } from "@comum/api/schema";
 
 export type BancoResumo = components["schemas"]["BancoResumoDto"];
 
-export const carregarBancos = carregarDoServidor<BancoResumo>((query) => clienteApi().GET("/api/bancos", { params: { query } }));
+export const carregarBancos = carregarDoServidor<BancoResumo>((query) => clienteApi().GET("/api/financeiro/bancos", { params: { query } }));
 
 /** Quantos bancos o servidor entrega por página (o máximo dele). */
 const TAMANHO_DA_PAGINA = 100;

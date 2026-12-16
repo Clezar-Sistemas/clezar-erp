@@ -12,11 +12,14 @@ function noMundo(latitude: number, longitude: number, zoom: number) {
   return { x: ((longitude + 180) / 360) * tamanho, y: ((1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2) * tamanho };
 }
 
+/** Quanto de roda vale um nível de zoom: um dente do mouse passa disso; a pinça precisa de alguns eventos. */
+const PASSO_DO_ZOOM = 30;
+
 const limitar = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 /**
- * Mapa do OpenStreetMap (sem biblioteca) com um alfinete na posição: arrastar move, a roda do mouse e os botões
- * +/- dão zoom. O rodapé faz parte do mapa: crédito, "Ocultar mapa" (se `aoOcultar`) e link para o OpenStreetMap.
+ * Mapa do OpenStreetMap (sem biblioteca) com um alfinete na posição: arrastar move; a pinça no touchpad, Ctrl (Cmd no Mac) + rolagem e os
+ * botões +/- dão zoom (a rolagem comum passa direto e rola a tela). O rodapé faz parte do mapa: crédito, "Ocultar mapa" (se `aoOcultar`) e link para o OpenStreetMap.
  */
 export function MapaDoEndereco({
   latitude,
@@ -28,7 +31,7 @@ export function MapaDoEndereco({
   longitude: number;
   aoOcultar?: () => void;
   /** Botão "Localizar de novo" no rodapé. `indisponivelPorque` o mantém visível, sem efeito, com o motivo no tooltip. */
-  aoLocalizarDeNovo?: { aoClicar: () => void; indisponivelPorque?: string };
+  aoLocalizarDeNovo?: { aoClicar: () => void; indisponivelPorque?: string; ocupado?: boolean };
 }) {
   const [zoom, setZoom] = useState(ZOOM_INICIAL);
   // Centro da vista, em pixels do mundo no zoom atual. Voltar à posição do alfinete quando ela muda.
@@ -58,11 +61,17 @@ export function MapaDoEndereco({
     setZoom(z);
   }
 
-  // A roda em cima do mapa é só do mapa: sem isto a tela rolava junto. O `onWheel` do React é passivo e não deixa segurar a rolagem.
+  // A pinça do touchpad chega como roda com Ctrl, também no Mac, onde a tecla do atalho é o Cmd. Só com uma delas a roda é do mapa: a rolagem comum segue para a tela. Segurar o evento impede o zoom
+  // da janela inteira, e o `onWheel` do React é passivo e não deixa. A pinça manda passos miúdos: somam-se até valer um nível.
+  const acumulado = useRef(0);
   const aoRodar = useRef<(e: WheelEvent) => void>(() => {});
   aoRodar.current = (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    if (e.deltaY !== 0) mudarZoom(zoom + (e.deltaY < 0 ? 1 : -1));
+    acumulado.current += e.deltaY;
+    if (Math.abs(acumulado.current) < PASSO_DO_ZOOM) return;
+    mudarZoom(zoom + (acumulado.current < 0 ? 1 : -1));
+    acumulado.current = 0;
   };
   useEffect(() => {
     const el = quadro.current;
@@ -151,11 +160,11 @@ export function MapaDoEndereco({
             <button
               type="button"
               title={aoLocalizarDeNovo.indisponivelPorque}
-              aria-disabled={aoLocalizarDeNovo.indisponivelPorque ? true : undefined}
+              aria-disabled={aoLocalizarDeNovo.ocupado || aoLocalizarDeNovo.indisponivelPorque ? true : undefined}
               className="cursor-pointer hover:text-texto aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:text-suave"
-              onClick={() => !aoLocalizarDeNovo.indisponivelPorque && aoLocalizarDeNovo.aoClicar()}
+              onClick={() => !aoLocalizarDeNovo.ocupado && !aoLocalizarDeNovo.indisponivelPorque && aoLocalizarDeNovo.aoClicar()}
             >
-              Localizar de novo
+              {aoLocalizarDeNovo.ocupado ? "Localizando..." : "Localizar de novo"}
             </button>
           )}
           {aoOcultar && (

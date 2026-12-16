@@ -3,7 +3,7 @@
 #
 # Uso: scripts/publicar.sh [--app] [--sem-testes] [--sem-enviar]
 #
-#   --app         gera o app desktop mesmo que desktop/ não tenha mudado desde a última publicação
+#   --app         gera o app desktop mesmo que a versão já tenha Release (o envio do Release falha nesse caso)
 #   --sem-testes  pula os testes
 #   --sem-enviar  só testa e constrói, para conferir; aceita qualquer branch
 #
@@ -59,36 +59,25 @@ construir() { # nome, pasta
 construir api backend
 construir db infra/db
 
-# O app só é refeito quando muda: versão nova faz todo computador baixar e reinstalar.
-publicado="$(cat "$config/app-publicado" 2>/dev/null || true)"
-if [ -z "$publicado" ] || ! git diff --quiet "$publicado" HEAD -- desktop infra/instaladores 2>/dev/null; then
+# O app só é refeito quando a versão ainda não tem Release: versão nova faz todo computador baixar e reinstalar.
+versao="$(node -p "require('./desktop/package.json').version")"
+if ! gh release view "app-v$versao" >/dev/null 2>&1; then
   app=1
 fi
-
-arquivos="$raiz/infra/instaladores/arquivos"
-trap 'rm -rf "$arquivos"' EXIT
-rm -rf "$arquivos"
-mkdir -p "$arquivos"
-enviar_app=$app
+saida="$raiz/desktop/dist/publicar"
 if [ "$app" -eq 1 ]; then
   cd desktop
-  versao="$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").$(git rev-list --count HEAD)"
   passo "App $versao"
   [ -d node_modules ] || npm ci
   npm run build
-  saida="dist/publicar"
   rm -rf "$saida"
   export CSC_IDENTITY_AUTO_DISCOVERY=false
-  gerar() { npx electron-builder "$@" -c.extraMetadata.version="$versao" -c.directories.output="$saida" --publish never; }
+  gerar() { npx electron-builder "$@" -c.directories.output="$saida" --publish never; }
   gerar --mac dmg zip --arm64
   gerar --win nsis --x64
-  cp "$saida"/*.dmg "$saida"/*.zip "$saida"/*.exe "$saida"/*.blockmap "$saida"/latest*.yml "$arquivos/"
+  cp "$saida"/*.dmg "$saida/ClezarERP.dmg"
+  cp "$saida"/*.exe "$saida/ClezarERP-Setup.exe"
   cd "$raiz"
-  construir app infra/instaladores
-elif [ "$enviar" -eq 1 ] && ! docker manifest inspect "$registro/clezarerp-app:latest" >/dev/null 2>&1; then
-  # A stack pede a imagem do app: sem nenhuma publicada ainda, vai uma vazia.
-  construir app infra/instaladores
-  enviar_app=1
 fi
 
 if [ "$enviar" -eq 0 ]; then
@@ -97,15 +86,18 @@ if [ "$enviar" -eq 0 ]; then
 fi
 
 passo "Enviando"
-nomes="api db worker"
-[ "$enviar_app" -eq 1 ] && nomes="$nomes app"
-for nome in $nomes; do
+for nome in api db worker; do
   docker push "$registro/clezarerp-$nome:latest"
   docker push "$registro/clezarerp-$nome:$curto"
 done
 
 passo "Atualizando o servidor"
 curl --fail --silent --show-error --max-time 60 -X POST "$webhook"
-mkdir -p "$config"
-[ "$app" -eq 1 ] && echo "$sha" > "$config/app-publicado"
+if [ "$app" -eq 1 ]; then
+  passo "Release do app"
+  gh release create "app-v$versao" "$saida"/*.dmg "$saida"/*.zip "$saida"/*.exe "$saida"/*.blockmap "$saida"/latest*.yml \
+    --target "$sha" --title "ClezarERP $versao" --generate-notes --latest
+fi
+# Apagados daqui, o Spotlight não oferece as cópias de build no lugar do app instalado.
+rm -rf "$raiz/desktop/dist"
 echo "Enviado. O Portainer baixa as imagens e recria os contêineres em alguns minutos."

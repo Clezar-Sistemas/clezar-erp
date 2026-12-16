@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoErro } from "@/shared/ui/Estados";
 import { IconeLapis, IconePino, IconeCadastros, IconeNota } from "@/shared/ui/icones";
 import { MapaDoEndereco } from "@/shared/ui/MapaDoEndereco";
+import { CampoDeImagem } from "@/shared/form/CampoDeImagem";
 import { CampoAreaDeTexto, CampoMascarado, CampoSelecao, CampoTexto } from "@/shared/form/campos";
 import { SecaoDoFormulario } from "@/shared/form/SecaoDoFormulario";
 import { FormularioPadrao } from "@/shared/form/FormularioPadrao";
+import { BlocoLateral } from "@/shared/ui/PainelLateral";
 import { classificarResposta, type ErroDeTela } from "@/shared/lib/erros";
 import { mascararCep, mascararDocumento, mascararTelefone, soDigitos, UFS } from "@/shared/lib/documentos";
 import { useSomenteLeitura } from "@/shared/form/contexto";
@@ -20,8 +22,11 @@ import { dePessoaParaValores, esquemaDePessoa, paraPedido, VALORES_EM_BRANCO, ty
 import type { CadastroDePessoa, PessoaCompleta } from "./cadastro";
 import { enderecoNaPonte, useBuscaDeCep, useCidades, type StatusDaBusca } from "./enderecoDoFormulario";
 
+/** O que a pessoa já movimentou; quem monta é o `app/`, porque junta outras features. */
+export type HistoricoDaPessoa = (pessoaId: string) => ReactNode;
+
 /** Cadastro, consulta (somente leitura) e edição de uma pessoa (cliente ou revendedor, ver `CadastroDePessoa`). */
-export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro: CadastroDePessoa; id?: string; editar?: boolean; duplicar?: boolean }) {
+export function PessoaFormulario({ cadastro, id, editar, duplicar, historico }: { cadastro: CadastroDePessoa; id?: string; editar?: boolean; duplicar?: boolean; historico?: HistoricoDaPessoa }) {
   const { navegar, fechar, rota } = useNavegacao();
   const LISTA = cadastro.raiz(rota);
   const [registro, setRegistro] = useState<PessoaCompleta | null>(null);
@@ -60,10 +65,11 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
       // Recria o formulário quando o cadastro muda no servidor (nova versão), para não editar dado velho.
       key={registro ? `${registro.id}:${registro.versao}:${somenteLeitura}:${Boolean(duplicar)}` : "novo"}
       titulo={`Dados do ${cadastro.singular}`}
-      tituloNaBarra={titulo}
+      // Na edição o nome já está no campo logo ao lado: a barra diz só o que se está fazendo.
+      tituloNaBarra={atualizando && !somenteLeitura ? `Editar ${cadastro.singular}` : titulo}
       rotuloSalvar={atualizando ? "Salvar alterações" : cadastro.cadastrar}
       schema={esquemaDePessoa}
-      valoresIniciais={registro ? (duplicar ? { ...dePessoaParaValores(registro), documento: "" } : dePessoaParaValores(registro)) : VALORES_EM_BRANCO}
+      valoresIniciais={registro ? (duplicar ? { ...dePessoaParaValores(registro), documento: "", foto: "" } : dePessoaParaValores(registro)) : VALORES_EM_BRANCO}
       somenteLeitura={somenteLeitura}
       // Editar e duplicar: salvar sem mudar nada também vale (duplicar é só querer a cópia).
       voltar={somenteLeitura ? () => void fechar() : undefined}
@@ -85,8 +91,10 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
           {registro && !registro.ativo && <p className="rounded-padrao bg-alerta-suave px-3 py-2 text-sm text-alerta">{cadastro.avisoDesativado}</p>}
         </>
       }
+      // O que a pessoa já movimentou fica ao lado do cadastro; num cadastro novo (ou na cópia) não há o que mostrar.
+      lateral={atualizando && id ? <MovimentoDaPessoa cadastro={cadastro} pessoaId={id} historico={historico} /> : undefined}
       aoSalvar={async (valores) => {
-        const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null, cadastro.comComissaoPadrao);
+        const pedido = paraPedido(valores, atualizando ? (registro?.versao ?? null) : null, cadastro.comComissaoPadrao, cadastro.comFoto);
         const resultado = atualizando && id ? await cadastro.atualizar(id, pedido) : await cadastro.criar(pedido);
         if (resultado.ok && resultado.registro) {
           // Acabou de salvar, sem perguntar se quer descartar alterações: fecha a aba e volta para a de origem
@@ -96,12 +104,34 @@ export function PessoaFormulario({ cadastro, id, editar, duplicar }: { cadastro:
         return resultado;
       }}
     >
-      {(form) => <CamposDoCliente form={form} pessoaId={atualizando ? id : undefined} comCompras={cadastro.comCompras} comVendas={cadastro.comVendas} comComissaoPadrao={cadastro.comComissaoPadrao} />}
+      {(form) => <CamposDoCliente form={form} comComissaoPadrao={cadastro.comComissaoPadrao} comFoto={cadastro.comFoto} />}
     </FormularioPadrao>
   );
 }
 
-function CamposDoCliente({ form, pessoaId, comCompras, comVendas, comComissaoPadrao }: { form: UseFormReturn<ValoresDePessoa>; pessoaId?: string; comCompras?: boolean; comVendas?: boolean; comComissaoPadrao?: boolean }) {
+/** Os blocos do painel da direita: quanto se deve, quanto já comprou (ou vendeu) e os registros. */
+function MovimentoDaPessoa({ cadastro, pessoaId, historico }: { cadastro: CadastroDePessoa; pessoaId: string; historico?: HistoricoDaPessoa }) {
+  return (
+    <>
+      <BlocoLateral titulo="Posição financeira" icone={<IconeCadastros />}>
+        <PosicaoFinanceira pessoaId={pessoaId} />
+      </BlocoLateral>
+      {cadastro.comVendas && (
+        <BlocoLateral titulo="Vendas" icone={<IconeCadastros />}>
+          <ResumoDeVendas pessoaId={pessoaId} />
+        </BlocoLateral>
+      )}
+      {cadastro.comCompras && (
+        <BlocoLateral titulo="Compras" icone={<IconeCadastros />}>
+          <ResumoDeCompras fornecedorId={pessoaId} />
+        </BlocoLateral>
+      )}
+      {historico?.(pessoaId)}
+    </>
+  );
+}
+
+function CamposDoCliente({ form, comComissaoPadrao, comFoto }: { form: UseFormReturn<ValoresDePessoa>; comComissaoPadrao?: boolean; comFoto?: boolean }) {
   const statusDoCep = useBuscaDeCep(form);
   const uf = form.watch("uf");
   const cidades = useCidades(uf);
@@ -117,6 +147,11 @@ function CamposDoCliente({ form, pessoaId, comCompras, comVendas, comComissaoPad
   return (
     <>
       <SecaoDoFormulario icone={<IconeCadastros />} titulo="Dados pessoais" className="lg:grid-cols-3">
+        {comFoto && (
+          <div className="sm:col-span-2 lg:col-span-3">
+            <CampoDeImagem controle={form.control} nome="foto" coisa="foto" alt="Foto do cliente" descricao="Aparece na lista e no cadastro." foto />
+          </div>
+        )}
         <div className="sm:col-span-2 lg:col-span-3">
           <CampoTexto controle={form.control} nome="nome" rotulo="Nome" obrigatorio />
         </div>
@@ -158,24 +193,6 @@ function CamposDoCliente({ form, pessoaId, comCompras, comVendas, comComissaoPad
           <CampoAreaDeTexto controle={form.control} nome="observacao" rotulo="Observações" />
         </div>
       </SecaoDoFormulario>
-
-      {pessoaId && (
-        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Posição financeira">
-          <PosicaoFinanceira pessoaId={pessoaId} />
-        </SecaoDoFormulario>
-      )}
-
-      {pessoaId && comVendas && (
-        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Vendas">
-          <ResumoDeVendas pessoaId={pessoaId} />
-        </SecaoDoFormulario>
-      )}
-
-      {pessoaId && comCompras && (
-        <SecaoDoFormulario icone={<IconeCadastros />} titulo="Compras">
-          <ResumoDeCompras fornecedorId={pessoaId} />
-        </SecaoDoFormulario>
-      )}
     </>
   );
 }
@@ -295,7 +312,7 @@ function LocalizacaoDoEndereco({ form, statusDoCep }: { form: UseFormReturn<Valo
               latitude={latitude}
               longitude={longitude}
               aoOcultar={() => setOculto(true)}
-              aoLocalizarDeNovo={somenteLeitura ? undefined : { aoClicar: () => void localizar(), indisponivelPorque: busca.tipo === "buscando" ? "Localizando..." : motivoSemEndereco }}
+              aoLocalizarDeNovo={somenteLeitura ? undefined : { aoClicar: () => void localizar(), ocupado: busca.tipo === "buscando", indisponivelPorque: motivoSemEndereco }}
             />
           )}
         </>

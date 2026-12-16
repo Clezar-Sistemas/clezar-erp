@@ -15,17 +15,17 @@ export type ResultadoDaIntegracao = ResultadoDoSalvar & { registro?: Integracao 
 type CorpoDeErro = { title?: string; errors?: Record<string, string[]>; traceId?: string } | undefined;
 
 export async function listarIntegracoes(): Promise<Integracao[] | null> {
-  const { data } = await clienteApi().GET("/api/admin/integracoes");
+  const { data } = await clienteApi().GET("/api/administracao/integracoes");
   return data ?? null;
 }
 
 export async function obterIntegracao(id: string) {
-  const { data, response } = await clienteApi().GET("/api/admin/integracoes/{chave}", { params: { path: { chave: id } } });
+  const { data, response } = await clienteApi().GET("/api/administracao/integracoes/{chave}", { params: { path: { chave: id } } });
   return { registro: data, status: response.status };
 }
 
 export async function salvarIntegracao(id: string, pedido: PedidoDeIntegracao): Promise<ResultadoDaIntegracao> {
-  const { data, error, response } = await clienteApi().PUT("/api/admin/integracoes/{chave}", { params: { path: { chave: id } }, body: pedido });
+  const { data, error, response } = await clienteApi().PUT("/api/administracao/integracoes/{chave}", { params: { path: { chave: id } }, body: pedido });
   return data ? { ok: true, registro: data } : paraResultadoDoSalvar(response.status, error as CorpoDeErro);
 }
 

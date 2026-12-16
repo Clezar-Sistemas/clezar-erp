@@ -3015,6 +3015,46 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.ToTable("empresas", (string)null);
                 });
 
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.PreferenciasDoUsuario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Atalhos")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("atalhos");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_preferencias_do_usuario");
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_preferencias_do_usuario_usuario_id");
+
+                    b.ToTable("preferencias_do_usuario", (string)null);
+                });
+
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3112,6 +3152,11 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<bool>("DeveTrocarSenha")
                         .HasColumnType("boolean")
                         .HasColumnName("deve_trocar_senha");
+
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("foto_chave");
 
                     b.Property<string>("Login")
                         .IsRequired()
@@ -3285,6 +3330,11 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
+
+                    b.Property<string>("FotoChave")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("foto_chave");
 
                     b.Property<double?>("Latitude")
                         .HasColumnType("double precision")
@@ -4985,6 +5035,18 @@ namespace ClezarERP.Infra.Data.Migrations
                     b.Navigation("ContaBancaria");
 
                     b.Navigation("ExtratoImportado");
+                });
+
+            modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.PreferenciasDoUsuario", b =>
+                {
+                    b.HasOne("ClezarERP.Domain.Entities.Identidade.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_preferencias_do_usuario_usuarios_usuario_id");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("ClezarERP.Domain.Entities.Identidade.RefreshToken", b =>

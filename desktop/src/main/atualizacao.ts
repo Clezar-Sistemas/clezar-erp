@@ -1,25 +1,24 @@
 import type { EstadoAtualizacao } from "@comum/tipos";
+import { PUBLICACAO } from "./versao";
 
 /** O mínimo do electron-updater que usamos, para poder testar sem o Electron. */
 export interface Atualizador {
   autoDownload: boolean;
   autoInstallOnAppQuit: boolean;
-  setFeedURL(opcoes: { provider: "generic"; url: string }): void;
+  setFeedURL(opcoes: { provider: "generic"; url: string; useMultipleRangeRequest: boolean }): void;
   checkForUpdates(): Promise<unknown>;
   quitAndInstall(): void;
-  on(evento: "update-available" | "update-downloaded" | "error", ouvinte: (info?: { version?: string }) => void): void;
+  on(evento: "update-available" | "update-downloaded" | "download-progress" | "error", ouvinte: (info?: { version?: string; percent?: number }) => void): void;
 }
 
 export const INTERVALO_VERIFICACAO_MS = 6 * 60 * 60 * 1000;
 
 /**
- * Atualização pelo próprio servidor (<servidor>/updates): o repositório é privado, então os clientes não leem os
- * Releases do GitHub. Com `automatica` (Windows, e macOS com o AtualizadorDoMac) baixa sozinho; sem ela só avisa.
+ * Atualização pelo último GitHub Release (ADR 0028). Com `automatica` (Windows, e macOS com o AtualizadorDoMac) baixa sozinho; sem ela só avisa.
  */
 export class GerenteDeAtualizacao {
   private estadoAtual: EstadoAtualizacao = { status: "nenhuma" };
   private temporizador: ReturnType<typeof setInterval> | null = null;
-  private servidor: string | null = null;
 
   constructor(
     private readonly atualizador: Atualizador,
@@ -32,12 +31,19 @@ export class GerenteDeAtualizacao {
 
     atualizador.on("update-available", (info) => {
       const versao = info?.version ?? "";
-      this.definir(automatica ? { status: "baixando", versao } : { status: "manual", versao });
+      // Uma nova verificação não desfaz o que já está pronto para instalar.
+      if (this.estadoAtual.status === "pronta" && this.estadoAtual.versao === versao) return;
+      this.definir(automatica ? { status: "baixando", versao, progresso: 0 } : { status: "manual", versao });
+    });
+    atualizador.on("download-progress", (info) => {
+      if (this.estadoAtual.status !== "baixando") return;
+      const progresso = Math.min(100, Math.max(0, Math.floor(info?.percent ?? 0)));
+      if (progresso !== this.estadoAtual.progresso) this.definir({ ...this.estadoAtual, progresso });
     });
     atualizador.on("update-downloaded", (info) => this.definir({ status: "pronta", versao: info?.version ?? "" }));
     atualizador.on("error", () => {
-      // Sem isso o aviso "Baixando..." ficaria preso até a próxima verificação.
-      if (this.estadoAtual.status === "baixando") this.definir({ status: "nenhuma" });
+      // Sem isso o "Baixando..." ficaria preso até a próxima verificação.
+      if (this.estadoAtual.status === "baixando") this.definir({ status: "falhou", versao: this.estadoAtual.versao });
       this.registrarErro("Falha ao verificar atualização.");
     });
   }
@@ -46,13 +52,11 @@ export class GerenteDeAtualizacao {
     return this.estadoAtual;
   }
 
-  /** Chamado quando o servidor muda (ou na abertura): aponta o feed e verifica. */
-  iniciar(servidor: string | null): void {
+  /** Na abertura: aponta o feed e verifica de tempos em tempos. */
+  iniciar(): void {
     this.parar();
-    this.servidor = servidor;
-    if (!servidor) return;
-
-    this.atualizador.setFeedURL({ provider: "generic", url: `${servidor}/updates` });
+    // O GitHub não atende vários trechos num pedido só: o download diferencial pede um de cada vez.
+    this.atualizador.setFeedURL({ provider: "generic", url: PUBLICACAO, useMultipleRangeRequest: false });
     void this.verificar();
     this.temporizador = setInterval(() => void this.verificar(), INTERVALO_VERIFICACAO_MS);
   }
@@ -66,12 +70,11 @@ export class GerenteDeAtualizacao {
     this.temporizador = null;
   }
 
-  private async verificar(): Promise<void> {
-    if (!this.servidor) return;
+  async verificar(): Promise<void> {
     try {
       await this.atualizador.checkForUpdates();
     } catch {
-      this.registrarErro("Servidor de atualização indisponível.");
+      this.registrarErro("Publicação de atualizações indisponível.");
     }
   }
 

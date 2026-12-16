@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup de produção: dump do Postgres + volumes `dados` (chaves que decifram os segredos das integrações) e `whatsapp_sessoes`.
+# Backup de produção: dump do Postgres + volume `dados` (chaves que decifram os segredos das integrações).
 #
 # Uso:   scripts/backup.sh [pasta-de-destino]        (padrão: ./backups)
 # Opções por variável de ambiente:
@@ -34,10 +34,8 @@ salvar() { # $1 = nome do arquivo; lê o conteúdo da entrada padrão
 echo "Dump do banco..."
 docker exec "$db" pg_dump -U clezar_owner -d clezar --format=custom | salvar "clezar-db-$carimbo.dump"
 
-for volume in dados whatsapp_sessoes; do
-  echo "Volume $volume..."
-  docker run --rm -v "${projeto}_${volume}:/origem:ro" alpine tar -C /origem -czf - . | salvar "clezar-$volume-$carimbo.tar.gz"
-done
+echo "Volume dados..."
+docker run --rm -v "${projeto}_dados:/origem:ro" alpine tar -C /origem -czf - . | salvar "clezar-dados-$carimbo.tar.gz"
 
 find "$destino" -type f -name 'clezar-*' -mtime "+$dias" -delete
 copia="${BACKUP_COPIA_PARA:-}"

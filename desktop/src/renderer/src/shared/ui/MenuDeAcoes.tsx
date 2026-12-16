@@ -61,7 +61,7 @@ export function MenuDeAcoes({ x, y, itens, aoFechar, rotulo, centrarEmY = false 
         aria-expanded={grupo ? aberto === item.id : undefined}
         aria-disabled={item.indisponivelPorque ? true : undefined}
         title={item.indisponivelPorque}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-padrao px-3 py-2 text-left text-sm hover:bg-realce focus-visible:bg-realce aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+        className="item-de-menu flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
         onKeyDown={(e) => {
           if (grupo && e.key === "ArrowRight") {
             e.preventDefault();

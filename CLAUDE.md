@@ -29,6 +29,8 @@ Ambiente completo: F5 no VS Code com **Tudo: API (hot reload) + Desktop** (sobe 
 
 Uma vez por clone: `sh scripts/setup-hooks.sh` — hook que bloqueia push na `main`. Tudo entra por branch + PR com CI verde.
 
+**Fluxo.** Trabalho novo sai da `develop` e volta por PR para ela (CI leve: só a parte que mudou; nada é publicado). Fechar versão é uma PR `develop` → `main`, subindo `version` no `desktop/package.json` se o app mudou (`0.2.0`, `0.3.0`); o merge publica servidor e app. Correção urgente: branch a partir da `main`, PR para a `main` (`0.2.1`) e, depois, PR da `main` para a `develop`.
+
 ## Arquitetura
 
 **Contrato OpenAPI é fonte de verdade entre as pontas.** `docs/openapi/openapi.json` é versionado e verificado por `ContratoOpenApiTests`. Mudou endpoint/DTO: rode `ATUALIZAR_CONTRATO=1 dotnet test --filter Contrato_versionado`, depois `npm run gerar:api` no desktop e commite os dois (o CI `contrato.yml` falha se `schema.d.ts` divergir).
@@ -38,7 +40,7 @@ Uma vez por clone: `sh scripts/setup-hooks.sh` — hook que bloqueia push na `ma
 2. Postgres: Row Level Security forçado; a API conecta como `clezar_app` (sem BYPASSRLS) e o interceptor de conexão (`Infra/Tenancy`) define `app.empresa_id`. Migrations rodam como dono (`clezar_owner`).
 Toda tabela nova com `empresa_id` precisa chamar `RowLevelSecurity.Aplicar` na migration; um teste falha se faltar. A empresa vem sempre da sessão autenticada, nunca do corpo da requisição. Auth: JWT (ADR 0003). Fiscal fica atrás de interface (ADR 0005).
 
-**Organização por assunto, não por tipo técnico (ADR 0006).** Backend: Domain / Application / Infra / Api, cada um agrupado por assunto (`Pessoas`, `Identidade`, `Comum`); entidades em `Domain/Entities/<assunto>`, services da Infra em `Infra/Services/<assunto>`, namespace sempre igual à pasta. `Infra/Data` (DbContext, Configurations, Migrations) fica junto; `Api/Controllers` é plano e o resto da Api vai em `Api/Infraestrutura/*`. Testes espelham essa estrutura. Módulo novo = uma pasta em `Domain/Entities`, `Application` e `Infra/Services`.
+**Organização por assunto, não por tipo técnico (ADR 0006).** Backend: Domain / Application / Infra / Api, cada um agrupado por assunto (`Pessoas`, `Identidade`, `Comum`); entidades em `Domain/Entities/<assunto>`, services da Infra em `Infra/Services/<assunto>`, namespace sempre igual à pasta. `Infra/Data` (DbContext, Configurations, Migrations) fica junto; `Api/Controllers` vai por módulo, com rota `/api/<módulo>/<recurso>` (ADR 0030) e o resto da Api vai em `Api/Infraestrutura/*`. Testes espelham essa estrutura. Módulo novo = uma pasta em `Domain/Entities`, `Application` e `Infra/Services`.
 
 Desktop (`desktop/src`): `main/` + `preload/` (Electron), `comum/` (tipos e cliente da API gerado, alias `@comum`), `renderer/src/{app,features,shared}`. Regras de import: `shared` só importa de `shared`; `features` importa de `shared` e `app`, sem importar de outra feature; `app` importa de tudo. Imports sempre via `@/`, nunca `../../..`. Design system em `docs/design-system.md`; release do desktop em `docs/desktop-release.md`.
 

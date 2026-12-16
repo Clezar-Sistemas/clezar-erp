@@ -18,7 +18,7 @@ import { pedidoDaEncomenda } from "./pedido";
 import { EditarEncomenda } from "./EditarEncomenda";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { cancelarEncomenda, iniciarProducao, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
-import { EntregarEncomenda } from "./EntregarEncomenda";
+import { useEntregarEncomenda } from "@/app/entrega/useEntregarEncomenda";
 import { ItemDaConsultaDaEncomenda } from "./ItemDaConsultaDaEncomenda";
 import { useProducaoDaEncomenda } from "./useProducaoDaEncomenda";
 import { quandoSeEntrega, rotuloDoStatus } from "./valores";
@@ -49,7 +49,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
   const notificar = useNotificar();
   const imprimir = useImprimirDocumento();
   const [encomenda, setEncomenda] = useState<Encomenda | null>(null);
-  const [entregando, setEntregando] = useState(acaoInicial === "entregar");
+  const entregar = useEntregarEncomenda();
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [editando, setEditando] = useState(acaoInicial === "editar");
   const [motivo, setMotivo] = useState("");
@@ -205,7 +205,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             <Button type="button" variante="fantasma" onClick={() => setCancelando(false)}>
               Voltar
             </Button>
-            <Button type="submit" variante="perigo" motivoDesabilitado={enviando ? "Cancelando..." : motivo.trim().length < 3 ? "Explique o motivo do cancelamento." : undefined}>
+            <Button type="submit" variante="perigo" ocupado={enviando} motivoDesabilitado={motivo.trim().length < 3 ? "Explique o motivo do cancelamento." : undefined}>
               {enviando ? "Cancelando..." : "Cancelar encomenda"}
             </Button>
           </div>
@@ -227,18 +227,18 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             </Button>
           )}
           {encomenda.status === "Aberta" && (
-            <Button type="button" variante="contorno" motivoDesabilitado={enviando ? "Enviando..." : undefined} onClick={() => void colocarEmProducao()}>
-              Colocar em produção
+            <Button type="button" variante="contorno" ocupado={enviando} onClick={() => void colocarEmProducao()}>
+              {enviando ? "Enviando..." : "Colocar em produção"}
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" variante="contorno" motivoDesabilitado={!temProducao ? "Todas as peças saem do estoque: não há o que produzir." : producao.salvando ? "Registrando..." : producao.motivo} onClick={() => void producao.registrar()}>
+            <Button type="button" variante="contorno" ocupado={producao.salvando} motivoDesabilitado={!temProducao ? "Todas as peças saem do estoque: não há o que produzir." : producao.motivo} onClick={() => void producao.registrar()}>
               {producao.salvando ? "Registrando..." : "Registrar produção"}
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para entregar."} onClick={() => setEntregando(true)}>
-              Entregar
+            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para vender."} onClick={() => void entregar(encomenda).then((abriu) => abriu && aoFechar())}>
+              Fazer a venda
             </Button>
           )}
         </div>
@@ -298,14 +298,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
         titulo="Avisar pelo WhatsApp"
         aoFechar={() => setAvisando(false)}
         aoEnviado={() => undefined}
-      />
-      <EntregarEncomenda
-        encomenda={entregando ? encomenda : null}
-        aoFechar={() => setEntregando(false)}
-        aoEntregue={() => {
-          aoMudar();
-          recarregar();
-        }}
       />
     </>
   );

@@ -32,15 +32,15 @@ export function lerPublicacao(texto: string): Publicacao | null {
   return { versao, arquivos };
 }
 
-/** O zip desta arquitetura. O nome vem do servidor, então só vale um nome simples, sem caminho. */
+/** O zip desta arquitetura. O nome vem do índice baixado, então só vale um nome simples, sem caminho. */
 export function escolherZip(publicacao: Publicacao, arquitetura: string) {
   const arm = arquitetura === "arm64";
   return publicacao.arquivos.find((a) => /^[\w. -]+\.zip$/.test(a.nome) && !a.nome.includes("..") && a.nome.includes("arm64") === arm);
 }
 
 /**
- * Atualização do macOS sem assinatura da Apple: o atualizador do Electron recusa o app, então este baixa o zip do próprio
- * servidor, confere o sha512 e troca o pacote quando o app fecha. A confiança é no servidor, por HTTPS (ADR 0028).
+ * Atualização do macOS sem assinatura da Apple: o atualizador do Electron recusa o app, então este baixa o zip do
+ * GitHub Release, confere o sha512 e troca o pacote quando o app fecha. A confiança é no repositório, por HTTPS (ADR 0028).
  */
 export class AtualizadorDoMac implements Atualizador {
   autoDownload = true;
@@ -79,11 +79,16 @@ export class AtualizadorDoMac implements Atualizador {
 
   private async verificar(): Promise<void> {
     const r = await this.d.buscar(`${this.feed}/latest-mac.yml`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
-    // Nada publicado no servidor ainda.
+    // Nada publicado ainda.
     if (r.status === 404) return;
     if (!r.ok) throw new Error(`Feed de atualização respondeu ${r.status}.`);
     const publicacao = lerPublicacao(await r.text());
-    if (!publicacao || !menorQue(this.d.versaoAtual, publicacao.versao)) return;
+    if (!publicacao) return;
+    if (!menorQue(this.d.versaoAtual, publicacao.versao)) {
+      // Já está na versão publicada: o zip baixado antes (~110 MB) cumpriu o papel e não serve mais.
+      if (!this.pronto) await this.d.apagar(this.d.pasta).catch(() => undefined);
+      return;
+    }
     if (this.pronto?.versao === publicacao.versao) return;
 
     const zip = escolherZip(publicacao, this.d.arquitetura);
@@ -98,7 +103,7 @@ export class AtualizadorDoMac implements Atualizador {
   private async baixar(zip: { nome: string; sha512: string }): Promise<string> {
     const r = await this.d.buscar(`${this.feed}/${encodeURIComponent(zip.nome)}`, { signal: AbortSignal.timeout(10 * 60_000) });
     if (!r.ok) throw new Error(`Download da atualização respondeu ${r.status}.`);
-    const conteudo = Buffer.from(await r.arrayBuffer());
+    const conteudo = await this.ler(r);
     if (createHash("sha512").update(conteudo).digest("base64") !== zip.sha512) throw new Error("A atualização chegou corrompida.");
 
     await this.d.apagar(this.d.pasta);
@@ -107,5 +112,21 @@ export class AtualizadorDoMac implements Atualizador {
     const arquivo = join(this.d.pasta, "atualizacao.zip");
     await writeFile(arquivo, conteudo);
     return this.d.extrair(arquivo, destino);
+  }
+
+  /** O corpo inteiro, avisando a porcentagem quando o servidor diz o tamanho. */
+  private async ler(r: Response): Promise<Buffer> {
+    const total = Number(r.headers.get("content-length")) || 0;
+    if (!r.body || !total) return Buffer.from(await r.arrayBuffer());
+
+    const leitor = r.body.getReader();
+    const pedacos: Uint8Array[] = [];
+    let recebido = 0;
+    for (let parte = await leitor.read(); !parte.done; parte = await leitor.read()) {
+      pedacos.push(parte.value);
+      recebido += parte.value.length;
+      this.ouvintes["download-progress"]?.({ percent: (recebido / total) * 100 });
+    }
+    return Buffer.concat(pedacos);
   }
 }

@@ -23,7 +23,7 @@ public sealed class EdicaoDeFichaService(
         ArgumentNullException.ThrowIfNull(dados);
 
         var remessa = new FichaRequest(dados.RevendedorId, dados.DataDeEnvio, dados.PrazoDeAcerto, dados.ComissaoPercentual, dados.Itens, dados.Observacao);
-        if (FichaService.ValidarRemessa(remessa, RelogioDoBrasil.Hoje(relogio)) is { } invalida)
+        if (ValidacaoDaFicha.Remessa(remessa, RelogioDoBrasil.Hoje(relogio)) is { } invalida)
         {
             return ResultadoDeFicha.Invalido<FichaDto>(invalida.Campo, invalida.Mensagem);
         }

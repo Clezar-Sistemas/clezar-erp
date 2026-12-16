@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Segmentado } from "@/shared/ui/Segmentado";
+import { corresponde, ehMac, useAtalho, useTeclasDoAtalho } from "@/app/atalhos";
+import { EsqueletoDaGrid } from "./EsqueletoDaGrid";
 import { AcaoDaLinha, AcoesDaLinha } from "@/shared/ui/AcoesDaLinha";
 import { MenuDeAcoes, type ItemDoMenu } from "@/shared/ui/MenuDeAcoes";
 import { IconeBusca, IconeMais, IconeTresPontos, IconeAgrupar, IconeSeta, IconeSoma } from "@/shared/ui/icones";
@@ -38,6 +40,7 @@ import { linhasParaExportar } from "./exportar";
 import { useNotificarSeHouver } from "@/shared/ui/Toasts";
 import { abrirImpressao } from "@/shared/impressao/fila";
 import { PainelDeFiltros } from "./FiltrosDaGrid";
+import { BotaoAtualizar } from "./BotaoAtualizar";
 import { OpcoesDaGrid } from "./OpcoesDaGrid";
 import { RodapeDaGrid } from "./RodapeDaGrid";
 import { useCargaDaGrid } from "./useCargaDaGrid";
@@ -261,7 +264,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     eraAtiva.current = abaAtiva;
   }, [abaAtiva, recarregar]);
 
-  const fecharMenuDaLinha = useCallback(() => setMenuDaLinha(null), []);
+  // Aberto pelo teclado (Shift+Enter), o menu devolve o cursor à linha ao fechar: dá para seguir com as setas.
+  const linhaDoMenuDoTeclado = useRef<string | null>(null);
+  const fecharMenuDaLinha = useCallback(() => {
+    setMenuDaLinha(null);
+    const id = linhaDoMenuDoTeclado.current;
+    linhaDoMenuDoTeclado.current = null;
+    if (id) requestAnimationFrame(() => linhasDaTelaRef.current().find((l) => l.dataset["linha"] === id)?.focus());
+  }, []);
 
   /**
    * `aoLado`: menu dos três pontos, aberto ao lado do botão e centrado nele. Sem isso (botão direito), abre no cursor.
@@ -290,14 +300,52 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
     aoAbrir?.(linha);
   }
 
-  function aoTeclarNaLinha(evento: KeyboardEvent<HTMLTableRowElement>, linha: T) {
-    if (evento.key === "Enter") aoAbrir?.(linha);
-    if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-      evento.preventDefault();
-      const alvo = evento.key === "ArrowDown" ? evento.currentTarget.nextElementSibling : evento.currentTarget.previousElementSibling;
-      (alvo as HTMLElement | null)?.focus();
-    }
+  // Teclado da lista: as setas andam pelas linhas (já na abertura da tela, sem clicar antes), Enter abre e Shift+Enter abre as ações.
+  // As teclas são as que a pessoa escolheu em "Atalhos de teclado".
+  const secao = useRef<HTMLElement>(null);
+  const linhasDaTelaRef = useRef<() => HTMLTableRowElement[]>(() => []);
+  const buscaRef = useRef<HTMLInputElement>(null);
+  const teclasDeDescer = useTeclasDoAtalho("lista.proxima");
+  const linhasDaTela = () => Array.from(corpo.current?.querySelectorAll<HTMLTableRowElement>("tr[data-linha]") ?? []);
+  linhasDaTelaRef.current = linhasDaTela;
+  // Painéis escondidos (uma aba do Início atrás de outra) não respondem ao teclado.
+  const visivel = () => secao.current !== null && secao.current.closest("[hidden], [inert]") === null;
+  const linhaFocada = () => {
+    const el = document.activeElement;
+    return el instanceof HTMLTableRowElement && el.dataset["linha"] !== undefined ? el : null;
+  };
+  function andar(passo: 1 | -1): void | false {
+    const linhas = linhasDaTela();
+    if (!visivel() || linhas.length === 0) return false;
+    const atual = linhaFocada();
+    const indice = atual ? linhas.indexOf(atual) + passo : passo === 1 ? 0 : linhas.length - 1;
+    linhas[Math.min(Math.max(indice, 0), linhas.length - 1)]!.focus();
   }
+  const linhaDe = (el: HTMLTableRowElement) => pagina?.itens.find((l) => idDaLinha(l) === el.dataset["linha"]);
+  useAtalho("lista.proxima", () => andar(1));
+  useAtalho("lista.anterior", () => andar(-1));
+  useAtalho("lista.abrir", () => {
+    const el = linhaFocada();
+    const linha = el && linhaDe(el);
+    if (!aoAbrir || !linha) return false;
+    aoAbrir(linha);
+  });
+  useAtalho("lista.acoes", () => {
+    const el = linhaFocada();
+    const linha = el && linhaDe(el);
+    const daLinha = linha ? (acoes?.(linha, recarregar) ?? []) : [];
+    if (!el || !linha || daLinha.length === 0) return false;
+    const caixa = el.getBoundingClientRect();
+    linhaDoMenuDoTeclado.current = idDaLinha(linha);
+    abrirMenuDaLinha(caixa.left + 72, caixa.top + caixa.height / 2, daLinha, `contexto:${idDaLinha(linha)}`, true);
+  });
+  useAtalho("lista.buscar", () => {
+    if (!visivel() || !buscaRef.current) return false;
+    buscaRef.current.focus();
+    buscaRef.current.select();
+  });
+  useAtalho("lista.atualizar", () => (visivel() ? recarregar() : false));
+  useAtalho("novo", () => (novo && visivel() ? novo.aoClicar() : false));
 
   // O filtro principal (`emPilulas`, a situação) fica à vista ao lado da busca; os outros, no painel "Filtros".
   const principal = colunas.flatMap((c) =>
@@ -314,7 +362,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   const ordemTodas = ordemCompleta(colunas, config);
 
   return (
-    <section aria-label={titulo} className="relative flex h-full min-h-0 flex-col overflow-hidden">
+    <section ref={secao} aria-label={titulo} className="relative flex h-full min-h-0 flex-col overflow-hidden">
       {comEstatisticas && estatisticas}
       <div className="painel-da-grade surgir relative mx-3 mt-3 flex min-h-0 flex-1 flex-col rounded-3xl border border-borda">
       {colunaArrastada && (
@@ -358,9 +406,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         {extrasDaBarra}
         <div className="relative w-60 max-w-full shrink-0">
           <Input
+            ref={buscaRef}
             type="search"
             aria-label="Buscar"
             value={buscaDigitada}
+            // Seta para baixo na busca desce para a primeira linha.
+            onKeyDown={(e) => {
+              if (corresponde(e, teclasDeDescer, ehMac()) && andar(1) !== false) e.preventDefault();
+            }}
             className="h-10 rounded-full border-transparent bg-campo pl-11 shadow-none focus-visible:bg-cartao"
             onChange={(e) => {
               setBuscaDigitada(e.target.value);
@@ -370,6 +423,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           />
           <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
+        <BotaoAtualizar carregando={carregando} aoAtualizar={recarregar} />
         {principal && (
           <Segmentado
             semRotulo
@@ -415,14 +469,14 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             aoAgrupar={agruparPor}
             configAtual={configAtual}
             aoAplicarVisao={aplicarVisao}
-            carregando={carregando}
-            aoAtualizar={recarregar}
             aoExportar={() => void exportar()}
           />
         </div>
       </div>
 
-      <div className={cn("min-h-0 flex-1 overflow-auto rounded-b-3xl px-2", carregando && pagina && "opacity-60")} aria-busy={carregando}>
+      {/* Margem, e não padding: as colunas presas param antes do padding, e o conteúdo rolado aparecia nessa fresta. */}
+      <div className={cn("mx-2 min-h-0 flex-1 overflow-auto rounded-b-3xl", carregando && pagina && "opacity-60")} aria-busy={carregando}>
+        {carregando && pagina && <div role="progressbar" aria-label="Atualizando a lista" className="barra-atualizando sticky top-0 z-10" />}
         {erro ? (
           <EstadoErro
             erro={erro}
@@ -443,7 +497,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             }
           />
         ) : carregando && !pagina ? (
-          <Carregando rotulo={`Carregando ${titulo}`} />
+          <EsqueletoDaGrid
+            rotulo={`Carregando ${titulo}`}
+            colunas={visiveis.map((c) => ({ id: c.id, titulo: c.titulo, largura: larguraDaColuna(c, config), alinharDireita: c.alinharDireita }))}
+            larguraDaSelecao={larguraDaSelecao}
+            larguraDasAcoes={acoes ? LARGURA_DAS_ACOES : 0}
+            larguraTotal={larguraTotal}
+          />
         ) : pagina && pagina.itens.length === 0 ? (
           temFiltroAtivo(params, filtrosIniciais) ? (
             <EstadoVazio
@@ -646,8 +706,10 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                 const linhaEl = (
                 <tr
                   key={idDaLinha(linha)}
-                  tabIndex={aoAbrir ? 0 : undefined}
-                  onKeyDown={(e) => aoTeclarNaLinha(e, linha)}
+                  data-linha={idDaLinha(linha)}
+                  // Enquanto o menu da linha está aberto, ela segue realçada (o foco foi para o menu).
+                  data-menu-aberto={menuDaLinha?.origem.endsWith(`:${idDaLinha(linha)}`) || undefined}
+                  tabIndex={aoAbrir || acoes ? 0 : undefined}
                   onClick={aoAbrir ? (e: MouseEvent) => aoClicarNaLinha(e, linha) : undefined}
                   onContextMenu={
                     daLinha.length > 0
@@ -705,7 +767,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   {visiveis.map((coluna) => (
                     <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {/* O conteúdo é para ler e copiar: clicar nele não abre o registro; o resto da célula e da linha, sim. */}
-                      <span data-conteudo="" className="-m-0.5 inline-block max-w-full overflow-hidden text-ellipsis p-0.5 align-middle">
+                      {/* A folga (margem negativa e recheio) é onde cabe a caixa dos vínculos, que passa do texto e senão sairia cortada. */}
+                      <span data-conteudo="" className="-mx-1.5 -my-0.5 inline-block max-w-[calc(100%+0.75rem)] overflow-hidden text-ellipsis px-1.5 py-0.5 align-middle">
                         {coluna.celula(linha, ramo)}
                       </span>
                     </td>

@@ -26,19 +26,31 @@ export type PropsBotao = ButtonHTMLAttributes<HTMLButtonElement> &
      * não dispara e explica o motivo em um tooltip (também lido por leitores de tela).
      */
     motivoDesabilitado?: string;
+    /**
+     * A ação deste botão está em andamento: ele não dispara de novo e mais nada aparece em volta. Quem diz o que está
+     * acontecendo é o próprio texto do botão ("Salvando...").
+     */
+    ocupado?: boolean;
     /** De que lado do botão o tooltip se alinha: "fim" para botões junto da borda direita da tela. */
     dica?: "inicio" | "fim";
     /** Para onde o tooltip abre. Botões na base da tela abrem "acima": abaixo, mesmo invisível, ele aumentaria a área rolável. */
     lado?: "abaixo" | "acima";
   };
 
-export function Button({ className, variante, tamanho, motivoDesabilitado, dica = "inicio", lado = "abaixo", onClick, children, ...props }: PropsBotao) {
+export function Button({ className, variante, tamanho, motivoDesabilitado, ocupado = false, dica = "inicio", lado = "abaixo", onClick, children, ...props }: PropsBotao) {
   const idDica = useId();
 
-  if (!motivoDesabilitado) {
+  if (ocupado || !motivoDesabilitado) {
     return (
       // Dentro de um <form>, botão sem tipo envia o formulário. Quem quer enviar declara type="submit".
-      <button type="button" className={cn(variantes({ variante, tamanho }), className)} onClick={onClick} {...props}>
+      // Ocupado é o mesmo elemento (não perde o foco), com o clique anulado: nem o Enter envia de novo.
+      <button
+        type="button"
+        className={cn(variantes({ variante, tamanho }), className)}
+        {...props}
+        {...(ocupado ? { "aria-disabled": true, "aria-busy": true } : {})}
+        onClick={ocupado ? (e) => e.preventDefault() : onClick}
+      >
         {children}
       </button>
     );

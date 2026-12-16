@@ -17,9 +17,16 @@ public sealed class PoliticasDeAcessoTests(PostgresFixture postgres)
     private static readonly Dictionary<string, string?> ForaDoNegocio = new()
     {
         ["/api/auth/trocar-senha"] = PoliticasDeSeguranca.ApenasAutenticado,
+        // Escolhas pessoais (atalhos de teclado): seguem o usuário, em qualquer empresa.
+        ["/api/conta/atalhos"] = PoliticasDeSeguranca.ApenasAutenticado,
+        // A foto da conta, como os atalhos: é do usuário.
+        ["/api/conta/foto"] = PoliticasDeSeguranca.ApenasAutenticado,
         // Troca de empresa: autenticado e sem pendência de senha, mas ainda sem empresa na sessão (é aqui que ela é escolhida).
         ["/api/auth/empresa"] = null,
     };
+
+    /// <summary>Dentro de /api/administracao, o que é da empresa e não da plataforma (o resto exige o administrador).</summary>
+    private static readonly string[] DaEmpresa = ["/api/administracao/auditoria", "/api/administracao/minha-empresa"];
 
     [Fact]
     public async Task Todo_endpoint_de_negocio_exige_empresa_e_todo_endpoint_admin_exige_administrador()
@@ -47,7 +54,8 @@ public sealed class PoliticasDeAcessoTests(PostgresFixture postgres)
                 continue;
             }
 
-            var esperadaPorRota = rota.StartsWith("/api/admin/", StringComparison.Ordinal) ? PoliticasDeSeguranca.Administrador : PoliticasDeSeguranca.ComEmpresa;
+            var doAdministrador = rota.StartsWith("/api/administracao/", StringComparison.Ordinal) && !DaEmpresa.Any(p => rota.StartsWith(p, StringComparison.Ordinal));
+            var esperadaPorRota = doAdministrador ? PoliticasDeSeguranca.Administrador : PoliticasDeSeguranca.ComEmpresa;
             if (politica != esperadaPorRota)
             {
                 erros.Add($"{rota}: esperava a política '{esperadaPorRota}' e achou '{politica ?? "(padrão)"}'");

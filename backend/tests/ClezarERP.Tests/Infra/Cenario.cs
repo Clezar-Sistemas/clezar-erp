@@ -41,7 +41,7 @@ public sealed class Cenario(ApiFactory api)
 
     public async Task<Guid> CriarEmpresaAsync(HttpClient admin, string? nome = null)
     {
-        var resposta = await admin.PostAsJsonAsync(U("/api/admin/empresas"), new { nome = nome ?? $"Empresa {Guid.NewGuid():N}" });
+        var resposta = await admin.PostAsJsonAsync(U("/api/administracao/empresas"), new { nome = nome ?? $"Empresa {Guid.NewGuid():N}" });
         resposta.EnsureSuccessStatusCode();
         return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
@@ -51,7 +51,7 @@ public sealed class Cenario(ApiFactory api)
     {
         var login = $"u{Guid.NewGuid():N}"[..16];
         const string temporaria = "Temporaria-789";
-        (await admin.PostAsJsonAsync(U("/api/admin/usuarios"), new { nome = "Usuária", login, senhaTemporaria = temporaria, empresaIds = empresas })).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync(U("/api/administracao/usuarios"), new { nome = "Usuária", login, senhaTemporaria = temporaria, empresaIds = empresas })).EnsureSuccessStatusCode();
 
         using var anonimo = api.CreateClient();
         var entrada = (await (await anonimo.PostAsJsonAsync(U("/api/auth/login"), new { login, senha = temporaria })).Content.ReadFromJsonAsync<SessaoAutenticada>())!;
@@ -76,7 +76,7 @@ public sealed class Cenario(ApiFactory api)
     {
         var login = $"u{Guid.NewGuid():N}"[..16];
         const string temporaria = "Temporaria-789";
-        (await admin.PostAsJsonAsync(U("/api/admin/usuarios"), new { nome = "Usuária", login, senhaTemporaria = temporaria, empresaIds = new[] { a, b } })).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync(U("/api/administracao/usuarios"), new { nome = "Usuária", login, senhaTemporaria = temporaria, empresaIds = new[] { a, b } })).EnsureSuccessStatusCode();
         using var anonimo = api.CreateClient();
         var entrada = (await (await anonimo.PostAsJsonAsync(U("/api/auth/login"), new { login, senha = temporaria })).Content.ReadFromJsonAsync<SessaoAutenticada>())!;
         using var temp = Autenticado(entrada.AccessToken);

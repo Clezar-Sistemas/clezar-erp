@@ -11,6 +11,11 @@ public sealed class GatewayFalso : IGatewayDoWhatsapp
 
     public string? Erro { get; set; }
 
+    /// <summary>Quantos envios o worker ainda aceita antes de responder que o limite diário acabou; nulo é sem limite.</summary>
+    public int? Cota { get; set; }
+
+    public int Recusadas { get; private set; }
+
     public Task<ResultadoDoGateway> IniciarSessaoAsync(Guid empresaId, Guid numeroId, CancellationToken ct)
     {
         if (Erro is not null)
@@ -34,6 +39,13 @@ public sealed class GatewayFalso : IGatewayDoWhatsapp
 
         lock (Enviadas)
         {
+            if (Cota == 0)
+            {
+                Recusadas++;
+                return Task.FromResult(ResultadoDoGateway.LimiteDiario("O limite diário de mensagens foi atingido."));
+            }
+
+            Cota--;
             Enviadas.Add((empresaId, numeroId, mensagemId, destino, texto, fotos));
         }
 

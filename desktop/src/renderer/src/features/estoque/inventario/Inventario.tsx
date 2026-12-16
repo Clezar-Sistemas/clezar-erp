@@ -48,7 +48,7 @@ export function Inventario() {
 
   async function aplicar() {
     const sim = await confirmar({
-      titulo: "Aplicar o inventário?",
+      titulo: "Aplicar os ajustes?",
       mensagem: `${resumo.diferentes} tamanho(s) mudam de saldo: ${resumo.aMais} peça(s) a mais e ${resumo.aMenos} a menos. O que não foi contado fica como está.`,
       confirmar: "Aplicar ajustes",
     });
@@ -57,7 +57,7 @@ export function Inventario() {
     try {
       const resultado = await aplicarInventario({ itens: itensContados(contagem), observacao: observacao.trim() || null });
       if (resultado.ok) {
-        notificar({ tipo: "sucesso", texto: `Inventário aplicado: ${Number(resultado.dados.ajustados)} tamanho(s) ajustado(s).` });
+        notificar({ tipo: "sucesso", texto: `Estoque ajustado: ${Number(resultado.dados.ajustados)} tamanho(s) ajustado(s).` });
         setContagem({});
         setObservacao("");
       } else notificar({ tipo: "erro", texto: resultado.erro });
@@ -73,7 +73,7 @@ export function Inventario() {
     <div className="flex flex-col gap-4 p-6">
       <header className="flex items-center gap-2">
         <VoltarDoDesvio />
-        <h1 className="text-lg font-semibold">Inventário</h1>
+        <h1 className="text-lg font-semibold">Ajustar estoque</h1>
         <DicaDeAjuda texto="Digite quantas peças há de cada tamanho. A contagem fica guardada ao buscar ou trocar de página. Se um saldo mudar enquanto você conta (uma venda, por exemplo), o sistema pede para contar de novo." />
       </header>
 
@@ -142,8 +142,8 @@ export function Inventario() {
           <span aria-live="polite">
             {resumo.contados} contado(s), {resumo.diferentes} com diferença
           </span>
-          <Button type="button" motivoDesabilitado={salvando ? "Aplicando..." : resumo.contados === 0 ? "Conte ao menos um tamanho." : undefined} onClick={() => void aplicar()}>
-            Aplicar ajustes
+          <Button type="button" ocupado={salvando} motivoDesabilitado={resumo.contados === 0 ? "Conte ao menos um tamanho." : undefined} onClick={() => void aplicar()}>
+            {salvando ? "Aplicando..." : "Aplicar ajustes"}
           </Button>
         </div>
       </footer>

@@ -1,5 +1,7 @@
 # 0018 — WhatsApp automático com whatsapp-web.js
 
+> Desde o [ADR 0031](0031-worker-do-whatsapp-central.md) o worker é um serviço central, em repositório e stack próprios: o que este ADR diz sobre onde ele roda e sobre o segredo compartilhado mudou.
+
 **Status:** aceita (substitui o [0009](0009-envio-por-whatsapp-sem-api.md))
 
 ## Contexto

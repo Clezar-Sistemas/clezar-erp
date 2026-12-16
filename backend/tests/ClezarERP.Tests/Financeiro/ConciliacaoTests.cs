@@ -52,15 +52,15 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<Guid> ContaCorrenteAsync(HttpClient c, decimal saldoInicial = 0)
     {
-        var banco = (await c.GetFromJsonAsync<JsonElement>(U("/api/bancos?filtro=codigo:341"))).GetProperty("itens")[0].GetProperty("id").GetGuid();
-        return await CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Itaú"), tipo = "ContaCorrente", bancoId = banco, saldoInicial });
+        var banco = (await c.GetFromJsonAsync<JsonElement>(U("/api/financeiro/bancos?filtro=codigo:341"))).GetProperty("itens")[0].GetProperty("id").GetGuid();
+        return await CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Itaú"), tipo = "ContaCorrente", bancoId = banco, saldoInicial });
     }
 
-    private static Task<Guid> ClienteAsync(HttpClient c) => CriarAsync(c, "/api/clientes", new { nome = Nome("Cliente") });
+    private static Task<Guid> ClienteAsync(HttpClient c) => CriarAsync(c, "/api/vendas/clientes", new { nome = Nome("Cliente") });
 
     private static async Task<decimal> SaldoAsync(HttpClient c, Guid conta)
     {
-        var saldos = await CorpoAsync(await c.GetAsync(U("/api/extrato/saldos")));
+        var saldos = await CorpoAsync(await c.GetAsync(U("/api/financeiro/extrato/saldos")));
         return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == conta).GetProperty("saldo").GetDecimal();
     }
 
@@ -79,17 +79,17 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
     private static string Data(int deslocamento) => Dia(deslocamento).Replace("-", "", StringComparison.Ordinal);
 
     private static Task<HttpResponseMessage> ImportarAsync(HttpClient c, Guid conta, string ofx, string arquivo = "extrato.ofx") =>
-        c.PostAsJsonAsync(U("/api/conciliacao/extratos"), new { contaBancariaId = conta, nomeDoArquivo = arquivo, conteudoBase64 = Convert.ToBase64String(Encoding.Latin1.GetBytes(ofx)) });
+        c.PostAsJsonAsync(U("/api/financeiro/conciliacao/extratos"), new { contaBancariaId = conta, nomeDoArquivo = arquivo, conteudoBase64 = Convert.ToBase64String(Encoding.Latin1.GetBytes(ofx)) });
 
     private static async Task<JsonElement> TransacoesAsync(HttpClient c, Guid conta, string? status = null)
     {
         var filtro = $"filtro=conta:{conta}" + (status is null ? "" : $"&filtro=status:{status}");
-        return (await CorpoAsync(await c.GetAsync(U($"/api/conciliacao/transacoes?{filtro}")))).GetProperty("itens");
+        return (await CorpoAsync(await c.GetAsync(U($"/api/financeiro/conciliacao/transacoes?{filtro}")))).GetProperty("itens");
     }
 
     private static async Task<Guid> MeioDeCartaoAsync(HttpClient c, Guid conta, decimal taxa)
     {
-        var r = await c.PostAsJsonAsync(U("/api/meios-de-pagamento"), new
+        var r = await c.PostAsJsonAsync(U("/api/financeiro/meios-de-pagamento"), new
         {
             nome = Nome("Débito Stone"),
             tipo = "CartaoDeDebito",
@@ -106,7 +106,7 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<Guid> ReceberAsync(HttpClient c, Guid cliente, decimal valor, string vencimento, Guid? meio = null)
     {
-        var r = await c.PostAsJsonAsync(U("/api/contas-a-receber"), new { clienteId = cliente, descricao = "Venda", valor, parcelas = 1, emissao = vencimento, primeiroVencimento = vencimento, meioDePagamentoId = meio });
+        var r = await c.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), new { clienteId = cliente, descricao = "Venda", valor, parcelas = 1, emissao = vencimento, primeiroVencimento = vencimento, meioDePagamentoId = meio });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return (await CorpoAsync(r))[0].GetProperty("id").GetGuid();
     }
@@ -129,14 +129,14 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var lancamentos = await TransacoesAsync(_ana, conta);
         Assert.Equal(3, lancamentos.GetArrayLength());
         Assert.All(lancamentos.EnumerateArray(), t => Assert.Equal("Pendente", t.GetProperty("status").GetString()));
-        var extratos = await CorpoAsync(await _ana.GetAsync(U($"/api/conciliacao/extratos?filtro=conta:{conta}")));
+        var extratos = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/conciliacao/extratos?filtro=conta:{conta}")));
         Assert.Equal(2, extratos.GetProperty("total").GetInt32());
     }
 
     [Fact]
     public async Task Importar_recusa_caixa_arquivo_que_nao_e_ofx_e_conta_de_outra_empresa()
     {
-        var caixa = await CriarAsync(_ana, "/api/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0 });
+        var caixa = await CriarAsync(_ana, "/api/financeiro/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 0 });
         var conta = await ContaCorrenteAsync(_ana);
         var daBia = await ContaCorrenteAsync(_bia);
 
@@ -159,27 +159,27 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
         await ImportarAsync(_ana, conta, Ofx(("D1", Data(0), "294.00", "CRED STONE")));
         var transacao = (await TransacoesAsync(_ana, conta))[0].GetProperty("id").GetGuid();
 
-        var sugestoes = (await CorpoAsync(await _ana.GetAsync(U($"/api/conciliacao/transacoes/{transacao}/sugestoes")))).EnumerateArray().ToList();
+        var sugestoes = (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/conciliacao/transacoes/{transacao}/sugestoes")))).EnumerateArray().ToList();
         var melhor = sugestoes[0];
         Assert.Equal(0m, melhor.GetProperty("diferenca").GetDecimal());
         Assert.Equal(294m, melhor.GetProperty("esperado").GetDecimal());
         Assert.Equal([a, b], melhor.GetProperty("tituloIds").EnumerateArray().Select(i => i.GetGuid()).Order());
 
-        var conciliar = await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { a, b } });
+        var conciliar = await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { a, b } });
         Assert.Equal(HttpStatusCode.OK, conciliar.StatusCode);
         var resultado = await CorpoAsync(conciliar);
         Assert.Equal((2, 294m, 0m), (resultado.GetProperty("baixas").GetInt32(), resultado.GetProperty("movimentado").GetDecimal(), resultado.GetProperty("ajuste").GetDecimal()));
 
         // Os dois títulos quitados, a taxa de cada um na baixa e o extrato da conta com exatamente o que o banco depositou.
-        var titulo = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{a}")));
+        var titulo = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/{a}")));
         Assert.Equal("Quitado", titulo.GetProperty("status").GetString());
-        var baixas = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{b}/baixas")));
+        var baixas = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/{b}/baixas")));
         Assert.Equal(4m, baixas[0].GetProperty("taxa").GetDecimal());
         Assert.Equal(100m + 294m, await SaldoAsync(_ana, conta));
         Assert.Equal("Conciliada", (await TransacoesAsync(_ana, conta))[0].GetProperty("status").GetString());
 
         // Não se concilia duas vezes.
-        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { a } })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { a } })).StatusCode);
     }
 
     [Fact]
@@ -193,16 +193,16 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
         await ImportarAsync(_ana, conta, Ofx(("M1", Data(0), "97.00", "DEPOSITO"), ("M2", Data(0), "103.00", "DEPOSITO 2")));
         var lista = (await TransacoesAsync(_ana, conta)).EnumerateArray().ToDictionary(t => t.GetProperty("fitid").GetString()!, t => t.GetProperty("id").GetGuid());
 
-        var r1 = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{lista["M1"]}/conciliar"), new { tituloIds = new[] { menos } }));
+        var r1 = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{lista["M1"]}/conciliar"), new { tituloIds = new[] { menos } }));
         Assert.Equal(3m, r1.GetProperty("ajuste").GetDecimal());
-        var baixaMenos = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{menos}/baixas"))))[0];
+        var baixaMenos = (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/{menos}/baixas"))))[0];
         Assert.Equal(100m, baixaMenos.GetProperty("valor").GetDecimal());
         Assert.Equal(3m, baixaMenos.GetProperty("taxa").GetDecimal());
         Assert.Equal(97m, baixaMenos.GetProperty("valorMovimentado").GetDecimal());
 
-        var r2 = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{lista["M2"]}/conciliar"), new { tituloIds = new[] { mais } }));
+        var r2 = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{lista["M2"]}/conciliar"), new { tituloIds = new[] { mais } }));
         Assert.Equal(-3m, r2.GetProperty("ajuste").GetDecimal());
-        var baixaMais = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/{mais}/baixas"))))[0];
+        var baixaMais = (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/{mais}/baixas"))))[0];
         Assert.Equal(3m, baixaMais.GetProperty("juros").GetDecimal());
         Assert.Equal(200m, await SaldoAsync(_ana, conta));
     }
@@ -211,23 +211,23 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Debito_do_banco_concilia_com_conta_a_pagar_e_recusa_titulo_do_lado_errado()
     {
         var conta = await ContaCorrenteAsync(_ana, saldoInicial: 500m);
-        var categoria = await CriarAsync(_ana, "/api/categorias-financeiras", new { nome = Nome("Cat"), natureza = "Despesa" });
-        var pagar = (await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/contas-a-pagar"), new { descricao = "Luz", valor = 150m, parcelas = 1, emissao = Dia(-3), primeiroVencimento = Dia(-3), categoriaFinanceiraId = categoria })))[0].GetProperty("id").GetGuid();
+        var categoria = await CriarAsync(_ana, "/api/financeiro/categorias-financeiras", new { nome = Nome("Cat"), natureza = "Despesa" });
+        var pagar = (await CorpoAsync(await _ana.PostAsJsonAsync(U("/api/financeiro/contas-a-pagar"), new { descricao = "Luz", valor = 150m, parcelas = 1, emissao = Dia(-3), primeiroVencimento = Dia(-3), categoriaFinanceiraId = categoria })))[0].GetProperty("id").GetGuid();
         var cliente = await ClienteAsync(_ana);
         var receber = await ReceberAsync(_ana, cliente, 150m, Dia(-3));
 
         await ImportarAsync(_ana, conta, Ofx(("P1", Data(-1), "-150.00", "PAGTO LUZ")));
         var transacao = (await TransacoesAsync(_ana, conta))[0].GetProperty("id").GetGuid();
 
-        var candidatos = (await CorpoAsync(await _ana.GetAsync(U($"/api/conciliacao/transacoes/{transacao}/candidatos")))).EnumerateArray().ToList();
+        var candidatos = (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/conciliacao/transacoes/{transacao}/candidatos")))).EnumerateArray().ToList();
         Assert.Equal(pagar, Assert.Single(candidatos).GetProperty("id").GetGuid());
 
         // Um débito não paga conta a receber.
-        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { receber } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { receber } })).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { pagar } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{transacao}/conciliar"), new { tituloIds = new[] { pagar } })).StatusCode);
         Assert.Equal(350m, await SaldoAsync(_ana, conta));
-        Assert.Equal("Quitado", (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-pagar/{pagar}")))).GetProperty("status").GetString());
+        Assert.Equal("Quitado", (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-pagar/{pagar}")))).GetProperty("status").GetString());
     }
 
     [Fact]
@@ -239,14 +239,14 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
         await ImportarAsync(_ana, conta, Ofx(("T1", Data(0), "10.00", "TARIFA")));
         var id = (await TransacoesAsync(_ana, conta))[0].GetProperty("id").GetGuid();
 
-        var ignorada = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{id}/ignorar"), new { motivo = "Já lançada à mão" }));
+        var ignorada = await CorpoAsync(await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{id}/ignorar"), new { motivo = "Já lançada à mão" }));
         Assert.Equal("Ignorada", ignorada.GetProperty("status").GetString());
         Assert.Equal("Já lançada à mão", ignorada.GetProperty("motivo").GetString());
-        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{id}/conciliar"), new { tituloIds = new[] { titulo } })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{id}/conciliar"), new { tituloIds = new[] { titulo } })).StatusCode);
 
-        var reaberta = await CorpoAsync(await _ana.PostAsync(U($"/api/conciliacao/transacoes/{id}/reabrir"), null));
+        var reaberta = await CorpoAsync(await _ana.PostAsync(U($"/api/financeiro/conciliacao/transacoes/{id}/reabrir"), null));
         Assert.Equal("Pendente", reaberta.GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{id}/conciliar"), new { tituloIds = new[] { titulo } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _ana.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{id}/conciliar"), new { tituloIds = new[] { titulo } })).StatusCode);
     }
 
     [Fact]
@@ -258,8 +258,8 @@ public sealed class ConciliacaoTests(PostgresFixture postgres) : IAsyncLifetime
         var clienteDaBia = await ClienteAsync(_bia);
         var tituloDaBia = await ReceberAsync(_bia, clienteDaBia, 10m, Dia(-1));
 
-        Assert.Equal(0, (await CorpoAsync(await _bia.GetAsync(U("/api/conciliacao/transacoes")))).GetProperty("total").GetInt32());
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/conciliacao/transacoes/{id}/sugestoes"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsJsonAsync(U($"/api/conciliacao/transacoes/{id}/conciliar"), new { tituloIds = new[] { tituloDaBia } })).StatusCode);
+        Assert.Equal(0, (await CorpoAsync(await _bia.GetAsync(U("/api/financeiro/conciliacao/transacoes")))).GetProperty("total").GetInt32());
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/financeiro/conciliacao/transacoes/{id}/sugestoes"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsJsonAsync(U($"/api/financeiro/conciliacao/transacoes/{id}/conciliar"), new { tituloIds = new[] { tituloDaBia } })).StatusCode);
     }
 }

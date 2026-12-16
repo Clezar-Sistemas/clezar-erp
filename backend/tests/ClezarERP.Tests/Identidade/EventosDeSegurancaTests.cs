@@ -16,7 +16,7 @@ public sealed class EventosDeSegurancaTests(PostgresFixture postgres)
     {
         var empresa = await new Cenario(api).CriarEmpresaAsync(admin);
         var login = $"u{Guid.NewGuid():N}"[..16];
-        (await admin.PostAsJsonAsync(U("/api/admin/usuarios"), new { nome = "Usuária", login, senhaTemporaria = Temporaria, empresaIds = new[] { empresa } })).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync(U("/api/administracao/usuarios"), new { nome = "Usuária", login, senhaTemporaria = Temporaria, empresaIds = new[] { empresa } })).EnsureSuccessStatusCode();
         return login;
     }
 

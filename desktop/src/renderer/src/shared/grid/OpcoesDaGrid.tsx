@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Popover } from "@/shared/ui/Popover";
-import { IconeAgrupar, IconeArrastar, IconeAtualizar, IconeColunas, IconeExportar, IconeLixeira, IconeOlho, IconeRestaurar, IconeSalvar } from "@/shared/ui/icones";
+import { IconeAgrupar, IconeArrastar, IconeColunas, IconeExportar, IconeLixeira, IconeOlho, IconeRestaurar, IconeSalvar } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
 import {
   LARGURA_MAXIMA,
@@ -67,15 +67,14 @@ interface Props<T> {
   /** O que uma visão nova guarda (a configuração mais a ordenação e os filtros de agora). */
   configAtual: () => ConfigGrid;
   aoAplicarVisao: (visao: Visao) => void;
-  carregando: boolean;
-  aoAtualizar: () => void;
   /** Abre a lista (com a busca e os filtros de agora) na pré-visualização de impressão. */
   aoExportar: () => void;
 }
 
 /** Os ícones do fim da barra: atualizar, agrupar, visualizações salvas e colunas. */
-export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, aoAgrupar, configAtual, aoAplicarVisao, carregando, aoAtualizar, aoExportar }: Props<T>) {
+export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, aoAgrupar, configAtual, aoAplicarVisao, aoExportar }: Props<T>) {
   const [painel, setPainel] = useState<Painel | null>(null);
+  // O ícone gira enquanto consulta e, mesmo que a resposta chegue antes, termina a volta que começou.
   const [visoes, setVisoes] = useState<Visao[]>(() => lerVisoes(chave));
   const [nomeDaVisao, setNomeDaVisao] = useState("");
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -96,9 +95,6 @@ export function OpcoesDaGrid<T>({ chave, colunas, config, mudarConfig, grupo, ao
 
   return (
     <>
-      <button type="button" className={BOTAO} aria-label="Atualizar" title="Consultar de novo com os filtros atuais" disabled={carregando} onClick={aoAtualizar}>
-        <IconeAtualizar width={18} height={18} className={cn(carregando && "animate-spin motion-reduce:animate-none")} />
-      </button>
       <button type="button" className={BOTAO} aria-label="Imprimir ou exportar" title="Imprimir, PDF, Excel ou CSV" onClick={aoExportar}>
         <IconeExportar width={18} height={18} />
       </button>

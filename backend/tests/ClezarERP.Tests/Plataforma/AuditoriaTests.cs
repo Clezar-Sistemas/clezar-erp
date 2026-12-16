@@ -35,7 +35,7 @@ public sealed class AuditoriaTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<string> CriarClienteAsync(HttpClient http, string nome)
     {
-        var r = await http.PostAsJsonAsync(U("/api/clientes"), new { nome });
+        var r = await http.PostAsJsonAsync(U("/api/vendas/clientes"), new { nome });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
     }
@@ -45,7 +45,7 @@ public sealed class AuditoriaTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var id = await CriarClienteAsync(_ana, "Cliente auditado");
 
-        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/auditoria?entidade=Cliente&entidadeId={id}&acao=Criado"));
+        var pagina = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/administracao/auditoria?entidade=Cliente&entidadeId={id}&acao=Criado"));
         var itens = pagina.GetProperty("itens");
         Assert.Equal(1, pagina.GetProperty("total").GetInt32());
         Assert.Equal("Cliente", itens[0].GetProperty("entidade").GetString());
@@ -53,10 +53,10 @@ public sealed class AuditoriaTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.False(string.IsNullOrWhiteSpace(itens[0].GetProperty("usuario").GetString()));
         Assert.Contains("Cliente auditado", itens[0].GetProperty("alteracoes").GetString());
 
-        var outraAcao = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/auditoria?entidadeId={id}&acao=Excluido"));
+        var outraAcao = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/administracao/auditoria?entidadeId={id}&acao=Excluido"));
         Assert.Equal(0, outraAcao.GetProperty("total").GetInt32());
 
-        var entidades = await _ana.GetFromJsonAsync<JsonElement>(U("/api/auditoria/entidades"));
+        var entidades = await _ana.GetFromJsonAsync<JsonElement>(U("/api/administracao/auditoria/entidades"));
         Assert.Contains("Cliente", entidades.EnumerateArray().Select(e => e.GetString()));
     }
 
@@ -65,7 +65,7 @@ public sealed class AuditoriaTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var id = await CriarClienteAsync(_ana, "Só da Ana");
 
-        var daBia = await _bia.GetFromJsonAsync<JsonElement>(U($"/api/auditoria?entidadeId={id}"));
+        var daBia = await _bia.GetFromJsonAsync<JsonElement>(U($"/api/administracao/auditoria?entidadeId={id}"));
         Assert.Equal(0, daBia.GetProperty("total").GetInt32());
     }
 
@@ -76,19 +76,19 @@ public sealed class AuditoriaTests(PostgresFixture postgres) : IAsyncLifetime
         var hoje = DateTime.UtcNow.AddHours(-3).ToString("yyyy-MM-dd");
         var ontem = DateTime.UtcNow.AddHours(-3).AddDays(-1).ToString("yyyy-MM-dd");
 
-        var hojeOk = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/auditoria?entidadeId={id}&de={hoje}&ate={hoje}"));
+        var hojeOk = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/administracao/auditoria?entidadeId={id}&de={hoje}&ate={hoje}"));
         Assert.Equal(1, hojeOk.GetProperty("total").GetInt32());
-        var soOntem = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/auditoria?entidadeId={id}&de={ontem}&ate={ontem}"));
+        var soOntem = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/administracao/auditoria?entidadeId={id}&de={ontem}&ate={ontem}"));
         Assert.Equal(0, soOntem.GetProperty("total").GetInt32());
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await _admin.GetAsync(U("/api/auditoria"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _admin.GetAsync(U("/api/administracao/auditoria"))).StatusCode);
     }
 
     [Fact]
     public async Task Senha_hash_nunca_aparece_no_log()
     {
         await CriarClienteAsync(_ana, "Qualquer");
-        var pagina = await _ana.GetStringAsync(U("/api/auditoria?tamanho=100"));
+        var pagina = await _ana.GetStringAsync(U("/api/administracao/auditoria?tamanho=100"));
         Assert.DoesNotContain("SenhaHash", pagina);
         Assert.DoesNotContain("TokenHash", pagina);
     }

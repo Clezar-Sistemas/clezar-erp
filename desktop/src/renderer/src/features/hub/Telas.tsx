@@ -4,37 +4,16 @@ import { AbasEmPilula } from "@/shared/ui/AbasEmPilula";
 import { Cenario } from "@/shared/ui/Cenario";
 import { CartaoDeEntrada } from "@/shared/ui/CartaoDeEntrada";
 import { Formulario } from "@/app/Formulario";
+import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { Marca } from "@/shared/ui/Mascote";
 import { useAbas } from "@/app/navegacao";
 import { IconeDoModulo } from "@/app/iconesDeModulo";
 import { IconeEsquerda } from "@/shared/ui/icones";
 import { ToggleTema } from "@/app/ToggleTema";
-import type { EstadoSessao, SituacaoDaVersao } from "@comum/tipos";
+import type { EstadoSessao } from "@comum/tipos";
 
 const ponte = () => window.clezar;
 
-/** `aoVoltar` só existe quando já há um servidor configurado (trocar servidor): sem ele, não há para onde voltar. */
-export function ConfigurarServidor({ servidorAtual, aoVoltar }: { servidorAtual: string | null; aoVoltar?: () => void }) {
-  return (
-    <Formulario
-      titulo="Servidor ClezarERP"
-      descricao="Informe o endereço do servidor (por exemplo, o nome do mini PC no Tailscale)."
-      campos={[{ nome: "servidor", rotulo: "Endereço", autoComplete: "url" }]}
-      acao="Conectar"
-      aoEnviar={(v) => ponte().servidor.definir(v["servidor"] ?? servidorAtual ?? "")}
-      rodape={
-        aoVoltar && (
-          <button type="button" className="inline-flex cursor-pointer items-center gap-1 text-tinta underline" onClick={aoVoltar}>
-            <IconeEsquerda />
-            Voltar
-          </button>
-        )
-      }
-    />
-  );
-}
-
-/** O app abriu antes do servidor (ou ele está reiniciando): espera sozinho e segue para o login quando ele responder. */
 /** O que a janela mostra enquanto a sessão anterior é retomada no servidor. */
 export function AbrindoOSistema() {
   return (
@@ -53,63 +32,10 @@ export function AbrindoOSistema() {
   );
 }
 
-export function ConectandoAoServidor({ servidor, aoTrocarServidor }: { servidor: string; aoTrocarServidor: () => void }) {
-  return (
-    <main className="relative isolate flex h-full items-center justify-center p-6">
-      <Cenario />
-      <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
-      <ToggleTema className="absolute right-4 top-4" />
-      <CartaoDeEntrada>
-        <div className="flex flex-col items-center text-center">
-          <Marca className="text-3xl" />
-          <h1 className="mt-4 text-base font-medium">Conectando ao servidor...</h1>
-          <p role="status" className="mt-1 text-sm text-suave">
-            Aguardando {servidor} responder. Assim que ele subir, você segue para o login.
-          </p>
-          <button type="button" className="mt-6 text-sm text-tinta underline" onClick={aoTrocarServidor}>
-            Trocar servidor
-          </button>
-        </div>
-      </CartaoDeEntrada>
-    </main>
-  );
-}
-
-/** O servidor não aceita mais esta versão: nada do sistema abre até atualizar. */
-export function AtualizacaoObrigatoria({ situacao, aoTrocarServidor }: { situacao: SituacaoDaVersao; aoTrocarServidor: () => void }) {
-  return (
-    <main className="relative isolate flex h-full items-center justify-center p-6">
-      <Cenario />
-      <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
-      <ToggleTema className="absolute right-4 top-4" />
-      <CartaoDeEntrada>
-        <div className="flex flex-col items-center text-center">
-          <Marca className="text-3xl" />
-          <h1 className="mt-4 text-base font-medium">Atualize o ClezarERP</h1>
-          <p className="mt-1 text-sm text-suave">
-            Você está na versão {situacao.atual} e o servidor exige a {situacao.minima} ou mais nova. Instale a nova e abra o app de novo.
-          </p>
-          {situacao.link ? (
-            <Button className="mt-6" onClick={() => void window.clezar.servidor.baixarNovaVersao()}>
-              Baixar a versão nova
-            </Button>
-          ) : (
-            <p className="mt-6 text-sm font-medium">Peça o novo instalador ao administrador.</p>
-          )}
-          <button type="button" className="mt-6 text-sm text-tinta underline" onClick={aoTrocarServidor}>
-            Trocar servidor
-          </button>
-        </div>
-      </CartaoDeEntrada>
-    </main>
-  );
-}
-
-export function Login({ servidor, aoTrocarServidor }: { servidor: string; aoTrocarServidor: () => void }) {
+export function Login() {
   return (
     <Formulario
       titulo="Entrar"
-      descricao={`Servidor: ${servidor}`}
       campos={[
         { nome: "login", rotulo: "Usuário", autoComplete: "username" },
         { nome: "senha", rotulo: "Senha", tipo: "password", autoComplete: "current-password" },
@@ -117,11 +43,7 @@ export function Login({ servidor, aoTrocarServidor }: { servidor: string; aoTroc
       acao="Entrar"
       validar={(v) => (!v["login"]?.trim() || !v["senha"] ? "Informe usuário e senha." : null)}
       aoEnviar={(v) => ponte().sessao.login(v["login"] ?? "", v["senha"] ?? "")}
-      rodape={
-        <button type="button" className="text-tinta underline" onClick={aoTrocarServidor}>
-          Trocar servidor
-        </button>
-      }
+      rodape={<AvisoDeAtualizacao />}
     />
   );
 }
@@ -153,7 +75,7 @@ export function SelecionarEmpresa({ estado }: { estado: EstadoSessao }) {
     <main className="relative isolate flex h-full items-center justify-center p-6">
       <Cenario />
       <div className="arrastavel absolute inset-x-0 top-0 h-14" aria-hidden="true" />
-      <ToggleTema className="absolute right-4 top-4" />
+      <ToggleTema className="canto-da-janela absolute top-4" />
       <CartaoDeEntrada>
         <div className="flex flex-col items-center text-center">
           <Marca className="text-2xl" />
@@ -204,32 +126,35 @@ export function Inicio({ abas = [] }: { abas?: AbaDoInicio[] }) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">Início</h1>
-      <div className="cascata grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
-        {ATALHOS_DO_INICIO.map((a) => (
-          <button
-            key={a.rota}
-            type="button"
-            data-modulo={a.modulo}
-            className="elevar flex min-h-16 items-center gap-3 rounded-3xl bg-primaria p-4 text-left font-medium text-primaria-texto shadow-md hover:shadow-xl"
-            onClick={() => void abrir(a.rota)}
-          >
-            <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-2xl bg-primaria-texto/20 [&_svg]:size-5">
-              <IconeDoModulo id={a.modulo} />
-            </span>
-            {a.rotulo}
-          </button>
-        ))}
+      {/* Uma linha só: as abas à esquerda e os atalhos de lançamento à direita. Em janela estreita, os atalhos descem. */}
+      <div className="flex flex-wrap items-center gap-3">
+        {abas.length > 1 && (
+          <AbasEmPilula
+            rotulo="Painéis do Início"
+            abas={abas}
+            ativaId={abaAtiva}
+            aoAtivar={setAbaAtiva}
+            idDaAba={(id) => `inicio-aba-${id}`}
+            idDoPainel={(id) => `inicio-painel-${id}`}
+          />
+        )}
+        <div className="cascata ml-auto flex flex-wrap justify-end gap-2">
+          {ATALHOS_DO_INICIO.map((a) => (
+            <button
+              key={a.rota}
+              type="button"
+              data-modulo={a.modulo}
+              className="elevar flex h-12 items-center gap-2 rounded-full bg-primaria px-5 text-sm font-medium text-primaria-texto shadow-md hover:shadow-xl [&_svg]:size-4"
+              onClick={() => void abrir(a.rota)}
+            >
+              <span aria-hidden="true" className="inline-flex">
+                <IconeDoModulo id={a.modulo} />
+              </span>
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
       </div>
-      {abas.length > 1 && (
-        <AbasEmPilula
-          rotulo="Painéis do Início"
-          abas={abas}
-          ativaId={abaAtiva}
-          aoAtivar={setAbaAtiva}
-          idDaAba={(id) => `inicio-aba-${id}`}
-          idDoPainel={(id) => `inicio-painel-${id}`}
-        />
-      )}
       {abas.map((a) => (
         <div
           key={a.id}

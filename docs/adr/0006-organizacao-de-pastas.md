@@ -54,7 +54,7 @@ No Application, o agrupamento é por assunto (`Pessoas/`, `Identidade/`, `Comum/
 
 Exceções, de propósito:
 - `Infra/Data` fica junto: é o EF Core inteiro num lugar só.
-- `Api/Controllers` fica plano (convenção do ASP.NET); o que não é controller vai em `Api/Infraestrutura/*` (erros, segurança, validação, observabilidade, idempotência, tenancy HTTP, semeador de desenvolvimento).
+- `Api/Controllers` fica plano enquanto a migração do [ADR 0030](0030-api-organizada-por-modulo.md) não termina (depois, uma pasta por módulo); o que não é controller vai em `Api/Infraestrutura/*` (erros, segurança, validação, observabilidade, idempotência, tenancy HTTP, semeador de desenvolvimento).
 - Testes espelham a estrutura (`Pessoas/`, `Identidade/`, `Comum/`, `Plataforma/`); `Infra/` guarda só os helpers de teste.
 
 Módulo novo (ex.: Produtos): uma pasta `Produtos` em `Domain/Entities`, `Application` e `Infra/Services`.

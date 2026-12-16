@@ -50,7 +50,7 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<JsonElement> GradeAsync(HttpClient c, string nome, params string[] tamanhos)
     {
-        var r = await c.PostAsJsonAsync(U("/api/grades"), new { nome, tamanhos = tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
+        var r = await c.PostAsJsonAsync(U("/api/estoque/grades"), new { nome, tamanhos = tamanhos.Select(t => new { id = (Guid?)null, nome = t }) });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await CorpoAsync(r);
     }
@@ -59,7 +59,7 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<Base> BaseAsync(HttpClient c, string sufixo = "")
     {
-        var marca = await CriarIdAsync(c, "/api/marcas", new { nome = "Marca" + sufixo });
+        var marca = await CriarIdAsync(c, "/api/estoque/marcas", new { nome = "Marca" + sufixo });
         var grade = await GradeAsync(c, "Adulto" + sufixo, "P", "M", "G");
         return new Base(marca, Id(grade));
     }
@@ -83,7 +83,7 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
 
     private static async Task<JsonElement> CriarAsync(HttpClient c, object dados)
     {
-        var r = await c.PostAsJsonAsync(U("/api/produtos"), dados);
+        var r = await c.PostAsJsonAsync(U("/api/estoque/produtos"), dados);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await CorpoAsync(r);
     }
@@ -100,15 +100,15 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var dois = Id(await CriarAsync(_ana, Dados(b, "L2", "Pijama dois")));
         var pedido = new { produtoIds = new[] { um, dois }, precoVarejo = new { tipo = "Percentual", valor = 10m }, precoAtacado = new { tipo = "ValorNovo", valor = 65m }, ativo = false };
 
-        var recusada = await _bia.PostAsJsonAsync(U("/api/produtos/edicao-em-lote"), pedido);
-        var semMudanca = await _ana.PostAsJsonAsync(U("/api/produtos/edicao-em-lote"), new { produtoIds = new[] { um } });
-        var r = await _ana.PostAsJsonAsync(U("/api/produtos/edicao-em-lote"), pedido);
+        var recusada = await _bia.PostAsJsonAsync(U("/api/estoque/produtos/edicao-em-lote"), pedido);
+        var semMudanca = await _ana.PostAsJsonAsync(U("/api/estoque/produtos/edicao-em-lote"), new { produtoIds = new[] { um } });
+        var r = await _ana.PostAsJsonAsync(U("/api/estoque/produtos/edicao-em-lote"), pedido);
 
         Assert.Equal(HttpStatusCode.BadRequest, recusada.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, semMudanca.StatusCode);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal(2, (await CorpoAsync(r)).GetProperty("alterados").GetInt32());
-        var lido = await CorpoAsync(await _ana.GetAsync(U($"/api/produtos/{dois}")));
+        var lido = await CorpoAsync(await _ana.GetAsync(U($"/api/estoque/produtos/{dois}")));
         Assert.Equal((98.89m, 65m, false), (lido.GetProperty("precoVarejo").GetDecimal(), lido.GetProperty("precoAtacado").GetDecimal(), lido.GetProperty("ativo").GetBoolean()));
     }
 
@@ -152,7 +152,7 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var b = await BaseAsync(_bia);
         await CriarAsync(_ana, Dados(a, "ab-1"));
 
-        var repetida = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "AB-1"));
+        var repetida = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "AB-1"));
         Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
         Assert.True((await ErrosAsync(repetida)).TryGetProperty("referencia", out _));
 
@@ -165,16 +165,16 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var a = await BaseAsync(_ana);
         var deOutraEmpresa = await BaseAsync(_bia, "B");
 
-        var vazia = await _ana.PostAsJsonAsync(U("/api/produtos"), new { referencia = "X", nome = "Pijama", marcaId = Guid.Empty, gradeId = a.Grade, fechado = false, precoVarejo = 1m, precoAtacado = 1m });
+        var vazia = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), new { referencia = "X", nome = "Pijama", marcaId = Guid.Empty, gradeId = a.Grade, fechado = false, precoVarejo = 1m, precoAtacado = 1m });
         Assert.Equal(HttpStatusCode.BadRequest, vazia.StatusCode);
         Assert.Contains("marcaid", (await ErrosAsync(vazia)).EnumerateObject().Select(p => p.Name.ToLowerInvariant()));
 
-        var alheia = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(new Base(deOutraEmpresa.Marca, a.Grade), "Y"));
+        var alheia = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(new Base(deOutraEmpresa.Marca, a.Grade), "Y"));
         Assert.Equal(HttpStatusCode.BadRequest, alheia.StatusCode);
         Assert.True((await ErrosAsync(alheia)).TryGetProperty("marcaId", out _));
 
-        await _ana.PostAsync(U($"/api/marcas/{a.Marca}/desativar"), null);
-        var inativa = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "Z"));
+        await _ana.PostAsync(U($"/api/estoque/marcas/{a.Marca}/desativar"), null);
+        var inativa = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "Z"));
         Assert.Equal(HttpStatusCode.BadRequest, inativa.StatusCode);
     }
 
@@ -184,12 +184,12 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var a = await BaseAsync(_ana);
         var b = await BaseAsync(_bia, "B");
 
-        var alheia = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "R1", grade: b.Grade));
+        var alheia = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "R1", grade: b.Grade));
         Assert.Equal(HttpStatusCode.BadRequest, alheia.StatusCode);
         Assert.True((await ErrosAsync(alheia)).TryGetProperty("gradeId", out _));
 
-        await _ana.PostAsync(U($"/api/grades/{a.Grade}/desativar"), null);
-        var inativa = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "R2"));
+        await _ana.PostAsync(U($"/api/estoque/grades/{a.Grade}/desativar"), null);
+        var inativa = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "R2"));
         Assert.Equal(HttpStatusCode.BadRequest, inativa.StatusCode);
     }
 
@@ -197,16 +197,16 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Categoria_e_colecao_sao_opcionais_e_se_informadas_precisam_existir()
     {
         var a = await BaseAsync(_ana);
-        var categoria = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Feminino", parentId = (Guid?)null });
-        var colecao = await CriarIdAsync(_ana, "/api/colecoes", new { nome = "Inverno" });
+        var categoria = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Feminino", parentId = (Guid?)null });
+        var colecao = await CriarIdAsync(_ana, "/api/estoque/colecoes", new { nome = "Inverno" });
 
         var completo = await CriarAsync(_ana, Dados(a, "R1", categoria: categoria, colecao: colecao));
         Assert.Equal("Feminino", completo.GetProperty("categoria").GetString());
         Assert.Equal("Inverno", completo.GetProperty("colecao").GetString());
 
-        var inexistente = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "R2", categoria: Guid.NewGuid()));
+        var inexistente = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "R2", categoria: Guid.NewGuid()));
         Assert.Equal(HttpStatusCode.BadRequest, inexistente.StatusCode);
-        var colecaoInexistente = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "R3", colecao: Guid.NewGuid()));
+        var colecaoInexistente = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "R3", colecao: Guid.NewGuid()));
         Assert.Equal(HttpStatusCode.BadRequest, colecaoInexistente.StatusCode);
     }
 
@@ -214,20 +214,20 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Composicao_e_um_cadastro_opcional_do_produto_e_se_informada_precisa_existir_e_estar_ativa()
     {
         var a = await BaseAsync(_ana);
-        var composicao = await CriarIdAsync(_ana, "/api/composicoes", new { nome = "100% algodão" });
+        var composicao = await CriarIdAsync(_ana, "/api/estoque/composicoes", new { nome = "100% algodão" });
 
         var produto = await CriarAsync(_ana, Dados(a, "R1", composicao: composicao));
         Assert.Equal("100% algodão", produto.GetProperty("composicao").GetString());
 
-        var inexistente = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "R2", composicao: Guid.NewGuid()));
+        var inexistente = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "R2", composicao: Guid.NewGuid()));
         Assert.Equal(HttpStatusCode.BadRequest, inexistente.StatusCode);
         Assert.True((await ErrosAsync(inexistente)).TryGetProperty("composicaoId", out _));
 
         // Desativada depois: o produto que já a usa continua podendo ser editado, mas ninguém novo a escolhe.
-        await _ana.PostAsync(U($"/api/composicoes/{composicao}/desativar"), null);
-        var editado = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1", "Novo nome", composicao: composicao, versao: Versao(produto)));
+        await _ana.PostAsync(U($"/api/estoque/composicoes/{composicao}/desativar"), null);
+        var editado = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1", "Novo nome", composicao: composicao, versao: Versao(produto)));
         Assert.Equal(HttpStatusCode.OK, editado.StatusCode);
-        var nova = await _ana.PostAsJsonAsync(U("/api/produtos"), Dados(a, "R3", composicao: composicao));
+        var nova = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), Dados(a, "R3", composicao: composicao));
         Assert.Equal(HttpStatusCode.BadRequest, nova.StatusCode);
     }
 
@@ -238,13 +238,13 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var outraGrade = Id(await GradeAsync(_ana, "Infantil", "2", "4"));
         var produto = await CriarAsync(_ana, Dados(a, "R1"));
 
-        var semVersao = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1"));
+        var semVersao = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1"));
         Assert.Equal(HttpStatusCode.BadRequest, semVersao.StatusCode);
 
-        var trocaGrade = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1", grade: outraGrade, versao: Versao(produto)));
+        var trocaGrade = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1", grade: outraGrade, versao: Versao(produto)));
         Assert.Equal(HttpStatusCode.BadRequest, trocaGrade.StatusCode);
 
-        var editado = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1-NOVA", "Pijama curto", fechado: true, versao: Versao(produto)));
+        var editado = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1-NOVA", "Pijama curto", fechado: true, versao: Versao(produto)));
         Assert.Equal(HttpStatusCode.OK, editado.StatusCode);
         var corpo = await CorpoAsync(editado);
         Assert.Equal("R1-NOVA", corpo.GetProperty("referencia").GetString());
@@ -258,10 +258,10 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var a = await BaseAsync(_ana);
         var produto = await CriarAsync(_ana, Dados(a, "R1"));
-        var primeira = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1", "Um", versao: Versao(produto)));
+        var primeira = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1", "Um", versao: Versao(produto)));
         Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
 
-        var velha = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1", "Dois", versao: Versao(produto)));
+        var velha = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1", "Dois", versao: Versao(produto)));
         Assert.Equal(HttpStatusCode.Conflict, velha.StatusCode);
     }
 
@@ -270,9 +270,9 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var a = await BaseAsync(_ana);
         var produto = await CriarAsync(_ana, Dados(a, "R1"));
-        await _ana.PostAsync(U($"/api/marcas/{a.Marca}/desativar"), null);
+        await _ana.PostAsync(U($"/api/estoque/marcas/{a.Marca}/desativar"), null);
 
-        var editado = await _ana.PutAsJsonAsync(U($"/api/produtos/{Id(produto)}"), Dados(a, "R1", "Novo nome", versao: Versao(produto)));
+        var editado = await _ana.PutAsJsonAsync(U($"/api/estoque/produtos/{Id(produto)}"), Dados(a, "R1", "Novo nome", versao: Versao(produto)));
 
         Assert.Equal(HttpStatusCode.OK, editado.StatusCode);
     }
@@ -283,13 +283,13 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var a = await BaseAsync(_ana);
         var produto = await CriarAsync(_ana, Dados(a, "R1"));
 
-        var inativo = await CorpoAsync(await _ana.PostAsync(U($"/api/produtos/{Id(produto)}/desativar"), null));
+        var inativo = await CorpoAsync(await _ana.PostAsync(U($"/api/estoque/produtos/{Id(produto)}/desativar"), null));
         Assert.False(inativo.GetProperty("ativo").GetBoolean());
-        var reativo = await CorpoAsync(await _ana.PostAsync(U($"/api/produtos/{Id(produto)}/reativar"), null));
+        var reativo = await CorpoAsync(await _ana.PostAsync(U($"/api/estoque/produtos/{Id(produto)}/reativar"), null));
         Assert.True(reativo.GetProperty("ativo").GetBoolean());
         // Um tamanho específico não se inativa: não há rota para isso.
         var sku = produto.GetProperty("skus")[1].GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.NotFound, (await _ana.PostAsync(U($"/api/produtos/{Id(produto)}/skus/{sku}/desativar"), null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.PostAsync(U($"/api/estoque/produtos/{Id(produto)}/skus/{sku}/desativar"), null)).StatusCode);
     }
 
     [Fact]
@@ -299,17 +299,17 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var produto = await CriarAsync(_ana, Dados(a, "R1"));
         var outra = await GradeAsync(_ana, "Infantil", "2", "4");
         var deOutraGrade = await CriarAsync(_ana, Dados(new Base(a.Marca, Id(outra)), "R2"));
-        var grade = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/grades/{a.Grade}"));
+        var grade = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/grades/{a.Grade}"));
         var tamanhos = grade.GetProperty("tamanhos").EnumerateArray().Select(t => new { id = (Guid?)t.GetProperty("id").GetGuid(), nome = t.GetProperty("nome").GetString() }).ToList();
 
         // Entra GG e sai M.
         var novos = new List<object> { tamanhos[0], tamanhos[2], new { id = (Guid?)null, nome = "GG" } };
-        var editada = await _ana.PutAsJsonAsync(U($"/api/grades/{a.Grade}"), new { nome = "Adulto", tamanhos = novos, versao = Versao(grade) });
+        var editada = await _ana.PutAsJsonAsync(U($"/api/estoque/grades/{a.Grade}"), new { nome = "Adulto", tamanhos = novos, versao = Versao(grade) });
         Assert.Equal(HttpStatusCode.OK, editada.StatusCode);
 
-        var depois = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(produto)}"));
+        var depois = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(produto)}"));
         Assert.Equal(["P", "G", "GG"], Tamanhos(depois));
-        var intacto = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos/{Id(deOutraGrade)}"));
+        var intacto = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos/{Id(deOutraGrade)}"));
         Assert.Equal(["2", "4"], Tamanhos(intacto));
     }
 
@@ -321,19 +321,19 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         await CriarAsync(_ana, Dados(a, "A-1", "Pijama rosa"));
         await CriarAsync(_ana, Dados(a, "C-3", "Camisola"));
 
-        var todos = await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos"));
+        var todos = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos"));
         Assert.Equal(["A-1", "B-2", "C-3"], todos.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
 
-        var busca = await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos?busca=pijama"));
+        var busca = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos?busca=pijama"));
         Assert.Equal(2, busca.GetProperty("total").GetInt32());
 
-        var fechados = await _ana.GetFromJsonAsync<JsonElement>(U("/api/produtos?filtro=fechado:true"));
+        var fechados = await _ana.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos?filtro=fechado:true"));
         Assert.Equal(["B-2"], fechados.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
 
-        var porMarca = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos?filtro=marcaId:{a.Marca}"));
+        var porMarca = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos?filtro=marcaId:{a.Marca}"));
         Assert.Equal(3, porMarca.GetProperty("total").GetInt32());
 
-        var invalido = await _ana.GetAsync(U("/api/produtos?filtro=marcaId:abc"));
+        var invalido = await _ana.GetAsync(U("/api/estoque/produtos?filtro=marcaId:abc"));
         Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
     }
 
@@ -341,15 +341,15 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Filtrar_por_categoria_inclui_as_categorias_de_baixo()
     {
         var a = await BaseAsync(_ana);
-        var feminino = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Feminino", parentId = (Guid?)null });
-        var adulto = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Adulto", parentId = (Guid?)feminino });
-        var infantil = await CriarIdAsync(_ana, "/api/categorias", new { nome = "Infantil", parentId = (Guid?)null });
+        var feminino = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Feminino", parentId = (Guid?)null });
+        var adulto = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Adulto", parentId = (Guid?)feminino });
+        var infantil = await CriarIdAsync(_ana, "/api/estoque/categorias", new { nome = "Infantil", parentId = (Guid?)null });
         await CriarAsync(_ana, Dados(a, "R1", categoria: feminino));
         await CriarAsync(_ana, Dados(a, "R2", categoria: adulto));
         await CriarAsync(_ana, Dados(a, "R3", categoria: infantil));
         await CriarAsync(_ana, Dados(a, "R4"));
 
-        var lista = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/produtos?filtro=categoriaId:{feminino}"));
+        var lista = await _ana.GetFromJsonAsync<JsonElement>(U($"/api/estoque/produtos?filtro=categoriaId:{feminino}"));
 
         Assert.Equal(["R1", "R2"], lista.GetProperty("itens").EnumerateArray().Select(p => p.GetProperty("referencia").GetString()));
         Assert.Equal("Feminino › Adulto", lista.GetProperty("itens")[1].GetProperty("categoria").GetString());
@@ -361,9 +361,9 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
         var a = await BaseAsync(_ana);
         var produto = await CriarAsync(_ana, Dados(a, "R1"));
 
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/produtos/{Id(produto)}"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/produtos/{Id(produto)}/desativar"), null)).StatusCode);
-        var lista = await _bia.GetFromJsonAsync<JsonElement>(U("/api/produtos"));
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(U($"/api/estoque/produtos/{Id(produto)}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsync(U($"/api/estoque/produtos/{Id(produto)}/desativar"), null)).StatusCode);
+        var lista = await _bia.GetFromJsonAsync<JsonElement>(U("/api/estoque/produtos"));
         Assert.Equal(0, lista.GetProperty("total").GetInt32());
     }
 
@@ -372,10 +372,10 @@ public sealed class ProdutosTests(PostgresFixture postgres) : IAsyncLifetime
     {
         var a = await BaseAsync(_ana);
 
-        var negativo = await _ana.PostAsJsonAsync(U("/api/produtos"), new { referencia = "R1", nome = "Pijama", marcaId = a.Marca, gradeId = a.Grade, fechado = false, precoVarejo = -1m, precoAtacado = 1m });
+        var negativo = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), new { referencia = "R1", nome = "Pijama", marcaId = a.Marca, gradeId = a.Grade, fechado = false, precoVarejo = -1m, precoAtacado = 1m });
         Assert.Equal(HttpStatusCode.BadRequest, negativo.StatusCode);
 
-        var vazio = await _ana.PostAsJsonAsync(U("/api/produtos"), new { referencia = " ", nome = "", marcaId = a.Marca, gradeId = a.Grade, fechado = false, precoVarejo = 1m, precoAtacado = 1m });
+        var vazio = await _ana.PostAsJsonAsync(U("/api/estoque/produtos"), new { referencia = " ", nome = "", marcaId = a.Marca, gradeId = a.Grade, fechado = false, precoVarejo = 1m, precoAtacado = 1m });
         Assert.Equal(HttpStatusCode.BadRequest, vazio.StatusCode);
     }
 }

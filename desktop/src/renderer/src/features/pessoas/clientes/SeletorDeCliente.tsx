@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useAtalho } from "@/app/atalhos";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { Button } from "@/shared/ui/button";
 import { Input, Label } from "@/shared/ui/campos";
@@ -16,7 +17,7 @@ type Criar = typeof criarCliente;
 
 /** Busca do PDV: só clientes ativos, os 8 primeiros por nome. */
 const buscarNaApi: Buscar = async (termo) => {
-  const { data, response } = await clienteApi().GET("/api/clientes", {
+  const { data, response } = await clienteApi().GET("/api/vendas/clientes", {
     params: { query: { busca: termo.trim() || undefined, filtro: ["ativo:true"], tamanho: 8, ordenar: "nome:asc", pagina: 1 } },
   });
   if (!data) throw new Error(`Falha ${response.status}`);
@@ -61,6 +62,9 @@ export function SeletorDeCliente({ rotulo = "Cliente", ajuda, icone, nome = "cli
   const [ativo, setAtivo] = useState(0);
   const [cadastrando, setCadastrando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
+  // "+" com o cursor aqui e o campo vazio abre o cadastro de novo cliente; com texto digitado, o "+" é só um caractere (telefone com +55).
+  const area = useRef<HTMLDivElement>(null);
+  useAtalho("novo", () => (termo === "" ? setCadastrando(true) : false), { ativo: permitirCadastro && !valor, emCampos: true, escopo: area });
 
   // Com cadastro permitido, a última linha da lista é sempre "Cadastrar": basta clicar no campo para ver a opção, sem digitar nada.
   const oferecerCadastro = permitirCadastro && !falhou;
@@ -155,7 +159,7 @@ export function SeletorDeCliente({ rotulo = "Cliente", ajuda, icone, nome = "cli
   }
 
   return (
-    <div className="relative flex flex-col gap-1.5">
+    <div ref={area} className="relative flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
         <Label htmlFor={`${idBase}-entrada`}>{rotulo}</Label>
         {ajuda && <DicaDeAjuda texto={ajuda} />}
@@ -329,8 +333,8 @@ export function CadastroRapido({ aberto, nomeInicial, telefoneInicial = "", titu
           <Button type="button" variante="contorno" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="submit" motivoDesabilitado={salvando ? "Salvando..." : undefined}>
-            {rotuloDoSalvar}
+          <Button type="submit" ocupado={salvando}>
+            {salvando ? "Salvando..." : rotuloDoSalvar}
           </Button>
         </div>
       </form>

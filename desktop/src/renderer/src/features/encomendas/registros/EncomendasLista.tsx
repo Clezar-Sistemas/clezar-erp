@@ -6,6 +6,8 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
+import { VinculoDePessoa } from "@/app/VinculoDePessoa";
+import { VinculoDeRastreio } from "@/app/VinculoDeRastreio";
 import { useNavegacao } from "@/app/navegacao";
 import { useAcoesDaEncomenda, type AcaoNoDetalhe } from "./acoes";
 import { carregarEncomendas, carregarTotaisDeEncomendas, iniciarProducao, type EncomendaResumo, type StatusDaEncomenda, type TotaisDeEncomendas } from "./api";
@@ -25,10 +27,26 @@ const PRAZOS = [
 const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
   { id: "numero", titulo: "Número", celula: (e) => e.referencia, larguraPadrao: 120, ordenavel: true },
   { id: "pedido", titulo: "Pedido", celula: (e) => formatarData(e.dataDoPedido), larguraPadrao: 120, ordenavel: true },
-  { id: "cliente", titulo: "Cliente", celula: (e) => e.cliente, larguraPadrao: 240, ordenavel: true },
+  { id: "cliente", titulo: "Cliente", celula: (e) => <VinculoDePessoa nome={e.cliente} clienteId={e.clienteId} />, larguraPadrao: 240, ordenavel: true },
   { id: "previsao", titulo: "Previsão de entrega", celula: (e) => quandoSeEntrega(e.previsaoDeEntrega, e.horaDeEntrega), larguraPadrao: 180, ordenavel: true, filtro: { tipo: "periodo" } },
-  { id: "andamento", titulo: "Prontas / entregues", celula: (e) => `${Number(e.fabricadas)} / ${Number(e.entregues)} de ${Number(e.pedidas)}`, larguraPadrao: 190, alinharDireita: true },
-  { id: "total", titulo: "Total", celula: (e) => emReais(e.total), larguraPadrao: 130, alinharDireita: true },
+  { id: "prontas", titulo: "Prontas", celula: (e) => Number(e.fabricadas), larguraPadrao: 100, alinharDireita: true },
+  {
+    id: "entregues",
+    titulo: "Entregues",
+    // O que se entregou virou venda: o número leva a elas.
+    celula: (e) =>
+      Number(e.entregues) > 0 ? (
+        <VinculoDeRastreio destino="vendas" referencia={e.referencia}>
+          {Number(e.entregues)}
+        </VinculoDeRastreio>
+      ) : (
+        0
+      ),
+    larguraPadrao: 110,
+    alinharDireita: true,
+  },
+  { id: "pecas", titulo: "Total de peças", celula: (e) => Number(e.pedidas), larguraPadrao: 130, alinharDireita: true },
+  { id: "total", titulo: "Total", celula: (e) => <VinculoDeRastreio destino="aReceber" referencia={e.referencia}>{emReais(e.total)}</VinculoDeRastreio>, larguraPadrao: 130, alinharDireita: true },
   {
     id: "status",
     titulo: "Situação",

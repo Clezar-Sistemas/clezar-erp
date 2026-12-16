@@ -2,6 +2,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NavegacaoProvider } from "@/app/navegacao";
+import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import type { Encomenda } from "@/features/encomendas/registros/api";
 
@@ -13,8 +15,6 @@ const api = vi.hoisted(() => ({
   entregarEncomendas: vi.fn(),
   cancelarEncomenda: vi.fn(),
   carregarTotaisDeEncomendas: vi.fn(),
-  carregarOutrasDoCliente: vi.fn(),
-  carregarProntasDeOutrosClientes: vi.fn(),
   carregarMeiosParaEncomenda: vi.fn(),
   buscarProdutosParaEncomenda: vi.fn(),
   obterConfiguracaoParaEncomenda: vi.fn(),
@@ -29,11 +29,16 @@ vi.mock("@/features/whatsapp/api", () => whatsapp);
 const { NovaEncomenda } = await import("@/features/encomendas/registros/NovaEncomenda");
 const { DetalheDaEncomenda } = await import("@/features/encomendas/registros/DetalheDaEncomenda");
 const { ProducaoDaEncomenda } = await import("@/features/encomendas/registros/ProducaoDaEncomenda");
-const { EntregarEncomenda } = await import("@/features/encomendas/registros/EntregarEncomenda");
 const { TotaisDasEncomendas } = await import("@/features/encomendas/registros/TotaisDasEncomendas");
 
 function Tela({ children }: { children: React.ReactNode }) {
-  return <ToastProvider>{children}</ToastProvider>;
+  return (
+    <ToastProvider>
+      <ConfirmacaoProvider>
+        <NavegacaoProvider inicial="encomendas">{children}</NavegacaoProvider>
+      </ConfirmacaoProvider>
+    </ToastProvider>
+  );
 }
 
 function umaEncomenda(sobre: Partial<Encomenda> = {}): Encomenda {
@@ -59,9 +64,7 @@ beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
   api.obterConfiguracaoParaEncomenda.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarMeiosParaEncomenda.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
-  api.carregarOutrasDoCliente.mockResolvedValue([]);
   api.obterTamanhosDasGrades.mockResolvedValue(["P", "M", "G"]);
-  api.carregarProntasDeOutrosClientes.mockResolvedValue([]);
   api.buscarProdutosParaEncomenda.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 0 }, { skuId: "s-m", tamanho: "M", saldo: 0 }] },
   ]);
@@ -202,109 +205,6 @@ describe("produção", () => {
   });
 });
 
-describe("entrega", () => {
-  it("mostra o que o sinal já cobriu e cobra só o resto, vencendo na data escolhida", async () => {
-    api.entregarEncomendas.mockResolvedValue({ ok: true, registro: { vendaId: "v1", vendaReferencia: "VEN-000007", encomendas: ["e1"] } });
-    const aoEntregue = vi.fn();
-    render(
-      <Tela>
-        <EntregarEncomenda encomenda={umaEncomenda()} aoFechar={vi.fn()} aoEntregue={aoEntregue} />
-      </Tela>,
-    );
-
-    // Entrega tudo (3 + 2 peças de R$ 50 = R$ 250); o sinal e o restante (R$ 250) cabem e passam para a venda.
-    const resumo = await screen.findByLabelText("Resumo da entrega");
-    expect(resumo).toHaveTextContent("R$ 250,00");
-    expect(resumo).toHaveTextContent("-R$ 250,00");
-    expect(screen.getByRole("button", { name: "Registrar entrega" })).not.toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Registrar entrega" }));
-
-    await waitFor(() => expect(api.entregarEncomendas).toHaveBeenCalledOnce());
-    expect(api.entregarEncomendas).toHaveBeenCalledWith(
-      expect.objectContaining({ clienteId: "c1", itens: [{ itemDeEncomendaId: "i1", quantidade: 3 }, { itemDeEncomendaId: "i2", quantidade: 2 }], itensDeEstoque: [], pagamentos: [], vencimentoDoRestante: null }),
-    );
-    expect(aoEntregue).toHaveBeenCalledOnce();
-  });
-
-  it("leva junto a encomenda de outro cliente: a venda é de quem retira e os itens dela entram no pedido", async () => {
-    api.entregarEncomendas.mockResolvedValue({ ok: true, registro: { vendaId: "v1", vendaReferencia: "VEN-000008", encomendas: ["e1", "e2"] } });
-    const deOutro = umaEncomenda({
-      id: "e2", numero: 2, referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [],
-      itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false, observacao: null, imagemUrl: null }],
-    });
-    api.carregarProntasDeOutrosClientes.mockResolvedValue([{ id: "e2", numero: 2, referencia: "ENC-000002", dataDoPedido: "2026-11-17", clienteId: "c2", cliente: "Bia Cliente", status: "Pronta", fabricadas: 1, entregues: 0 }]);
-    api.obterEncomenda.mockResolvedValue({ registro: deOutro, status: 200 });
-    render(
-      <Tela>
-        <EntregarEncomenda encomenda={umaEncomenda()} aoFechar={vi.fn()} aoEntregue={vi.fn()} />
-      </Tela>,
-    );
-
-    await userEvent.click(await screen.findByText(/Levar também encomendas de outros clientes/));
-    await userEvent.click(await screen.findByRole("checkbox", { name: /ENC-000002 · Bia Cliente/ }));
-    expect(await screen.findByLabelText("Entregar de ENC-000002 R1 P")).toHaveValue("1");
-    // O sinal e o restante da ENC-000001 (R$ 250) cobrem as peças dela; os R$ 50 da outra encomenda ficam a receber de quem retira.
-    expect(screen.getByLabelText("Resumo da entrega")).toHaveTextContent("R$ 300,00");
-    fireEvent.change(screen.getByLabelText("O restante será pago até"), { target: { value: "2099-12-31" } });
-    await userEvent.click(screen.getByRole("button", { name: "Registrar entrega" }));
-
-    await waitFor(() => expect(api.entregarEncomendas).toHaveBeenCalledOnce());
-    expect(api.entregarEncomendas).toHaveBeenCalledWith(
-      expect.objectContaining({ clienteId: "c1", itens: [{ itemDeEncomendaId: "i1", quantidade: 3 }, { itemDeEncomendaId: "i2", quantidade: 2 }, { itemDeEncomendaId: "k1", quantidade: 1 }] }),
-    );
-  });
-
-  it("desmarcar a encomenda de outro cliente tira os itens dela da entrega", async () => {
-    const deOutro = umaEncomenda({ id: "e2", referencia: "ENC-000002", clienteId: "c2", cliente: "Bia Cliente", recebiveis: [], itens: [{ id: "k1", ordem: 1, skuId: "s-p", produtoId: "p1", referencia: "R1", produto: "Pijama", tamanho: "P", solicitada: 1, fabricada: 1, entregue: 0, disponivel: 1, precoUnitario: 50, total: 50, doEstoque: false, observacao: null, imagemUrl: null }] });
-    api.carregarProntasDeOutrosClientes.mockResolvedValue([{ id: "e2", numero: 2, referencia: "ENC-000002", dataDoPedido: "2026-11-17", clienteId: "c2", cliente: "Bia Cliente", status: "Pronta", fabricadas: 1, entregues: 0 }]);
-    api.obterEncomenda.mockResolvedValue({ registro: deOutro, status: 200 });
-    render(
-      <Tela>
-        <EntregarEncomenda encomenda={umaEncomenda()} aoFechar={vi.fn()} aoEntregue={vi.fn()} />
-      </Tela>,
-    );
-
-    await userEvent.click(await screen.findByText(/Levar também encomendas de outros clientes/));
-    const caixa = await screen.findByRole("checkbox", { name: /ENC-000002/ });
-    await userEvent.click(caixa);
-    expect(await screen.findByLabelText("Entregar de ENC-000002 R1 P")).toBeInTheDocument();
-    await userEvent.click(caixa);
-
-    await waitFor(() => expect(screen.queryByLabelText("Entregar de ENC-000002 R1 P")).not.toBeInTheDocument());
-  });
-
-  it("entrega parcial maior que o sinal cobra a diferença e pede a data do restante", async () => {
-    render(
-      <Tela>
-        <EntregarEncomenda encomenda={umaEncomenda({ recebiveis: [] })} aoFechar={vi.fn()} aoEntregue={vi.fn()} />
-      </Tela>,
-    );
-
-    await userEvent.clear(await screen.findByLabelText("Entregar de ENC-000001 R1 P"));
-    await userEvent.type(screen.getByLabelText("Entregar de ENC-000001 R1 P"), "1");
-    await userEvent.clear(screen.getByLabelText("Entregar de ENC-000001 R1 M"));
-
-    // Sem sinal, a entrega de 1 peça (R$ 50) é toda cobrada; sem pagamento, o restante precisa de data.
-    const botao = screen.getByRole("button", { name: "Registrar entrega" });
-    expect(botao).toHaveAttribute("aria-disabled", "true");
-    fireEvent.change(await screen.findByLabelText("O restante será pago até"), { target: { value: "2099-12-20" } });
-    expect(screen.getByRole("button", { name: "Registrar entrega" })).not.toHaveAttribute("aria-disabled", "true");
-  });
-
-  it("não deixa entregar mais do que está fabricado", async () => {
-    render(
-      <Tela>
-        <EntregarEncomenda encomenda={umaEncomenda()} aoFechar={vi.fn()} aoEntregue={vi.fn()} />
-      </Tela>,
-    );
-
-    await userEvent.clear(await screen.findByLabelText("Entregar de ENC-000001 R1 P"));
-    await userEvent.type(screen.getByLabelText("Entregar de ENC-000001 R1 P"), "9");
-
-    expect(screen.getByRole("button", { name: "Registrar entrega" })).toHaveAttribute("aria-disabled", "true");
-  });
-});
-
 describe("detalhe da encomenda", () => {
   it("mostra itens e recebíveis, avisa por WhatsApp e cancela devolvendo o fabricado ao estoque", async () => {
     api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda(), status: 200 });
@@ -372,7 +272,7 @@ describe("detalhe da encomenda", () => {
 
     await screen.findByText("ENC-000001 · Ana Cliente");
     expect(screen.queryByRole("button", { name: "Cancelar encomenda" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Entregar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fazer a venda" })).toBeInTheDocument();
     unmount();
 
     api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda({ status: "Entregue", itens: umaEncomenda().itens.map((i) => ({ ...i, entregue: i.solicitada, disponivel: 0 })) }), status: 200 });
@@ -382,7 +282,7 @@ describe("detalhe da encomenda", () => {
       </Tela>,
     );
     await screen.findByText("ENC-000001 · Ana Cliente");
-    expect(screen.queryByRole("button", { name: "Entregar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fazer a venda" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar produção" })).not.toBeInTheDocument();
   });
 
@@ -407,28 +307,5 @@ describe("totais da lista de encomendas", () => {
     expect(totais).toHaveTextContent("Atrasadas2");
     expect(totais).toHaveTextContent("R$ 600,00");
     expect(totais).toHaveTextContent("12 peças");
-  });
-});
-
-describe("encomendas de outros clientes na entrega", () => {
-  it("só entram as de outro cliente com peça pronta e não entregue, da mais antiga para a mais nova", async () => {
-    const { prontasDeOutrosClientes } = await import("@/features/encomendas/registros/valores");
-    const e = (extra: object) => ({ id: "x", numero: 1, dataDoPedido: "2026-11-10", clienteId: "c2", status: "Pronta", fabricadas: 2, entregues: 0, ...extra }) as never;
-
-    const lista = prontasDeOutrosClientes(
-      [
-        e({ id: "nova", numero: 5, dataDoPedido: "2026-11-20" }),
-        e({ id: "antiga", numero: 2, dataDoPedido: "2026-11-12" }),
-        e({ id: "mesmo-cliente", clienteId: "c1" }),
-        e({ id: "a-propria", clienteId: "c3" }),
-        e({ id: "sem-peca", fabricadas: 2, entregues: 2 }),
-        e({ id: "entregue", status: "Entregue" }),
-        e({ id: "cancelada", status: "Cancelada" }),
-      ],
-      "c1",
-      "a-propria",
-    );
-
-    expect(lista.map((x: { id: string }) => x.id)).toEqual(["antiga", "nova"]);
   });
 });

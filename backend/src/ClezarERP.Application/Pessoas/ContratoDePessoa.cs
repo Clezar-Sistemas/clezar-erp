@@ -45,6 +45,7 @@ public enum FalhaPessoa
 {
     NaoEncontrado,
     DocumentoEmUso,
+    FotoInvalida,
 }
 
 public sealed record ResultadoPessoa<T>(T? Valor, FalhaPessoa? Falha)

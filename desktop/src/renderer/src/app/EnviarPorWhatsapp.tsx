@@ -90,12 +90,10 @@ export function EnviarPorWhatsapp({ aberto, itens, aoFechar, aoEnviado, clienteF
               ? `Uma mensagem leva no máximo ${MAXIMO_DE_FOTOS} fotos. Marque menos produtos.`
               : texto.trim() === "" && fotos.length === 0
                 ? "Escreva a mensagem."
-                : enviando
-                  ? "Enviando..."
-                  : undefined;
+                : undefined;
 
   async function enviar() {
-    if (motivo || !destinatario?.telefone || !numero) return;
+    if (motivo || enviando || !destinatario?.telefone || !numero) return;
     setEnviando(true);
     const r = await enfileirarMensagem({ numeroId: numero.id, destino: destinatario.telefone, texto, fotos: fotos.map((f) => f.fotoUrl!) });
     setEnviando(false);
@@ -161,8 +159,8 @@ export function EnviarPorWhatsapp({ aberto, itens, aoFechar, aoEnviado, clienteF
           <Button variante="contorno" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button motivoDesabilitado={motivo} onClick={() => void enviar()}>
-            Enviar
+          <Button ocupado={enviando} motivoDesabilitado={motivo} onClick={() => void enviar()}>
+            {enviando ? "Enviando..." : "Enviar"}
           </Button>
         </div>
       </div>

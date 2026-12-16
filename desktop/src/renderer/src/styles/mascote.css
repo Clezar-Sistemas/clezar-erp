@@ -34,3 +34,12 @@
 .logo-pulo:hover .mascote-host .m-pompom{animation:m-balanco-rapido .3s ease-in-out infinite alternate}
 @keyframes m-saltitar{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-34px) rotate(-7deg) scale(.98,1.04)}50%{transform:translateY(0) rotate(0) scale(1.03,.96)}75%{transform:translateY(-34px) rotate(7deg) scale(.98,1.04)}}
 @media (prefers-reduced-motion:reduce){.logo-pulo:hover .mascote-host *{animation:none!important}.logo-pulo:hover .mascote-host{transform:none}}
+
+/* Coruja em manutenção (atualização obrigatória e sem conexão): acordada, de capacete no lugar da touca, apertando uma chave. */
+.mascote-host .m-manutencao{display:none}
+.mascote-host[data-estado="manutencao"] .m-manutencao{display:inline}
+.mascote-host[data-estado="manutencao"] .m-touca,.mascote-host[data-estado="manutencao"] .m-zzz,.mascote-host[data-estado="manutencao"] .m-fechados{display:none}
+.mascote-host[data-estado="manutencao"] .m-abertos{opacity:1;animation:m-piscar 4.2s infinite}
+.mascote-host .m-chave{transform-origin:420px 390px;animation:m-apertar 1.4s ease-in-out infinite}
+@keyframes m-apertar{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.mascote-host[data-estado="manutencao"] *{animation:none!important}}

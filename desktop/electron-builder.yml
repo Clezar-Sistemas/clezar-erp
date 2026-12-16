@@ -9,12 +9,15 @@ files:
   - package.json
 asar: true
 npmRebuild: false
+# O app só tem português; o Chromium traz 55 idiomas (~45 MB) que ninguém usa.
+electronLanguages:
+  - pt-BR
+  - en-US
 
-# O endereço real do feed de atualização é o servidor configurado pelo usuário (<servidor>/updates),
-# definido em tempo de execução. Este valor só gera o latest.yml com o formato certo.
+# O atualizador aponta para o último GitHub Release (desktop/src/main/versao.ts).
 publish:
   provider: generic
-  url: https://configurado-em-tempo-de-execucao.invalid/updates
+  url: https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download
 
 mac:
   category: public.app-category.business
@@ -39,8 +42,11 @@ win:
 nsis:
   # Sem espaços: o GitHub renomeia anexos com espaço e o latest.yml deixaria de apontar para o arquivo.
   artifactName: ${productName}-Setup-${version}.${ext}
-  oneClick: true
-  perMachine: false
+  # Instalador com telas, em Arquivos de Programas, para todos os usuários do computador. Instalar e atualizar pede o administrador.
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
   deleteAppDataOnUninstall: false
 
 # Reduz a superfície de ataque do binário do Electron.

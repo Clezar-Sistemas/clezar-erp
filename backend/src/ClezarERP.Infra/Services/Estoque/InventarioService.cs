@@ -42,7 +42,7 @@ public sealed class InventarioService(ClezarDbContext db) : IInventarioService
             return new ResultadoDoInventario(null, FalhaDeInventario.Conflito, $"O saldo mudou desde a contagem: {string.Join(", ", mudaram.Take(10))}. Conte de novo esses tamanhos.");
         }
 
-        var observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? "Inventário" : $"Inventário: {dados.Observacao.Trim()}";
+        var observacao = string.IsNullOrWhiteSpace(dados.Observacao) ? "Ajuste de estoque" : $"Ajuste de estoque: {dados.Observacao.Trim()}";
         var diferencas = dados.Itens.Where(i => i.Contado != i.SaldoVisto).ToList();
         foreach (var item in diferencas)
         {
@@ -56,7 +56,7 @@ public sealed class InventarioService(ClezarDbContext db) : IInventarioService
         }
         catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException || ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            return new ResultadoDoInventario(null, FalhaDeInventario.Conflito, "O estoque mudou enquanto o inventário era aplicado. Confira e tente de novo.");
+            return new ResultadoDoInventario(null, FalhaDeInventario.Conflito, "O estoque mudou enquanto os ajustes eram aplicados. Confira e tente de novo.");
         }
 
         return new ResultadoDoInventario(

@@ -32,7 +32,7 @@ public sealed class RenovacaoDeSessaoTests(PostgresFixture postgres)
         using var admin = await cenario.AdminAsync();
         var empresa = await cenario.CriarEmpresaAsync(admin);
         var login = $"u{Guid.NewGuid():N}"[..16];
-        (await admin.PostAsJsonAsync(U("/api/admin/usuarios"), new { nome = "Usuária", login, senhaTemporaria = Temporaria, empresaIds = new[] { empresa } })).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync(U("/api/administracao/usuarios"), new { nome = "Usuária", login, senhaTemporaria = Temporaria, empresaIds = new[] { empresa } })).EnsureSuccessStatusCode();
         var http = api.CreateClient();
         var resposta = await http.PostAsJsonAsync(U("/api/auth/login"), new { login, senha = Temporaria });
         resposta.EnsureSuccessStatusCode();

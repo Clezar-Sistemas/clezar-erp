@@ -12,6 +12,7 @@ export type TipoDePreco = components["schemas"]["TipoDePreco"];
 export type BandeiraDeCartao = NonNullable<components["schemas"]["BandeiraDeCartao"]>;
 export type VendaResumo = components["schemas"]["VendaResumoDto"];
 export type Venda = components["schemas"]["VendaDto"];
+export type DocumentoDaVenda = components["schemas"]["DocumentoDaVendaDto"];
 export type PedidoDeVenda = components["schemas"]["VendaRequest"];
 export type ItemDoPedido = components["schemas"]["ItemDeVendaRequest"];
 export type PagamentoDoPedido = components["schemas"]["PagamentoDaVendaRequest"];
@@ -55,14 +56,14 @@ export async function devolverVenda(id: string, pedido: PedidoDeDevolucao): Prom
 }
 
 // De onde sai o dinheiro devolvido: lê direto da API, sem importar do Financeiro.
-export const carregarContasParaVenda = carregarDoServidor<components["schemas"]["ContaBancariaResumoDto"]>((query) => clienteApi().GET("/api/contas-bancarias", { params: { query } }));
+export const carregarContasParaVenda = carregarDoServidor<components["schemas"]["ContaBancariaResumoDto"]>((query) => clienteApi().GET("/api/vendas/contas-bancarias", { params: { query } }));
 
 export async function editarVenda(id: string, pedido: components["schemas"]["EdicaoDeVendaRequest"]): Promise<ResultadoDeVenda> {
   const { data, error, response } = await clienteApi().PUT("/api/vendas/{id}", { params: { path: { id } }, body: pedido });
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
-export const carregarClientesParaEdicao = carregarDoServidor<{ id: string; nome: string; ativo: boolean }>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
+export const carregarClientesParaEdicao = carregarDoServidor<{ id: string; nome: string; ativo: boolean }>((query) => clienteApi().GET("/api/vendas/clientes", { params: { query } }));
 
 export async function cancelarVenda(id: string, motivo: string): Promise<ResultadoDeVenda> {
   const { data, error, response } = await clienteApi().POST("/api/vendas/{id}/cancelar", {
@@ -112,4 +113,4 @@ export async function salvarConfiguracaoDeVendas(pedido: PedidoDeConfiguracao): 
 }
 
 // O seletor de meios do PDV lê a lista direto da API: a venda não importa de outras features (Financeiro).
-export const carregarMeiosParaVenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
+export const carregarMeiosParaVenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/vendas/meios-de-pagamento", { params: { query } }));

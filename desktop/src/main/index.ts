@@ -1,21 +1,24 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { BrowserWindow, app, dialog, ipcMain, nativeImage, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
-import type { RequisicaoApi, ResultadoAcao } from "@comum/tipos";
-import { ConfigLocal, RefreshTokenGuardado } from "./armazenamento";
+import { BrowserWindow, Menu, app, dialog, ipcMain, nativeImage, nativeTheme, safeStorage, session, shell, type IpcMainInvokeEvent } from "electron";
+import type { EstadoAtualizacao, RequisicaoApi } from "@comum/tipos";
+import { RefreshTokenGuardado } from "./armazenamento";
+import { botoesDaJanela } from "./barra-de-titulo";
+import { modeloDoMenu } from "./menu";
 import { autoUpdater } from "electron-updater";
 import { GerenteDeAtualizacao } from "./atualizacao";
 import { AtualizadorDoMac } from "./atualizador-mac";
 import { apagar, extrair, podeSubstituir, trocarAoFechar } from "./troca-do-app";
 import { csp, navegacaoPermitida, remetenteConfiavel } from "./csp";
 import { writeFile } from "node:fs/promises";
+import { caminhoEmDocumentos } from "./pasta-de-documentos";
 import { resultadoDaImpressao, salvarPdf } from "./pdf";
 import { EscutaDeEventos } from "./eventos-de-whatsapp";
 import { consultarCep, listarCidades, Localizador } from "./enderecos";
-import { normalizarServidor, servidorPadrao } from "./servidor";
+import { servidorDoApp } from "./servidor";
 import { GerenteDeSessao } from "./sessao";
-import { consultarVersao } from "./versao";
+import { consultarVersao, instaladorPublicado } from "./versao";
 
 const desenvolvimento = !app.isPackaged;
 
@@ -41,11 +44,8 @@ function origemApp(): string {
     : pathToFileURL(join(__dirname, "../renderer/index.html")).href;
 }
 
-const config = new ConfigLocal(
-  join(app.getPath("userData"), "config.json"),
-  // Em desenvolvimento, CLEZAR_SERVIDOR (definida no launch.json) evita perguntar o endereço da API a cada execução.
-  servidorPadrao(app.isPackaged, import.meta.env.MAIN_VITE_SERVIDOR_PADRAO, process.env["CLEZAR_SERVIDOR"]),
-);
+// O usuário não escolhe o servidor: o instalado usa o de produção; o de desenvolvimento, o da API local (ou CLEZAR_SERVIDOR).
+const servidor = servidorDoApp(app.isPackaged, import.meta.env.MAIN_VITE_SERVIDOR_PADRAO, process.env["CLEZAR_SERVIDOR"]);
 // Definido no início do app: a checagem de disponibilidade do cofre do sistema é assíncrona.
 let cofreDisponivel = false;
 const refreshGuardado = new RefreshTokenGuardado(join(app.getPath("userData"), "sessao.bin"), {
@@ -72,7 +72,7 @@ function criarSessao(): GerenteDeSessao {
   return new GerenteDeSessao({
     fetch: (entrada, init) => fetch(entrada, { ...init, signal: AbortSignal.timeout(30_000) }),
     fetchSemPrazo: (entrada, init) => fetch(entrada, init),
-    servidor: () => config.servidor(),
+    servidor: () => servidor,
     refreshGuardado,
     agora: () => Date.now(),
     emitir: (estado) => {
@@ -122,35 +122,13 @@ function canal<A extends unknown[], R>(nome: string, tratador: (...args: A) => R
   });
 }
 
-async function definirServidor(entrada: unknown): Promise<ResultadoAcao> {
-  const resultado = normalizarServidor(String(entrada));
-  if (!resultado.ok) return resultado;
-
-  try {
-    const r = await fetch(`${resultado.url}/health/live`, { signal: AbortSignal.timeout(8_000) });
-    if (!r.ok) return { ok: false, erro: "O servidor respondeu, mas não parece ser o ClezarERP." };
-  } catch {
-    return { ok: false, erro: "Não foi possível conectar a esse endereço." };
-  }
-
-  if (config.servidor() !== resultado.url) {
-    await sessao.sair();
-    config.definirServidor(resultado.url);
-  }
-  janela?.webContents.send("sessao:mudou", sessao.estado());
-  if (app.isPackaged) atualizacao.iniciar(resultado.url);
-  return { ok: true };
-}
-
 /**
  * O servidor responde? Serve à tela "Conectando ao servidor": o app pode abrir antes da API subir (F5 em desenvolvimento, servidor
  * reiniciando) e espera em vez de mostrar erro no login. Quando responde e há sessão guardada, ela é retomada aqui.
  */
 async function servidorDisponivel(): Promise<boolean> {
-  const base = config.servidor();
-  if (!base) return false;
   try {
-    const r = await fetch(`${base}/health/live`, { signal: AbortSignal.timeout(2_000) });
+    const r = await fetch(`${servidor}/health/live`, { signal: AbortSignal.timeout(2_000) });
     if (!r.ok) return false;
   } catch {
     return false;
@@ -163,20 +141,21 @@ async function servidorDisponivel(): Promise<boolean> {
 let linkDeDownload = "";
 
 async function versaoExigida() {
-  const base = config.servidor();
-  if (!base) return null;
-  const situacao = await consultarVersao(base, app.getVersion());
-  if (situacao) linkDeDownload = situacao.link;
-  return situacao;
+  const situacao = await consultarVersao(servidor, app.getVersion());
+  if (!situacao) return null;
+  // Sem link configurado no servidor, baixa o instalador da última versão publicada.
+  const link = situacao.link || instaladorPublicado(process.platform);
+  linkDeDownload = link;
+  return { ...situacao, link };
 }
 
 /** `restauracao`: a sessão anterior ainda sendo retomada. O renderer só recebe o estado depois, para não piscar o login. */
 function registrarCanais(restauracao: Promise<unknown>): void {
-  canal("servidor:definir", (url: unknown) => definirServidor(url));
   canal("servidor:disponivel", () => servidorDisponivel());
   canal("servidor:versao", () => versaoExigida());
   canal("servidor:baixar", async () => {
-    if (linkDeDownload) await shell.openExternal(linkDeDownload);
+    const link = linkDeDownload || instaladorPublicado(process.platform);
+    if (link) await shell.openExternal(link);
   });
   canal("sessao:estado", async () => {
     await restauracao;
@@ -186,12 +165,13 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("sessao:selecionar-empresa", (id: unknown) => sessao.selecionarEmpresa(String(id)));
   canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
   canal("sessao:sair", () => sessao.sair());
+  canal("sessao:recarregar", () => sessao.recarregar());
   canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
   canal("impressao:salvar-pdf", (nome: unknown) =>
     salvarPdf(String(nome), {
       escolherDestino: async (sugerido) => {
         if (!janela) return null;
-        const escolha = await dialog.showSaveDialog(janela, { defaultPath: join(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+        const escolha = await dialog.showSaveDialog(janela, { defaultPath: caminhoEmDocumentos(app.getPath("documents"), sugerido), filters: [{ name: "PDF", extensions: ["pdf"] }] });
         return escolha.canceled ? null : (escolha.filePath ?? null);
       },
       imprimir: () => janela!.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true }),
@@ -208,14 +188,28 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("endereco:cidades", (uf: unknown) => listarCidades(uf));
   canal("whatsapp:ouvir", () => escutaDeWhatsapp.iniciar());
   canal("whatsapp:parar", () => escutaDeWhatsapp.encerrar());
-  canal("atualizacao:estado", () => atualizacao.estado());
+  // Só no dev, que não verifica atualização: CLEZAR_ATUALIZACAO=manual|baixando|pronta|falhou mostra o aviso.
+  const simulado = desenvolvimento ? process.env["CLEZAR_ATUALIZACAO"] : undefined;
+  canal("atualizacao:estado", () => (simulado ? ({ status: simulado, versao: "9.9.9", progresso: 62 } as EstadoAtualizacao) : atualizacao.estado()));
   canal("atualizacao:instalar", () => atualizacao.instalar());
+  canal("atualizacao:verificar", () => (app.isPackaged ? atualizacao.verificar() : undefined));
+  canal("app:versao", () => app.getVersion());
+  canal("janela:tema", (tema: unknown) => {
+    const escolhido = tema === "escuro" ? "escuro" : "claro";
+    nativeTheme.themeSource = escolhido === "escuro" ? "dark" : "light";
+    if (process.platform === "win32") janela?.setTitleBarOverlay(botoesDaJanela(escolhido));
+  });
 }
 
 function protegerSessaoDoNavegador(): void {
   const sessaoPadrao = session.defaultSession;
   sessaoPadrao.setPermissionRequestHandler((_contents, _permissao, resposta) => resposta(false));
   sessaoPadrao.setPermissionCheckHandler(() => false);
+
+  // Planilhas e CSV são baixados pela tela: o diálogo já abre na mesma pasta dos PDFs.
+  sessaoPadrao.on("will-download", (_evento, item) => {
+    item.setSaveDialogOptions({ defaultPath: caminhoEmDocumentos(app.getPath("documents"), item.getFilename()) });
+  });
 
   if (desenvolvimento) {
     sessaoPadrao.webRequest.onHeadersReceived((detalhes, resposta) => {
@@ -246,8 +240,12 @@ function criarJanela(): void {
     title: "ClezarERP",
     ...(iconeDeDesenvolvimento ? { icon: iconeDeDesenvolvimento } : {}),
     backgroundColor: "#ffffff",
-    // No macOS os botões de janela ficam no começo do topo do app (ver app/Layout.tsx no renderer).
-    ...(process.platform === "darwin" ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 18, y: 23 } } : {}),
+    // Sem a barra de título do sistema: o topo do app faz o papel dela (ver app/Layout.tsx no renderer). No macOS os botões da
+    // janela ficam no começo do topo; no Windows, no fim, desenhados por cima dele.
+    titleBarStyle: "hidden" as const,
+    ...(process.platform === "darwin"
+      ? { trafficLightPosition: { x: 18, y: 23 } }
+      : { titleBarOverlay: botoesDaJanela(nativeTheme.shouldUseDarkColors ? "escuro" : "claro") }),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       contextIsolation: true,
@@ -284,6 +282,8 @@ app.on("second-instance", () => {
 });
 
 app.whenReady().then(async () => {
+  app.setAboutPanelOptions({ applicationName: "ClezarERP", applicationVersion: app.getVersion(), version: "" });
+  Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate(modeloDoMenu("ClezarERP", desenvolvimento)) : null);
   cofreDisponivel = await safeStorage.isAsyncEncryptionAvailable();
   sessao = criarSessao();
   protegerSessaoDoNavegador();
@@ -291,7 +291,7 @@ app.whenReady().then(async () => {
   registrarCanais(sessao.restaurar().catch((erro: unknown) => console.warn("Não foi possível retomar a sessão.", erro)));
   if (iconeDeDesenvolvimento) app.dock?.setIcon(iconeDeDesenvolvimento);
   criarJanela();
-  if (app.isPackaged) atualizacao.iniciar(config.servidor());
+  if (app.isPackaged) atualizacao.iniciar();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) criarJanela();
   });

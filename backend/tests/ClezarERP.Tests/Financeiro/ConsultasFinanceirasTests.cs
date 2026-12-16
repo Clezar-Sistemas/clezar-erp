@@ -50,29 +50,29 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
     }
 
     private static Task<Guid> ContaAsync(HttpClient c, decimal saldoInicial = 0) =>
-        CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Conta"), tipo = "Caixa", saldoInicial });
+        CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Conta"), tipo = "Caixa", saldoInicial });
 
-    private static Task<Guid> ClienteAsync(HttpClient c) => CriarAsync(c, "/api/clientes", new { nome = Nome("Cliente") });
+    private static Task<Guid> ClienteAsync(HttpClient c) => CriarAsync(c, "/api/vendas/clientes", new { nome = Nome("Cliente") });
 
     private static Task<Guid> CategoriaAsync(HttpClient c, string natureza) =>
-        CriarAsync(c, "/api/categorias-financeiras", new { nome = Nome("Cat"), natureza });
+        CriarAsync(c, "/api/financeiro/categorias-financeiras", new { nome = Nome("Cat"), natureza });
 
     private static async Task<Guid> ReceberAsync(HttpClient c, Guid cliente, decimal valor, string vencimento, Guid? meio = null, string? bandeira = null)
     {
-        var r = await c.PostAsJsonAsync(U("/api/contas-a-receber"), new { clienteId = cliente, descricao = "Venda", valor, parcelas = 1, emissao = vencimento, primeiroVencimento = vencimento, meioDePagamentoId = meio, bandeira });
+        var r = await c.PostAsJsonAsync(U("/api/financeiro/contas-a-receber"), new { clienteId = cliente, descricao = "Venda", valor, parcelas = 1, emissao = vencimento, primeiroVencimento = vencimento, meioDePagamentoId = meio, bandeira });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return (await CorpoAsync(r))[0].GetProperty("id").GetGuid();
     }
 
     private static async Task<Guid> PagarAsync(HttpClient c, Guid categoria, decimal valor, string vencimento, Guid? fornecedor = null)
     {
-        var r = await c.PostAsJsonAsync(U("/api/contas-a-pagar"), new { fornecedorId = fornecedor, descricao = "Conta", valor, parcelas = 1, emissao = vencimento, primeiroVencimento = vencimento, categoriaFinanceiraId = categoria });
+        var r = await c.PostAsJsonAsync(U("/api/financeiro/contas-a-pagar"), new { fornecedorId = fornecedor, descricao = "Conta", valor, parcelas = 1, emissao = vencimento, primeiroVencimento = vencimento, categoriaFinanceiraId = categoria });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return (await CorpoAsync(r))[0].GetProperty("id").GetGuid();
     }
 
     private static Task<HttpResponseMessage> BaixarAsync(HttpClient c, string lado, Guid id, Guid conta, decimal valor) =>
-        c.PostAsJsonAsync(U($"/api/{lado}/{id}/baixas"), new { data = Dia(0), valor, juros = 0, multa = 0, desconto = 0, contaBancariaId = conta });
+        c.PostAsJsonAsync(U($"/api/financeiro/{lado}/{id}/baixas"), new { data = Dia(0), valor, juros = 0, multa = 0, desconto = 0, contaBancariaId = conta });
 
     [Fact]
     public async Task Totais_da_lista_separam_vencido_a_vencer_e_quitado_e_respeitam_os_filtros()
@@ -86,7 +86,7 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
         await BaixarAsync(_ana, "contas-a-receber", parcial, conta, 80m);
         await BaixarAsync(_ana, "contas-a-receber", quitado, conta, 70m);
 
-        var totais = await CorpoAsync(await _ana.GetAsync(U("/api/contas-a-receber/totais")));
+        var totais = await CorpoAsync(await _ana.GetAsync(U("/api/financeiro/contas-a-receber/totais")));
         Assert.Equal(100m + 120m + 50m, totais.GetProperty("aberto").GetDecimal());
         Assert.Equal(100m, totais.GetProperty("vencido").GetDecimal());
         Assert.Equal(170m, totais.GetProperty("aVencer").GetDecimal());
@@ -94,7 +94,7 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
         Assert.Equal(4, totais.GetProperty("quantidade").GetInt32());
 
         // Os mesmos filtros da lista valem nos totais.
-        var doPeriodo = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-receber/totais?filtro=vencimento:{Dia(5)}..{Dia(15)}")));
+        var doPeriodo = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-receber/totais?filtro=vencimento:{Dia(5)}..{Dia(15)}")));
         Assert.Equal(120m, doPeriodo.GetProperty("aberto").GetDecimal());
         Assert.Equal(1, doPeriodo.GetProperty("quantidade").GetInt32());
     }
@@ -105,11 +105,11 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
         var categoria = await CategoriaAsync(_ana, "Despesa");
         await PagarAsync(_ana, categoria, 300m, Dia(3));
 
-        var pagar = await CorpoAsync(await _ana.GetAsync(U("/api/contas-a-pagar/totais")));
+        var pagar = await CorpoAsync(await _ana.GetAsync(U("/api/financeiro/contas-a-pagar/totais")));
         Assert.Equal(300m, pagar.GetProperty("aberto").GetDecimal());
-        var receber = await CorpoAsync(await _ana.GetAsync(U("/api/contas-a-receber/totais")));
+        var receber = await CorpoAsync(await _ana.GetAsync(U("/api/financeiro/contas-a-receber/totais")));
         Assert.Equal(0m, receber.GetProperty("aberto").GetDecimal());
-        var daBia = await CorpoAsync(await _bia.GetAsync(U("/api/contas-a-pagar/totais")));
+        var daBia = await CorpoAsync(await _bia.GetAsync(U("/api/financeiro/contas-a-pagar/totais")));
         Assert.Equal(0m, daBia.GetProperty("aberto").GetDecimal());
     }
 
@@ -155,7 +155,7 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
     public async Task Agenda_do_cartao_mostra_bruto_taxa_e_liquido_por_dia_e_meio()
     {
         var conta = await ContaAsync(_ana);
-        var meio = await CriarAsync(_ana, "/api/meios-de-pagamento", new
+        var meio = await CriarAsync(_ana, "/api/financeiro/meios-de-pagamento", new
         {
             nome = Nome("Débito Stone"),
             tipo = "CartaoDeDebito",
@@ -166,7 +166,7 @@ public sealed class ConsultasFinanceirasTests(PostgresFixture postgres) : IAsync
             prazoEmDiasUteis = 1,
             taxas = new object[] { new { bandeira = "Qualquer", parcelas = 1, taxaPercentual = 2m } },
         });
-        var dinheiro = await CriarAsync(_ana, "/api/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, prazoEmDiasUteis = 0, taxas = Array.Empty<object>() });
+        var dinheiro = await CriarAsync(_ana, "/api/financeiro/meios-de-pagamento", new { nome = Nome("Dinheiro"), tipo = "Dinheiro", aceitaParcelas = false, quemPagaATaxa = "Empresa", aguardaConciliacao = false, prazoEmDiasUteis = 0, taxas = Array.Empty<object>() });
         var cliente = await ClienteAsync(_ana);
         await ReceberAsync(_ana, cliente, 100m, Dia(3), meio);
         await ReceberAsync(_ana, cliente, 200m, Dia(3), meio);

@@ -198,8 +198,8 @@ function Formulario({ transacao, aoFechar, aoConciliado }: Props & { transacao: 
               ))}
             </ul>
             <div className="flex justify-end">
-              <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => void vincular()} motivoDesabilitado={salvando ? "Ligando..." : motivoDeNaoVincular}>
-                Ligar às baixas marcadas
+              <Button type="button" variante="contorno" tamanho="pequeno" onClick={() => void vincular()} ocupado={salvando} motivoDesabilitado={motivoDeNaoVincular}>
+                {salvando ? "Ligando..." : "Ligar às baixas marcadas"}
               </Button>
             </div>
           </section>
@@ -219,7 +219,7 @@ function Formulario({ transacao, aoFechar, aoConciliado }: Props & { transacao: 
           <Button type="button" variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Button>
-          <Button type="button" onClick={() => void confirmar()} motivoDesabilitado={salvando ? "Conciliando..." : motivoDeNaoConciliar}>
+          <Button type="button" onClick={() => void confirmar()} ocupado={salvando} motivoDesabilitado={motivoDeNaoConciliar}>
             {salvando ? "Conciliando..." : "Conciliar"}
           </Button>
         </div>

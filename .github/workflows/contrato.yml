@@ -10,8 +10,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  mudou:
+    runs-on: ubuntu-latest
+    outputs:
+      rodar: ${{ steps.ver.outputs.rodar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: ver
+        run: sh scripts/mudou.sh desktop docs/openapi scripts/mudou.sh .github/workflows/contrato.yml
+
   cliente-typescript:
-    runs-on: [self-hosted, mac-clezar]
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.rodar != 'false'"
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: desktop
@@ -20,6 +33,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - name: Cliente gerado precisa bater com o contrato versionado
         run: |

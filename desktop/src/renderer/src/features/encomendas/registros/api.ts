@@ -6,7 +6,6 @@ import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import type { components } from "@comum/api/schema";
-import { prontasDeOutrosClientes } from "./valores";
 
 export type StatusDaEncomenda = components["schemas"]["StatusDaEncomenda"];
 export type SituacaoDoPrazo = components["schemas"]["SituacaoDoPrazo"];
@@ -52,7 +51,7 @@ export async function editarEncomenda(id: string, pedido: PedidoDeEdicao): Promi
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
-export const carregarClientesParaEdicao = carregarDoServidor<{ id: string; nome: string; ativo: boolean }>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
+export const carregarClientesParaEdicao = carregarDoServidor<{ id: string; nome: string; ativo: boolean }>((query) => clienteApi().GET("/api/encomendas/clientes", { params: { query } }));
 
 export async function iniciarProducao(id: string): Promise<ResultadoDaEncomenda<Encomenda>> {
   const { data, error, response } = await clienteApi().POST("/api/encomendas/{id}/iniciar-producao", { params: { path: { id } }, headers: chaveDeIdempotencia() });
@@ -86,23 +85,16 @@ export async function carregarTotaisDeEncomendas(params: ParamsGrid, sinal?: Abo
   return data ?? null;
 }
 
-/** As outras encomendas em andamento do mesmo cliente, completas (itens e recebíveis): a entrega pode consolidá-las. */
-export async function carregarOutrasDoCliente(clienteId: string, exceto: string): Promise<Encomenda[]> {
-  const { data } = await clienteApi().GET("/api/encomendas", { params: { query: { filtro: [`clienteId:${clienteId}`], tamanho: 50, ordenar: "previsao" } } });
-  const ids = (data?.itens ?? []).filter((e) => e.id !== exceto && (e.status === "Aberta" || e.status === "EmProducao" || e.status === "Pronta")).map((e) => e.id);
-  const completas = await Promise.all(ids.map((id) => obterEncomenda(id)));
-  return completas.flatMap((c) => (c.registro ? [c.registro] : []));
+/** A encomenda pelo número digitado ("ENC-000002" ou "2"), completa. Nulo se não há. */
+export async function obterEncomendaPeloNumero(texto: string): Promise<Encomenda | null> {
+  const numero = Number(texto.replace(/\D/g, ""));
+  if (!numero) return null;
+  const { data } = await clienteApi().GET("/api/encomendas", { params: { query: { busca: String(numero), tamanho: 50 } } });
+  const achada = data?.itens.find((e) => Number(e.numero) === numero);
+  return achada ? ((await obterEncomenda(achada.id)).registro ?? null) : null;
 }
 
-/** As encomendas de outros clientes que já têm peça pronta para entregar (a lista de "levar também"). Vazia se não deu para carregar. */
-export async function carregarProntasDeOutrosClientes(clienteId: string, exceto: string): Promise<EncomendaResumo[]> {
-  const listas = await Promise.all(
-    (["Aberta", "EmProducao", "Pronta"] as const).map((status) => clienteApi().GET("/api/encomendas", { params: { query: { filtro: [`status:${status}`], tamanho: 50, ordenar: "previsao" } } })),
-  );
-  return prontasDeOutrosClientes(listas.flatMap((l) => l.data?.itens ?? []), clienteId, exceto);
-}
-
-export const carregarMeiosParaEncomenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/meios-de-pagamento", { params: { query } }));
+export const carregarMeiosParaEncomenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/encomendas/meios-de-pagamento", { params: { query } }));
 
 /** Os produtos com preços e saldo por tamanho (a busca do PDV). Lança se o servidor não responde. */
 export async function buscarProdutosParaEncomenda(busca: string, sinal?: AbortSignal): Promise<ProdutoParaPdv[]> {
@@ -118,6 +110,6 @@ export async function obterConfiguracaoParaEncomenda(): Promise<ConfiguracaoDeVe
 
 /** Os tamanhos das grades, sem repetir: as sugestões da peça fora do cadastro. Sem eles, o tamanho ainda se digita. */
 export async function obterTamanhosDasGrades(): Promise<string[]> {
-  const { data } = await clienteApi().GET("/api/grades", { params: { query: { tamanho: 100 } } });
+  const { data } = await clienteApi().GET("/api/estoque/grades", { params: { query: { tamanho: 100 } } });
   return [...new Set((data?.itens ?? []).filter((g) => g.ativo).flatMap((g) => g.tamanhos))];
 }

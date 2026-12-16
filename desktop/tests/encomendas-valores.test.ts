@@ -107,7 +107,7 @@ describe("entrega: o sinal que acompanha a venda", () => {
       clienteId: "c1",
       data: "2026-11-16",
       entregas: [{ itemDeEncomendaId: "i1", quantidade: 2 }],
-      estoque: [{ chave: "k", skuId: "s-m", referencia: "R1", nome: "Pijama", tamanho: "M", quantidade: 1, preco: 5000 }],
+      estoque: [{ skuId: "s-m", quantidade: 1, preco: 5000, desconto: 0 }],
       descontoDaVenda: 500,
       pagamentos: [{ ...pagamentoEmBranco(3000), meioId: "m1" }],
       vencimentoDoRestante: "2026-12-20",
@@ -127,7 +127,7 @@ describe("Encomendas no menu", () => {
   const encomendas = MODULOS.find((m) => m.id === "encomendas")!;
 
   it("tem a nova encomenda nas operações e a lista nos registros", () => {
-    expect(encomendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["encomendas/encomendas/nova"]);
+    expect(encomendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["encomendas/encomendas/nova", "encomendas/entregar-encomenda"]);
     expect(encomendas.frentes?.registros?.map((i) => i.id)).toEqual(["encomendas/encomendas"]);
   });
 

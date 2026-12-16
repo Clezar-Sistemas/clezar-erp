@@ -28,7 +28,7 @@ export function SemanaDeEntregas({ inicio, hoje, selecionado, doDia, aoSeleciona
 
   return (
     // Ocupa a altura que sobra na janela: as horas a dividem, e com muitas delas a rolagem é só aqui dentro.
-    <div ref={rolagem} className="relative h-[calc(100vh-27rem)] min-h-64 overflow-auto overscroll-contain [overflow-anchor:none] [scrollbar-width:none]">
+    <div ref={rolagem} className="relative h-[calc(100vh-19rem)] min-h-64 overflow-auto overscroll-contain [overflow-anchor:none]">
       {/* Sete dias cabem na largura; os da folga ficam fora dela, de um lado e do outro. A coluna da hora fica presa. */}
       <table className="h-full table-fixed border-collapse text-sm" style={{ width: `calc(7rem + max(100% - 7rem, 35rem) * ${dias.length} / 7)` }}>
         <caption className="sr-only">Entregas da semana por horário</caption>
