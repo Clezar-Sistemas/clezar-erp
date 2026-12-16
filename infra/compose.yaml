@@ -32,7 +32,8 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
-    networks: [interna]
+    # `whatsapp` é a rede compartilhada: por ela o Traefik também atende o painel do worker, sem o worker entrar na rede do banco.
+    networks: [interna, whatsapp]
 
   db:
     image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-db:${VERSAO:?defina VERSAO}
