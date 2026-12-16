@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { hojeEmTexto } from "@/shared/lib/datas";
 import { CampoDeData } from "@/shared/inputs/CampoDeData";
+import { Button } from "@/shared/ui/button";
 import { AreaDeTexto, Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
 import { useNotificar } from "@/shared/ui/Toasts";
@@ -27,7 +28,7 @@ import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/Tela
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import { avisosDeSaldoPorLinha, motivoDeSaldoInsuficiente } from "@/shared/pdv/saldo";
 import { vendaEmElaboracao } from "./impressao";
-import { adicionarAoCarrinho, montarPedido, pagamentoEmBranco, restanteDosPagamentos, totaisDaVenda, type LinhaDoCarrinho, type PagamentoEmEdicao } from "./valores";
+import { adicionarAoCarrinho, montarPedido, pagamentoEmBranco, restanteDosPagamentos, totaisDaVenda, type DadosDaVenda, type LinhaDoCarrinho, type PagamentoEmEdicao } from "./valores";
 
 interface Props {
   /** Depois de registrar: a lista se atualiza e a tela fecha. */
@@ -38,7 +39,29 @@ interface Props {
    * O seletor de cliente vem de fora (o app o monta com o da feature de Pessoas): uma feature não importa de outra. Avisa o id do
    * escolhido, ou nulo para consumidor final.
    */
-  seletorDeCliente: (aoEscolher: (clienteId: string | null) => void) => ReactNode;
+  seletorDeCliente?: (aoEscolher: (clienteId: string | null) => void) => ReactNode;
+  /** A venda é a entrega de uma encomenda: já vem preenchida. Quem monta é o app, porque uma feature não importa de outra. */
+  entrega?: EntregaNaVenda;
+}
+
+export interface EntregaNaVenda {
+  /** A encomenda que abriu a tela ("ENC-000001"). */
+  referencia: string;
+  clienteId: string;
+  cliente: string;
+  observacao: string;
+  linhas: LinhaDoCarrinho[];
+  /** O que já foi cobrado nas encomendas que estão no carrinho e passa para a venda; `emAberto` é a parte ainda não recebida. */
+  jaCobrado: (total: number, carrinho: LinhaDoCarrinho[]) => { coberto: number; emAberto: number };
+  /** Peças prontas de outra encomenda, para a mesma venda. Nulo se não deu (o motivo já foi avisado). */
+  juntar: (numero: string) => Promise<LinhaDoCarrinho[] | null>;
+  registrar: (venda: DadosDaVenda, vencimentoDoRestante: string) => Promise<{ ok: true; referencia: string } | { ok: false; erro: string }>;
+}
+
+async function registrarAvulsa(dados: DadosDaVenda): Promise<{ ok: true; referencia: string } | { ok: false; erro: string }> {
+  const resultado = await registrarVenda(montarPedido(dados));
+  if (resultado.ok) return { ok: true, referencia: resultado.registro.referencia };
+  return { ok: false, erro: Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível registrar a venda." };
 }
 
 /** A venda do ERP é de balcão e a varejo; origem e tabela de preço de outros canais ficam para o PDV, que será um sistema à parte. */
@@ -49,15 +72,17 @@ const tipoDePreco: TipoDePreco = "Varejo";
  * O PDV, orientado a busca e teclado: busca de produtos, quantidades por tamanho, carrinho, pagamentos que fecham com o total e o botão
  * de registrar (que diz o que falta quando está indisponível). O servidor é a palavra final: saldo, meios e valores são conferidos lá.
  */
-export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props) {
+export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente, entrega }: Props) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
-  const [clienteId, setClienteId] = useState<string | null>(null);
+  const [clienteId, setClienteId] = useState<string | null>(entrega?.clienteId ?? null);
   const [data, setData] = useState(hojeEmTexto());
-  const [carrinho, setCarrinho] = useState<LinhaDoCarrinho[]>([]);
+  const [carrinho, setCarrinho] = useState<LinhaDoCarrinho[]>(entrega?.linhas ?? []);
   const [descontoDaVenda, setDescontoDaVenda] = useState(0);
   const [pagamentos, setPagamentos] = useState<PagamentoEmEdicao[]>([]);
-  const [observacao, setObservacao] = useState("");
+  const [observacao, setObservacao] = useState(entrega?.observacao ?? "");
+  const [vencimento, setVencimento] = useState("");
+  const [outraEncomenda, setOutraEncomenda] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [pedindoPagamento, setPedindoPagamento] = useState(false);
 
@@ -72,7 +97,9 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
   }, []);
 
   const { subtotal, total, pecas } = useMemo(() => totaisDaVenda(carrinho, descontoDaVenda), [carrinho, descontoDaVenda]);
-  const restante = restanteDosPagamentos(total, pagamentos);
+  const { coberto, emAberto } = entrega ? entrega.jaCobrado(total, carrinho) : { coberto: 0, emAberto: 0 };
+  const aCobrar = Math.max(total - coberto, 0);
+  const restante = restanteDosPagamentos(aCobrar, pagamentos);
   const meiosRegistrados = meios.registros ?? [];
   const meiosComParcelas = useMemo(() => new Set(meiosRegistrados.filter((m) => m.aceitaParcelas).map((m) => m.id)), [meiosRegistrados]);
   const meiosDeCartao = useMemo(() => new Set(meiosRegistrados.filter((m) => m.tipo === "CartaoDeCredito" || m.tipo === "CartaoDeDebito").map((m) => m.id)), [meiosRegistrados]);
@@ -91,13 +118,17 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
 
   /** O que falta no pagamento não bloqueia o botão: registrar abre a janela para informar como foi pago. */
   const motivoDoPagamento = (lista: PagamentoEmEdicao[]) => {
-    const falta = restanteDosPagamentos(total, lista);
-    return lista.length === 0 ? "Informe como a venda foi paga."
+    const falta = restanteDosPagamentos(aCobrar, lista);
+    // Na entrega o que não for pago agora pode ficar a receber, com data.
+    const ficaAReceber = Boolean(entrega) && falta > 0 && vencimento !== "";
+    return lista.length === 0 && (aCobrar === 0 || ficaAReceber) ? undefined
+      : lista.length === 0 ? "Informe como a venda foi paga."
       : lista.some((p) => p.meioId === "") ? "Escolha o meio de pagamento em todas as linhas do pagamento."
       : lista.length > 10 ? "No máximo 10 pagamentos."
       : motivoDosMeios(lista, meiosRegistrados) ? motivoDosMeios(lista, meiosRegistrados)
       : lista.some((p) => p.valor <= 0) ? "Uma das linhas de pagamento está sem valor."
-      : falta !== 0 ? (falta > 0 ? `Faltam ${formatarCentavos(falta)} para completar o total da venda.` : `Os pagamentos passam do total em ${formatarCentavos(-falta)}.`)
+      : falta < 0 ? `Os pagamentos passam do total em ${formatarCentavos(-falta)}.`
+      : falta > 0 && !ficaAReceber ? (entrega ? `Faltam ${formatarCentavos(falta)}: informe o pagamento ou até quando o restante será pago.` : `Faltam ${formatarCentavos(falta)} para completar o total da venda.`)
       : undefined;
   };
   const motivoDePagamento = motivoDoPagamento(pagamentos);
@@ -127,17 +158,25 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
     if (motivoDeNaoRegistrar || motivoDoPagamento(lista) || salvando) return;
     setSalvando(true);
     try {
-      const resultado = await registrarVenda(montarPedido({ clienteId, data, origem, tipoDePreco, carrinho, descontoDaVenda, pagamentos: lista, observacao, meiosComParcelas, meiosDeCartao }));
+      const dados = { clienteId, data, origem, tipoDePreco, carrinho, descontoDaVenda, pagamentos: lista, observacao, meiosComParcelas, meiosDeCartao };
+      const resultado = entrega ? await entrega.registrar(dados, restanteDosPagamentos(aCobrar, lista) > 0 ? vencimento : "") : await registrarAvulsa(dados);
       if (resultado.ok) {
-        notificar({ tipo: "sucesso", texto: `${resultado.registro.referencia} registrada.` });
+        notificar({ tipo: "sucesso", texto: `${resultado.referencia} registrada.` });
         aoRegistrada();
         return;
       }
-      const primeiroCampo = Object.values(resultado.campos ?? {})[0];
-      notificar({ tipo: "erro", texto: primeiroCampo ?? resultado.erro ?? "Não foi possível registrar a venda." });
+      notificar({ tipo: "erro", texto: resultado.erro });
     } finally {
       setSalvando(false);
     }
+  }
+
+  async function juntar() {
+    if (!entrega || !outraEncomenda.trim()) return;
+    const linhas = await entrega.juntar(outraEncomenda);
+    if (!linhas) return;
+    setCarrinho((atual) => [...atual, ...linhas.filter((l) => !atual.some((a) => a.chave === l.chave))]);
+    setOutraEncomenda("");
   }
 
   const nomeDoMeio = (id: string) => meiosRegistrados.find((m) => m.id === id)?.nome ?? "Meio não escolhido";
@@ -149,12 +188,19 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
     <>
       <BlocoLateral fixo titulo="Venda" icone={<IconeUsuario />}>
         <div className="flex flex-col gap-3">
-          {seletorDeCliente(setClienteId)}
+          {entrega ? (
+            <p className="text-sm">
+              <span className="block text-xs text-suave">Cliente</span>
+              {entrega.cliente}
+            </p>
+          ) : (
+            seletorDeCliente?.(setClienteId)
+          )}
           <Campo rotulo="Data">{(id) => <CampoDeData id={id} max={hojeEmTexto()} value={data} onChange={(e) => setData(e.target.value)} />}</Campo>
           <Campo rotulo="Observação (opcional)">{(id) => <AreaDeTexto id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
         </div>
       </BlocoLateral>
-      <BlocoLateral iniciaAberto={false} titulo="Resumo" icone={<IconeNota />}>
+      <BlocoLateral iniciaAberto={Boolean(entrega)} titulo="Resumo" icone={<IconeNota />}>
         <dl className="flex flex-col gap-1.5">
           <LinhaDoResumo rotulo="Subtotal" valor={formatarCentavos(Math.max(subtotal, 0))} />
           <LinhaDoResumo rotulo="Peças" valor={pecas} />
@@ -165,20 +211,36 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
             </div>
           </div>
           <LinhaDoResumo rotulo="Total" valor={formatarCentavos(Math.max(total, 0))} forte />
+          {entrega && (
+            <>
+              <LinhaDoResumo rotulo="Já cobrado na encomenda" valor={formatarCentavos(coberto)} />
+              {emAberto > 0 && <LinhaDoResumo rotulo="Dele, ainda a receber" valor={formatarCentavos(emAberto)} />}
+              <LinhaDoResumo rotulo="A cobrar agora" valor={formatarCentavos(aCobrar)} />
+            </>
+          )}
         </dl>
       </BlocoLateral>
-      <BlocoLateral iniciaAberto={false} titulo="Pagamento" icone={<IconeCartao />}>
-        {carrinho.length > 0 || pagamentos.length > 0 ? <PagamentosDaVenda total={total} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} repassaTaxa /> : <p className="text-sm text-suave">Adicione um produto para informar o pagamento.</p>}
+      <BlocoLateral iniciaAberto={Boolean(entrega)} titulo="Pagamento" icone={<IconeCartao />}>
+        {entrega && aCobrar === 0 && pagamentos.length === 0 ? (
+          <p className="text-sm text-suave">Nada a cobrar nesta entrega.</p>
+        ) : carrinho.length > 0 || pagamentos.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <PagamentosDaVenda total={aCobrar} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber={Boolean(entrega)} repassaTaxa />
+            {entrega && restante > 0 && <Campo rotulo="O restante será pago até">{(id) => <CampoDeData id={id} value={vencimento} onChange={(e) => setVencimento(e.target.value)} />}</Campo>}
+          </div>
+        ) : (
+          <p className="text-sm text-suave">Adicione um produto para informar o pagamento.</p>
+        )}
       </BlocoLateral>
     </>
   );
 
   return (
     <TelaDeLancamento
-      titulo="Nova venda"
+      titulo={entrega ? `Entregar ${entrega.referencia}` : "Nova venda"}
       lateral={lateral}
       imprimir={{ aoClicar: imprimir, motivoDesabilitado: carrinho.length === 0 ? "Adicione um produto para imprimir a venda." : undefined }}
-      rotuloDoRegistrar="Registrar venda"
+      rotuloDoRegistrar={entrega ? "Registrar entrega" : "Registrar venda"}
       rotuloRegistrando="Registrando..."
       motivoDeNaoRegistrar={motivoDeNaoRegistrar}
       salvando={salvando}
@@ -188,11 +250,34 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente }: Props)
     >
       <BuscaDeProdutos tipoDePreco={tipoDePreco} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaVenda} aoAdicionar={aoAdicionarProduto} />
 
+      {entrega && (
+        <div className="flex flex-wrap items-end gap-2">
+          <Campo rotulo="Juntar outra encomenda (número)" className="flex w-64 flex-col gap-1.5">
+            {(id) => (
+              <Input
+                id={id}
+                autoComplete="off"
+                value={outraEncomenda}
+                onChange={(e) => setOutraEncomenda(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  void juntar();
+                }}
+              />
+            )}
+          </Campo>
+          <Button type="button" variante="contorno" onClick={() => void juntar()}>
+            Juntar
+          </Button>
+        </div>
+      )}
+
       <CarrinhoDaVenda linhas={carrinho} aoMudar={trocarCarrinho} destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} />
 
       {pedindoPagamento && (
         <JanelaDePagamento
-          total={total}
+          total={aCobrar}
           pagamentos={pagamentos}
           meios={meiosRegistrados}
           salvando={salvando}
