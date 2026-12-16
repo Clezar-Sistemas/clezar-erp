@@ -47,13 +47,20 @@ export const MODULOS: Modulo[] = [
     cadastros: [
       { id: "cadastros/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" },
     ],
-    operacoes: [{ id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" }],
+    operacoes: [
+      { id: "vendas/vendas/nova", rotulo: "Nova venda", disponivel: true, icone: "mais" },
+      { id: "vendas/entregar-encomenda", rotulo: "Entregar encomenda", disponivel: true, icone: "documento" },
+    ],
     registros: [{ id: "vendas/vendas", rotulo: "Vendas", disponivel: true, icone: "documento" }],
   }),
   modulo("encomendas", "Encomendas", {
     // A mesma tela de Vendas, aberta por aqui (a cor da aba é a do módulo).
     cadastros: [{ id: "encomendas/clientes", rotulo: "Clientes", disponivel: true, icone: "pessoas" }],
-    operacoes: [{ id: "encomendas/encomendas/nova", rotulo: "Nova encomenda", disponivel: true, icone: "mais" }],
+    operacoes: [
+      { id: "encomendas/encomendas/nova", rotulo: "Nova encomenda", disponivel: true, icone: "mais" },
+      // A mesma tela de Vendas, aberta por aqui.
+      { id: "encomendas/entregar-encomenda", rotulo: "Entregar encomenda", disponivel: true, icone: "documento" },
+    ],
     registros: [{ id: "encomendas/encomendas", rotulo: "Encomendas", disponivel: true, icone: "documento" }],
   }),
   modulo("fichas", "Fichas", {
@@ -177,7 +184,7 @@ function todosOsItens(m: Modulo): ItemDeModulo[] {
  * Uma operação "nova" pode abrir já com a pessoa escolhida ("vendas/vendas/nova/{id}"): é a mesma tela, na mesma aba, da rota sem o id.
  */
 function semContato(rota: string): string {
-  return rota.replace(/(\/nova)\/[^/]+$/, "$1");
+  return rota.replace(/(\/(?:nova|entregar-encomenda))\/[^/]+$/, "$1");
 }
 
 /** O id que acompanha a rota de uma operação "nova", se houver. */
@@ -256,6 +263,7 @@ export function tituloDaRota(rota: string): string {
  */
 const MESMA_TELA: Record<string, string> = {
   "encomendas/clientes": "cadastros/clientes",
+  "encomendas/entregar-encomenda": "vendas/entregar-encomenda",
 };
 
 /** A rota da tela de origem ("encomendas/clientes/c1" → "cadastros/clientes/c1"): duas rotas com a mesma canônica são a mesma tela. */

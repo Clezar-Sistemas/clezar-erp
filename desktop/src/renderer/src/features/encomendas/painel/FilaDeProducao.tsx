@@ -1,3 +1,4 @@
+import { useEntregarEncomenda } from "@/app/entrega/useEntregarEncomenda";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
@@ -19,6 +20,7 @@ import { faltaFabricarNaFila, montarFila, STATUS_NA_FILA, temParaEntregar } from
  */
 export function FilaDeProducao() {
   const notificar = useNotificar();
+  const entregar = useEntregarEncomenda();
   const [fila, setFila] = useState<EncomendaResumo[] | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [aberta, setAberta] = useState<{ id: string; acao?: AcaoNoDetalhe } | null>(null);
@@ -84,7 +86,7 @@ export function FilaDeProducao() {
                   Registrar produção
                 </Button>
               )}
-              <Button tamanho="pequeno" variante={temParaEntregar(e) ? "primaria" : "contorno"} aria-label={`Abrir a ${e.referencia}`} onClick={() => setAberta({ id: e.id })}>
+              <Button tamanho="pequeno" variante={temParaEntregar(e) ? "primaria" : "contorno"} aria-label={`${temParaEntregar(e) ? "Entregar" : "Abrir"} a ${e.referencia}`} onClick={() => (temParaEntregar(e) ? void entregar(e.id) : setAberta({ id: e.id }))}>
                 {temParaEntregar(e) ? "Entregar" : "Abrir"}
               </Button>
             </div>

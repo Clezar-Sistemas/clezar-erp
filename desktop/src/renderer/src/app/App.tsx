@@ -90,6 +90,7 @@ import { FilaDeProducao } from "@/features/encomendas/painel/FilaDeProducao";
 import { VendasDoDia } from "@/features/vendas/painel/VendasDoDia";
 import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
+import { EntregaDeEncomendaNaAba } from "@/app/entrega/EntregaDeEncomendaNaAba";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
 import { useVersaoExigida } from "@/app/useVersaoExigida";
 import { AbrindoOSistema, Inicio, Login, ModuloEmBreve, SelecionarEmpresa, TrocarSenha } from "@/features/hub/Telas";
@@ -250,6 +251,9 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "vendas/vendas/nova" || rota.startsWith("vendas/vendas/nova/")) {
     const clienteId = pessoaDaRota(rota, "vendas/vendas/nova");
     return <NovaVendaNaAba key={rota} seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda clienteInicial={clienteId} aoEscolher={aoEscolher} />} />;
+  }
+  if (relatorio === "vendas/entregar-encomenda" || relatorio.startsWith("vendas/entregar-encomenda/")) {
+    return <EntregaDeEncomendaNaAba key={relatorio} encomendaId={pessoaDaRota(relatorio, "vendas/entregar-encomenda")} />;
   }
   if (rota === "vendas/vendas") return <VendasLista />;
   if (relatorio === "relatorios/vendas-por-produto") return <VendasPorProduto />;

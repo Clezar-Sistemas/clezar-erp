@@ -118,7 +118,7 @@ describe("Vendas no menu", () => {
 
   it("tem o cadastro de clientes, a nova venda nas operações, a lista nos registros e o relatório", () => {
     expect(vendas.frentes?.cadastros?.map((i) => i.id)).toEqual(["cadastros/clientes"]);
-    expect(vendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["vendas/vendas/nova"]);
+    expect(vendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["vendas/vendas/nova", "vendas/entregar-encomenda"]);
     expect(vendas.frentes?.registros?.map((i) => i.id)).toEqual(["vendas/vendas"]);
     expect(MODULOS.find((m) => m.id === "relatorios")?.frentes?.relatorios?.map((i) => i.id)).toContain("relatorios/vendas-por-produto");
   });
