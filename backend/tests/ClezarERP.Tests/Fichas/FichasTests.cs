@@ -78,6 +78,8 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         return new Loja(primeiro[0], primeiro[1], segundo[0], conta, dinheiro, revendedor);
     }
 
+    private static Task<Guid> OutroRevendedorAsync(HttpClient c) => CriarAsync(c, "/api/fichas/revendedores", new { nome = Nome("Revendedora") });
+
     private static string Hoje => RelogioDoBrasil.Instancia.GetLocalNow().DateTime.ToString("yyyy-MM-dd");
 
     private static object Ficha(Loja l, object[]? itens = null, decimal comissao = 10m, string? prazo = null) => new
@@ -195,8 +197,9 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 3, 2)], [new { meioDePagamentoId = l.Dinheiro, valor = 50m, parcelas = 1, bandeira = (string?)null, primeiroVencimento = (string?)null }], vencimento: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(30).ToString("yyyy-MM-dd")));
 
         var atualizada = resultado.GetProperty("ficha");
-        Assert.Equal("Parcial", atualizada.GetProperty("status").GetString());
-        Assert.Equal(5, atualizada.GetProperty("emPoder").GetInt32());
+        Assert.Equal("Finalizada", atualizada.GetProperty("status").GetString());
+        var sucessora = await ObterAsync(_ana, resultado.GetProperty("novaFichaId").GetGuid());
+        Assert.Equal(("Aberta", 5), (sucessora.GetProperty("status").GetString(), sucessora.GetProperty("emPoder").GetInt32()));
         var acerto = Assert.Single(atualizada.GetProperty("acertos").EnumerateArray());
         Assert.Equal((3, 2), (acerto.GetProperty("vendidas").GetInt32(), acerto.GetProperty("devolvidas").GetInt32()));
 
@@ -317,6 +320,85 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Revendedor_com_ficha_em_aberto_nao_recebe_outra_ate_acertar()
+    {
+        var l = await LojaAsync(_ana);
+        var ficha = await EnviarAsync(_ana, Ficha(l));
+        var id = ficha.GetProperty("id").GetGuid();
+        object[] mais = [new { skuId = l.SkuOutro, quantidade = 1 }];
+
+        var recusada = await _ana.PostAsJsonAsync(U("/api/fichas"), Ficha(l, itens: mais));
+
+        Assert.Equal(HttpStatusCode.Conflict, recusada.StatusCode);
+        Assert.Contains("FIC-000001", await recusada.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(20, await SaldoAsync(_ana, l.SkuOutro));
+
+        await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 0, 6), Pedido(ItemDe(ficha, "M"), 0, 4)]));
+        await EnviarAsync(_ana, Ficha(l, itens: mais));
+    }
+
+    [Fact]
+    public async Task Editar_nao_leva_a_ficha_para_revendedor_que_ja_tem_outra_em_aberto()
+    {
+        var l = await LojaAsync(_ana);
+        await EnviarAsync(_ana, Ficha(l));
+        var outra = l with { Revendedor = await OutroRevendedorAsync(_ana) };
+        var ficha = await EnviarAsync(_ana, Ficha(outra, itens: [new { skuId = l.SkuOutro, quantidade = 1 }]));
+
+        var resposta = await _ana.PutAsJsonAsync(U($"/api/fichas/{ficha.GetProperty("id").GetGuid()}"), Edicao(l, ficha, [new { skuId = l.SkuOutro, quantidade = 1 }]));
+
+        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ficar_com_parte_e_levar_mais_vende_o_resto_encerra_a_ficha_e_a_nova_pode_ser_corrigida()
+    {
+        var l = await LojaAsync(_ana, saldoP: 30);
+        var ficha = await EnviarAsync(_ana, Ficha(l, itens: [new { skuId = l.SkuP, quantidade = 10 }], comissao: 0m));
+        var id = ficha.GetProperty("id").GetGuid();
+
+        // Levou 10, vendeu 5, devolveu 3, ficou com 2 e levou mais 10.
+        var resultado = await AcertarAsync(_ana, id, Acerto(
+            [Pedido(ItemDe(ficha, "P"), 5, 3)],
+            vencimento: Hoje,
+            novaFicha: new { prazoDeAcerto = (string?)null, comissaoPercentual = (decimal?)null, itens = new[] { new { skuId = l.SkuP, quantidade = 10 } } }));
+
+        Assert.Equal("Finalizada", resultado.GetProperty("ficha").GetProperty("status").GetString());
+        var venda = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/{resultado.GetProperty("vendaId").GetGuid()}")));
+        Assert.Equal(200m, venda.GetProperty("total").GetDecimal());
+        var novaId = resultado.GetProperty("novaFichaId").GetGuid();
+        var nova = await ObterAsync(_ana, novaId);
+        Assert.Equal(12, nova.GetProperty("emPoder").GetInt32());
+        Assert.Equal(13, await SaldoAsync(_ana, l.SkuP));
+
+        // O mesmo SKU está em duas linhas (2 que ficaram e 10 novas): a correção para 11 tira uma da linha mais nova.
+        var editada = await _ana.PutAsJsonAsync(U($"/api/fichas/{novaId}"), Edicao(l, nova, [new { skuId = l.SkuP, quantidade = 11 }]));
+
+        Assert.True(editada.StatusCode == HttpStatusCode.OK, await editada.Content.ReadAsStringAsync());
+        Assert.Equal([2, 9], (await CorpoAsync(editada)).GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("enviada").GetInt32()));
+        Assert.Equal(14, await SaldoAsync(_ana, l.SkuP));
+    }
+
+    [Fact]
+    public async Task Cancelar_a_venda_de_ficha_ja_renovada_leva_as_pecas_para_a_ficha_ativa()
+    {
+        var l = await LojaAsync(_ana);
+        var ficha = await EnviarAsync(_ana, Ficha(l));
+        var id = ficha.GetProperty("id").GetGuid();
+        var resultado = await AcertarAsync(_ana, id, Acerto([Pedido(ItemDe(ficha, "P"), 3, 0)], vencimento: Hoje));
+        var novaId = resultado.GetProperty("novaFichaId").GetGuid();
+
+        var cancelada = await _ana.PostAsJsonAsync(U($"/api/vendas/{resultado.GetProperty("vendaId").GetGuid()}/cancelar"), new { motivo = "Acerto errado" });
+
+        Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);
+        var antiga = await ObterAsync(_ana, id);
+        Assert.Equal(("Finalizada", 0), (antiga.GetProperty("status").GetString(), antiga.GetProperty("emPoder").GetInt32()));
+        // 7 que passaram no acerto + as 3 da venda cancelada.
+        Assert.Equal(10, (await ObterAsync(_ana, novaId)).GetProperty("emPoder").GetInt32());
+        Assert.Equal(4, await SaldoAsync(_ana, l.SkuP));
+    }
+
+    [Fact]
     public async Task Cancelar_a_ficha_aberta_devolve_o_estoque_e_com_acerto_e_recusado()
     {
         var l = await LojaAsync(_ana);
@@ -364,10 +446,13 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Lista_busca_pelo_numero_e_pelo_revendedor_filtra_atrasadas_e_totaliza()
     {
         var l = await LojaAsync(_ana);
+        // Uma ficha ativa por revendedor: as três são de revendedores diferentes.
+        var segunda = l with { Revendedor = await OutroRevendedorAsync(_ana) };
+        var terceira = l with { Revendedor = await OutroRevendedorAsync(_ana) };
         var atrasada = await EnviarAsync(_ana, Ficha(l, itens: [new { skuId = l.SkuP, quantidade = 2 }]));
-        await EnviarAsync(_ana, Ficha(l, itens: [new { skuId = l.SkuM, quantidade = 1 }], prazo: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(20).ToString("yyyy-MM-dd")));
+        await EnviarAsync(_ana, Ficha(segunda, itens: [new { skuId = l.SkuM, quantidade = 1 }], prazo: RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(20).ToString("yyyy-MM-dd")));
         // O prazo no passado só se consegue gravando o envio também no passado: a ficha de prazo vencido é a de envio antigo.
-        var antiga = await _ana.PostAsJsonAsync(U("/api/fichas"), new { revendedorId = l.Revendedor, dataDeEnvio = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-30).ToString("yyyy-MM-dd"), prazoDeAcerto = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-10).ToString("yyyy-MM-dd"), comissaoPercentual = 0m, itens = new[] { new { skuId = l.SkuOutro, quantidade = 5 } }, observacao = (string?)null });
+        var antiga = await _ana.PostAsJsonAsync(U("/api/fichas"), new { revendedorId = terceira.Revendedor, dataDeEnvio = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-30).ToString("yyyy-MM-dd"), prazoDeAcerto = RelogioDoBrasil.Instancia.GetLocalNow().DateTime.AddDays(-10).ToString("yyyy-MM-dd"), comissaoPercentual = 0m, itens = new[] { new { skuId = l.SkuOutro, quantidade = 5 } }, observacao = (string?)null });
         Assert.Equal(HttpStatusCode.Created, antiga.StatusCode);
 
         var porNumero = await CorpoAsync(await _ana.GetAsync(U("/api/fichas?busca=FIC-000001")));
@@ -379,8 +464,8 @@ public sealed class FichasTests(PostgresFixture postgres) : IAsyncLifetime
         var daLista = Assert.Single(atrasadas.GetProperty("itens").EnumerateArray());
         Assert.True(daLista.GetProperty("atrasada").GetBoolean());
         Assert.Equal((3, 1, 8), (totais.GetProperty("emAberto").GetInt32(), totais.GetProperty("atrasadas").GetInt32(), totais.GetProperty("pecasEmPoder").GetInt32()));
-        var linha = Assert.Single(porRevendedor.EnumerateArray());
-        Assert.Equal((l.Revendedor, 3, 1, 8), (linha.GetProperty("revendedorId").GetGuid(), linha.GetProperty("fichas").GetInt32(), linha.GetProperty("atrasadas").GetInt32(), linha.GetProperty("pecasEmPoder").GetInt32()));
+        Assert.Equal(3, porRevendedor.GetArrayLength());
+        Assert.Equal(8, porRevendedor.EnumerateArray().Sum(r => r.GetProperty("pecasEmPoder").GetInt32()));
     }
 
     [Fact]

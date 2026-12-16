@@ -24,6 +24,9 @@ public sealed class DespachanteDeWhatsapp(
 
     private static readonly TimeSpan EsperaSemWorker = TimeSpan.FromSeconds(30);
 
+    // O limite diário só zera na virada do dia do worker (ou quando o aumentam no painel dele): basta perguntar de vez em quando.
+    private static readonly TimeSpan EsperaNoLimite = TimeSpan.FromMinutes(15);
+
     // Evita dois despachos ao mesmo tempo do mesmo número neste processo; entre processos, a concorrência otimista (xmin) decide.
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> Trancas = new();
 
@@ -125,19 +128,45 @@ public sealed class DespachanteDeWhatsapp(
             return; // Outro processo pegou as mesmas mensagens; ele cuida delas.
         }
 
-        foreach (var mensagem in lote)
+        for (var i = 0; i < lote.Count; i++)
         {
+            var mensagem = lote[i];
             var resposta = await EntregarAsync(numero.Id, mensagem, ct);
-            if (!resposta.Ok)
+            if (resposta.Ok)
             {
-                // O worker está fora do ar: a mensagem não chegou a ser tentada, então não gasta uma tentativa.
-                mensagem.Status = StatusDaMensagem.Pendente;
-                mensagem.Erro = resposta.Erro;
-                mensagem.EnviarApos = agora + EsperaSemWorker;
+                continue;
             }
+
+            if (resposta.LimiteAtingido)
+            {
+                await AdiarPeloLimiteAsync(numeroId, lote.Skip(i), resposta.Erro, agora, ct);
+                break;
+            }
+
+            // O worker está fora do ar ou recusou o pedido: a mensagem não chegou a ser tentada, então não gasta uma tentativa.
+            Devolver(mensagem, resposta.Erro, agora + EsperaSemWorker);
         }
 
         await SalvarAsync(ct);
+    }
+
+    /// <summary>Limite diário: o resto do lote e o que mais esperava neste número ficam para depois, sem gastar tentativas.</summary>
+    private async Task AdiarPeloLimiteAsync(Guid numeroId, IEnumerable<MensagemDeWhatsapp> restoDoLote, string? motivo, DateTime agora, CancellationToken ct)
+    {
+        var naFila = await db.MensagensDeWhatsapp
+            .Where(m => m.NumeroId == numeroId && m.Status == StatusDaMensagem.Pendente && m.EnviarApos <= agora)
+            .ToListAsync(ct);
+        foreach (var mensagem in restoDoLote.Union(naFila))
+        {
+            Devolver(mensagem, motivo, agora + EsperaNoLimite);
+        }
+    }
+
+    private static void Devolver(MensagemDeWhatsapp mensagem, string? motivo, DateTime enviarApos)
+    {
+        mensagem.Status = StatusDaMensagem.Pendente;
+        mensagem.Erro = motivo;
+        mensagem.EnviarApos = enviarApos;
     }
 
     private async Task<ResultadoDoGateway> EntregarAsync(Guid numeroId, MensagemDeWhatsapp mensagem, CancellationToken ct)

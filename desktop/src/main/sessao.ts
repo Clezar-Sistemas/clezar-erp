@@ -20,6 +20,7 @@ const SEM_SESSAO: Omit<EstadoSessao, "servidor"> = {
   autenticado: false,
   usuarioNome: "",
   usuarioLogin: "",
+  usuarioFotoUrl: null,
   deveTrocarSenha: false,
   administrador: false,
   empresaAtivaId: null,
@@ -75,11 +76,19 @@ export class GerenteDeSessao {
   }
 
   async trocarSenha(senhaAtual: string, novaSenha: string): Promise<ResultadoAcao> {
-    return this.acaoDeSessao("/api/auth/trocar-senha", { senhaAtual, novaSenha }, true, { 401: "A senha atual está incorreta." });
+    return this.acaoDeSessao("/api/auth/trocar-senha", { senhaAtual, novaSenha }, true, {
+      401: "A senha atual está incorreta.",
+      429: "Muitas tentativas. Aguarde um minuto e tente novamente.",
+    });
   }
 
   async selecionarEmpresa(empresaId: string): Promise<ResultadoAcao> {
     return this.acaoDeSessao("/api/auth/empresa", { empresaId }, true, { 403: "Você não tem acesso a esta empresa." });
+  }
+
+  /** A sessão de novo, com o que mudou nela desde a entrada (a foto). */
+  async recarregar(): Promise<void> {
+    await this.renovar();
   }
 
   async sair(): Promise<void> {
@@ -199,6 +208,11 @@ export class GerenteDeSessao {
     const base = this.dep.servidor();
     if (!base) return { ok: false, erro: "Configure o endereço do servidor." };
 
+    // Token vencido daria 401, que aqui se confunde com "senha atual incorreta".
+    if (autenticada && this.accessToken && this.dep.agora() >= this.expiraEm - MARGEM_EXPIRACAO_MS) {
+      await this.renovar();
+    }
+
     try {
       const cabecalhos: Record<string, string> = { "Content-Type": "application/json" };
       if (autenticada && this.accessToken) cabecalhos["Authorization"] = `Bearer ${this.accessToken}`;
@@ -225,6 +239,7 @@ export class GerenteDeSessao {
       autenticado: true,
       usuarioNome: sessao.usuarioNome,
       usuarioLogin: sessao.usuarioLogin,
+      usuarioFotoUrl: sessao.usuarioFotoUrl ?? null,
       deveTrocarSenha: sessao.deveTrocarSenha,
       administrador: sessao.administrador,
       empresaAtivaId: sessao.empresaAtivaId ?? null,

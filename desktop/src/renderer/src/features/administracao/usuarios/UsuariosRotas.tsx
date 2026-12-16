@@ -1,4 +1,5 @@
-import { IconeCadastros } from "@/shared/ui/icones";
+import { useState } from "react";
+import { IconeCadastros, IconeChave } from "@/shared/ui/icones";
 import { z } from "zod";
 import { FormularioDeCadastro } from "@/app/FormularioDeCadastro";
 import { ListaDeCadastro } from "@/app/ListaDeCadastro";
@@ -9,6 +10,7 @@ import { filtroDeSituacao, type ColunaGrid } from "@/shared/grid/logica";
 import { alterarSituacaoDoUsuario, atualizarUsuario, carregarUsuarios, criarUsuario, obterUsuario, type PedidoDeUsuario, type Usuario } from "./api";
 import { CADASTRO_DE_USUARIOS } from "./cadastro";
 import { CampoDeEmpresas } from "./CampoDeEmpresas";
+import { RedefinirSenhaDialogo } from "./RedefinirSenhaDialogo";
 
 const SIM_NAO = [{ valor: "true", rotulo: "Sim" }, { valor: "false", rotulo: "Não" }];
 
@@ -31,12 +33,31 @@ type Valores = z.infer<typeof esquema>;
 
 const EM_BRANCO: Valores = { nome: "", login: "", senhaTemporaria: "", empresaIds: [] };
 
+/** A lista de usuários, com a redefinição de senha no menu de cada um. */
+function ListaDeUsuarios() {
+  const [redefinindo, setRedefinindo] = useState<Usuario | null>(null);
+  return (
+    <>
+      <ListaDeCadastro
+        textos={CADASTRO_DE_USUARIOS}
+        raiz={CADASTRO_DE_USUARIOS.raiz}
+        colunas={COLUNAS}
+        carregar={carregarUsuarios}
+        alterarSituacao={alterarSituacaoDoUsuario}
+        duplicavel={false}
+        acoesExtras={(u) => [{ id: "senha", rotulo: "Redefinir senha", icone: <IconeChave />, aoClicar: () => setRedefinindo(u) }]}
+      />
+      {redefinindo && <RedefinirSenhaDialogo usuario={redefinindo} aoFechar={() => setRedefinindo(null)} />}
+    </>
+  );
+}
+
 /** As telas do cadastro de usuários: lista · /novo · /{id} (consulta) · /{id}/editar. */
 export function UsuariosRotas() {
   return (
     <RotasDeCadastro
       raiz={CADASTRO_DE_USUARIOS.raiz}
-      lista={<ListaDeCadastro textos={CADASTRO_DE_USUARIOS} raiz={CADASTRO_DE_USUARIOS.raiz} colunas={COLUNAS} carregar={carregarUsuarios} alterarSituacao={alterarSituacaoDoUsuario} duplicavel={false} />}
+      lista={<ListaDeUsuarios />}
       formulario={({ id, editar, duplicar }) => (
         <FormularioDeCadastro<Valores, Usuario, PedidoDeUsuario>
           textos={CADASTRO_DE_USUARIOS}

@@ -26,7 +26,9 @@ O saldo é o físico e não muda no pedido. **Separado** é o que os itens do es
 - Saldos e busca de produtos trazem `reservado`; o envio por WhatsApp e o catálogo em PDF consideram o disponível.
 
 ### Produção
-**Colocar em produção** (`POST /api/encomendas/{id}/iniciar-producao`) marca a encomenda aberta como em produção antes de haver peça pronta, e `desfazer-producao` volta para aberta enquanto nada foi fabricado nem entregue. A data fica em `ProducaoIniciadaEm`.
+**Marcar como iniciada** (`POST /api/encomendas/{id}/iniciar-producao`) marca a encomenda aberta como em produção antes de haver peça pronta, e `desfazer-producao` volta para aberta enquanto nada foi fabricado nem entregue. A data fica em `ProducaoIniciadaEm`. É opcional: registrar produção já move a encomenda.
+
+**Produção** (Encomendas › Produção) junta numa grade só tudo o que falta fabricar, da entrega mais próxima para a mais distante: digita-se o que ficou pronto em várias encomendas e salva-se de uma vez (uma chamada por encomenda), com **Tudo pronto** por encomenda. A fila do Início, o detalhe e o botão direito abrem essa tela. Correção para menos é o número negativo.
 
 `POST /api/encomendas/{id}/producao`: por item, quanto foi fabricado agora (positivo soma; negativo corrige, nunca abaixo do já entregue e nunca acima do pedido).
 
@@ -47,9 +49,12 @@ O saldo é o físico e não muda no pedido. **Separado** é o que os itens do es
 `/api/encomendas`: listar (busca por cliente e pelo **número**, `ENC-000001` ou `1`; filtros `status`, `clienteId`, `prazo` e o período `previsao`; ordem padrão: previsão mais próxima), totais (em andamento, atrasadas, próximas, peças e valor a entregar), obter (itens, recebíveis, entregas e a mensagem), registrar, produção, entregas e cancelar.
 
 ### Desktop (`features/encomendas`)
-As operações saem também do **botão direito** na lista e na fila do Início (colocar em produção, registrar produção, marcar tudo como pronto, entregar, avisar, histórico e cancelar); a ação que não cabe fica apagada, com o motivo. Marcando várias, dá para colocá-las em produção juntas.
+As operações saem também do **botão direito** na lista e na fila do Início (marcar como iniciada, registrar o que ficou pronto, marcar tudo como pronto, entregar, avisar, histórico e cancelar); a ação que não cabe fica apagada, com o motivo. Marcando várias, dá para colocá-las em produção juntas.
 
-Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e de onde saem, estoque ou produção, e o sinal; o que há livre já entra como estoque), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar produção**, **Entregar** e **Cancelar**, e a **Avisar pelo WhatsApp**), e **Entregar** (consolida as peças prontas e as do estoque, com os pagamentos do que sobra).
+Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e de onde saem, estoque ou produção, e o sinal; o que há livre já entra como estoque), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar o que ficou pronto** (a tela de Produção), **Fazer a venda** e **Cancelar**, e a **Avisar pelo WhatsApp**).
+
+### A entrega é abrir a venda
+**Fazer a venda** (na encomenda, na lista, na fila) e a operação **Fazer a venda da encomenda** (em Vendas e em Encomendas, pelo número) abrem a tela de venda já preenchida com o cliente, a observação e as peças prontas. Se nem tudo está pronto, o sistema avisa e, confirmado, leva só o que está; sem nada pronto, não abre. Nas linhas da encomenda o preço é o do pedido e a quantidade não passa das prontas; peças do estoque se juntam pela busca, e outras encomendas (do mesmo cliente ou não) pelo número. O registro continua sendo `POST /api/encomendas/entregas`. No desktop, quem junta as duas features é `app/entrega`.
 
 ## Fora de escopo por ora
 Edição da encomenda, entrega com sinal maior que a venda (o excedente ficaria como crédito do cliente, que está fora de escopo: o sinal só passa para a venda quando cabe), taxa paga pelo cliente, devolução parcial depois da entrega e consolidar encomendas de clientes diferentes.

@@ -9,7 +9,8 @@ public sealed record ClienteResumoDto(
     string? Telefone,
     string? Cidade,
     string? Uf,
-    bool Ativo);
+    bool Ativo,
+    string? FotoUrl = null);
 
 public sealed record ClienteDto(
     Guid Id,
@@ -28,9 +29,13 @@ public sealed record ClienteDto(
     double? Longitude,
     string? Observacao,
     bool Ativo,
-    uint Versao) : IPessoaDto;
+    uint Versao,
+    string? FotoUrl = null) : IPessoaDto;
 
-/// <summary>Dados editáveis. <c>Versao</c> é obrigatória na atualização (controle de edição concorrente).</summary>
+/// <summary>
+/// Dados editáveis. <c>Versao</c> é obrigatória na atualização (controle de edição concorrente). <c>Foto</c>: base64 (JPEG,
+/// PNG ou WebP) para trocar, vazia para remover, nula para manter a que está.
+/// </summary>
 public sealed record ClienteRequest(
     string Nome,
     string? Documento,
@@ -46,6 +51,7 @@ public sealed record ClienteRequest(
     double? Latitude,
     double? Longitude,
     string? Observacao,
-    uint? Versao) : IPessoaRequest;
+    uint? Versao,
+    string? Foto = null) : IPessoaRequest;
 
 public interface IClienteService : IPessoaService<ClienteDto, ClienteResumoDto, ClienteRequest>;

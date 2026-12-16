@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { faltaFabricarNaFila, montarFila, temParaEntregar } from "@/features/encomendas/painel/fila";
-import { resumoDoDia } from "@/features/vendas/painel/VendasDoDia";
+import { diasEntre, janelaDeVendas } from "@/features/vendas/painel/periodos";
+import { emFaixas } from "@/features/financeiro/painel/colunas";
 import { janelaDoPeriodo, saldoPrevisto } from "@/features/financeiro/painel/periodo";
 import type { EncomendaResumo } from "@/features/encomendas/registros/api";
 
@@ -30,15 +31,27 @@ describe("fila de produção", () => {
   });
 });
 
-describe("vendas do dia", () => {
-  it("soma só as que valem e arredonda em centavos", () => {
-    expect(
-      resumoDoDia([
-        { status: "Gerada", total: 10.1, pecas: 2 },
-        { status: "Gerada", total: 20.2, pecas: 3 },
-        { status: "Cancelada", total: 999, pecas: 50 },
-      ]),
-    ).toEqual({ vendas: 2, pecas: 5, total: 30.3 });
+describe("períodos das vendas", () => {
+  it("cada filtro fixo cobre os dias certos, atravessando mês e ano", () => {
+    expect(janelaDeVendas("2027-01-03", "hoje")).toEqual({ de: "2027-01-03", ate: "2027-01-03" });
+    expect(janelaDeVendas("2027-01-01", "ontem")).toEqual({ de: "2026-12-31", ate: "2026-12-31" });
+    expect(janelaDeVendas("2027-01-03", "7dias")).toEqual({ de: "2026-12-28", ate: "2027-01-03" });
+    expect(janelaDeVendas("2026-12-16", "30dias")).toEqual({ de: "2026-11-17", ate: "2026-12-16" });
+    expect(janelaDeVendas("2026-12-16", "mes")).toEqual({ de: "2026-12-01", ate: "2026-12-16" });
+  });
+
+  it("o gráfico não pula os dias sem venda", () => {
+    expect(diasEntre("2026-12-30", "2027-01-02")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+  });
+});
+
+describe("colunas do fluxo", () => {
+  it("junta os dias em faixas somando em centavos", () => {
+    const dia = (data: string, aReceber: number, aPagar: number) => ({ data, aReceber, aPagar, saldo: 0, saldoAcumulado: 0 });
+    expect(emFaixas([dia("2026-12-16", 0.1, 0), dia("2026-12-17", 0.2, 5), dia("2026-12-18", 1, 0)], 2)).toEqual([
+      { de: "2026-12-16", ate: "2026-12-17", entra: 0.3, sai: 5 },
+      { de: "2026-12-18", ate: "2026-12-18", entra: 1, sai: 0 },
+    ]);
   });
 });
 

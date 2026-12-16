@@ -279,6 +279,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conta/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImagemRequest"];
+                    "text/json": components["schemas"]["ImagemRequest"];
+                    "application/*+json": components["schemas"]["ImagemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FotoDoUsuarioDto"];
+                        "application/json": components["schemas"]["FotoDoUsuarioDto"];
+                        "text/json": components["schemas"]["FotoDoUsuarioDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FotoDoUsuarioDto"];
+                        "application/json": components["schemas"]["FotoDoUsuarioDto"];
+                        "text/json": components["schemas"]["FotoDoUsuarioDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/whatsapp/conversas": {
         parameters: {
             query?: never;
@@ -12627,6 +12691,7 @@ export interface components {
             ativo: boolean;
             /** Format: uint32 */
             versao: number | string;
+            fotoUrl?: null | string;
         };
         ClienteRequest: {
             nome: string;
@@ -12647,6 +12712,7 @@ export interface components {
             observacao: null | string;
             /** Format: uint32 */
             versao: null | number | string;
+            foto?: null | string;
         };
         ClienteResumoDto: {
             /** Format: uuid */
@@ -12657,6 +12723,7 @@ export interface components {
             cidade: null | string;
             uf: null | string;
             ativo: boolean;
+            fotoUrl?: null | string;
         };
         ColecaoDto: {
             /** Format: uuid */
@@ -13174,6 +13241,12 @@ export interface components {
             /** Format: double */
             saldoAcumulado: number | string;
         };
+        DocumentoDaVendaDto: {
+            tipo: components["schemas"]["OrigemDoItem"];
+            /** Format: uuid */
+            id: string;
+            referencia: string;
+        };
         EdicaoDeEncomendaRequest: {
             /** Format: uuid */
             clienteId: string;
@@ -13570,6 +13643,9 @@ export interface components {
             cidade: null | string;
             uf: null | string;
             ativo: boolean;
+        };
+        FotoDoUsuarioDto: {
+            url: null | string;
         };
         GeracaoDeRecorrentesDto: {
             /** Format: int32 */
@@ -14829,6 +14905,7 @@ export interface components {
             /** Format: uuid */
             empresaAtivaId: null | string;
             empresas: components["schemas"]["EmpresaResumo"][];
+            usuarioFotoUrl: null | string;
         };
         /** @enum {unknown} */
         SituacaoDoPrazo: "NoPrazo" | "Proxima" | "Atrasada";
@@ -15107,6 +15184,7 @@ export interface components {
             /** Format: double */
             total: number | string;
             status: components["schemas"]["StatusDaVenda"];
+            documentos: components["schemas"]["DocumentoDaVendaDto"][];
         };
         VendasDoClienteDto: {
             /** Format: uuid */

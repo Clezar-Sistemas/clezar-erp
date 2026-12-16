@@ -8,7 +8,7 @@ Servidor Debian, gerido pelo Portainer, acessível só pelo Tailscale em `https:
 git tag servidor-v0.1.0 && git push origin servidor-v0.1.0
 ```
 
-O workflow `imagens` publica `clezarerp-api`, `clezarerp-db` e `clezarerp-worker` no GHCR, e o app desktop como GitHub Release. O servidor precisa ter a mesma arquitetura do CI (x86-64).
+O workflow `imagens` publica `clezarerp-api` e `clezarerp-db` no GHCR, e o app desktop como GitHub Release (o worker do WhatsApp tem repositório e stack próprios, [ADR 0031](adr/0031-worker-do-whatsapp-central.md)). O servidor precisa ter a mesma arquitetura do CI (x86-64).
 
 ## 2. Servidor
 
@@ -70,10 +70,16 @@ Opcionais, com o padrão entre parênteses:
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
 | `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
 | `LOG_NIVEL` (`Information`) | `Debug`, `Information`, `Warning` ou `Error` |
-| `WHATSAPP_WORKER_MEMORIA` (`1536m`) | limite de memória do worker |
+| `REDE_DO_WHATSAPP` (`interna`) | rede Docker compartilhada com o worker do WhatsApp |
 | `ARMAZENAMENTO_PROVEDOR` e `R2_*` | R2 por variável, em vez de cadastrar na Administração |
 
-Para o worker do WhatsApp: `COMPOSE_PROFILES=whatsapp`, `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO`.
+Antes de subir a stack, crie a rede compartilhada com o worker do WhatsApp (uma vez, mesmo sem usar o WhatsApp):
+
+```bash
+docker network create interna
+```
+
+Para ligar o WhatsApp, suba a stack do worker na mesma rede (README do [whatsapp-worker](https://github.com/CharlesClezar/whatsapp-worker)), cadastre o ERP no painel dele com o endereço de retorno `http://clezarerp-api:8080` e preencha aqui `WHATSAPP_WORKER_URL=http://whatsapp-worker:3110` e `WHATSAPP_WORKER_SEGREDO` com a chave que o painel mostrou. Vindo do worker antigo: em cada número, **Desconectar** e depois **Conectar** (o QR é lido de novo), e apague o volume `clezar-erp_whatsapp_sessoes`, que ainda dá acesso às contas.
 
 4. Depois de subir, `https://erp.seudominio.com.br/health/ready` deve responder num computador com Tailscale. O primeiro certificado pode levar um ou dois minutos.
 

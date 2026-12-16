@@ -60,13 +60,11 @@ public sealed class EventosDoWorkerService(
         var mensagem = evento.MensagemId is { } id
             ? await db.MensagensDeWhatsapp.FirstOrDefaultAsync(m => m.Id == id && m.NumeroId == numero.Id, ct)
             : null;
-        if (mensagem is null)
-        {
-            return new ResultadoDoEvento(false, NaoEncontrado: true);
-        }
-
-        // O worker pode repetir o aviso (a resposta dele se perdeu): quem já terminou não muda de novo.
-        if (mensagem.Status is StatusDaMensagem.Enviada or StatusDaMensagem.Falhou)
+        // Mensagem desconhecida de um número conhecido: aceita e ignora. Responder "não encontrado" faria o worker apagar a sessão do número.
+        // Ele também repete avisos (a resposta se perdeu): quem já terminou não muda, e um "falhou" repetido não gasta outra tentativa.
+        if (mensagem is null
+            || mensagem.Status is StatusDaMensagem.Enviada or StatusDaMensagem.Falhou
+            || (evento.Tipo == "falhou" && mensagem.Status != StatusDaMensagem.Enviando))
         {
             return new ResultadoDoEvento(true);
         }

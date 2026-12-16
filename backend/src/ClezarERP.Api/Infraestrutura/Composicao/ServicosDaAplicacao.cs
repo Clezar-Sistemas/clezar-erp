@@ -8,6 +8,7 @@ using ClezarERP.Api.Infraestrutura.Validacao;
 using ClezarERP.Application.Comum.Abstractions;
 using ClezarERP.Application.Identidade.Administracao;
 using ClezarERP.Application.Identidade.Auth;
+using ClezarERP.Application.Identidade.Foto;
 using ClezarERP.Application.Identidade.Preferencias;
 using ClezarERP.Application.Estoque.Categorias;
 using ClezarERP.Application.Estoque.Colecoes;
@@ -105,6 +106,7 @@ internal static class ServicosDaAplicacao
         services.AddSingleton<IEmissorDeToken, EmissorDeTokenJwt>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IPreferenciasDoUsuarioService, PreferenciasDoUsuarioService>();
+        services.AddScoped<IFotoDoUsuarioService, FotoDoUsuarioService>();
         services.AddScoped<INumeracao, NumeracaoService>();
         services.AddScoped<LimpezaDeRegistros>();
         // Desligável (Manutencao:FaxinaPeriodica=false): os testes a chamam à mão, para não ter apagamento rodando por baixo deles.

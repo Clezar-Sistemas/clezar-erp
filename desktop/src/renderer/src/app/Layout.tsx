@@ -122,7 +122,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
           <div className="flex items-center gap-2 justify-self-end">
             <EmAndamento abas={abas} ativaId={ativaId} ativar={ativar} fechar={fechar} />
             {!estado.administrador && <BotaoDoWhatsapp key={estado.empresaAtivaId} ativo={rota === "whatsapp"} aoAbrir={() => void abrir("whatsapp")} />}
-            <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} aoSair={aoSair} aoAbrirAtalhos={() => setAtalhosAbertos(true)} />
+            <MenuDoUsuario nome={nomeDoUsuario} login={estado.usuarioLogin} fotoUrl={estado.usuarioFotoUrl} aoSair={aoSair} aoAbrirAtalhos={() => setAtalhosAbertos(true)} />
           </div>
         </header>
 

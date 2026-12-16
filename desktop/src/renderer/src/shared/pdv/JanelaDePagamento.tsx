@@ -31,6 +31,8 @@ interface Props {
   editar?: string;
   /** Texto do que sobra sem pagar, no modo "lancar" (ex.: "fica a receber"); padrão: "falta". */
   restanteFicaAReceber?: boolean;
+  /** Quando o pagamento é opcional: o botão que segue sem informar nenhum. */
+  semPagamento?: { rotulo: string; aoEscolher: () => void };
 }
 
 const ehCartao = (m: MeioParaPdv | undefined) => m?.tipo === "CartaoDeCredito" || m?.tipo === "CartaoDeDebito";
@@ -39,7 +41,7 @@ const ehCartao = (m: MeioParaPdv | undefined) => m?.tipo === "CartaoDeCredito" |
  * Pagar em duas etapas, uma coisa por vez: primeiro o meio (lista com ícones), depois o valor recebido, grande e já com o que falta.
  * Valor menor que o total lança um pagamento parcial e volta à lista para o próximo meio, até fechar o total.
  */
-export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConcluir, aoFechar, salvando = false, rotuloDoConcluir = "Concluir venda", modo = "registrar", editar, restanteFicaAReceber = false }: Props) {
+export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConcluir, aoFechar, salvando = false, rotuloDoConcluir = "Concluir venda", modo = "registrar", editar, restanteFicaAReceber = false, semPagamento }: Props) {
   const emEdicao = editar ? pagamentos.find((p) => p.chave === editar) : undefined;
   const lancados = pagamentos.filter((p) => p.meioId !== "" && p.chave !== editar);
   const soma = lancados.reduce((s, p) => s + p.valor, 0);
@@ -147,6 +149,11 @@ export function JanelaDePagamento({ total, pagamentos, meios, aoMudar, aoConclui
           <Button type="button" className="h-12 w-full rounded-xl text-sm font-semibold uppercase tracking-wide" disabled={!meio} onClick={avancar}>
             Avançar para valor
           </Button>
+          {semPagamento && (
+            <Button type="button" variante="contorno" className="h-11 w-full rounded-xl" disabled={salvando} onClick={semPagamento.aoEscolher}>
+              {semPagamento.rotulo}
+            </Button>
+          )}
         </div>
       ) : (
         <form className="flex h-[32rem] max-h-[calc(100vh-10rem)] flex-col items-center gap-4" noValidate onSubmit={lancar}>

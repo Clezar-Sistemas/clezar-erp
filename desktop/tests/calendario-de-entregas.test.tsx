@@ -104,6 +104,20 @@ describe("CalendarioDeEntregas", () => {
     const painel = screen.getByRole("region", { name: "Encomendas do dia" });
     expect(within(painel).getByText(/ENC-000001 · Maria/)).toBeInTheDocument();
     expect(within(painel).getByText("Fabricado parcialmente")).toBeInTheDocument();
+    expect(within(painel).getByRole("button", { name: /ENC-000001 · Maria/ })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("mostra duas entregas do dia pelo nome do cliente e resume o resto", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 24, 10));
+    montar(["Maria", "Joana", "Rita"].map((cliente, i) => encomenda({ id: `e${i}`, cliente })));
+    const dia = await screen.findByRole("button", { name: "26/11/2026, 3 encomendas" });
+    const celula = dia.parentElement!;
+    expect(within(celula).getByText("Maria")).toBeInTheDocument();
+    expect(within(celula).getByText("Joana")).toBeInTheDocument();
+    expect(within(celula).queryByText("Rita")).not.toBeInTheDocument();
+    expect(within(celula).getByText("+1 mais")).toBeInTheDocument();
     vi.useRealTimers();
   });
 

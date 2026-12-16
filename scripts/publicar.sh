@@ -48,9 +48,6 @@ fi
 if [ "$testes" -eq 1 ]; then
   passo "Testes do backend"
   (cd backend && dotnet test)
-  passo "Testes do worker"
-  # O Chrome do Puppeteer não é usado nos testes (nem na imagem, que traz o Chromium do sistema).
-  (cd whatsapp-worker && PUPPETEER_SKIP_DOWNLOAD=1 npm ci && npm run typecheck && npm test)
   passo "Testes do desktop"
   (cd desktop && npm ci && npm run typecheck && npm test)
 fi
@@ -61,7 +58,6 @@ construir() { # nome, pasta
 }
 construir api backend
 construir db infra/db
-construir worker whatsapp-worker
 
 # O app só é refeito quando a versão ainda não tem Release: versão nova faz todo computador baixar e reinstalar.
 versao="$(node -p "require('./desktop/package.json').version")"

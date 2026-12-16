@@ -1,6 +1,7 @@
 using ClezarERP.Application.Estoque.Movimentacoes;
 using ClezarERP.Application.Vendas.Registros;
 using ClezarERP.Domain.Entities.Estoque;
+using ClezarERP.Domain.Entities.Fichas;
 using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Infra.Data;
 using Microsoft.EntityFrameworkCore;
@@ -50,11 +51,23 @@ public sealed class OrigemFichaDosItensDeVenda(ClezarDbContext db, IMovimentador
         return ResultadoDeVenda.Ok(true);
     }
 
+    /// <summary>
+    /// A venda deixa de valer e o revendedor volta a ter as peças. Se a ficha delas já foi sucedida por outra, elas vão para a ficha ativa
+    /// (no preço com que saíram), para ele não ficar com duas; senão a ficha reabre.
+    /// </summary>
     public async Task<ResultadoDeVenda<bool>> DesfazerAsync(Guid vendaId, IReadOnlyList<(Guid ItemDeOrigemId, int Quantidade)> itens, CancellationToken ct)
     {
         var ids = itens.Select(i => i.ItemDeOrigemId).ToList();
         var fichas = await db.Fichas.Include(f => f.Itens).Where(f => f.Itens.Any(i => ids.Contains(i.Id))).ToListAsync(ct);
         var itensDaFicha = fichas.SelectMany(f => f.Itens).ToDictionary(i => i.Id);
+        var sucessoras = new Dictionary<Guid, Ficha>();
+        foreach (var ficha in fichas.Where(f => f.Status == StatusDaFicha.Finalizada))
+        {
+            if (await FichaAtivaDoRevendedor.BuscarAsync(db, ficha.RevendedorId, [ficha.Id], ct) is { } ativa)
+            {
+                sucessoras[ficha.Id] = await db.Fichas.Include(f => f.Itens).FirstAsync(f => f.Id == ativa.Id, ct);
+            }
+        }
 
         foreach (var (itemId, quantidade) in itens)
         {
@@ -64,6 +77,11 @@ public sealed class OrigemFichaDosItensDeVenda(ClezarDbContext db, IMovimentador
             }
 
             item.Vendida -= quantidade;
+            if (sucessoras.TryGetValue(item.FichaId, out var sucessora))
+            {
+                item.Transferida += quantidade;
+                db.ItensDeFicha.Add(new ItemDeFicha { FichaId = sucessora.Id, Ordem = sucessora.Itens.Max(i => i.Ordem) + 1, SkuId = item.SkuId, Enviada = quantidade, PrecoUnitario = item.PrecoUnitario });
+            }
         }
 
         fichas.ForEach(f => f.Reavaliar());

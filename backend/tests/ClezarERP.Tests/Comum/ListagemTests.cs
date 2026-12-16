@@ -76,6 +76,16 @@ public sealed class ListagemTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Filtro_de_igualdade_aceita_varios_valores_e_recusa_o_que_nao_converte()
+    {
+        var e = await SemearAsync(("Um", null, 1), ("Dois", null, 2), ("Tres", null, 3));
+
+        Assert.Equal(["Dois", "Um"], (await ListarAsync(e, new() { Filtro = ["prioridade:1,2"] })).Itens.Order(StringComparer.Ordinal));
+        var valorRuim = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Filtro = ["prioridade:1,abc"] }));
+        Assert.Equal("filtro.prioridade", valorRuim.Campo);
+    }
+
+    [Fact]
     public async Task Coluna_ou_valor_fora_do_mapa_e_recusado_sem_chegar_ao_banco()
     {
         var e = await SemearAsync(("A", null, 0));

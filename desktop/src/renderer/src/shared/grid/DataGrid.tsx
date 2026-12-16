@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
-import { Segmentado } from "@/shared/ui/Segmentado";
+import { SegmentadoMultiplo } from "@/shared/ui/SegmentadoMultiplo";
 import { corresponde, ehMac, useAtalho, useTeclasDoAtalho } from "@/app/atalhos";
 import { EsqueletoDaGrid } from "./EsqueletoDaGrid";
 import { AcaoDaLinha, AcoesDaLinha } from "@/shared/ui/AcoesDaLinha";
@@ -40,6 +40,7 @@ import { linhasParaExportar } from "./exportar";
 import { useNotificarSeHouver } from "@/shared/ui/Toasts";
 import { abrirImpressao } from "@/shared/impressao/fila";
 import { PainelDeFiltros } from "./FiltrosDaGrid";
+import { BotaoAtualizar } from "./BotaoAtualizar";
 import { OpcoesDaGrid } from "./OpcoesDaGrid";
 import { RodapeDaGrid } from "./RodapeDaGrid";
 import { useCargaDaGrid } from "./useCargaDaGrid";
@@ -347,11 +348,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   useAtalho("novo", () => (novo && visivel() ? novo.aoClicar() : false));
 
   // O filtro principal (`emPilulas`, a situação) fica à vista ao lado da busca; os outros, no painel "Filtros".
-  const principal = colunas.flatMap((c) =>
-    c.filtro?.tipo === "selecao" && c.filtro.emPilulas && Array.isArray(c.filtro.opcoes)
-      ? [{ coluna: c, opcoes: [...c.filtro.opcoes, { valor: "", rotulo: c.filtro.todos ?? "Todos" }] }]
-      : [],
-  )[0];
+  const principal = colunas.flatMap((c) => (c.filtro?.tipo === "selecao" && c.filtro.emPilulas && Array.isArray(c.filtro.opcoes) ? [{ coluna: c, opcoes: c.filtro.opcoes }] : []))[0];
   const noPainel = colunas.filter((c) => c.filtro && c.id !== principal?.coluna.id);
   const filtrar = (id: string, valor: string) => mudarParams((p) => limparDependentes(definirFiltro(p, id, valor), colunas, id));
   const limparTudo = () => {
@@ -422,13 +419,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
           />
           <IconeBusca width={18} height={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave" />
         </div>
+        <BotaoAtualizar carregando={carregando} aoAtualizar={recarregar} />
         {principal && (
-          <Segmentado
-            semRotulo
+          <SegmentadoMultiplo
             rotulo={principal.coluna.titulo}
             opcoes={principal.opcoes}
-            valor={params.filtros[principal.coluna.id] ?? ""}
-            aoMudar={(v) => filtrar(principal.coluna.id, v)}
+            valores={params.filtros[principal.coluna.id]?.split(",") ?? []}
+            aoMudar={(v) => filtrar(principal.coluna.id, v.join(","))}
           />
         )}
         {noPainel.length > 0 && <PainelDeFiltros colunas={noPainel} filtros={params.filtros} aoMudar={filtrar} aoLimpar={limparTudo} />}
@@ -467,14 +464,13 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
             aoAgrupar={agruparPor}
             configAtual={configAtual}
             aoAplicarVisao={aplicarVisao}
-            carregando={carregando}
-            aoAtualizar={recarregar}
             aoExportar={() => void exportar()}
           />
         </div>
       </div>
 
-      <div className={cn("min-h-0 flex-1 overflow-auto rounded-b-3xl px-2", carregando && pagina && "opacity-60")} aria-busy={carregando}>
+      {/* Margem, e não padding: as colunas presas param antes do padding, e o conteúdo rolado aparecia nessa fresta. */}
+      <div className={cn("mx-2 min-h-0 flex-1 overflow-auto rounded-b-3xl", carregando && pagina && "opacity-60")} aria-busy={carregando}>
         {carregando && pagina && <div role="progressbar" aria-label="Atualizando a lista" className="barra-atualizando sticky top-0 z-10" />}
         {erro ? (
           <EstadoErro
@@ -766,7 +762,8 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
                   {visiveis.map((coluna) => (
                     <td key={coluna.id} className={cn("overflow-hidden text-ellipsis whitespace-nowrap px-3", coluna.alinharDireita && "text-right tabular-nums")}>
                       {/* O conteúdo é para ler e copiar: clicar nele não abre o registro; o resto da célula e da linha, sim. */}
-                      <span data-conteudo="" className="-m-0.5 inline-block max-w-full overflow-hidden text-ellipsis p-0.5 align-middle">
+                      {/* A folga (margem negativa e recheio) é onde cabe a caixa dos vínculos, que passa do texto e senão sairia cortada. */}
+                      <span data-conteudo="" className="-mx-1.5 -my-0.5 inline-block max-w-[calc(100%+0.75rem)] overflow-hidden text-ellipsis px-1.5 py-0.5 align-middle">
                         {coluna.celula(linha, ramo)}
                       </span>
                     </td>

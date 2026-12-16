@@ -11,7 +11,7 @@ export function CorpoDoLote({ children, acoes, lateral, largo = false }: { child
   return (
     <>
       <div className={cn("flex-1", lateral ? colunasComPainel(recolhida) : "flex flex-col")}>
-        <div className="min-w-0 px-6 py-8">
+        <div className="min-w-0 px-6 pb-8 pt-2">
           <div className={cn("mx-auto flex w-full flex-col gap-6", !largo && "max-w-[46.5rem]")}>{children}</div>
         </div>
         {lateral && (

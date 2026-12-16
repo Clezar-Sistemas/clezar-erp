@@ -59,9 +59,12 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
     {
     }
 
+    /// <summary>Grava o cadastro novo ou alterado. Quem tem algo além da linha no banco (a foto do cliente) envolve esta gravação.</summary>
+    protected virtual Task<ResultadoPessoa<TDto>> GravarAsync(TPessoa pessoa, TRequest dados, CancellationToken ct) => SalvarAsync(pessoa, ct);
+
     private static (bool Ok, bool Valor) Booleano(string texto) => bool.TryParse(texto, out var valor) ? (true, valor) : (false, false);
 
-    public Task<PaginaDeResultado<TResumo>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
+    public virtual Task<PaginaDeResultado<TResumo>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct) =>
         db.Set<TPessoa>().AsNoTracking().ListarAsync(OrdemPadraoPorData ? MapaPorData : MapaPorNome, parametros, Resumir, ct);
 
     public async Task<ResultadoPessoa<TDto>> ObterAsync(Guid id, CancellationToken ct)
@@ -82,7 +85,7 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
         }
 
         db.Set<TPessoa>().Add(pessoa);
-        return await SalvarAsync(pessoa, ct);
+        return await GravarAsync(pessoa, dados, ct);
     }
 
     public async Task<ResultadoPessoa<TDto>> AtualizarAsync(Guid id, TRequest dados, CancellationToken ct)
@@ -103,7 +106,7 @@ public abstract class PessoaService<TPessoa, TDto, TResumo, TRequest>(ClezarDbCo
 
         // Quem editou partiu de uma versão: se outra pessoa salvou no meio, o banco recusa (409), sem sobrescrever.
         db.Entry(pessoa).Property(c => c.Version).OriginalValue = dados.Versao!.Value;
-        return await SalvarAsync(pessoa, ct);
+        return await GravarAsync(pessoa, dados, ct);
     }
 
     public async Task<ResultadoPessoa<TDto>> AlterarSituacaoAsync(Guid id, bool ativo, CancellationToken ct)

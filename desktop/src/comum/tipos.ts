@@ -8,6 +8,8 @@ export interface EstadoSessao {
   autenticado: boolean;
   usuarioNome: string;
   usuarioLogin: string;
+  /** Endereço da foto de quem está logado; sem foto, nulo. */
+  usuarioFotoUrl?: string | null;
   deveTrocarSenha: boolean;
   /** Administrador da plataforma: usa só a administração (empresas e usuários), nunca o sistema de uma empresa. */
   administrador: boolean;
@@ -55,6 +57,8 @@ export interface ClezarBridge {
     selecionarEmpresa(empresaId: string): Promise<ResultadoAcao>;
     trocarSenha(senhaAtual: string, novaSenha: string): Promise<ResultadoAcao>;
     sair(): Promise<void>;
+    /** Pede a sessão de novo ao servidor (depois de mudar algo que vem nela, como a foto). */
+    recarregar(): Promise<void>;
     aoMudar(ouvinte: (estado: EstadoSessao) => void): () => void;
   };
   api: {

@@ -43,10 +43,11 @@ public sealed class AuthController(IAuthService auth, ITenantContext tenant) : C
     }
 
     [HttpPost("trocar-senha")]
+    [EnableRateLimiting(PoliticasDeSeguranca.LimiteAuth)]
     [Authorize(Policy = PoliticasDeSeguranca.ApenasAutenticado)]
     public async Task<ActionResult<SessaoAutenticada>> TrocarSenha(TrocarSenhaRequest request, CancellationToken ct) =>
         tenant.UsuarioId is { } usuario
-            ? Responder(await auth.TrocarSenhaAsync(usuario, request.SenhaAtual, request.NovaSenha, ct))
+            ? Responder(await auth.TrocarSenhaAsync(usuario, tenant.EmpresaId, request.SenhaAtual, request.NovaSenha, ct))
             : Unauthorized();
 
     [HttpPost("empresa")]

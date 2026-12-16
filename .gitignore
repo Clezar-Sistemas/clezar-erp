@@ -21,8 +21,8 @@ out/
 # Instaladores copiados para o auto-update (não versionar binários)
 
 
-# Worker do WhatsApp: sessões salvas (equivalem a estar logado na conta) e saída do build
-/whatsapp-worker/dados/
+# Sobras do worker que morava aqui (ADR 0031): as sessões salvas equivalem a estar logado na conta do WhatsApp
+/whatsapp-worker/
 
 # Backup: configuração com a senha e os próprios arquivos
 backup.env

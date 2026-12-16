@@ -6,6 +6,8 @@ import { useNotificar } from "@/shared/ui/Toasts";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
 import { useAoMudar } from "@/shared/lib/mudancas";
+import { VinculoDePessoa } from "@/app/VinculoDePessoa";
+import { VinculoDeRastreio } from "@/app/VinculoDeRastreio";
 import { useNavegacao } from "@/app/navegacao";
 import { useAcoesDaEncomenda, type AcaoNoDetalhe } from "./acoes";
 import { carregarEncomendas, carregarTotaisDeEncomendas, iniciarProducao, type EncomendaResumo, type StatusDaEncomenda, type TotaisDeEncomendas } from "./api";
@@ -25,10 +27,26 @@ const PRAZOS = [
 const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
   { id: "numero", titulo: "Número", celula: (e) => e.referencia, larguraPadrao: 120, ordenavel: true },
   { id: "pedido", titulo: "Pedido", celula: (e) => formatarData(e.dataDoPedido), larguraPadrao: 120, ordenavel: true },
-  { id: "cliente", titulo: "Cliente", celula: (e) => e.cliente, larguraPadrao: 240, ordenavel: true },
+  { id: "cliente", titulo: "Cliente", celula: (e) => <VinculoDePessoa nome={e.cliente} clienteId={e.clienteId} />, larguraPadrao: 240, ordenavel: true },
   { id: "previsao", titulo: "Previsão de entrega", celula: (e) => quandoSeEntrega(e.previsaoDeEntrega, e.horaDeEntrega), larguraPadrao: 180, ordenavel: true, filtro: { tipo: "periodo" } },
-  { id: "andamento", titulo: "Prontas / entregues", celula: (e) => `${Number(e.fabricadas)} / ${Number(e.entregues)} de ${Number(e.pedidas)}`, larguraPadrao: 190, alinharDireita: true },
-  { id: "total", titulo: "Total", celula: (e) => emReais(e.total), larguraPadrao: 130, alinharDireita: true },
+  { id: "prontas", titulo: "Prontas", celula: (e) => Number(e.fabricadas), larguraPadrao: 100, alinharDireita: true },
+  {
+    id: "entregues",
+    titulo: "Entregues",
+    // O que se entregou virou venda: o número leva a elas.
+    celula: (e) =>
+      Number(e.entregues) > 0 ? (
+        <VinculoDeRastreio destino="vendas" referencia={e.referencia}>
+          {Number(e.entregues)}
+        </VinculoDeRastreio>
+      ) : (
+        0
+      ),
+    larguraPadrao: 110,
+    alinharDireita: true,
+  },
+  { id: "pecas", titulo: "Total de peças", celula: (e) => Number(e.pedidas), larguraPadrao: 130, alinharDireita: true },
+  { id: "total", titulo: "Total", celula: (e) => <VinculoDeRastreio destino="aReceber" referencia={e.referencia}>{emReais(e.total)}</VinculoDeRastreio>, larguraPadrao: 130, alinharDireita: true },
   {
     id: "status",
     titulo: "Situação",
@@ -36,7 +54,7 @@ const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
       e.prazo === "Atrasada" ? <Selo tom="perigo">Atrasada</Selo> : e.prazo === "Proxima" ? <Selo tom="alerta">{rotuloDoStatus(e.status)} · perto do prazo</Selo> : <Selo tom={TOM_DO_STATUS[e.status]}>{rotuloDoStatus(e.status)}</Selo>,
     larguraPadrao: 200,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_ENCOMENDA, emPilulas: true, todos: "Todas" },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_ENCOMENDA, emPilulas: true },
   },
   // Só filtra: o prazo já aparece na coluna acima. O servidor calcula pela previsão e pelos dias de alerta, antes de paginar.
   { id: "prazo", titulo: "Prazo", celula: (e) => (e.prazo === "Atrasada" ? "Vencido" : e.prazo === "Proxima" ? "Perto" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: PRAZOS } },
@@ -83,11 +101,13 @@ export function EncomendasLista() {
         chave="encomendas"
         titulo="Encomendas"
         colunas={COLUNAS}
+        // O que ainda pede trabalho; entregues e canceladas aparecem quando marcadas no filtro.
+        filtrosIniciais={{ status: "Aberta,EmProducao,Pronta" }}
         carregar={carregar}
         idDaLinha={(e) => e.id}
         aoAbrir={(e) => setAberta({ id: e.id })}
         acoes={acoes}
-        selecao={{ rotulo: (e) => `Marcar ${e.referencia}`, acoes: [{ id: "iniciar", rotulo: "Colocar em produção", aoClicar: (marcadas, limpar) => void colocarEmProducao(marcadas, limpar) }] }}
+        selecao={{ rotulo: (e) => `Marcar ${e.referencia}`, acoes: [{ id: "iniciar", rotulo: "Marcar como iniciada", aoClicar: (marcadas, limpar) => void colocarEmProducao(marcadas, limpar) }] }}
         novo={{ rotulo: "Nova encomenda", aoClicar: () => void abrir("encomendas/encomendas/nova") }}
         estatisticas={<TotaisDasEncomendas totais={totais} />}
         recarregarRef={recarregar}

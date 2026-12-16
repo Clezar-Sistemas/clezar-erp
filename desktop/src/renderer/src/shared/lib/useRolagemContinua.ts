@@ -10,7 +10,7 @@ const DENTE_DA_RODA = 60;
  * Rolagem sem fim sobre um elemento que rola de verdade: o conteúdo tem `folga` itens a mais antes e depois dos visíveis, e a cada item
  * inteiro que passa `aoPassar` troca a janela e a posição volta o mesmo tanto, sem o olho perceber. Parada, assenta no item mais próximo.
  * Os itens que medem o passo levam `data-passo` (um por linha no eixo "y", um por coluna no "x"). No eixo "x", a roda comum também anda
- * para o lado se não há o que rolar para baixo. Devolve o `ref` do elemento.
+ * para o lado se não há o que rolar para baixo. Arrastando a barra de rolagem, a janela só troca ao soltar. Devolve o `ref` do elemento.
  */
 export function useRolagemContinua(eixo: "x" | "y", folga: number, aoPassar: (itens: number) => void) {
   const [elemento, setElemento] = useState<HTMLElement | null>(null);
@@ -30,6 +30,7 @@ export function useRolagemContinua(eixo: "x" | "y", folga: number, aoPassar: (it
       el[posicao] = folga * passo();
     };
     let parada: number | undefined;
+    let segurandoABarra = false;
 
     function assentar() {
       const tamanho = passo();
@@ -40,6 +41,8 @@ export function useRolagemContinua(eixo: "x" | "y", folga: number, aoPassar: (it
     }
     function aoRolar() {
       window.clearTimeout(parada);
+      // Com a barra na mão, o navegador reimpõe a posição do ponteiro: acertá-la agora faria a janela correr sozinha.
+      if (segurandoABarra) return;
       const tamanho = passo();
       if (!tamanho) return;
       const atual = el[posicao];
@@ -59,7 +62,20 @@ export function useRolagemContinua(eixo: "x" | "y", folga: number, aoPassar: (it
       el.scrollBy({ left: e.deltaY, behavior: Math.abs(e.deltaY) >= DENTE_DA_RODA ? "smooth" : "auto" });
     }
 
+    // A barra fica fora da área útil do elemento (à direita ou embaixo dela).
+    function aoApertar(e: PointerEvent) {
+      segurandoABarra = e.target === el && (e.offsetX >= el.clientWidth || e.offsetY >= el.clientHeight);
+    }
+    function aoSoltar() {
+      if (!segurandoABarra) return;
+      segurandoABarra = false;
+      aoRolar();
+    }
+
     centrar();
+    el.addEventListener("pointerdown", aoApertar);
+    window.addEventListener("pointerup", aoSoltar);
+    window.addEventListener("pointercancel", aoSoltar);
     el.addEventListener("scroll", aoRolar, { passive: true });
     el.addEventListener("wheel", aoGirarARoda, { passive: false });
     // Mudou o tamanho da janela, mudou o passo.
@@ -69,6 +85,9 @@ export function useRolagemContinua(eixo: "x" | "y", folga: number, aoPassar: (it
       window.clearTimeout(parada);
       observador?.disconnect();
       el.removeEventListener("scroll", aoRolar);
+      el.removeEventListener("pointerdown", aoApertar);
+      window.removeEventListener("pointerup", aoSoltar);
+      window.removeEventListener("pointercancel", aoSoltar);
       el.removeEventListener("wheel", aoGirarARoda);
     };
   }, [elemento, eixo, folga]);

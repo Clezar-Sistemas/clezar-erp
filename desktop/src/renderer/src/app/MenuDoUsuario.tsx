@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/Avatar";
+import { MinhaContaDialogo } from "@/app/MinhaContaDialogo";
 import { OrdemDasColunasDialogo } from "@/app/OrdemDasColunasDialogo";
 import { useSaida } from "@/shared/lib/useSaida";
 import { useTema } from "@/shared/lib/tema";
-import { IconeGrade, IconeLua, IconeSair, IconeSeta, IconeSol, IconeTeclado } from "@/shared/ui/icones";
+import { IconeCadastros, IconeGrade, IconeLua, IconeSair, IconeSeta, IconeSol, IconeTeclado } from "@/shared/ui/icones";
 
-/** A foto (iniciais) da conta e o menu que ela abre: nome e login, trocar o tema (claro/escuro), ordenar as colunas dos módulos e Sair. Fecha com Esc ou clicando fora. */
-export function MenuDoUsuario({ nome, login, aoSair, aoAbrirAtalhos }: { nome: string; login: string; aoSair: () => void; aoAbrirAtalhos: () => void }) {
+/** A foto (ou as iniciais) da conta e o menu que ela abre: nome e login, Minha conta (foto e senha), trocar o tema (claro/escuro), ordenar as colunas dos módulos e Sair. Fecha com Esc ou clicando fora. */
+export function MenuDoUsuario({ nome, login, fotoUrl, aoSair, aoAbrirAtalhos }: { nome: string; login: string; fotoUrl?: string | null; aoSair: () => void; aoAbrirAtalhos: () => void }) {
+  const [contaAberta, setContaAberta] = useState(false);
   const [aberto, setAberto] = useState(false);
   const [ordemAberta, setOrdemAberta] = useState(false);
   const area = useRef<HTMLDivElement>(null);
@@ -40,7 +42,7 @@ export function MenuDoUsuario({ nome, login, aoSair, aoAbrirAtalhos }: { nome: s
         aria-expanded={aberto}
         onClick={() => setAberto((a) => !a)}
       >
-        <Avatar nome={nome} className="size-10" />
+        <Avatar nome={nome} foto={fotoUrl} className="size-10" />
         <span aria-hidden="true" className="hidden max-w-40 truncate xl:inline">
           Olá, <span className="font-semibold">{nome.split(" ")[0]}</span>
         </span>
@@ -49,7 +51,7 @@ export function MenuDoUsuario({ nome, login, aoSair, aoAbrirAtalhos }: { nome: s
       {montado && (
         <div ref={painel} role="menu" data-saindo={saindo || undefined} className="painel-entrando menu-da-conta absolute right-0 top-full z-30 mt-3 w-64 rounded-3xl border border-borda bg-cartao p-2 shadow-cartao">
           <div className="flex items-center gap-3 border-b border-borda px-2 pb-3 pt-1.5">
-            <Avatar nome={nome} className="size-11" />
+            <Avatar nome={nome} foto={fotoUrl} className="size-11" />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{nome}</p>
               <p className="truncate text-xs text-suave">{login}</p>
@@ -59,6 +61,18 @@ export function MenuDoUsuario({ nome, login, aoSair, aoAbrirAtalhos }: { nome: s
             type="button"
             role="menuitem"
             className={`${item} mt-1`}
+            onClick={() => {
+              setAberto(false);
+              setContaAberta(true);
+            }}
+          >
+            <IconeCadastros className="size-4 text-suave" />
+            Minha conta
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
             onClick={() => {
               setAberto(false);
               escolher(escuro ? "claro" : "escuro");
@@ -105,6 +119,7 @@ export function MenuDoUsuario({ nome, login, aoSair, aoAbrirAtalhos }: { nome: s
           </button>
         </div>
       )}
+      {contaAberta && <MinhaContaDialogo nome={nome} login={login} fotoUrl={fotoUrl} aoFechar={() => setContaAberta(false)} />}
       {ordemAberta && <OrdemDasColunasDialogo aoFechar={() => setOrdemAberta(false)} />}
     </div>
   );

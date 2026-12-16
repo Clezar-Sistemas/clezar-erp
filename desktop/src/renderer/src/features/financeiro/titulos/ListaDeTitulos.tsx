@@ -2,7 +2,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
-import { IconeAbrir, IconeConfirmar, IconeLixeira, IconeReceber } from "@/shared/ui/icones";
+import { IconeConfirmar, IconeLixeira, IconeReceber } from "@/shared/ui/icones";
+import { VinculoDePessoa } from "@/app/VinculoDePessoa";
 import { useNavegacao } from "@/app/navegacao";
 import { TextoComVinculos } from "@/app/TextoComVinculos";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
@@ -43,7 +44,10 @@ const TEXTOS = {
 
 /** A coluna da pessoa: no receber, o cliente ou revendedor; no pagar, o fornecedor (pode não ter). */
 function colunaDaPessoa(lado: LadoDoTitulo): ColunaGrid<Titulo> {
-  if (lado === "receber") return { id: "pessoa", titulo: "Cliente ou revendedor", celula: (t) => (t as ContaAReceber).pessoa, larguraPadrao: 220, ordenavel: true };
+  if (lado === "receber") return { id: "pessoa", titulo: "Cliente ou revendedor", celula: (t) => {
+    const r = t as ContaAReceber;
+    return <VinculoDePessoa nome={r.pessoa} clienteId={r.clienteId} revendedorId={r.revendedorId} />;
+  }, larguraPadrao: 220, ordenavel: true };
   return { id: "fornecedor", titulo: TEXTOS.pagar.pessoa, celula: (t) => (t as ContaAPagar).fornecedor ?? "—", larguraPadrao: 220, ordenavel: true };
 }
 
@@ -144,12 +148,7 @@ export function ListaDeTitulos({ lado }: { lado: LadoDoTitulo }) {
   }
 
   function acoes(titulo: Titulo): AcaoDaGrid[] {
-    // O título que nasceu de uma compra leva de volta a ela (a rota é só um texto: o financeiro não importa de Compras).
-    const origemDaCompra = lado === "pagar" && titulo.origemTipo === "Compra" && titulo.origemId ? titulo.origemId : null;
     return [
-      ...(origemDaCompra
-        ? [{ id: "compra", secundaria: true, rotulo: `Abrir a compra de ${titulo.referencia}`, rotuloDoMenu: "Abrir a compra", icone: <IconeAbrir />, aoClicar: () => void abrir(`compras/compras/${origemDaCompra}`) } satisfies AcaoDaGrid]
-        : []),
       {
         id: "baixar",
         rotulo: `${textos.baixar} ${titulo.referencia}`,

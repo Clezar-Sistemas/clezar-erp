@@ -1,15 +1,19 @@
 import { useCallback } from "react";
+import { useNavegacao } from "@/app/navegacao";
 import { DetalheDaEncomenda } from "@/features/encomendas/registros/DetalheDaEncomenda";
 import { carregarEncomendas, type EncomendaResumo } from "@/features/encomendas/registros/api";
 import { RAIZ_DAS_ENCOMENDAS, rotuloDoStatus as statusDaEncomenda } from "@/features/encomendas/registros/valores";
 import { DetalheDaFicha } from "@/features/fichas/registros/DetalheDaFicha";
 import { carregarFichas, type FichaResumo } from "@/features/fichas/registros/api";
+import { carregarContasAReceber, type ContaAReceber } from "@/features/financeiro/titulos/api";
+import { RAIZ_DO_TITULO, rotuloDoStatus as statusDoTitulo, textoDaParcela } from "@/features/financeiro/titulos/valores";
 import { RAIZ_DAS_FICHAS, rotuloDoStatus as statusDaFicha } from "@/features/fichas/registros/valores";
 import { DetalheDaVenda } from "@/features/vendas/registros/DetalheDaVenda";
 import { carregarVendas, type VendaResumo } from "@/features/vendas/registros/api";
 import { RAIZ_DAS_VENDAS, rotuloDoStatus as statusDaVenda } from "@/features/vendas/registros/valores";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import type { ParamsGrid } from "@/shared/grid/logica";
+import { pedirBusca } from "@/shared/lib/buscaPedida";
 import { formatarData } from "@/shared/lib/formatos";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { LIMITE_NO_PAINEL, ListaDoContato } from "./ListaDoContato";
@@ -55,7 +59,7 @@ export function VendasDoContato({ clienteId, revendedorId }: { clienteId: string
     <ListaDoContato<VendaResumo>
       carregar={carregar}
       raiz={RAIZ_DAS_VENDAS}
-      vazio="Nenhuma venda para este contato."
+      vazio="Nenhuma venda registrada."
       linha={(v) => (
         <Linha referencia={v.referencia} selo={statusDaVenda(v.status)} tom={v.status === "Gerada" ? "sucesso" : "neutro"} detalhe={`${formatarData(v.data)} · ${v.pecas} peça(s)`} valor={emReais(v.total)} />
       )}
@@ -71,7 +75,7 @@ export function EncomendasDoContato({ clienteId }: { clienteId: string }) {
     <ListaDoContato<EncomendaResumo>
       carregar={carregar}
       raiz={RAIZ_DAS_ENCOMENDAS}
-      vazio="Nenhuma encomenda para este contato."
+      vazio="Nenhuma encomenda registrada."
       linha={(e) => (
         <Linha
           referencia={e.referencia}
@@ -93,7 +97,7 @@ export function FichasDoContato({ revendedorId }: { revendedorId: string }) {
     <ListaDoContato<FichaResumo>
       carregar={carregar}
       raiz={RAIZ_DAS_FICHAS}
-      vazio="Nenhuma ficha para este contato."
+      vazio="Nenhuma ficha registrada."
       linha={(f) => (
         <Linha
           referencia={f.referencia}
@@ -104,6 +108,30 @@ export function FichasDoContato({ revendedorId }: { revendedorId: string }) {
         />
       )}
       detalhe={(id, aoFechar, aoMudar) => <DetalheDaFicha fichaId={id} aoFechar={aoFechar} aoMudar={aoMudar} />}
+    />
+  );
+}
+
+/** As contas a receber do cliente. O título não tem diálogo de consulta: o clique abre a lista do financeiro já filtrada nele. */
+export function TitulosDoContato({ clienteId }: { clienteId: string }) {
+  const { abrir } = useNavegacao();
+  const carregar = useCallback(() => carregarContasAReceber(doContato({ clienteId }, "vencimento")), [clienteId]);
+
+  return (
+    <ListaDoContato<ContaAReceber>
+      carregar={carregar}
+      raiz={RAIZ_DO_TITULO.receber}
+      vazio="Nenhum título registrado."
+      linha={(t) => (
+        <Linha
+          referencia={t.referencia}
+          selo={t.atrasado ? "Atrasado" : statusDoTitulo(t.status)}
+          tom={t.atrasado ? "perigo" : t.status === "Quitado" ? "sucesso" : t.status === "Parcial" ? "alerta" : "neutro"}
+          detalhe={[`Vence em ${formatarData(t.vencimento)}`, ...(Number(t.totalDeParcelas) > 1 ? [`parcela ${textoDaParcela(t)}`] : []), ...(t.status === "Parcial" ? [`falta ${emReais(t.saldo)}`] : [])].join(" · ")}
+          valor={emReais(t.valor)}
+        />
+      )}
+      aoEscolher={(t) => void abrir(RAIZ_DO_TITULO.receber).then((abriu) => abriu && pedirBusca("contas-a-receber", t.referencia))}
     />
   );
 }

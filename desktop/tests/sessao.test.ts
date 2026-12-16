@@ -231,3 +231,32 @@ describe("restaurar e sair", () => {
     expect(t.sessao.estado().deveTrocarSenha).toBe(false);
   });
 });
+
+describe("sessão já aberta", () => {
+  const rotas: Rota = (url) => {
+    if (url.endsWith("/api/auth/login")) return json(sessaoApi("1"));
+    if (url.endsWith("/api/auth/refresh")) return json(sessaoApi("2", { usuarioFotoUrl: "https://fotos/ana.jpg" }));
+    if (url.endsWith("/api/auth/trocar-senha")) return json(sessaoApi("3"));
+    return undefined;
+  };
+
+  it("recarregar traz o que mudou na sessão, como a foto", async () => {
+    const t = montar(rotas);
+    await t.sessao.login("ana", "senha");
+
+    await t.sessao.recarregar();
+
+    expect(t.sessao.estado().usuarioFotoUrl).toBe("https://fotos/ana.jpg");
+  });
+
+  it("renova o token vencido antes de trocar a senha, para não parecer senha errada", async () => {
+    const t = montar(rotas);
+    await t.sessao.login("ana", "senha");
+    t.avancar(11 * 60_000);
+
+    await t.sessao.trocarSenha("atual", "NovaSenha-123");
+
+    const troca = t.chamadas.find((c) => c.url.endsWith("/api/auth/trocar-senha"));
+    expect(cabecalho(troca?.init, "Authorization")).toBe("Bearer access-2");
+  });
+});

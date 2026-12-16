@@ -37,7 +37,6 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
   const [pagamentos, setPagamentos] = useState<PagamentoEmEdicao[]>([]);
   const [vencimento, setVencimento] = useState("");
   const [observacao, setObservacao] = useState("");
-  const [manter, setManter] = useState(false);
   const [prazoNova, setPrazoNova] = useState("");
   const [novos, setNovos] = useState<LinhaDaFicha[]>([]);
   const [salvando, setSalvando] = useState(false);
@@ -50,6 +49,9 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
   const resumo = useMemo(() => resumoDoAcerto(ficha, linhas), [ficha, linhas]);
   const restante = restanteDosPagamentos(resumo.total, pagamentos);
   const linhaDe = (id: string) => linhas.find((l) => l.itemDeFichaId === id)!;
+  // O acerto sempre encerra a ficha: o que fica com o revendedor, e o que ele leva a mais, abre outra.
+  const levadas = novos.reduce((soma, l) => soma + l.quantidade, 0);
+  const abreNovaFicha = resumo.mantidas > 0 || novos.length > 0;
 
   function alterar(id: string, campo: "vendida" | "devolvida", valor: string) {
     setLinhas((atual) => atual.map((l) => (l.itemDeFichaId === id ? { ...l, [campo]: valor.replace(/\D/g, "").slice(0, 5) } : l)));
@@ -61,13 +63,13 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
     : data > hojeEmTexto() ? "A data do acerto não pode ser no futuro."
     : confuso ? "Confira as quantidades."
     : passaDoSaldo ? "Vendida mais devolvida passa do que está com o revendedor."
-    : resumo.vendidas === 0 && resumo.devolvidas === 0 && !manter ? "Informe o que foi vendido ou devolvido."
+    : resumo.vendidas === 0 && resumo.devolvidas === 0 && novos.length === 0 ? "Informe o que foi vendido, devolvido ou levado a mais."
     : pagamentos.some((p) => p.meioId === "") ? "Escolha o meio de cada pagamento."
     : motivoDosMeios(pagamentos, meiosRegistrados) ? motivoDosMeios(pagamentos, meiosRegistrados)
     : pagamentos.some((p) => p.valor <= 0) ? "Há pagamento sem valor."
     : restante < 0 ? "Os pagamentos passam do total da venda."
     : resumo.vendidas > 0 && restante > 0 && vencimento === "" ? "Informe até quando o restante será pago."
-    : manter && resumo.mantidas === 0 && novos.length === 0 ? "A nova ficha ficaria sem peça: não sobra saldo nem há item novo."
+    : novos.some((l) => l.quantidade <= 0) ? "Uma das peças novas está com quantidade zero. Informe a quantidade ou remova a peça."
     : undefined;
 
   async function acertar() {
@@ -84,7 +86,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
           meiosComParcelas,
           meiosDeCartao,
           observacao,
-          novaFicha: manter ? { prazoDeAcerto: prazoNova, carrinho: novos } : null,
+          novaFicha: abreNovaFicha ? { prazoDeAcerto: prazoNova, carrinho: novos } : null,
         }),
       );
       if (resultado.ok) {
@@ -112,7 +114,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
       >
         <p className="text-sm text-suave">
           {ficha.revendedor}
-          {Number(ficha.comissaoPercentual) > 0 && ` · comissão de ${String(Number(ficha.comissaoPercentual)).replace(".", ",")}% sobre o que vendeu`}. <DicaDeAjuda texto="Digite o que foi vendido e o que voltou; o que sobra continua com o revendedor." />
+          {Number(ficha.comissaoPercentual) > 0 && ` · comissão de ${String(Number(ficha.comissaoPercentual)).replace(".", ",")}% sobre o que vendeu`}. <DicaDeAjuda texto="Digite o que foi vendido e o que voltou; o que sobra fica com o revendedor. O acerto encerra esta ficha e, se ele continuar com peças, abre outra." />
         </p>
 
         <div className="max-h-72 overflow-auto rounded-padrao border border-borda">
@@ -167,7 +169,7 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
             <dd className="text-right font-semibold">{formatarCentavos(resumo.total)}</dd>
             <dt className="text-suave">Devolvido ao estoque</dt>
             <dd className="text-right">{resumo.devolvidas} {resumo.devolvidas === 1 ? "peça" : "peças"}</dd>
-            <dt className="text-suave">Continua com o revendedor</dt>
+            <dt className="text-suave">Fica com o revendedor</dt>
             <dd className="text-right">{resumo.mantidas} {resumo.mantidas === 1 ? "peça" : "peças"}</dd>
           </dl>
         </div>
@@ -183,21 +185,22 @@ function FormularioDoAcerto({ ficha, aoFechar, aoAcertada }: Props & { ficha: Fi
           </>
         )}
 
-        <div className="flex items-center gap-1.5">
-          <label className="flex items-center gap-3 text-sm">
-            <input type="checkbox" checked={manter} onChange={(e) => setManter(e.target.checked)} />
-            <span className="font-medium">Manter o saldo numa nova ficha</span>
-          </label>
-          <DicaDeAjuda texto="O que continua com o revendedor passa para uma ficha nova (sem mexer no estoque), e dá para mandar peças novas junto. A ficha atual fica finalizada." />
-        </div>
-
-        {manter && (
-          <div className="flex flex-col gap-3 rounded-padrao border border-borda p-3">
-            <Campo rotulo="Prazo de acerto da nova ficha (opcional)" className="flex max-w-xs flex-col gap-1.5">{(id) => <CampoDeData id={id} value={prazoNova} onChange={(e) => setPrazoNova(e.target.value)} />}</Campo>
-            <BuscaDeProdutos tipoDePreco="Atacado" buscar={buscarProdutosParaFicha} aoAdicionar={(produto, quantidades) => setNovos((c) => adicionarAFicha(c, produto, quantidades))} />
-            <CarrinhoDaFicha linhas={novos} aoMudar={setNovos} destacarSemSaldo vazio="Sem peças novas: a nova ficha leva só o saldo mantido." />
+        <div className="flex flex-col gap-3 rounded-padrao border border-borda p-3">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-sm font-medium">Levar mais peças</h3>
+            <DicaDeAjuda texto="As peças novas saem do estoque e vão para a nova ficha, junto com as que ficaram." />
           </div>
-        )}
+          <BuscaDeProdutos tipoDePreco="Atacado" buscar={buscarProdutosParaFicha} aoAdicionar={(produto, quantidades) => setNovos((c) => adicionarAFicha(c, produto, quantidades))} />
+          <CarrinhoDaFicha linhas={novos} aoMudar={setNovos} destacarSemSaldo vazio="Nenhuma peça nova." />
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <p className="text-sm text-suave" aria-live="polite">
+              {abreNovaFicha
+                ? `${ficha.referencia} será encerrada e uma nova ficha abre com ${resumo.mantidas + levadas} ${resumo.mantidas + levadas === 1 ? "peça" : "peças"}.`
+                : `${ficha.referencia} será encerrada.`}
+            </p>
+            {abreNovaFicha && <Campo rotulo="Prazo de acerto da nova ficha (opcional)" className="flex w-full max-w-xs flex-col gap-1.5">{(id) => <CampoDeData id={id} min={data} value={prazoNova} onChange={(e) => setPrazoNova(e.target.value)} />}</Campo>}
+          </div>
+        </div>
 
         <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
 

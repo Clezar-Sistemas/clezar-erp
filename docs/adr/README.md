@@ -30,5 +30,6 @@
 - [0028 Atualização automática do app desktop](0028-atualizacao-automatica-do-desktop.md)
 - [0029 Executor do GitHub Actions no Mac](0029-executor-do-actions-no-mac.md) (substituída)
 - [0030 API organizada por módulo](0030-api-organizada-por-modulo.md)
+- [0031 Worker do WhatsApp central](0031-worker-do-whatsapp-central.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

@@ -142,13 +142,6 @@ export function producaoDigitada(texto: string): number {
   return /^[+-]?\d{1,5}$/.test(t) ? Number(t) : Number.NaN;
 }
 
-/** As encomendas de outros clientes com peça pronta ainda não entregue: dá para levá-las na mesma entrega. Da mais antiga para a mais nova. */
-export function prontasDeOutrosClientes<T extends Pick<EncomendaResumo, "id" | "numero" | "dataDoPedido" | "clienteId" | "status" | "fabricadas" | "entregues">>(resumos: T[], clienteId: string, exceto: string): T[] {
-  return resumos
-    .filter((e) => e.clienteId !== clienteId && e.id !== exceto && (e.status === "Aberta" || e.status === "EmProducao" || e.status === "Pronta") && Number(e.fabricadas) - Number(e.entregues) > 0)
-    .sort((a, b) => a.dataDoPedido.localeCompare(b.dataDoPedido) || Number(a.numero) - Number(b.numero));
-}
-
 /** O que falta fabricar no item. */
 export const faltaFabricar = (i: { solicitada: number | string; fabricada: number | string }) => Number(i.solicitada) - Number(i.fabricada);
 
@@ -175,13 +168,11 @@ export function recebiveisQueAcompanham(encomendas: Pick<Encomenda, "id" | "nume
 }
 
 export interface LinhaDeEstoqueDaEntrega {
-  chave: string;
   skuId: string;
-  referencia: string;
-  nome: string;
-  tamanho: string;
   quantidade: number;
   preco: number;
+  /** Do item inteiro, em centavos. */
+  desconto: number;
 }
 
 export interface DadosDaEntrega {
@@ -203,7 +194,7 @@ export function montarPedidoDeEntrega(d: DadosDaEntrega): PedidoDeEntrega {
     clienteId: d.clienteId,
     data: d.data,
     itens: d.entregas.map((e) => ({ itemDeEncomendaId: e.itemDeEncomendaId, quantidade: e.quantidade })),
-    itensDeEstoque: d.estoque.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco), desconto: "0.00" })),
+    itensDeEstoque: d.estoque.map((l) => ({ skuId: l.skuId, quantidade: l.quantidade, precoUnitario: centavosParaDecimal(l.preco), desconto: centavosParaDecimal(l.desconto) })),
     desconto: centavosParaDecimal(d.descontoDaVenda),
     pagamentos: pagamentosDoPedido(d.pagamentos, d.meiosComParcelas, d.meiosDeCartao),
     vencimentoDoRestante: d.vencimentoDoRestante || null,
@@ -223,7 +214,7 @@ export function situacaoDaEncomenda(e: Pick<EncomendaResumo, "status" | "pedidas
     podeVoltarParaAberta: e.status === "EmProducao" && Boolean(e.producaoIniciadaEm) && !entregues,
     motivoParaNaoIniciar: encerrada ?? semProducao ?? (e.status === "Aberta" ? undefined : "A produção já começou."),
     motivoParaNaoProduzir: encerrada ?? semProducao,
-    motivoParaNaoEntregar: encerrada ?? (prontas ? undefined : "Ainda não há peça pronta para entregar."),
+    motivoParaNaoEntregar: encerrada ?? (prontas ? undefined : "Ainda não há peça pronta para vender."),
     motivoParaNaoAvisar: encerrada ?? (prontas && e.status !== "Aberta" ? undefined : "Ainda não há o que avisar."),
     motivoParaNaoCancelar: encerrada ?? (entregues ? "Só se cancela a encomenda sem nenhuma entrega." : undefined),
   };
