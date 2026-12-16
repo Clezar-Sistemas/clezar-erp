@@ -10,19 +10,21 @@ import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { IconeAgenda, IconeCalendario, IconeNota, IconeUsuario } from "@/shared/ui/icones";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
-import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
+import { BlocoLateral, LinhaDoResumo, TelaDeLancamento, type RegistroAberto } from "@/shared/pdv/TelaDeLancamento";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import { avisosDeSaldoPorLinha, motivoDeSaldoInsuficiente } from "@/shared/pdv/saldo";
-import { buscarProdutosParaFicha, carregarRevendedoresParaFicha, obterConfiguracaoParaFicha, editarFicha, registrarFicha, type ConfiguracaoDeVendas, type Ficha } from "./api";
+import { buscarProdutosParaFicha, carregarEmAbertoPorRevendedor, carregarRevendedoresParaFicha, obterConfiguracaoParaFicha, editarFicha, registrarFicha, type ConfiguracaoDeVendas, type Ficha } from "./api";
 import { fichaEmElaboracao } from "./impressao";
 import { CarrinhoDaFicha } from "./CarrinhoDaFicha";
 import { adicionarAFicha, montarPedidoDeFicha, totalDaFicha, comAsDaFicha, linhasDaFicha, type LinhaDaFicha } from "./valores";
+
+const AVISO_DE_FICHA_EM_ABERTO = "Este revendedor já tem uma ficha em aberto. Acerte-a para ele levar mais peças.";
 
 /**
  * Enviar uma ficha ao revendedor: a busca de produtos e as quantidades por tamanho são as do PDV; o preço é o de atacado, copiado ao
  * enviar. O servidor é a palavra final: saldo e dados são conferidos lá.
  */
-export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editando }: { aoRegistrada: (ficha: Ficha) => void; aoCancelar?: () => void; revendedorInicial?: string; /** Corrige esta ficha em vez de enviar outra. */ editando?: Ficha }) {
+export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editando, registro }: { aoRegistrada: (ficha: Ficha) => void; aoCancelar?: () => void; revendedorInicial?: string; /** Corrige esta ficha em vez de enviar outra. */ editando?: Ficha; registro?: RegistroAberto }) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
   const [revendedorId, setRevendedorId] = useState(editando?.revendedorId ?? revendedorInicial ?? "");
@@ -44,6 +46,22 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editand
     };
   }, []);
 
+  // Uma ficha ativa por revendedor: avisa ao escolher, antes de montar as peças. O servidor é quem recusa de fato.
+  const [comFicha, setComFicha] = useState<string | null>(null);
+  useEffect(() => {
+    setComFicha(null);
+    if (revendedorId === "" || revendedorId === editando?.revendedorId) return;
+    let atual = true;
+    void carregarEmAbertoPorRevendedor().then((linhas) => {
+      if (!atual || !linhas?.some((l) => l.revendedorId === revendedorId)) return;
+      setComFicha(revendedorId);
+      notificar({ tipo: "aviso", texto: AVISO_DE_FICHA_EM_ABERTO, chave: "revendedor-com-ficha" });
+    });
+    return () => {
+      atual = false;
+    };
+  }, [revendedorId, editando?.revendedorId, notificar]);
+
   const { pecas, valor } = useMemo(() => totalDaFicha(carrinho), [carrinho]);
 
   /** Troca o carrinho e, se alguma peça passou do saldo, avisa por toast (quando a empresa quer o aviso). */
@@ -52,7 +70,14 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editand
     setCarrinho(novo);
   }
 
-  const motivoDeNaoEnviar = revendedorId === "" ? "Escolha o revendedor que vai receber a ficha."
+  // Na edição, "alterado" é estar diferente do que está salvo.
+  const assinatura = JSON.stringify(montarPedidoDeFicha({ revendedorId, dataDeEnvio: data, prazoDeAcerto: prazo, comissao, carrinho, observacao }));
+  const [salva] = useState(assinatura);
+  const alterado = editando ? assinatura !== salva : carrinho.length > 0;
+
+  const motivoDeNaoEnviar = editando && !alterado ? "Nada foi alterado."
+    : revendedorId === "" ? "Escolha o revendedor que vai receber a ficha."
+    : comFicha === revendedorId ? AVISO_DE_FICHA_EM_ABERTO
     : data === "" ? "Informe a data de envio."
     : data > hojeEmTexto() ? "A data de envio não pode ser no futuro."
     : carrinho.length > 200 ? "A ficha aceita no máximo 200 itens."
@@ -113,7 +138,8 @@ export function NovaFicha({ aoRegistrada, aoCancelar, revendedorInicial, editand
       rotuloRegistrando={editando ? "Salvando..." : "Enviando..."}
       motivoDeNaoRegistrar={motivoDeNaoEnviar}
       salvando={salvando}
-      alterado={carrinho.length > 0}
+      alterado={alterado}
+      registro={registro}
       aoRegistrar={() => void enviar()}
       aoCancelar={aoCancelar}
     >

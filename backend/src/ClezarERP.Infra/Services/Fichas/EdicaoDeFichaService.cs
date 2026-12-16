@@ -49,6 +49,7 @@ public sealed class EdicaoDeFichaService(
             return ResultadoDeFicha.Invalido<FichaDto>("revendedorId", "O revendedor não foi encontrado ou está desativado.");
         }
 
+        var trocouDeRevendedor = atual.RevendedorId != dados.RevendedorId;
         var desejadas = dados.Itens.GroupBy(i => i.SkuId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
         var enviadas = atual.Itens.GroupBy(i => i.SkuId).ToDictionary(g => g.Key, g => g.Sum(i => i.Enviada));
         var ids = desejadas.Keys.Union(enviadas.Keys).ToList();
@@ -81,6 +82,11 @@ public sealed class EdicaoDeFichaService(
         var observacao = $"Edição da ficha {Referencia.Formatar(TipoDeNumeracao.Ficha.PrefixoPadrao(), atual.Numero)}";
         var semEstoque = (await configuracao.ObterAsync(ct)).PermitirVendaSemEstoque;
         await using var transacao = await db.Database.BeginTransactionAsync(ct);
+        if (trocouDeRevendedor && await FichaAtivaDoRevendedor.BuscarAsync(db, dados.RevendedorId, [id], ct) is { } ativa)
+        {
+            return ResultadoDeFicha.NaoPermitido<FichaDto>(FichaAtivaDoRevendedor.Recusa(ativa));
+        }
+
         foreach (var (movimentos, exigencia) in new[] { (voltas, ExigenciaDeSaldo.Nenhuma), (saidas, semEstoque ? ExigenciaDeSaldo.Nenhuma : ExigenciaDeSaldo.Disponivel) })
         {
             if (movimentos.Count == 0)
@@ -108,22 +114,35 @@ public sealed class EdicaoDeFichaService(
             // Mesmo que só os itens mudem, a ficha muda de versão: quem estava editando junto fica sabendo.
             db.Entry(ficha).Property(f => f.Observacao).IsModified = true;
 
-            var porSku = ficha.Itens.ToDictionary(i => i.SkuId);
+            // A ficha que nasceu de um acerto pode ter o mesmo SKU em duas linhas (o que ficou, no preço antigo, e o que foi levado a mais).
+            var porSku = ficha.Itens.OrderBy(i => i.Ordem).GroupBy(i => i.SkuId).ToDictionary(g => g.Key, g => g.ToList());
             var ordem = 1;
             foreach (var (sku, quantidade) in desejadas)
             {
-                if (porSku.TryGetValue(sku, out var item))
-                {
-                    item.Enviada = quantidade;
-                    item.Ordem = ordem++;
-                }
-                else
+                if (!porSku.TryGetValue(sku, out var linhas))
                 {
                     db.ItensDeFicha.Add(new ItemDeFicha { FichaId = id, Ordem = ordem++, SkuId = sku, Enviada = quantidade, PrecoUnitario = skus[sku].PrecoAtacadoEfetivo });
+                    continue;
+                }
+
+                // A diferença entra ou sai pela linha mais nova: as anteriores guardam o preço com que foram enviadas.
+                var resto = quantidade;
+                for (var i = 0; i < linhas.Count; i++)
+                {
+                    var daLinha = i == linhas.Count - 1 ? resto : Math.Min(linhas[i].Enviada, resto);
+                    resto -= daLinha;
+                    if (daLinha == 0)
+                    {
+                        db.ItensDeFicha.Remove(linhas[i]);
+                        continue;
+                    }
+
+                    linhas[i].Enviada = daLinha;
+                    linhas[i].Ordem = ordem++;
                 }
             }
 
-            db.ItensDeFicha.RemoveRange(porSku.Values.Where(i => !desejadas.ContainsKey(i.SkuId)));
+            db.ItensDeFicha.RemoveRange(porSku.Where(p => !desejadas.ContainsKey(p.Key)).SelectMany(p => p.Value));
             await db.SaveChangesAsync(ct);
             await transacao.CommitAsync(ct);
         }

@@ -119,6 +119,11 @@ public sealed class FichaService(
 
         // Sem Commit, sair daqui desfaz tudo: o número, o estoque e a ficha.
         await using var transacao = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
+        if (await FichaAtivaDoRevendedor.BuscarAsync(db, ficha.RevendedorId, [], ct) is { } ativa)
+        {
+            return ResultadoDeFicha.NaoPermitido<FichaDto>(FichaAtivaDoRevendedor.Recusa(ativa));
+        }
+
         ficha.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao.Ficha, ct);
         if (await SairDoEstoqueAsync(ficha, skus, ct) is { } recusa)
         {
@@ -247,10 +252,15 @@ public sealed class FichaService(
             doAcerto[item.Id] = new ItemDeAcerto { AcertoId = acerto.Id, ItemDeFichaId = item.Id, Vendida = pedido.Vendida, Devolvida = pedido.Devolvida };
         }
 
+        // O acerto sempre encerra a ficha: o que continua com o revendedor, e o que ele leva a mais, vai para uma nova.
         Ficha? nova = null;
-        if (dados.NovaFicha is { } pedidoNova)
+        if (viva.PecasEmPoder > 0 || novosItens.Count > 0)
         {
-            nova = NovaFicha(viva.RevendedorId, dados.Data, pedidoNova.PrazoDeAcerto ?? viva.PrazoDeAcerto, pedidoNova.ComissaoPercentual ?? viva.ComissaoPercentual, dados.Observacao);
+            var pedidoNova = dados.NovaFicha;
+
+            // Um prazo que já passou não se herda: a ficha nova não nasce atrasada.
+            var prazo = pedidoNova?.PrazoDeAcerto ?? (viva.PrazoDeAcerto >= dados.Data ? viva.PrazoDeAcerto : null);
+            nova = NovaFicha(viva.RevendedorId, dados.Data, prazo, pedidoNova?.ComissaoPercentual ?? viva.ComissaoPercentual, dados.Observacao);
             nova.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao.Ficha, ct);
 
             // O saldo que continuava com o revendedor passa para a nova ficha sem mexer no estoque; só os itens novos saem dele.
@@ -276,11 +286,6 @@ public sealed class FichaService(
                 return saida.Falha == FalhaDeLote.Conflito
                     ? ResultadoDeFicha.Conflito<ResultadoDoAcertoDto>()
                     : ResultadoDeFicha.NaoPermitido<ResultadoDoAcertoDto>(saida.Mensagem ?? "As peças novas não puderam sair do estoque.");
-            }
-
-            if (nova.Itens.Count == 0)
-            {
-                return ResultadoDeFicha.Invalido<ResultadoDoAcertoDto>("novaFicha", "A nova ficha ficaria sem nenhuma peça: não há saldo mantido nem item novo.");
             }
 
             nova.Reavaliar();
