@@ -68,7 +68,60 @@ services:
     volumes:
       - backups:/backups
       - dados:/dados:ro
+    # A imagem do Postgres declara a pasta de dados como volume: sem isto, cada subida deixa um volume vazio para trás.
+    tmpfs: [/var/lib/postgresql/data]
     networks: [interna]
+
+  # Um backup por dia e, com BACKUP_COPIA_PARA, uma cópia cifrada fora do servidor (docs/backup.md).
+  backup-diario:
+    image: ${REGISTRO:-ghcr.io/clezar-sistemas}/clezarerp-db:${VERSAO}
+    pull_policy: ${PULL_POLICY:-always}
+    entrypoint: ["backup-diario"]
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DB_OWNER_PASSWORD}
+      BACKUP_MANTER: ${BACKUP_MANTER:-14}
+      BACKUP_SENHA: ${BACKUP_SENHA:-}
+      BACKUP_COPIA_PARA: ${BACKUP_COPIA_PARA:-}
+      BACKUP_DIAS: ${BACKUP_DIAS:-30}
+      # Destino `r2:nome-do-bucket`; o rclone lê a configuração destas variáveis.
+      RCLONE_CONFIG: /dev/null
+      RCLONE_CONFIG_R2_TYPE: s3
+      RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2_ENDPOINT: ${BACKUP_R2_ENDPOINT:-}
+      RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${BACKUP_R2_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${BACKUP_R2_SECRET_ACCESS_KEY:-}
+      # O token do bucket não precisa de permissão para criar buckets.
+      RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+    volumes:
+      - backups:/backups
+      - dados:/dados:ro
+    tmpfs: [/var/lib/postgresql/data]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks: [interna]
+
+  # Cada publicação deixa a imagem anterior sem nome; uma vez por dia elas são apagadas (as em uso e as com nome ficam).
+  limpeza:
+    image: docker:29-cli
+    entrypoint: ["sh", "-c", "while true; do docker image prune -f; sleep 86400; done"]
+    init: true
+    restart: unless-stopped
+    network_mode: none
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   # Aplica as migrations com o dono do schema e termina. A API só sobe depois que ela conclui com sucesso.
   migrar:
