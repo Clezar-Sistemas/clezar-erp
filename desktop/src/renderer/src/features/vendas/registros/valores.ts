@@ -41,6 +41,8 @@ export interface LinhaDoCarrinho {
   precoManual: boolean;
   /** Desconto do item inteiro (não por unidade). */
   desconto: number;
+  /** Peça de encomenda sendo entregue: preço e desconto são os do pedido, e a quantidade não passa das prontas. */
+  daEncomenda?: { itemId: string; referencia: string; prontas: number };
 }
 
 const emCentavos = (valor: number | string) => Math.round(Number(valor) * 100);
@@ -70,7 +72,7 @@ export function adicionarAoCarrinho(carrinho: LinhaDoCarrinho[], produto: Produt
   for (const t of produto.tamanhos) {
     const quantidade = quantidades[t.tamanho] ?? 0;
     if (quantidade <= 0) continue;
-    const existente = resultado.findIndex((l) => l.skuId === t.skuId);
+    const existente = resultado.findIndex((l) => l.skuId === t.skuId && !l.daEncomenda);
     if (existente >= 0) {
       resultado[existente] = { ...resultado[existente]!, quantidade: resultado[existente]!.quantidade + quantidade, saldo: Number(t.saldo) };
       continue;

@@ -6,7 +6,6 @@ import { paraResultadoDoSalvar } from "@/shared/form/erros-do-servidor";
 import type { ResultadoDoSalvar } from "@/shared/form/FormularioPadrao";
 import type { ProdutoParaPdv } from "@/shared/pdv/tipos";
 import type { components } from "@comum/api/schema";
-import { prontasDeOutrosClientes } from "./valores";
 
 export type StatusDaEncomenda = components["schemas"]["StatusDaEncomenda"];
 export type SituacaoDoPrazo = components["schemas"]["SituacaoDoPrazo"];
@@ -86,20 +85,13 @@ export async function carregarTotaisDeEncomendas(params: ParamsGrid, sinal?: Abo
   return data ?? null;
 }
 
-/** As outras encomendas em andamento do mesmo cliente, completas (itens e recebíveis): a entrega pode consolidá-las. */
-export async function carregarOutrasDoCliente(clienteId: string, exceto: string): Promise<Encomenda[]> {
-  const { data } = await clienteApi().GET("/api/encomendas", { params: { query: { filtro: [`clienteId:${clienteId}`], tamanho: 50, ordenar: "previsao" } } });
-  const ids = (data?.itens ?? []).filter((e) => e.id !== exceto && (e.status === "Aberta" || e.status === "EmProducao" || e.status === "Pronta")).map((e) => e.id);
-  const completas = await Promise.all(ids.map((id) => obterEncomenda(id)));
-  return completas.flatMap((c) => (c.registro ? [c.registro] : []));
-}
-
-/** As encomendas de outros clientes que já têm peça pronta para entregar (a lista de "levar também"). Vazia se não deu para carregar. */
-export async function carregarProntasDeOutrosClientes(clienteId: string, exceto: string): Promise<EncomendaResumo[]> {
-  const listas = await Promise.all(
-    (["Aberta", "EmProducao", "Pronta"] as const).map((status) => clienteApi().GET("/api/encomendas", { params: { query: { filtro: [`status:${status}`], tamanho: 50, ordenar: "previsao" } } })),
-  );
-  return prontasDeOutrosClientes(listas.flatMap((l) => l.data?.itens ?? []), clienteId, exceto);
+/** A encomenda pelo número digitado ("ENC-000002" ou "2"), completa. Nulo se não há. */
+export async function obterEncomendaPeloNumero(texto: string): Promise<Encomenda | null> {
+  const numero = Number(texto.replace(/\D/g, ""));
+  if (!numero) return null;
+  const { data } = await clienteApi().GET("/api/encomendas", { params: { query: { busca: String(numero), tamanho: 50 } } });
+  const achada = data?.itens.find((e) => Number(e.numero) === numero);
+  return achada ? ((await obterEncomenda(achada.id)).registro ?? null) : null;
 }
 
 export const carregarMeiosParaEncomenda = carregarDoServidor<MeioDePagamentoResumo>((query) => clienteApi().GET("/api/encomendas/meios-de-pagamento", { params: { query } }));

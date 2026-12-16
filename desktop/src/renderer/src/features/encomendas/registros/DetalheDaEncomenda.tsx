@@ -18,7 +18,7 @@ import { pedidoDaEncomenda } from "./pedido";
 import { EditarEncomenda } from "./EditarEncomenda";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { cancelarEncomenda, iniciarProducao, obterEncomenda, type Encomenda, type StatusDaEncomenda } from "./api";
-import { EntregarEncomenda } from "./EntregarEncomenda";
+import { useEntregarEncomenda } from "@/app/entrega/useEntregarEncomenda";
 import { ItemDaConsultaDaEncomenda } from "./ItemDaConsultaDaEncomenda";
 import { useProducaoDaEncomenda } from "./useProducaoDaEncomenda";
 import { quandoSeEntrega, rotuloDoStatus } from "./valores";
@@ -49,7 +49,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
   const notificar = useNotificar();
   const imprimir = useImprimirDocumento();
   const [encomenda, setEncomenda] = useState<Encomenda | null>(null);
-  const [entregando, setEntregando] = useState(acaoInicial === "entregar");
+  const entregar = useEntregarEncomenda();
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
   const [editando, setEditando] = useState(acaoInicial === "editar");
   const [motivo, setMotivo] = useState("");
@@ -237,7 +237,7 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para entregar."} onClick={() => setEntregando(true)}>
+            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para entregar."} onClick={() => void entregar(encomenda).then((abriu) => abriu && aoFechar())}>
               Entregar
             </Button>
           )}
@@ -298,14 +298,6 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
         titulo="Avisar pelo WhatsApp"
         aoFechar={() => setAvisando(false)}
         aoEnviado={() => undefined}
-      />
-      <EntregarEncomenda
-        encomenda={entregando ? encomenda : null}
-        aoFechar={() => setEntregando(false)}
-        aoEntregue={() => {
-          aoMudar();
-          recarregar();
-        }}
       />
     </>
   );
