@@ -55,6 +55,7 @@ import { EditarProdutosEmLote } from "@/features/estoque/edicao-em-lote/EditarPr
 import { EspelhosDeImpressao } from "@/features/impressao/EspelhosDeImpressao";
 import { VisualizadorDeImpressao } from "@/shared/impressao/VisualizadorDeImpressao";
 import { Inventario } from "@/features/estoque/inventario/Inventario";
+import { HistoricoDoCliente } from "./HistoricoDoCliente";
 import { SeletorDeClienteDaVenda } from "./SeletorDeClienteDaVenda";
 import { ComprasLista } from "@/features/compras/registros/ComprasLista";
 import { ComprasPorFornecedor } from "@/features/compras/registros/ComprasPorFornecedor";
@@ -213,7 +214,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (rota === "administracao/jobs") return <JobsTela />;
   if (rota === "empresa/auditoria") return <AuditoriaTela />;
   const cadastro = CADASTROS_DE_PESSOA.find((c) => c.ehRota(rota));
-  if (cadastro) return <PessoasRotas cadastro={cadastro} />;
+  if (cadastro) return <PessoasRotas cadastro={cadastro} historico={cadastro === CADASTRO_DE_CLIENTES ? (id) => <HistoricoDoCliente clienteId={id} /> : undefined} />;
   if (CADASTRO_DE_GRADES.ehRota(rota)) return <GradesRotas />;
   if (CADASTRO_DE_SELOS.ehRota(rota)) return <SelosRotas />;
   if (CADASTRO_DE_MODELOS.ehRota(rota)) return <ModelosRotas />;

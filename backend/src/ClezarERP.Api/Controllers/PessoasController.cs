@@ -60,6 +60,11 @@ public abstract class PessoasController<TDto, TResumo, TRequest>(IPessoaService<
             : resultado.Falha switch
             {
                 FalhaPessoa.NaoEncontrado => NotFound(),
+                FalhaPessoa.FotoInvalida => new BadRequestObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]> { ["foto"] = ["Envie uma imagem JPEG, PNG ou WebP de até 1 MB."] })
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Foto inválida.",
+                }),
                 _ => new ObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]> { ["documento"] = [$"Já existe um {Singular} com este CPF/CNPJ."] })
                 {
                     Status = StatusCodes.Status409Conflict,

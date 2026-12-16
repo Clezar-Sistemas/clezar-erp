@@ -8,7 +8,7 @@ import { IconeEsquerda, IconeFechar, IconeSalvar } from "@/shared/ui/icones";
 import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { useBloqueioDeNavegacao } from "@/app/navegacao";
-import { PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
+import { PainelLateral } from "@/shared/ui/PainelLateral";
 import { cn } from "@/shared/lib/utils";
 import { SomenteLeituraProvider } from "./contexto";
 import { useFocoNoPrimeiroCampo } from "./useFocoNoPrimeiroCampo";
@@ -165,44 +165,59 @@ export function FormularioPadrao<T extends FieldValues>({
         aria-label={titulo}
         aria-busy={salvando}
       >
-        {/* No alto da própria tela, sem faixa: voltar, o título e o estado. Fica preso para o voltar estar sempre à mão. */}
-        <div data-cabecalho-do-formulario="" className="superficie-de-trabalho sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-3">
-          {aoVoltar ? (
-            <Button type="button" variante="fantasma" className="-ml-2 size-10 shrink-0 rounded-full px-0 [&_svg]:size-[22px]" aria-label="Voltar" title="Voltar" onClick={() => void aoVoltar()}>
-              <IconeEsquerda />
-            </Button>
-          ) : (
-            <VoltarDoDesvio />
+        {/* Três colunas: os campos ficam no meio da tela inteira e não andam quando o painel abre ou recolhe (a coluna dele é sempre
+            reservada). Só em tela estreita eles deixam o centro, para dar lugar ao painel. */}
+        <div
+          className={cn(
+            "grid flex-1 grid-cols-1 grid-rows-[auto_1fr_auto]",
+            largo ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,67rem)_minmax(var(--painel),1fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,49.5rem)_minmax(var(--painel),1fr)]",
+            lateral ? "[--painel:21rem]" : "[--painel:0px]",
           )}
-          {tituloNaBarra && (
-            <span aria-hidden="true" className="min-w-0 truncate text-lg font-semibold">
-              {tituloNaBarra}
-            </span>
-          )}
-          {somenteLeitura ? (
-            <span className="rounded-full bg-campo px-2.5 py-0.5 text-xs text-suave">Somente leitura</span>
-          ) : (
-            isDirty && (
-              <span className="flex items-center gap-1.5 text-xs text-alerta" aria-live="polite">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
-                Não salvo
+        >
+          {/* No alto da própria tela, sem faixa: voltar, o título e o estado. Fica preso para o voltar estar sempre à mão. */}
+          <div data-cabecalho-do-formulario="" className="superficie-de-trabalho sticky top-0 z-10 row-start-1 flex flex-wrap items-center gap-3 px-6 py-3 lg:col-span-3">
+            {aoVoltar ? (
+              <Button type="button" variante="fantasma" className="-ml-2 size-10 shrink-0 rounded-full px-0 [&_svg]:size-[22px]" aria-label="Voltar" title="Voltar" onClick={() => void aoVoltar()}>
+                <IconeEsquerda />
+              </Button>
+            ) : (
+              <VoltarDoDesvio />
+            )}
+            {tituloNaBarra && (
+              <span aria-hidden="true" className="min-w-0 truncate text-lg font-semibold">
+                {tituloNaBarra}
               </span>
-            )
-          )}
-        </div>
-
-        <div className={cn("flex-1", lateral ? colunasComPainel(lateralRecolhida) : "flex flex-col")}>
-          <div {...areaDosCampos} className="@container min-w-0 px-6 py-8">
+            )}
+            {somenteLeitura ? (
+              <span className="rounded-full bg-campo px-2.5 py-0.5 text-xs text-suave">Somente leitura</span>
+            ) : (
+              isDirty && (
+                <span className="flex items-center gap-1.5 text-xs text-alerta" aria-live="polite">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
+                  Não salvo
+                </span>
+              )
+            )}
+          </div>
+          <div
+            {...areaDosCampos}
+            className="@container row-start-2 min-w-0 px-6 pb-8 pt-4 lg:col-start-2"
+          >
             <div className={cn("mx-auto flex w-full flex-col gap-6", largo ? "max-w-5xl" : "max-w-[46.5rem]")}>
               <h2 className="sr-only">{titulo}</h2>
-              {cabecalho && <div className="flex flex-col gap-3">{cabecalho}</div>}
+              {/* Sem caixa própria: o cabeçalho quase sempre traz só o título para leitores de tela, e uma caixa vazia abriria um vão no alto. */}
+              {cabecalho}
               {children(form)}
             </div>
           </div>
+          {/* Abaixo do título, solto por uma sombra (sem linha, que acabaria de repente no alto); os blocos são faixas separadas por uma linha fina. */}
           {lateral && (
-            <PainelLateral titulo="Detalhes" recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
-              {lateral}
-            </PainelLateral>
+            <div className={cn("row-start-3 grid min-w-0 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:col-start-3 lg:row-start-2 lg:justify-self-end [&>aside>div]:lg:top-20 [&>aside]:lg:rounded-tl-3xl [&>aside]:lg:border-l-0 [&>aside]:lg:shadow-[0_0_32px_-12px_rgb(0_0_0/0.22)] [:root[data-tema=escuro]_&>aside]:lg:shadow-[0_0_32px_-10px_rgb(0_0_0/0.8)]", lateralRecolhida ? "lg:w-[3.25rem]" : "lg:w-[21rem]")}>
+              <PainelLateral titulo="Detalhes" semCabecalho recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
+                {/* O título do primeiro bloco deixa livre o canto do botão de recolher. */}
+                <div className="flex flex-col [&>section:first-child]:pt-0 [&>section:first-child>h2]:pr-10 [&>section:last-child]:border-b-0 [&>section]:border-b [&>section]:border-borda [&>section]:py-6">{lateral}</div>
+              </PainelLateral>
+            </div>
           )}
         </div>
         {/* As ações ficam embaixo, presas ao pé da tela, como nas telas em passos. */}

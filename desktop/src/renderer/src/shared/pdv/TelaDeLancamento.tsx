@@ -78,7 +78,7 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
               </span>
             )}
           </div>
-          <div className={cn("min-w-0 flex-1 px-6", lateral ? "pb-6 pt-2" : "py-8")}>
+          <div className={cn("min-w-0 flex-1 px-6", lateral ? "pb-6 pt-2" : "pb-8 pt-2")}>
             <div className={cn("flex w-full flex-col gap-6", lateral ? "passo-de-lancamento" : "mx-auto max-w-[46.5rem]")}>{children}</div>
           </div>
         </div>

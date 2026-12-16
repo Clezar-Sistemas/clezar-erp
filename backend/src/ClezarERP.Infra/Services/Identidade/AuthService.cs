@@ -132,7 +132,7 @@ public sealed partial class AuthService(
     }
 
     public async Task<ResultadoAuth<SessaoAutenticada>> TrocarSenhaAsync(
-        Guid usuarioId, string senhaAtual, string novaSenha, CancellationToken ct)
+        Guid usuarioId, Guid? empresaAtivaId, string senhaAtual, string novaSenha, CancellationToken ct)
     {
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId && u.Ativo, ct);
         if (usuario is null || hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, senhaAtual) == PasswordVerificationResult.Failed)
@@ -156,7 +156,7 @@ public sealed partial class AuthService(
             antigo.RevogadoEm = agora;
         }
 
-        var sessao = await CriarSessaoAsync(usuario, null, Guid.NewGuid(), ct);
+        var sessao = await CriarSessaoAsync(usuario, empresaAtivaId, Guid.NewGuid(), ct);
         SenhaTrocada(log, usuarioId);
         return Resultado.Ok(sessao);
     }
@@ -221,7 +221,8 @@ public sealed partial class AuthService(
             usuario.Nome,
             usuario.Login,
             empresaAtiva,
-            empresas);
+            empresas,
+            usuario.FotoChave is null ? null : armazenamento.UrlDe(usuario.FotoChave));
     }
 
     private async Task RevogarFamiliaAsync(Guid familiaId, DateTime agora, CancellationToken ct)

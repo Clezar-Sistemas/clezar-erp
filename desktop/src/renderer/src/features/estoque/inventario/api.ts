@@ -8,5 +8,5 @@ export async function aplicarInventario(pedido: PedidoDeInventario): Promise<{ o
   const { data, error } = await clienteApi().POST("/api/estoque/inventario", { body: pedido, headers: { "Idempotency-Key": crypto.randomUUID() } });
   if (data) return { ok: true, dados: data };
   const corpo = error as { title?: string; errors?: Record<string, string[]> } | undefined;
-  return { ok: false, erro: Object.values(corpo?.errors ?? {}).flat()[0] ?? corpo?.title ?? "Não foi possível aplicar o inventário." };
+  return { ok: false, erro: Object.values(corpo?.errors ?? {}).flat()[0] ?? corpo?.title ?? "Não foi possível ajustar o estoque." };
 }

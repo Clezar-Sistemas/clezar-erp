@@ -12,6 +12,7 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.Nome).HasMaxLength(200).IsRequired();
         builder.Property(u => u.Login).HasMaxLength(100).IsRequired();
         builder.Property(u => u.SenhaHash).HasMaxLength(500).IsRequired();
+        builder.Property(u => u.FotoChave).HasMaxLength(200);
         builder.HasIndex(u => u.Login).IsUnique();
     }
 }

@@ -488,3 +488,10 @@ export const IconePainelLateral = (p: Props) => (
     <path d="M15 4.5v15" />
   </Icone>
 );
+
+export const IconeChave = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="7.5" cy="15.5" r="4.5" />
+    <path d="m10.7 12.3 9.8-9.8M16 7l3 3" />
+  </Icone>
+);
