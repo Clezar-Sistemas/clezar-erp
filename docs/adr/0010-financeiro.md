@@ -85,7 +85,7 @@ Trocar títulos a receber por outros, sem mexer no caixa. Nasceu de um problema:
 - **Manual:** `POST /api/financeiro/contas-a-receber/substituicoes` com os títulos (abertos ou parciais, do mesmo devedor: a mesma operadora ou, sem ela, a mesma pessoa), os novos (valor e vencimento) e, se quiser, a operadora que passa a dever. A soma dos novos pode diferir do saldo (a diferença é registrada). Os novos herdam origem e categoria quando os substituídos têm a mesma. No desktop: marcar os títulos em Contas a receber › "Substituir por outros".
 - **Fica de fora:** desfazer uma substituição, substituição no lado a pagar.
 - **Título parcial (2026-12-09):** o que já foi recebido vira um **título quitado** à parte (com as baixas, `Veio de SUB-`), e o original fica só com o saldo, que é o que se troca. Assim o recebido continua nos totais de quitado.
-- **Rastreio:** `GET /api/vendas/{id}/titulos` traz os títulos da venda e os que os substituíram; no desktop, botão direito na venda › "Rastrear títulos".
+- **Rastreio:** `GET /api/vendas/{id}/titulos` traz os títulos da venda e os que os substituíram; no desktop, o clique no total da venda (ou da encomenda) abre as contas a receber já buscando o documento. Vale o mesmo nas outras listas: o valor ou a quantidade é o vínculo, com o realce na cor do módulo de destino.
 
 ### Fases
 1. Cadastros de apoio. 2. Títulos, baixas e extrato. 3. Consultas. 4. Importação de OFX e conciliação. (As quatro estão feitas.)

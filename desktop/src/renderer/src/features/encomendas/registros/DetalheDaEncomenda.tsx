@@ -237,8 +237,8 @@ function ConteudoDaEncomenda({ encomendaId, aoFechar, aoMudar, acaoInicial }: { 
             </Button>
           )}
           {emAndamento && (
-            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para entregar."} onClick={() => void entregar(encomenda).then((abriu) => abriu && aoFechar())}>
-              Entregar
+            <Button type="button" motivoDesabilitado={temPronta ? undefined : "Ainda não há peça pronta para vender."} onClick={() => void entregar(encomenda).then((abriu) => abriu && aoFechar())}>
+              Fazer a venda
             </Button>
           )}
         </div>

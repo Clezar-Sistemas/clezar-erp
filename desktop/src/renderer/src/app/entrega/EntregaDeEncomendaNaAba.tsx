@@ -13,7 +13,7 @@ import { Campo } from "@/shared/ui/Campo";
 import { Carregando, EstadoVazio } from "@/shared/ui/Estados";
 import { useNotificar } from "@/shared/ui/Toasts";
 
-/** "Entregar encomenda": sem encomenda na rota, pede o número; com ela, é a tela de venda já preenchida. */
+/** "Fazer a venda da encomenda": sem encomenda na rota, pede o número; com ela, é a tela de venda já preenchida. */
 export function EntregaDeEncomendaNaAba({ encomendaId }: { encomendaId?: string }) {
   return encomendaId ? <VendaDaEntrega encomendaId={encomendaId} /> : <PedirNumero />;
 }
@@ -39,7 +39,7 @@ function PedirNumero() {
 
   return (
     <form className="mx-auto flex max-w-sm flex-col gap-4 px-6 py-16" onSubmit={(e) => void abrirVenda(e)}>
-      <h1 className="text-lg font-semibold">Entregar encomenda</h1>
+      <h1 className="text-lg font-semibold">Fazer a venda da encomenda</h1>
       <Campo rotulo="Número da encomenda">{(id) => <Input id={id} autoFocus autoComplete="off" value={numero} onChange={(e) => setNumero(e.target.value)} />}</Campo>
       <Button type="submit" ocupado={buscando} motivoDesabilitado={numero.trim() ? undefined : "Digite o número da encomenda."}>
         {buscando ? "Buscando..." : "Abrir venda"}
@@ -81,7 +81,7 @@ function VendaDaEntrega({ encomendaId }: { encomendaId: string }) {
       const outra = await obterEncomendaPeloNumero(numero);
       const linhas = outra && outra.status !== "Cancelada" ? linhasProntas(outra) : [];
       if (!outra || linhas.length === 0) {
-        notificar({ tipo: "aviso", texto: outra ? `A ${outra.referencia} não tem peça pronta para entregar.` : `Não há encomenda com o número ${numero.trim()}.` });
+        notificar({ tipo: "aviso", texto: outra ? `A ${outra.referencia} não tem peça pronta para vender.` : `Não há encomenda com o número ${numero.trim()}.` });
         return null;
       }
       encomendas.current = [...encomendas.current.filter((e) => e.id !== outra.id), outra];
@@ -90,7 +90,7 @@ function VendaDaEntrega({ encomendaId }: { encomendaId: string }) {
     async registrar(venda, vencimentoDoRestante) {
       const resultado = await entregarEncomendas(pedidoDaEntrega(encomenda.clienteId, venda, vencimentoDoRestante));
       if (resultado.ok) return { ok: true, referencia: resultado.registro.vendaReferencia };
-      return { ok: false, erro: Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível registrar a entrega." };
+      return { ok: false, erro: Object.values(resultado.campos ?? {})[0] ?? resultado.erro ?? "Não foi possível registrar a venda." };
     },
   };
 

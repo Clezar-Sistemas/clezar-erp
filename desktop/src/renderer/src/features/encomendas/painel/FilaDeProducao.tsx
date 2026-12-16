@@ -86,8 +86,8 @@ export function FilaDeProducao() {
                   Registrar produção
                 </Button>
               )}
-              <Button tamanho="pequeno" variante={temParaEntregar(e) ? "primaria" : "contorno"} aria-label={`${temParaEntregar(e) ? "Entregar" : "Abrir"} a ${e.referencia}`} onClick={() => (temParaEntregar(e) ? void entregar(e.id) : setAberta({ id: e.id }))}>
-                {temParaEntregar(e) ? "Entregar" : "Abrir"}
+              <Button tamanho="pequeno" variante={temParaEntregar(e) ? "primaria" : "contorno"} aria-label={temParaEntregar(e) ? `Fazer a venda da ${e.referencia}` : `Abrir a ${e.referencia}`} onClick={() => (temParaEntregar(e) ? void entregar(e.id) : setAberta({ id: e.id }))}>
+                {temParaEntregar(e) ? "Fazer a venda" : "Abrir"}
               </Button>
             </div>
           </li>

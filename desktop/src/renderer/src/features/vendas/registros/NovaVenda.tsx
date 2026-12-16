@@ -222,7 +222,7 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente, entrega 
       </BlocoLateral>
       <BlocoLateral iniciaAberto={Boolean(entrega)} titulo="Pagamento" icone={<IconeCartao />}>
         {entrega && aCobrar === 0 && pagamentos.length === 0 ? (
-          <p className="text-sm text-suave">Nada a cobrar nesta entrega.</p>
+          <p className="text-sm text-suave">Nada a cobrar nesta venda.</p>
         ) : carrinho.length > 0 || pagamentos.length > 0 ? (
           <div className="flex flex-col gap-3">
             <PagamentosDaVenda total={aCobrar} pagamentos={pagamentos} meios={meiosRegistrados} aoMudar={setPagamentos} restanteFicaAReceber={Boolean(entrega)} repassaTaxa />
@@ -237,10 +237,10 @@ export function NovaVenda({ aoRegistrada, aoCancelar, seletorDeCliente, entrega 
 
   return (
     <TelaDeLancamento
-      titulo={entrega ? `Entregar ${entrega.referencia}` : "Nova venda"}
+      titulo={entrega ? `Fazer a venda da ${entrega.referencia}` : "Nova venda"}
       lateral={lateral}
       imprimir={{ aoClicar: imprimir, motivoDesabilitado: carrinho.length === 0 ? "Adicione um produto para imprimir a venda." : undefined }}
-      rotuloDoRegistrar={entrega ? "Registrar entrega" : "Registrar venda"}
+      rotuloDoRegistrar="Registrar venda"
       rotuloRegistrando="Registrando..."
       motivoDeNaoRegistrar={motivoDeNaoRegistrar}
       salvando={salvando}

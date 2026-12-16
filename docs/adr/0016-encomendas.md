@@ -49,10 +49,10 @@ O saldo é o físico e não muda no pedido. **Separado** é o que os itens do es
 ### Desktop (`features/encomendas`)
 As operações saem também do **botão direito** na lista e na fila do Início (colocar em produção, registrar produção, marcar tudo como pronto, entregar, avisar, histórico e cancelar); a ação que não cabe fica apagada, com o motivo. Marcando várias, dá para colocá-las em produção juntas.
 
-Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e de onde saem, estoque ou produção, e o sinal; o que há livre já entra como estoque), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar produção**, **Entregar** e **Cancelar**, e a **Avisar pelo WhatsApp**).
+Encomendas › **Nova encomenda** (aba: cliente, previsão, itens com preço e de onde saem, estoque ou produção, e o sinal; o que há livre já entra como estoque), **Encomendas** (lista com totais e destaque de atrasadas e próximas do prazo; o detalhe leva a **Registrar produção**, **Fazer a venda** e **Cancelar**, e a **Avisar pelo WhatsApp**).
 
-### Entregar é abrir a venda
-**Entregar** (na encomenda, na lista, na fila) e a operação **Entregar encomenda** (em Vendas e em Encomendas, pelo número) abrem a tela de venda já preenchida com o cliente, a observação e as peças prontas. Se nem tudo está pronto, o sistema avisa e, confirmado, leva só o que está; sem nada pronto, não abre. Nas linhas da encomenda o preço é o do pedido e a quantidade não passa das prontas; peças do estoque se juntam pela busca, e outras encomendas (do mesmo cliente ou não) pelo número. O registro continua sendo `POST /api/encomendas/entregas`. No desktop, quem junta as duas features é `app/entrega`.
+### A entrega é abrir a venda
+**Fazer a venda** (na encomenda, na lista, na fila) e a operação **Fazer a venda da encomenda** (em Vendas e em Encomendas, pelo número) abrem a tela de venda já preenchida com o cliente, a observação e as peças prontas. Se nem tudo está pronto, o sistema avisa e, confirmado, leva só o que está; sem nada pronto, não abre. Nas linhas da encomenda o preço é o do pedido e a quantidade não passa das prontas; peças do estoque se juntam pela busca, e outras encomendas (do mesmo cliente ou não) pelo número. O registro continua sendo `POST /api/encomendas/entregas`. No desktop, quem junta as duas features é `app/entrega`.
 
 ## Fora de escopo por ora
 Edição da encomenda, entrega com sinal maior que a venda (o excedente ficaria como crédito do cliente, que está fora de escopo: o sinal só passa para a venda quando cabe), taxa paga pelo cliente, devolução parcial depois da entrega e consolidar encomendas de clientes diferentes.

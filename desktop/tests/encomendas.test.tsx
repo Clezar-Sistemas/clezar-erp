@@ -272,7 +272,7 @@ describe("detalhe da encomenda", () => {
 
     await screen.findByText("ENC-000001 · Ana Cliente");
     expect(screen.queryByRole("button", { name: "Cancelar encomenda" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Entregar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fazer a venda" })).toBeInTheDocument();
     unmount();
 
     api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda({ status: "Entregue", itens: umaEncomenda().itens.map((i) => ({ ...i, entregue: i.solicitada, disponivel: 0 })) }), status: 200 });
@@ -282,7 +282,7 @@ describe("detalhe da encomenda", () => {
       </Tela>,
     );
     await screen.findByText("ENC-000001 · Ana Cliente");
-    expect(screen.queryByRole("button", { name: "Entregar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fazer a venda" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar produção" })).not.toBeInTheDocument();
   });
 

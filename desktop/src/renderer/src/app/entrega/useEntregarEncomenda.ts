@@ -4,7 +4,7 @@ import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 
 /**
- * Entregar uma encomenda é abrir a venda já preenchida. Só vai o que está pronto: se ainda falta peça, avisa antes e pergunta.
+ * Fazer a venda de uma encomenda é abrir a venda já preenchida. Só vai o que está pronto: se ainda falta peça, avisa antes e pergunta.
  * Devolve se a tela da venda abriu.
  */
 export function useEntregarEncomenda() {
@@ -26,11 +26,11 @@ export function useEntregarEncomenda() {
     const prontas = encomenda.itens.reduce((soma, i) => soma + Number(i.disponivel), 0);
     const aEntregar = encomenda.itens.reduce((soma, i) => soma + Number(i.solicitada) - Number(i.entregue), 0);
     if (prontas === 0) {
-      notificar({ tipo: "aviso", texto: `A ${referencia} ainda não tem peça pronta para entregar. Registre a produção.` });
+      notificar({ tipo: "aviso", texto: `A ${referencia} ainda não tem peça pronta para vender. Registre a produção.` });
       return false;
     }
     if (prontas < aEntregar) {
-      const sim = await confirmar({ titulo: "Nem tudo está pronto", mensagem: `Da ${referencia}, ${prontas} de ${aEntregar} peça(s) estão prontas. Entregar só o que está pronto?`, confirmar: "Entregar o que está pronto" });
+      const sim = await confirmar({ titulo: "Nem tudo está pronto", mensagem: `Da ${referencia}, ${prontas} de ${aEntregar} peça(s) estão prontas. Fazer a venda só do que está pronto?`, confirmar: "Vender o que está pronto" });
       if (!sim) return false;
     }
     const modulo = rota.startsWith("encomendas") ? "encomendas" : "vendas";

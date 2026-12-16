@@ -90,6 +90,7 @@ import { FilaDeProducao } from "@/features/encomendas/painel/FilaDeProducao";
 import { VendasDoDia } from "@/features/vendas/painel/VendasDoDia";
 import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
+import { consultaDoDocumentoDaVenda } from "@/app/ConsultaDoDocumentoDaVenda";
 import { EntregaDeEncomendaNaAba } from "@/app/entrega/EntregaDeEncomendaNaAba";
 import { useServidorDisponivel } from "@/app/useServidorDisponivel";
 import { useVersaoExigida } from "@/app/useVersaoExigida";
@@ -255,7 +256,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
   if (relatorio === "vendas/entregar-encomenda" || relatorio.startsWith("vendas/entregar-encomenda/")) {
     return <EntregaDeEncomendaNaAba key={relatorio} encomendaId={pessoaDaRota(relatorio, "vendas/entregar-encomenda")} />;
   }
-  if (rota === "vendas/vendas") return <VendasLista />;
+  if (rota === "vendas/vendas") return <VendasLista consultaDoDocumento={consultaDoDocumentoDaVenda} />;
   if (relatorio === "relatorios/vendas-por-produto") return <VendasPorProduto />;
   if (relatorio === "relatorios/resumo-de-vendas") return <ResumoDeVendas />;
   if (relatorio === "relatorios/posicao-do-estoque") return <PosicaoDoEstoque />;

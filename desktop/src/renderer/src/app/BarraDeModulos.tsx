@@ -42,8 +42,10 @@ function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabili
     <Button
       variante="fantasma"
       className={cn(
-        "h-[40px] rounded-full p-0 transition-[background-color,color,scale] duration-200 [&_svg]:size-5 [&_svg]:shrink-0",
-        expandida ? "w-full justify-start gap-3 px-[10px]" : "w-[40px]",
+        // O mesmo encaixe nas duas larguras: o ícone fica preso à esquerda e não passeia enquanto a barra abre ou fecha.
+        // Recolhida, o botão tem 40px (64 da barra, menos 1 de borda e 11,5 de cada lado) e o ícone, 17,5px (a letra base é 14px):
+        // daí os 11,25px que o centralizam.
+        "h-[40px] w-full justify-start gap-3 overflow-hidden rounded-full p-0 px-[11.25px] transition-[background-color,color,scale] duration-200 [&_svg]:size-5 [&_svg]:shrink-0",
         neutro
           ? cn("text-suave hover:bg-realce hover:text-texto", ativo && "bg-realce text-texto")
           : ativo
@@ -56,7 +58,8 @@ function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabili
       motivoDesabilitado={motivoDesabilitado}
       onClick={aoClicar}
     >
-      {children}
+      {/* A logo é maior que os ícones e sobra por igual dos dois lados: o centro dela é o mesmo deles. */}
+      <span className="flex size-5 shrink-0 items-center justify-center">{children}</span>
       {expandida && <span className="truncate">{texto}</span>}
     </Button>
   );
@@ -67,13 +70,11 @@ function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabili
  * nome. O Início leva a logo da empresa, e a engrenagem das configurações fica presa no pé. O que está aberto ganha a cor dele.
  */
 export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmpresa, aoConfigurar, rodape }: Props) {
-  const largura = expandida ? "w-full px-3" : "";
-
   return (
     <nav aria-label="Módulos" className="vidro-faixa flex w-(--barra) shrink-0 flex-col items-center gap-1 border-r border-borda py-3 transition-[width] duration-200">
-      <ul className={cn("cascata flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", largura)}>
+      <ul className="cascata flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto px-[11.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {modulos.map((modulo) => (
-            <li key={modulo.id} data-modulo={modulo.id} className={expandida ? "w-full" : undefined}>
+            <li key={modulo.id} data-modulo={modulo.id} className="w-full">
               <BotaoDaBarra
                 rotulo={modulo.rotulo}
                 expandida={expandida}
@@ -88,7 +89,7 @@ export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmp
         ))}
       </ul>
       {aoConfigurar && (
-        <div data-modulo="empresa" className={cn("flex shrink-0 pt-1", largura)}>
+        <div data-modulo="empresa" className="flex w-full shrink-0 px-[11.5px] pt-1">
           <BotaoDaBarra
             rotulo="Configurações da empresa"
             texto="Configurações"
@@ -100,7 +101,9 @@ export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmp
           </BotaoDaBarra>
         </div>
       )}
-      {rodape && <div className={cn("flex shrink-0 justify-center pt-1 empty:hidden", largura)}>{rodape}</div>}
+      {/* O aviso já nasce na largura final (196px, a da barra aberta): espremido durante a animação, o texto quebrava em várias
+          linhas e empurrava Configurações para cima. Recolhido, o ícone (35px) fica preso no centro dos 40px. */}
+      {rodape && <div className={cn("flex w-full shrink-0 overflow-hidden px-[11.5px] pt-1 empty:hidden [&>*]:shrink-0", expandida ? "[&>*]:w-[196px]" : "[&>*]:ml-[2.5px]")}>{rodape}</div>}
     </nav>
   );
 }

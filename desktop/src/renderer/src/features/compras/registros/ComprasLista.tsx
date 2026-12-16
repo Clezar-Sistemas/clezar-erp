@@ -3,6 +3,7 @@ import { DataGrid, type AcaoDaGrid } from "@/shared/grid/DataGrid";
 import type { ColunaGrid, PaginaGrid, ParamsGrid } from "@/shared/grid/logica";
 import { Selo, type TomDoSelo } from "@/shared/ui/selo";
 import { IconeAbrir, IconeDocumento, IconeInativar } from "@/shared/ui/icones";
+import { VinculoDeRastreio } from "@/app/VinculoDeRastreio";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { formatarData } from "@/shared/lib/formatos";
@@ -22,7 +23,7 @@ const COLUNAS: ColunaGrid<CompraResumo>[] = [
   { id: "data", titulo: "Data", celula: (c) => formatarData(c.data), larguraPadrao: 120, ordenavel: true, filtro: { tipo: "periodo" } },
   { id: "fornecedor", titulo: "Fornecedor", celula: (c) => c.fornecedor, larguraPadrao: 240, ordenavel: true },
   { id: "documento", titulo: "Nota ou pedido", celula: (c) => c.documentoDoFornecedor ?? "—", larguraPadrao: 160 },
-  { id: "total", titulo: "Total", celula: (c) => emReais(c.total), larguraPadrao: 140, ordenavel: true, alinharDireita: true },
+  { id: "total", titulo: "Total", celula: (c) => <VinculoDeRastreio destino="aPagar" referencia={c.referencia}>{emReais(c.total)}</VinculoDeRastreio>, larguraPadrao: 140, ordenavel: true, alinharDireita: true },
   {
     id: "status",
     titulo: "Situação",

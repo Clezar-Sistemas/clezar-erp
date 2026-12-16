@@ -6,7 +6,7 @@ import { TextoComVinculos } from "@/app/TextoComVinculos";
 import { DataGrid } from "@/shared/grid/DataGrid";
 
 const abrir = vi.hoisted(() => vi.fn());
-vi.mock("@/app/navegacao", () => ({ useNavegacao: () => ({ abrir }), useAbaAtiva: () => true }));
+vi.mock("@/app/navegacao", () => ({ useNavegacaoOpcional: () => ({ abrir }), useAbaAtiva: () => true }));
 
 describe("vínculos nas colunas", () => {
   it.each([
