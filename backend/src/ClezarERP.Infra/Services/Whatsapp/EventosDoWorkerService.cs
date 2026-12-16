@@ -86,6 +86,13 @@ public sealed class EventosDoWorkerService(
                 mensagem.Status = StatusDaMensagem.Falhou;
                 mensagem.Erro = motivo.Length > 300 ? motivo[..300] : motivo;
             }
+            else if (await AnteriorEsperandoAsync(mensagem, ct) is { } anterior)
+            {
+                // Não saiu porque a anterior do mesmo contato não saiu: espera junto com ela, sem gastar tentativa.
+                mensagem.Status = StatusDaMensagem.Pendente;
+                mensagem.Erro = null;
+                mensagem.EnviarApos = anterior;
+            }
             else
             {
                 DespachanteDeWhatsapp.RegistrarFalha(mensagem, motivo, agora);
@@ -97,6 +104,14 @@ public sealed class EventosDoWorkerService(
         await despachante.DespacharAsync(numero.Id, ct);
         return new ResultadoDoEvento(true);
     }
+
+    private Task<DateTime?> AnteriorEsperandoAsync(MensagemDeWhatsapp mensagem, CancellationToken ct) =>
+        db.MensagensDeWhatsapp
+            .Where(a => a.NumeroId == mensagem.NumeroId && a.Destino == mensagem.Destino && a.CriadoEm < mensagem.CriadoEm
+                && a.Status == StatusDaMensagem.Pendente)
+            .OrderBy(a => a.CriadoEm)
+            .Select(a => (DateTime?)a.EnviarApos)
+            .FirstOrDefaultAsync(ct);
 
     /// <summary>O que a tela precisa para avisar da mensagem (JSON em texto): qual, como ficou, para quem e por quê.</summary>
     private static string DadosDaMensagem(MensagemDeWhatsapp m) =>

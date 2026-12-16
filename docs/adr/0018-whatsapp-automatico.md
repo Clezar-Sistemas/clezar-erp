@@ -17,11 +17,12 @@ O ADR 0009 descartou a automação do WhatsApp Web porque viola os termos do Wha
 ## Fotos
 - A mensagem leva texto, fotos ou os dois (até 10 fotos, o limite de um álbum). As fotos são os endereços que a própria API entregou na listagem de produtos, e a API **só aceita as da empresa** (`{empresa}/{32 letras}.{jpg|png|webp}` sob a URL do armazenamento): o worker nunca baixa um endereço qualquer, e uma empresa não manda foto de outra.
 - O worker baixa as fotos antes de enviar qualquer coisa (só `https:` ou a própria API, sem redirecionamento, JPEG/PNG/WebP, até 10 MB). Se uma não baixar, nada é enviado e a mensagem pode tentar de novo.
-- Envio em partes: o texto e depois cada foto, cada parte com o seu "digitando" e a sua espera de 1 a 5 s. Se o texto foi e uma foto falhou, o aviso é `parcial`: a mensagem fica `Falhou` **sem nova tentativa**, para não repetir o que o cliente já recebeu.
+- Envio em partes: o texto e depois cada foto, cada parte com o seu "digitando" e a sua espera de 1 a 7 s. Se o texto foi e uma foto falhou, o aviso é `parcial`: a mensagem fica `Falhou` **sem nova tentativa**, para não repetir o que o cliente já recebeu.
 
 ## Fila e proteção contra banimento
 - Uma fila **por número**, processada em série: um número nunca envia duas mensagens ao mesmo tempo.
-- Antes de cada envio, o worker espera um tempo **aleatório de 1 a 5 segundos** e dispara o estado "digitando" (`sendStateTyping`) para parecer uma pessoa escrevendo.
+- Antes de cada envio, o worker espera um tempo **aleatório de 1 a 7 segundos** e dispara o estado "digitando" (`sendStateTyping`) para parecer uma pessoa escrevendo.
+- A ordem de envio por contato é garantida: enquanto uma mensagem espera nova tentativa, as seguintes para o mesmo contato esperam com ela, sem gastar tentativas.
 - **Não há limite diário** de mensagens por número (havia; foi removido em 2026-11-25). Volume alto num número aumenta o risco de banimento, e o controle fica com a loja.
 - Mensagem que falha volta para a fila até um número máximo de tentativas; depois fica como `Falhou`, com o motivo.
 
