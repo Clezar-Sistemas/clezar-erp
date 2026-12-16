@@ -26,7 +26,7 @@ export function SemConexao() {
     <Manutencao titulo="Sem conexão">
       <p className="text-suave">Não conseguimos falar com o sistema. Confira a internet deste computador.</p>
       <p role="status" className="flex items-center gap-2 text-suave">
-        <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-borda border-t-primaria" />
+        <span aria-hidden="true" className="size-4 animate-spin [animation-timing-function:steps(8)] rounded-full border-2 border-borda border-t-primaria" />
         Tentando de novo…
       </p>
     </Manutencao>
