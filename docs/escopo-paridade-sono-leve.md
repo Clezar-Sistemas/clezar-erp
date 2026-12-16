@@ -39,7 +39,7 @@ Levantado em 2026-11-24 comparando o legado (`sono-leve`) com o ClezarERP. O que
 Hoje o Início tem só o calendário de entregas e "Encomendas do dia". Do sono-leve entram:
 
 - **Fila de produção:** encomendas em andamento ordenadas pela previsão, com ações direto no painel: registrar produção (parcial ou total) e abrir a entrega ("Vender encomenda"). Reaproveita `POST /api/encomendas/{id}/producao` e a tela de entrega.
-- **Vendas do dia:** lista das vendas de hoje (número, cliente, total, origem).
+- **Vendas:** lista das vendas do período (hoje, ontem, 7 dias, 30 dias ou este mês), com totais, ritmo por dia e recebimento por meio.
 - **Leitura do período:** faturamento, a receber e a pagar no período escolhido, vindos do Financeiro.
 - **Backend:** um endpoint de resumo (`/api/inicio/resumo?de&ate`) para não disparar muitas requisições; a fila de produção usa a listagem de encomendas com `prazo`/`status`.
 - **Desktop:** o Início passa a ter abas ("Principal", "Produção", "Financeiro"). O calendário atual vira a aba principal.

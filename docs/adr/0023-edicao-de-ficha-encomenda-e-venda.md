@@ -14,5 +14,8 @@ Edita-se o que dá para mudar sem reescrever o que já aconteceu.
 - **Concorrência:** a tela manda a `versao` que leu (xmin); se o documento mudou, a resposta é conflito. A edição sempre grava o documento, mesmo quando só os itens mudam.
 - Cada edição é um serviço próprio (`IEdicaoDe...Service`), separado de registro, acerto e cancelamento, e passa pela auditoria.
 
+## Abrir é editar (2026-12-16)
+Não há botão **Editar** nas telas de venda, ficha e encomenda: o registro abre já editável no que a regra acima permite, com as operações no rodapé. Onde nada muda, abre como consulta. Com alteração por salvar, as operações esperam o salvar e sair pergunta antes.
+
 ## Consequências
 Os documentos deixam de ser imutáveis; o histórico mostra quem mudou o quê.

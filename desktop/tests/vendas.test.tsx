@@ -2,12 +2,14 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import type { Venda } from "@/features/vendas/registros/api";
 
 const api = vi.hoisted(() => ({
   carregarVendas: vi.fn(),
   obterVenda: vi.fn(),
+  carregarClientesParaEdicao: vi.fn(),
   registrarVenda: vi.fn(),
   cancelarVenda: vi.fn(),
   carregarTotaisDeVendas: vi.fn(),
@@ -26,7 +28,11 @@ const { TotaisDasVendas } = await import("@/features/vendas/registros/TotaisDasV
 const { ConfiguracaoDeVendas } = await import("@/features/vendas/configuracao/ConfiguracaoDeVendas");
 
 function Tela({ children }: { children: React.ReactNode }) {
-  return <ToastProvider>{children}</ToastProvider>;
+  return (
+    <ToastProvider>
+      <ConfirmacaoProvider>{children}</ConfirmacaoProvider>
+    </ToastProvider>
+  );
 }
 
 const config = { permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "Parcial {cliente}", mensagemDeEncomendaConcluida: "Pronta {referencia}" };
@@ -59,6 +65,7 @@ beforeEach(() => {
   api.buscarProdutosParaVenda.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 10 }, { skuId: "s-m", tamanho: "M", saldo: 1 }] },
   ]);
+  api.carregarClientesParaEdicao.mockResolvedValue({ itens: [], total: 0 });
 });
 
 function abrirPdv(aoRegistrada = vi.fn()) {

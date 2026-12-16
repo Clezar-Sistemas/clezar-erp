@@ -27,7 +27,7 @@ interface Props {
 
 /**
  * A consulta de um lançamento (venda, ficha, encomenda), com o mesmo desenho da tela em que se lança: o registro à esquerda, o resumo à
- * direita e as operações no rodapé. Nada aqui se edita; para isso há "Editar".
+ * direita e as operações no rodapé. É a tela do registro que já não se edita por inteiro; o que ainda muda entra como campo no resumo.
  */
 export function TelaDeConsulta({ titulo, subtitulo, selos, children, lateral, rodape, aoVoltar, imprimir }: Props) {
   const [lateralRecolhida, setLateralRecolhida] = useState(false);
@@ -67,7 +67,7 @@ export function TelaDeConsulta({ titulo, subtitulo, selos, children, lateral, ro
   );
 }
 
-function BotaoVoltar({ aoVoltar }: { aoVoltar: () => void }) {
+export function BotaoVoltar({ aoVoltar }: { aoVoltar: () => void }) {
   useAtalho("voltar", () => aoVoltar());
   return (
     <Button type="button" variante="fantasma" className="-ml-2 size-10 shrink-0 px-0 [&_svg]:size-[22px]" aria-label="Voltar" title="Voltar" onClick={aoVoltar}>

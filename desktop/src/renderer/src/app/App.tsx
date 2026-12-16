@@ -86,8 +86,10 @@ import { AuditoriaTela } from "@/features/auditoria/AuditoriaTela";
 import { JobsTela } from "@/features/administracao/jobs/JobsTela";
 import { CalendarioDeEntregas } from "@/features/encomendas/calendario/CalendarioDeEntregas";
 import { paraIso } from "@/features/encomendas/calendario/calendario";
+import { TelaDeProducao } from "@/features/encomendas/producao/TelaDeProducao";
+import { ROTA_DA_PRODUCAO } from "@/features/encomendas/producao/useAbrirProducao";
 import { FilaDeProducao } from "@/features/encomendas/painel/FilaDeProducao";
-import { VendasDoDia } from "@/features/vendas/painel/VendasDoDia";
+import { PainelDeVendas } from "@/features/vendas/painel/PainelDeVendas";
 import { LeituraDoPeriodo } from "@/features/financeiro/painel/LeituraDoPeriodo";
 import { ExemploPadroes } from "@/features/hub/ExemploPadroes";
 import { consultaDoDocumentoDaVenda } from "@/app/ConsultaDoDocumentoDaVenda";
@@ -112,7 +114,7 @@ function abasDoInicio() {
   return [
     { id: "principal", rotulo: "Principal", modulo: "inicio", icone: <IconeDoModulo id="inicio" />, conteudo: <CalendarioDeEntregas /> },
     { id: "producao", rotulo: "Produção", modulo: "encomendas", icone: <IconeDoModulo id="encomendas" />, conteudo: <FilaDeProducao /> },
-    { id: "vendas", rotulo: "Vendas do dia", modulo: "vendas", icone: <IconeDoModulo id="vendas" />, conteudo: <VendasDoDia hoje={hoje} /> },
+    { id: "vendas", rotulo: "Vendas", modulo: "vendas", icone: <IconeDoModulo id="vendas" />, conteudo: <PainelDeVendas hoje={hoje} /> },
     { id: "financeiro", rotulo: "Financeiro", modulo: "financeiro", icone: <IconeDoModulo id="financeiro" />, conteudo: <LeituraDoPeriodo hoje={hoje} /> },
   ];
 }
@@ -246,6 +248,7 @@ const Conteudo = memo(function Conteudo({ rota, estado }: { rota: string; estado
     return <NovaEncomendaNaAba key={rota} seletorDeCliente={(aoEscolher) => <SeletorDeClienteDaVenda clienteInicial={clienteId} aoEscolher={aoEscolher} />} />;
   }
   if (rota === "encomendas/encomendas") return <EncomendasLista />;
+  if (rota === ROTA_DA_PRODUCAO) return <TelaDeProducao />;
   if (rota === "fichas/fichas/nova" || rota.startsWith("fichas/fichas/nova/")) return <NovaFichaNaAba key={rota} revendedorInicial={pessoaDaRota(rota, "fichas/fichas/nova")} />;
   if (rota === "fichas/fichas") return <FichasLista />;
   if (relatorio === "relatorios/fichas-em-aberto") return <EmAbertoPorRevendedor />;

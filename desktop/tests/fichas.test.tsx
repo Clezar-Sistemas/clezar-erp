@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmacaoProvider } from "@/shared/ui/Confirmacao";
 import { ToastProvider } from "@/shared/ui/Toasts";
 import type { Ficha } from "@/features/fichas/registros/api";
 
@@ -28,7 +29,11 @@ const { TotaisDasFichas } = await import("@/features/fichas/registros/TotaisDasF
 const { EmAbertoPorRevendedor } = await import("@/features/fichas/registros/EmAbertoPorRevendedor");
 
 function Tela({ children }: { children: React.ReactNode }) {
-  return <ToastProvider>{children}</ToastProvider>;
+  return (
+    <ToastProvider>
+      <ConfirmacaoProvider>{children}</ConfirmacaoProvider>
+    </ToastProvider>
+  );
 }
 
 function umaFicha(sobre: Partial<Ficha> = {}): Ficha {
@@ -49,6 +54,7 @@ beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
   api.obterConfiguracaoParaFicha.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarRevendedoresParaFicha.mockResolvedValue({ itens: [{ id: "r1", nome: "Maria Revendedora", ativo: true }], total: 1 });
+  api.carregarEmAbertoPorRevendedor.mockResolvedValue([]);
   api.carregarMeiosParaFicha.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
   api.buscarProdutosParaFicha.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 10 }, { skuId: "s-m", tamanho: "M", saldo: 5 }] },
@@ -99,6 +105,18 @@ describe("nova ficha", () => {
       }),
     );
     expect(aoRegistrada).toHaveBeenCalledOnce();
+  });
+
+  it("avisa e não envia para revendedor que já tem ficha em aberto", async () => {
+    api.carregarEmAbertoPorRevendedor.mockResolvedValue([{ revendedorId: "r1", revendedor: "Maria Revendedora", fichas: 1, atrasadas: 0, pecasEmPoder: 3, valorEmPoder: 120, fichaMaisAntiga: "2026-11-16" }]);
+    render(
+      <Tela>
+        <NovaFicha aoRegistrada={vi.fn()} revendedorInicial="r1" />
+      </Tela>,
+    );
+
+    expect((await screen.findAllByText(/já tem uma ficha em aberto/)).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Enviar ficha" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("não envia sem revendedor nem peça, e diz o que falta", async () => {
@@ -164,7 +182,7 @@ describe("acerto da ficha", () => {
     await userEvent.click(screen.getByRole("button", { name: "Registrar acerto" }));
 
     await waitFor(() => expect(api.acertarFicha).toHaveBeenCalledOnce());
-    expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ itens: [{ itemDeFichaId: "i1", vendida: 3, devolvida: 2 }], pagamentos: [], vencimentoDoRestante: "2026-12-20", novaFicha: null }));
+    expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ itens: [{ itemDeFichaId: "i1", vendida: 3, devolvida: 2 }], pagamentos: [], vencimentoDoRestante: "2026-12-20", novaFicha: { prazoDeAcerto: null, comissaoPercentual: 0, itens: [] } }));
     expect(aoAcertada).toHaveBeenCalledOnce();
   });
 
@@ -191,16 +209,30 @@ describe("acerto da ficha", () => {
     expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ itens: [{ itemDeFichaId: "i1", vendida: 0, devolvida: 6 }], pagamentos: [], vencimentoDoRestante: null }));
   });
 
-  it("manter o saldo numa nova ficha leva a nova ficha no pedido", async () => {
+  it("diz que a ficha encerra e que o que fica abre outra, sem precisar marcar nada", async () => {
     api.acertarFicha.mockResolvedValue({ ok: true, registro: { ficha: umaFicha({ status: "Finalizada" }), vendaId: null, novaFichaId: "f2" } });
     abrir();
 
     await userEvent.type(screen.getByLabelText("Devolveu de R1 P"), "1");
-    await userEvent.click(screen.getByLabelText(/Manter o saldo numa nova ficha/));
+    expect(screen.getByText("FIC-000001 será encerrada e uma nova ficha abre com 9 peças.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Registrar acerto" }));
 
     await waitFor(() => expect(api.acertarFicha).toHaveBeenCalledOnce());
     expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ novaFicha: { prazoDeAcerto: null, comissaoPercentual: 0, itens: [] } }));
+  });
+
+  it("devolvendo tudo, a ficha só encerra: não abre outra", async () => {
+    api.acertarFicha.mockResolvedValue({ ok: true, registro: { ficha: umaFicha({ status: "Finalizada" }), vendaId: null, novaFichaId: null } });
+    abrir();
+
+    await userEvent.type(screen.getByLabelText("Devolveu de R1 P"), "6");
+    await userEvent.type(screen.getByLabelText("Devolveu de R1 M"), "4");
+    expect(screen.getByText("FIC-000001 será encerrada.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Prazo de acerto da nova ficha/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Registrar acerto" }));
+
+    await waitFor(() => expect(api.acertarFicha).toHaveBeenCalledOnce());
+    expect(api.acertarFicha).toHaveBeenCalledWith("f1", expect.objectContaining({ novaFicha: null }));
   });
 
   it("a recusa do servidor aparece como aviso", async () => {
@@ -226,7 +258,7 @@ describe("detalhe da ficha", () => {
     );
 
     expect(await screen.findByText("FIC-000001 · Maria Revendedora")).toBeInTheDocument();
-    expect(screen.getByText(/10 peças/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar alterações" })).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(screen.getByRole("button", { name: "Cancelar ficha" }));
     await userEvent.type(screen.getByLabelText("Motivo do cancelamento"), "Desistiu");
     await userEvent.click(screen.getAllByRole("button", { name: "Cancelar ficha" }).at(-1)!);

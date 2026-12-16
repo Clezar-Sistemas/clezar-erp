@@ -10,12 +10,13 @@ import { formatarCentavos } from "@/shared/inputs/dinheiro";
 import { useOpcoesDoCadastro } from "@/shared/form/useOpcoesDoCadastro";
 import { BuscaDeProdutos } from "@/shared/pdv/BuscaDeProdutos";
 import { CampoDoItem, ItemDoCarrinho } from "@/shared/pdv/ItemDoCarrinho";
+import { JanelaDePagamento } from "@/shared/pdv/JanelaDePagamento";
 import { PagamentosDaVenda } from "@/shared/pdv/PagamentosDaVenda";
 import { avisosDeSaldoPorLinha, motivoDeSaldoInsuficiente } from "@/shared/pdv/saldo";
 import { Segmentado } from "@/shared/ui/Segmentado";
 import { IconeCalendario, IconeCartao, IconeNota, IconeUsuario } from "@/shared/ui/icones";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
-import { BlocoLateral, LinhaDoResumo, TelaDeLancamento } from "@/shared/pdv/TelaDeLancamento";
+import { BlocoLateral, LinhaDoResumo, TelaDeLancamento, type RegistroAberto } from "@/shared/pdv/TelaDeLancamento";
 import { pagamentoEmBranco, restanteDosPagamentos, type PagamentoEmEdicao, motivoDosMeios } from "@/shared/pdv/tipos";
 import { buscarProdutosParaEncomenda, carregarMeiosParaEncomenda, obterConfiguracaoParaEncomenda, obterTamanhosDasGrades, editarEncomenda, registrarEncomenda, type ConfiguracaoDeVendas, type Encomenda } from "./api";
 import { encomendaEmElaboracao } from "./impressao";
@@ -25,6 +26,7 @@ interface Props {
   aoRegistrada: (encomenda: Encomenda) => void;
   /** Corrige esta encomenda (ainda sem entrega) em vez de registrar outra. O sinal já recebido não muda. */
   editando?: Encomenda;
+  registro?: RegistroAberto;
   /** Sai da tela sem registrar (a navegação pergunta antes se há algo digitado). */
   aoCancelar?: () => void;
   /** O seletor de cliente vem de fora (o app o monta com o de Pessoas): uma feature não importa de outra. Avisa o id do escolhido. */
@@ -35,7 +37,7 @@ interface Props {
  * Pedir uma encomenda: o cliente, a previsão de entrega, as peças com o preço combinado e o sinal. Cada peça é do estoque (fica
  * separada e só sai na entrega) ou para produzir. O que o sinal não cobrir fica a receber, vencendo na previsão (ou na data que for escolhida).
  */
-export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, editando }: Props) {
+export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, editando, registro }: Props) {
   const notificar = useNotificar();
   const [configuracao, setConfiguracao] = useState<ConfiguracaoDeVendas | null>(null);
   const [tamanhos, setTamanhos] = useState<string[]>([]);
@@ -43,13 +45,15 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
   const [data, setData] = useState(editando?.dataDoPedido ?? hojeEmTexto());
   const [previsao, setPrevisao] = useState(editando?.previsaoDeEntrega ?? "");
   const [hora, setHora] = useState(editando?.horaDeEntrega?.slice(0, 5) ?? "");
-  // O calendário do Início abre esta tela já com a data em que a pessoa clicou.
+  // O calendário do Início abre esta tela já com a data (e, na semana, a hora) em que a pessoa clicou.
   useSugestao("encomenda.previsao", setPrevisao);
+  useSugestao("encomenda.hora", setHora);
   const [linhas, setLinhas] = useState<LinhaDaEncomenda[]>(() => (editando ? linhasDaEncomenda(editando) : []));
   const [pagamentos, setPagamentos] = useState<PagamentoEmEdicao[]>([]);
   const [vencimento, setVencimento] = useState("");
   const [observacao, setObservacao] = useState(editando?.observacao ?? "");
   const [salvando, setSalvando] = useState(false);
+  const [pedindoPagamento, setPedindoPagamento] = useState(false);
 
   const meios = useOpcoesDoCadastro(carregarMeiosParaEncomenda, "", null, "financeiro/meios-de-pagamento", "os meios de pagamento");
   const meiosRegistrados = meios.registros ?? [];
@@ -68,7 +72,13 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
   const total = useMemo(() => totalDoPedido(linhas), [linhas]);
   const restante = restanteDosPagamentos(total, pagamentos);
 
-  const motivoDeNaoRegistrar = !clienteId ? "Escolha o cliente da encomenda."
+  // Na edição, "alterado" é estar diferente do que está salvo.
+  const assinatura = JSON.stringify([clienteId, data, previsao, hora, linhas, observacao, vencimento]);
+  const [salva] = useState(assinatura);
+  const alterado = editando ? assinatura !== salva : linhas.length > 0;
+
+  const motivoDeNaoRegistrar = editando && !alterado ? "Nada foi alterado."
+    : !clienteId ? "Escolha o cliente da encomenda."
     : data === "" ? "Informe a data do pedido."
     : data > hojeEmTexto() ? "A data do pedido não pode ser no futuro."
     : linhas.length > 200 ? "A encomenda aceita no máximo 200 itens."
@@ -96,11 +106,21 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
 
   const alterar = (chave: string, mudanca: Partial<LinhaDaEncomenda>) => trocarLinhas(linhas.map((l) => (l.chave === chave ? { ...l, ...mudanca } : l)));
 
-  async function registrar() {
+  /** Sem sinal lançado, pergunta como o cliente está pagando; dá para seguir sem pagar nada agora. */
+  function aoRegistrar() {
+    if (motivoDeNaoRegistrar || salvando) return;
+    if (!editando && pagamentos.length === 0) {
+      setPedindoPagamento(true);
+      return;
+    }
+    void registrar();
+  }
+
+  async function registrar(lista: PagamentoEmEdicao[] = pagamentos) {
     if (motivoDeNaoRegistrar || salvando || !clienteId) return;
     setSalvando(true);
     try {
-      const pedido = montarPedidoDeEncomenda({ clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, horaDeEntrega: hora, linhas, pagamentos, vencimentoDoRestante: restante > 0 ? vencimento : "", observacao, meiosComParcelas, meiosDeCartao });
+      const pedido = montarPedidoDeEncomenda({ clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, horaDeEntrega: hora, linhas, pagamentos: lista, vencimentoDoRestante: restanteDosPagamentos(total, lista) > 0 ? vencimento : "", observacao, meiosComParcelas, meiosDeCartao });
       const resultado = editando
         ? await editarEncomenda(editando.id, { clienteId, dataDoPedido: data, previsaoDeEntrega: previsao, ...(hora ? { horaDeEntrega: hora } : {}), itens: pedido.itens, vencimentoDaDiferenca: vencimento || null, observacao: pedido.observacao, versao: editando.versao })
         : await registrarEncomenda(pedido);
@@ -181,8 +201,9 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
       rotuloRegistrando={editando ? "Salvando..." : "Registrando..."}
       motivoDeNaoRegistrar={motivoDeNaoRegistrar}
       salvando={salvando}
-      alterado={linhas.length > 0}
-      aoRegistrar={() => void registrar()}
+      alterado={alterado}
+      registro={registro}
+      aoRegistrar={aoRegistrar}
       aoCancelar={aoCancelar}
     >
       <BuscaDeProdutos tipoDePreco="Varejo" destacarSemSaldo={configuracao?.destacarTamanhosSemEstoque ?? true} buscar={buscarProdutosParaEncomenda} aoAdicionar={(produto, quantidades) => trocarLinhas(adicionarAoPedido(linhas, produto, quantidades))} semProduto={{ tamanhos, aoAdicionar: (tamanho, quantidade) => trocarLinhas(adicionarSobMedida(linhas, tamanho, quantidade)) }} />
@@ -231,6 +252,25 @@ export function NovaEncomenda({ aoRegistrada, aoCancelar, seletorDeCliente, edit
             );
           })}
         </ul>
+      )}
+
+      {pedindoPagamento && (
+        <JanelaDePagamento
+          modo="lancar"
+          restanteFicaAReceber
+          total={total}
+          pagamentos={pagamentos}
+          meios={meiosRegistrados}
+          salvando={salvando}
+          rotuloDoConcluir="Registrar encomenda"
+          aoMudar={setPagamentos}
+          aoConcluir={(lista) => {
+            setPagamentos(lista);
+            void registrar(lista).then(() => setPedindoPagamento(false));
+          }}
+          semPagamento={{ rotulo: "Registrar sem pagamento", aoEscolher: () => void registrar([]).then(() => setPedindoPagamento(false)) }}
+          aoFechar={() => setPedindoPagamento(false)}
+        />
       )}
     </TelaDeLancamento>
   );

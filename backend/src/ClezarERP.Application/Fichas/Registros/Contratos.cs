@@ -16,14 +16,15 @@ public sealed record FichaRequest(Guid RevendedorId, DateOnly DataDeEnvio, DateO
 public sealed record ItemDoAcertoRequest(Guid ItemDeFichaId, int Vendida, int Devolvida);
 
 /// <summary>
-/// A nova ficha que recebe o saldo mantido: o que continuava com o revendedor passa para ela (sem mexer no estoque) e os <c>Itens</c>
-/// novos saem do estoque. Sem prazo ou comissão, valem os da ficha acertada.
+/// Como será a nova ficha que o acerto abre: o que continua com o revendedor passa para ela (sem mexer no estoque) e os <c>Itens</c>
+/// novos saem do estoque. Sem prazo (ou sem o pedido inteiro), vale o da ficha acertada se ainda não passou; sem comissão, a dela.
 /// </summary>
 public sealed record NovaFichaDoAcertoRequest(DateOnly? PrazoDeAcerto, decimal? ComissaoPercentual, IReadOnlyList<ItemDeFichaRequest> Itens);
 
 /// <summary>
 /// Acerta a ficha. O vendido gera uma venda de atacado para o revendedor (com a comissão como desconto); os <c>Pagamentos</c> podem cobrir
-/// só parte dela, e o resto vira conta a receber dele, vencendo em <c>VencimentoDoRestante</c>. O devolvido volta ao estoque.
+/// só parte dela, e o resto vira conta a receber dele, vencendo em <c>VencimentoDoRestante</c>. O devolvido volta ao estoque. A ficha
+/// acertada é sempre encerrada: havendo saldo ou item novo, abre-se outra (<c>NovaFicha</c> só ajusta como ela é).
 /// </summary>
 public sealed record AcertoDeFichaRequest(
     DateOnly Data,
@@ -138,10 +139,13 @@ public interface IFichaService
 {
     Task<ResultadoDeFicha<FichaDto>> ObterAsync(Guid id, CancellationToken ct);
 
-    /// <summary>Envia a ficha: número FIC e saída do estoque, na mesma transação (a política de venda sem estoque vale aqui também).</summary>
+    /// <summary>
+    /// Envia a ficha: número FIC e saída do estoque, na mesma transação (a política de venda sem estoque vale aqui também). Recusa se o
+    /// revendedor já tem ficha em aberto.
+    /// </summary>
     Task<ResultadoDeFicha<FichaDto>> RegistrarAsync(FichaRequest dados, CancellationToken ct);
 
-    /// <summary>Acerta a ficha: venda do vendido, devolução ao estoque e, se pedido, nova ficha com o saldo mantido. Tudo ou nada.</summary>
+    /// <summary>Acerta e encerra a ficha: venda do vendido, devolução ao estoque e nova ficha com o saldo e o levado a mais. Tudo ou nada.</summary>
     Task<ResultadoDeFicha<ResultadoDoAcertoDto>> AcertarAsync(Guid id, AcertoDeFichaRequest dados, CancellationToken ct);
 
     /// <summary>Cancela a ficha aberta, sem acerto, e devolve as peças ao estoque.</summary>

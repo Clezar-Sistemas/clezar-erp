@@ -338,7 +338,9 @@ describe("DataGrid", () => {
     ];
     render(<DataGrid chave="pilulas" titulo="Pessoas" colunas={colunas} carregar={carregar} idDaLinha={(l) => l.id} filtrosIniciais={{ ativo: "true" }} />);
     await screen.findByText("Pessoa 0");
-    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Ativos", "Inativos", "Todos"]);
+    const pilulas = within(screen.getByRole("group", { name: "Ativo" })).getAllByRole("button");
+    expect(pilulas.map((r) => r.textContent)).toEqual(["Ativos", "Inativos"]);
+    expect(pilulas.map((r) => r.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
     expect(screen.queryByLabelText("Data: de")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Filtros" }));
