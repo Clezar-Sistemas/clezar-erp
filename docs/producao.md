@@ -65,7 +65,8 @@ Opcionais, com o padrão entre parênteses:
 | `DNS_RESOLVERS` (`1.1.1.1:53,1.0.0.1:53`) | DNS que o Traefik consulta ao emitir o certificado |
 | `APP_VERSAO_MINIMA` (vazio) | app desktop mais antigo que isto (ex.: `0.2.0`) fica bloqueado |
 | `APP_LINK_DOWNLOAD` (vazio) | endereço `https` que o botão de baixar abre |
-| `BACKUP_MANTER` (`14`) | quantos backups de antes da subida ficam guardados |
+| `BACKUP_MANTER` (`14`) | quantos backups ficam no servidor (os de antes da subida e os diários, separados) |
+| `BACKUP_DIAS` (`30`) | por quantos dias a cópia externa é mantida |
 | `PULL_POLICY` (`always`) | `always` baixa as imagens a cada subida |
 | `HTTPS_PORTA` (`443`) | porta do ERP; se mudar, o endereço no app leva `:porta` |
 | `REGISTRO` (`ghcr.io/clezar-sistemas`) | de onde vêm as imagens |
@@ -85,12 +86,20 @@ Para ligar o WhatsApp, suba a stack do worker na mesma rede (README do [whatsapp
 
 ## 5. Backup (antes de lançar o primeiro dado)
 
-1. Clone o repositório no servidor (só para os scripts).
-2. Crie `infra/backup.env` com `BACKUP_SENHA` e `BACKUP_COPIA_PARA` (disco externo ou nuvem via rclone).
-3. `set -a; . infra/backup.env; set +a; scripts/backup.sh && scripts/testar-restauracao.sh`
-4. `scripts/agendar-backup.sh`
+A stack já faz um backup por dia (`backup-diario`). Para ele também sair do servidor:
 
-Detalhes e restauração em [backup.md](backup.md).
+1. No Cloudflare R2, crie um bucket **privado**, só para backup, e um token de leitura e escrita restrito a ele.
+2. Preencha na stack e atualize:
+
+| Variável | Valor |
+|---|---|
+| `BACKUP_SENHA` | frase longa; guarde no cofre, sem ela a cópia não abre |
+| `BACKUP_COPIA_PARA` | `r2:nome-do-bucket` |
+| `BACKUP_R2_ENDPOINT` | `https://<conta>.r2.cloudflarestorage.com` |
+| `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | o token do passo 1 |
+
+3. Confira em **Containers → clezar-erp-backup-diario-1 → Logs** a linha "Cópia … enviada" e veja os arquivos no bucket.
+4. Faça o teste de restauração de [backup.md](backup.md).
 
 ## 6. Atualizar
 
