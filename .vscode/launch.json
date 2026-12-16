@@ -30,7 +30,7 @@
       "runtimeExecutable": "${workspaceFolder}/desktop/node_modules/.bin/electron-vite",
       "runtimeArgs": ["dev", "--sourcemap"],
       "preLaunchTask": "desktop-preparar",
-      "env": { "CLEZAR_SERVIDOR": "http://localhost:8080", "CLEZAR_ATUALIZACAO": "baixando" },
+      "env": { "CLEZAR_SERVIDOR": "http://localhost:8080" },
       "console": "integratedTerminal"
     },
     {
