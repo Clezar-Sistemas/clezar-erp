@@ -58,7 +58,7 @@ export function colunasDasVendas(abrirDocumento: (documento: DocumentoDaVenda) =
       celula: (v) => <Selo tom={TOM_DO_STATUS[v.status]}>{rotuloDoStatus(v.status)}</Selo>,
       larguraPadrao: 130,
       ordenavel: true,
-      filtro: { tipo: "selecao", opcoes: STATUS_DA_VENDA, emPilulas: true, todos: "Todas" },
+      filtro: { tipo: "selecao", opcoes: STATUS_DA_VENDA, emPilulas: true },
     },
   ];
 }
