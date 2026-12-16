@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/shared/ui/Toasts";
@@ -77,7 +77,9 @@ describe("pré-visualização de impressão", () => {
     await waitFor(() => expect(within(folha).queryByRole("columnheader", { name: "Preço" })).not.toBeInTheDocument());
     expect(within(folha).getByText("Sono Leve")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Completo" }));
+    expect(screen.queryByRole("button", { name: "Completo" })).not.toBeInTheDocument();
+    fireEvent.contextMenu(folha);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Completo" }));
     expect(within(folha).getByRole("columnheader", { name: "Preço" })).toBeInTheDocument();
 
     let noPapel = "";
