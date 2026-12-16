@@ -1,15 +1,18 @@
 /* Mascote coruja: animações (dormindo/acordada, hover, Zzz). Gerado a partir da página de referência. */
-/* Animação de enfeite toca algumas vezes e para: rodando para sempre, redesenhava a tela sem parar (mais de 50% de CPU). Só o hover repete. */
-.mascote-host .m-corpo{transform-origin:256px 462px;animation:m-respirar 3.8s ease-in-out 3}
-  .mascote-host .m-pompom{transform-origin:460px 226px;animation:m-balanco 4.5s ease-in-out 3}
+/* Animação de enfeite toca algumas vezes e para: rodando para sempre, redesenhava a tela sem parar (mais de 50% de CPU). Só o hover repete.
+   E anda em passos (steps), não a 60 quadros: o custo acompanha o número de quadros desenhados. */
+/* A respiração mexe o desenho inteiro (um elemento só, que a placa de vídeo move sem redesenhar); as peças ficam para o hover. */
+.mascote-host > svg{transform-origin:50% 90%;animation:m-respirar 3.8s steps(24) 3}
+.mascote-host .m-corpo{transform-origin:256px 462px}
+  .mascote-host .m-pompom{transform-origin:460px 226px;animation:m-balanco 4.5s steps(12) 3}
   .mascote-host .m-abertos{opacity:0;transform-origin:256px 240px;transition:opacity .15s}
   .mascote-host .m-fechados{opacity:1;transition:opacity .15s}
-  .mascote-host .m-z{opacity:0;transform-origin:486px 150px;animation:m-zzz 3.6s ease-out 3}
+  .mascote-host .m-z{opacity:0;transform-origin:486px 150px;animation:m-zzz 3.6s steps(10) 3}
   .mascote-host .m-z2{animation-delay:1.2s}.mascote-host .m-z3{animation-delay:2.4s}
   .mascote-host[data-estado="acordada"] .m-abertos,.mascote-host[data-estado="dormindo"]:hover .m-abertos{opacity:1;animation:m-piscar 4.2s 3}
   .mascote-host[data-estado="acordada"] .m-fechados,.mascote-host[data-estado="dormindo"]:hover .m-fechados{opacity:0}
   .mascote-host[data-estado="acordada"] .m-zzz,.mascote-host[data-estado="dormindo"]:hover .m-zzz{display:none}
-  .mascote-host[data-estado="dormindo"]:hover .m-corpo{animation:m-acordar .6s ease-out,m-respirar 3.8s ease-in-out .6s infinite}
+  .mascote-host[data-estado="dormindo"]:hover .m-corpo{animation:m-acordar .6s ease-out}
   .mascote-host[data-estado="dormindo"]:hover .m-pompom,.mascote-host[data-estado="acordada"]:hover .m-pompom{animation:m-balanco-rapido .55s ease-in-out infinite alternate}
   .mascote-host[data-estado="acordada"]:hover .m-corpo{animation:m-pular .6s ease-out}
   @keyframes m-respirar{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.028)}}
@@ -45,3 +48,6 @@
 .mascote-host[data-estado="manutencao"] .m-chave{animation:m-apertar 1.4s ease-in-out 9}
 @keyframes m-apertar{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.mascote-host[data-estado="manutencao"] *{animation:none!important}}
+
+/* Janela em segundo plano (ver app/pausarEmSegundoPlano.ts): nada se mexe enquanto ninguém está olhando. */
+:root[data-em-segundo-plano] :is(.mascote-host,.mascote-host *,.nuvem,.engrenagem,.animate-spin,.animate-pulse){animation-play-state:paused!important}
