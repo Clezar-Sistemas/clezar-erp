@@ -13,7 +13,15 @@ O que precisa de cópia (tudo no mini PC de produção, `infra/compose.yaml`):
 
 O passo `backup` da stack grava o banco e o volume `dados` no volume `backups` antes das migrations ([producao.md](producao.md)). Fica no mesmo disco do servidor: a cópia externa continua sendo a de baixo.
 
-## Fazer o backup
+## Backup diário e cópia fora do servidor
+
+O serviço `backup-diario` da stack grava o banco e o volume `dados` uma vez por dia em `backups/diario`. Com `BACKUP_COPIA_PARA` preenchida, envia também uma cópia cifrada com `BACKUP_SENHA` para fora (R2: passo 5 de [producao.md](producao.md)) e apaga lá as com mais de `BACKUP_DIAS`. Se falhar, tenta de novo a cada hora e o erro fica nos logs do contêiner; não há aviso ativo, então confira de tempos em tempos.
+
+Para restaurar, baixe os dois arquivos `.enc` do bucket e use os comandos abaixo.
+
+## Fazer o backup à mão
+
+Opcional, de um clone do repositório no servidor:
 
 ```bash
 BACKUP_SENHA='uma-frase-longa' scripts/backup.sh /caminho/dos/backups
