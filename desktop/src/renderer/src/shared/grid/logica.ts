@@ -9,13 +9,12 @@ export interface RamoDaArvore {
 
 export type OpcaoDeFiltro = { valor: string; rotulo: string };
 
-/** O filtro de situação dos cadastros, em pílulas: "Ativos · Inativos · Todos" (ou no feminino). */
+/** O filtro de situação dos cadastros, em pílulas: "Ativos · Inativos" (ou no feminino); as duas acesas mostram todos. */
 export function filtroDeSituacao(genero: "masculino" | "feminino" = "masculino") {
   const o = genero === "feminino" ? "a" : "o";
   return {
     tipo: "selecao" as const,
     emPilulas: true,
-    todos: `Tod${o}s`,
     opcoes: [
       { valor: "true", rotulo: `Ativ${o}s` },
       { valor: "false", rotulo: `Inativ${o}s` },
@@ -35,9 +34,9 @@ export interface ColunaGrid<T> {
      */
     /**
      * `emPilulas`: o filtro principal da lista (situação), à vista ao lado da busca. Só um por lista, com opções fixas e poucas,
-     * nunca vindas do banco; os demais filtros ficam no painel "Filtros". `todos` é o nome da pílula sem filtro (padrão: "Todos").
+     * nunca vindas do banco; os demais filtros ficam no painel "Filtros". Aceita várias de uma vez (vão juntas, separadas por vírgula).
      */
-    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string; emPilulas?: boolean; todos?: string }
+    | { tipo: "selecao"; opcoes: OpcaoDeFiltro[] | ((filtros: Record<string, string>) => OpcaoDeFiltro[]); dependeDe?: string; emPilulas?: boolean }
     /** Intervalo de datas, enviado ao servidor como "de..ate" (AAAA-MM-DD; qualquer ponta pode ficar vazia). */
     | { tipo: "periodo" }
     /** Botões de alternar (ex.: "atrasadas", "próximas do prazo"): clicar escolhe o valor, clicar de novo limpa. */

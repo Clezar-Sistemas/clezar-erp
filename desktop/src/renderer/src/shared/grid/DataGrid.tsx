@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type MutableRefObject, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
-import { Segmentado } from "@/shared/ui/Segmentado";
+import { SegmentadoMultiplo } from "@/shared/ui/SegmentadoMultiplo";
 import { corresponde, ehMac, useAtalho, useTeclasDoAtalho } from "@/app/atalhos";
 import { EsqueletoDaGrid } from "./EsqueletoDaGrid";
 import { AcaoDaLinha, AcoesDaLinha } from "@/shared/ui/AcoesDaLinha";
@@ -348,11 +348,7 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
   useAtalho("novo", () => (novo && visivel() ? novo.aoClicar() : false));
 
   // O filtro principal (`emPilulas`, a situação) fica à vista ao lado da busca; os outros, no painel "Filtros".
-  const principal = colunas.flatMap((c) =>
-    c.filtro?.tipo === "selecao" && c.filtro.emPilulas && Array.isArray(c.filtro.opcoes)
-      ? [{ coluna: c, opcoes: [...c.filtro.opcoes, { valor: "", rotulo: c.filtro.todos ?? "Todos" }] }]
-      : [],
-  )[0];
+  const principal = colunas.flatMap((c) => (c.filtro?.tipo === "selecao" && c.filtro.emPilulas && Array.isArray(c.filtro.opcoes) ? [{ coluna: c, opcoes: c.filtro.opcoes }] : []))[0];
   const noPainel = colunas.filter((c) => c.filtro && c.id !== principal?.coluna.id);
   const filtrar = (id: string, valor: string) => mudarParams((p) => limparDependentes(definirFiltro(p, id, valor), colunas, id));
   const limparTudo = () => {
@@ -425,12 +421,11 @@ export function DataGrid<T>({ chave, titulo, colunas, carregar, idDaLinha, aoAbr
         </div>
         <BotaoAtualizar carregando={carregando} aoAtualizar={recarregar} />
         {principal && (
-          <Segmentado
-            semRotulo
+          <SegmentadoMultiplo
             rotulo={principal.coluna.titulo}
             opcoes={principal.opcoes}
-            valor={params.filtros[principal.coluna.id] ?? ""}
-            aoMudar={(v) => filtrar(principal.coluna.id, v)}
+            valores={params.filtros[principal.coluna.id]?.split(",") ?? []}
+            aoMudar={(v) => filtrar(principal.coluna.id, v.join(","))}
           />
         )}
         {noPainel.length > 0 && <PainelDeFiltros colunas={noPainel} filtros={params.filtros} aoMudar={filtrar} aoLimpar={limparTudo} />}

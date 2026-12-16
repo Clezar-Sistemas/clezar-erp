@@ -56,7 +56,9 @@ export function linhasDaFicha(ficha: Pick<Ficha, "itens">): LinhaDaFicha[] {
 
 /** Na edição, o saldo de um tamanho é o do estoque mais o que a própria ficha já levou. */
 export function comAsDaFicha(produto: ProdutoParaPdv, ficha: Pick<Ficha, "itens">): ProdutoParaPdv {
-  const levadas = new Map(ficha.itens.map((i) => [i.skuId, Number(i.enviada)]));
+  // A ficha que nasceu de um acerto pode ter o mesmo tamanho em duas linhas: somam.
+  const levadas = new Map<string, number>();
+  for (const i of ficha.itens) levadas.set(i.skuId, (levadas.get(i.skuId) ?? 0) + Number(i.enviada));
   return { ...produto, tamanhos: produto.tamanhos.map((t) => ({ ...t, saldo: Number(t.saldo) + (levadas.get(t.skuId) ?? 0) })) };
 }
 

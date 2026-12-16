@@ -72,20 +72,26 @@ public sealed class MapaDeListagem<T>
         return this;
     }
 
-    /// <summary>Filtro por igualdade com conversão do texto (enum, bool, número...). Valor que não converte vira 400.</summary>
+    /// <summary>
+    /// Filtro por igualdade com conversão do texto (enum, bool, número...). Aceita vários valores separados por vírgula
+    /// ("Aberta,Pronta"), e vale qualquer um deles. Valor que não converte vira 400.
+    /// </summary>
     public MapaDeListagem<T> FiltroIgual<TValor>(string nome, Expression<Func<T, TValor>> campo, Func<string, (bool Ok, TValor Valor)> converter)
     {
         ArgumentNullException.ThrowIfNull(campo);
         ArgumentNullException.ThrowIfNull(converter);
         _filtros[nome] = texto =>
         {
-            var (ok, valor) = converter(texto);
-            if (!ok)
+            // Separar antes de converter: Enum.TryParse leria "Aberta,Pronta" como uma soma dos dois.
+            var pedidos = texto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var iguais = (pedidos.Length == 0 ? [texto] : pedidos).Select(pedido =>
             {
-                throw new ListagemInvalidaException($"filtro.{nome}", $"Valor inválido para o filtro '{nome}': {texto}.");
-            }
-
-            return Expression.Lambda<Func<T, bool>>(Expression.Equal(campo.Body, Expression.Constant(valor, typeof(TValor))), campo.Parameters);
+                var (ok, valor) = converter(pedido);
+                return ok
+                    ? (Expression)Expression.Equal(campo.Body, Expression.Constant(valor, typeof(TValor)))
+                    : throw new ListagemInvalidaException($"filtro.{nome}", $"Valor inválido para o filtro '{nome}': {pedido}.");
+            });
+            return Expression.Lambda<Func<T, bool>>(iguais.Aggregate(Expression.OrElse), campo.Parameters);
         };
         return this;
     }

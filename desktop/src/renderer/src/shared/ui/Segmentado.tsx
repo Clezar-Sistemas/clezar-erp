@@ -29,7 +29,7 @@ export function Segmentado({ rotulo, opcoes, valor, aoMudar, semRotulo = false }
             type="button"
             role="radio"
             aria-checked={o.valor === valor}
-            className={cn("relative h-8 cursor-pointer whitespace-nowrap rounded-full px-3.5 font-medium transition-colors duration-300", o.valor === valor ? "text-texto" : "text-suave hover:text-texto")}
+            className={cn("relative h-8 cursor-pointer whitespace-nowrap rounded-full px-3.5 font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-borda-forte", o.valor === valor ? "text-texto" : "text-suave hover:text-texto focus-visible:bg-realce")}
             onClick={() => aoMudar(o.valor)}
           >
             {o.rotulo}

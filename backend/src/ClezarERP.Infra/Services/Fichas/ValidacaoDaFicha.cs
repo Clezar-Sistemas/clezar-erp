@@ -85,6 +85,11 @@ internal static class ValidacaoDaFicha
                 return ("novaFicha.comissaoPercentual", "A comissão vai de 0 a 100%, com até 2 casas.");
             }
 
+            if (nova.PrazoDeAcerto is { } prazo && prazo < dados.Data)
+            {
+                return ("novaFicha.prazoDeAcerto", "O prazo de acerto não pode ser antes do acerto.");
+            }
+
             if (nova.Itens is null)
             {
                 return ("novaFicha.itens", "Informe os itens novos (pode ser nenhum).");

@@ -1,44 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CampoDeData } from "@/shared/inputs/CampoDeData";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/campos";
 import { Campo } from "@/shared/ui/Campo";
-import { Dialogo } from "@/shared/ui/Dialogo";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { CampoDePessoa } from "@/shared/form/CampoDePessoa";
 import { carregarClientesParaEdicao, editarEncomenda, type Encomenda } from "./api";
-import { NovaEncomenda } from "./NovaEncomenda";
 
-interface Props {
-  /** A encomenda a corrigir; nulo mantém o diálogo fechado. */
-  encomenda: Encomenda | null;
-  aoFechar: () => void;
-  aoAlterada: (encomenda: Encomenda) => void;
-}
-
-/** Sem entrega, a tela inteira do pedido; com entrega, só a previsão e a observação. */
-export function EditarEncomenda({ encomenda, aoFechar, aoAlterada }: Props) {
-  const teveEntrega = encomenda?.itens.some((i) => Number(i.entregue) > 0) ?? false;
-  return (
-    <Dialogo aberto={encomenda !== null} aoFechar={aoFechar} titulo={`Editar ${encomenda?.referencia ?? "encomenda"}`} largura="max-w-md" telaCheia={!teveEntrega}>
-      {encomenda &&
-        (teveEntrega ? (
-          <PrevisaoEObservacao encomenda={encomenda} aoFechar={aoFechar} aoAlterada={aoAlterada} />
-        ) : (
-          <div className="h-full overflow-auto">
-            <NovaEncomenda
-              editando={encomenda}
-              aoCancelar={aoFechar}
-              aoRegistrada={aoAlterada}
-              seletorDeCliente={(aoEscolher) => <ClienteDaEncomenda encomenda={encomenda} aoEscolher={aoEscolher} />}
-            />
-          </div>
-        ))}
-    </Dialogo>
-  );
-}
-
-function ClienteDaEncomenda({ encomenda, aoEscolher }: { encomenda: Encomenda; aoEscolher: (id: string | null) => void }) {
+export function ClienteDaEncomenda({ encomenda, aoEscolher }: { encomenda: Encomenda; aoEscolher: (id: string | null) => void }) {
   const [id, setId] = useState(encomenda.clienteId);
   return (
     <CampoDePessoa
@@ -55,16 +24,22 @@ function ClienteDaEncomenda({ encomenda, aoEscolher }: { encomenda: Encomenda; a
   );
 }
 
-function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: Encomenda; aoFechar: () => void; aoAlterada: (e: Encomenda) => void }) {
+/** Depois de uma entrega só a previsão e a observação mudam: entram como campos no resumo da própria tela. */
+export function PrevisaoEObservacao({ encomenda, aoAlterada, aoMudarAlterado }: { encomenda: Encomenda; aoAlterada: (e: Encomenda) => void; aoMudarAlterado: (alterado: boolean) => void }) {
   const notificar = useNotificar();
   const [previsao, setPrevisao] = useState(encomenda.previsaoDeEntrega);
   const [hora, setHora] = useState(encomenda.horaDeEntrega?.slice(0, 5) ?? "");
   const [observacao, setObservacao] = useState(encomenda.observacao ?? "");
   const [salvando, setSalvando] = useState(false);
+  const alterado = previsao !== encomenda.previsaoDeEntrega || hora !== (encomenda.horaDeEntrega?.slice(0, 5) ?? "") || observacao !== (encomenda.observacao ?? "");
+  useEffect(() => {
+    aoMudarAlterado(alterado);
+    return () => aoMudarAlterado(false);
+  }, [alterado, aoMudarAlterado]);
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
-    if (salvando || previsao === "") return;
+    if (salvando || !alterado || previsao === "") return;
     setSalvando(true);
     try {
       const itens = encomenda.itens.map((i) => ({
@@ -89,16 +64,11 @@ function PrevisaoEObservacao({ encomenda, aoFechar, aoAlterada }: { encomenda: E
   return (
     <form className="flex flex-col gap-3" noValidate onSubmit={(e) => void salvar(e)}>
       <p className="text-sm text-suave">A encomenda já teve entrega: só a previsão e a observação mudam.</p>
-      <Campo rotulo="Previsão de entrega" ajuda="Data e, se combinada, a hora.">{(id) => <CampoDeData id={id} data-foco-inicial value={previsao} onChange={(e) => setPrevisao(e.target.value)} hora={{ value: hora, onChange: setHora }} />}</Campo>
+      <Campo rotulo="Previsão de entrega" ajuda="Data e, se combinada, a hora.">{(id) => <CampoDeData id={id} value={previsao} onChange={(e) => setPrevisao(e.target.value)} hora={{ value: hora, onChange: setHora }} />}</Campo>
       <Campo rotulo="Observação (opcional)">{(id) => <Input id={id} maxLength={1000} value={observacao} onChange={(e) => setObservacao(e.target.value)} />}</Campo>
-      <div className="flex justify-end gap-3">
-        <Button type="button" variante="fantasma" onClick={aoFechar}>
-          Voltar
-        </Button>
-        <Button type="submit" ocupado={salvando} motivoDesabilitado={previsao === "" ? "Informe a previsão de entrega." : undefined}>
-          {salvando ? "Salvando..." : "Salvar"}
-        </Button>
-      </div>
+      <Button type="submit" ocupado={salvando} motivoDesabilitado={previsao === "" ? "Informe a previsão de entrega." : alterado ? undefined : "Nada foi alterado."}>
+        {salvando ? "Salvando..." : "Salvar alterações"}
+      </Button>
     </form>
   );
 }

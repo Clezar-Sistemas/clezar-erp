@@ -1,4 +1,5 @@
-import { useContext, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { BotaoVoltar } from "@/shared/pdv/TelaDeConsulta";
+import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { IconeFechar, IconeImprimir, IconeSalvar } from "@/shared/ui/icones";
 import { BlocoLateral, PainelLateral, colunasComPainel } from "@/shared/ui/PainelLateral";
@@ -8,7 +9,24 @@ import { DesvioContexto, VoltarDoDesvio } from "@/shared/ui/VoltarDoDesvio";
 import { useAtalho } from "@/app/atalhos";
 import { useNotificarSeHouver } from "@/shared/ui/Toasts";
 
+/** O que a tela de lançamento mostra a mais quando abre um registro que já existe (abrir é editar). */
+export interface RegistroAberto {
+  titulo: string;
+  /** Situação (e prazo), ao lado do título. */
+  selos: ReactNode;
+  /** O que o registro tem além do que se edita (contas a receber), no fim do resumo. */
+  blocos?: ReactNode;
+  /** As operações sobre o registro, no rodapé. */
+  operacoes: ReactNode;
+  aoVoltar: () => void;
+  /** Imprime o documento como está salvo. */
+  imprimir: () => void;
+  /** Avisa que há (ou não há mais) alteração por salvar. */
+  aoMudarAlterado: (alterado: boolean) => void;
+}
+
 interface Props {
+  registro?: RegistroAberto;
   /** Nome da tela, para leitores de tela ("Nova venda"). */
   titulo: string;
   /** O que se preenche: dados, busca de produtos e itens. */
@@ -32,7 +50,13 @@ interface Props {
  * O esqueleto das telas de lançamento (venda, ficha, encomenda): o que se preenche à esquerda, o resumo com os pagamentos sempre à
  * direita e as ações no rodapé (Cancelar, Imprimir e Registrar).
  */
-export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar, rotuloRegistrando, motivoDeNaoRegistrar, salvando, alterado, aoRegistrar, aoCancelar, imprimir }: Props) {
+export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar, rotuloRegistrando, motivoDeNaoRegistrar, salvando, alterado, aoRegistrar, aoCancelar, imprimir: imprimirDoLancamento, registro }: Props) {
+  const imprimir = registro ? { aoClicar: registro.imprimir, motivoDesabilitado: alterado ? "Salve as alterações antes de imprimir." : undefined } : imprimirDoLancamento;
+  const aoMudarAlterado = registro?.aoMudarAlterado;
+  useEffect(() => {
+    aoMudarAlterado?.(alterado);
+    return () => aoMudarAlterado?.(false);
+  }, [alterado, aoMudarAlterado]);
   const [lateralRecolhida, setLateralRecolhida] = useState(false);
   useBloqueioDeNavegacao(alterado);
 
@@ -54,7 +78,7 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
     },
     { escopo: formulario },
   );
-  useAtalho("voltar", () => void (aoCancelar ? aoCancelar() : desvio?.voltar()), { ativo: Boolean(aoCancelar ?? desvio), escopo: formulario });
+  useAtalho("voltar", () => void (aoCancelar ? aoCancelar() : desvio?.voltar()), { ativo: !registro && Boolean(aoCancelar ?? desvio), escopo: formulario });
   useAtalho("imprimir", () => (imprimir?.motivoDesabilitado ? notificar({ tipo: "aviso", texto: imprimir.motivoDesabilitado }) : imprimir?.aoClicar()), { ativo: Boolean(imprimir), escopo: formulario });
   useAtalho("novo", () => {
     const busca = formulario.current?.querySelector<HTMLInputElement>("[data-busca-de-produto]");
@@ -69,8 +93,9 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
         <div className="flex min-w-0 flex-col">
           {/* No alto da coluna da esquerda, como nos cadastros: voltar, o título e o estado. O painel da direita sobe até o topo. */}
           <div className="superficie-de-trabalho sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 py-3">
-            <VoltarDoDesvio />
-            <h1 className="min-w-0 truncate text-lg font-semibold">{titulo}</h1>
+            {registro ? <BotaoVoltar aoVoltar={registro.aoVoltar} /> : <VoltarDoDesvio />}
+            <h1 className="min-w-0 truncate text-lg font-semibold">{registro?.titulo ?? titulo}</h1>
+            {registro && <span className="flex items-center gap-2">{registro.selos}</span>}
             {alterado && (
               <span className="flex items-center gap-1.5 text-xs text-alerta" aria-live="polite">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-alerta" />
@@ -85,13 +110,14 @@ export function TelaDeLancamento({ titulo, children, lateral, rotuloDoRegistrar,
         {lateral && (
           <PainelLateral titulo="Resumo" semCabecalho recolhida={lateralRecolhida} aoAlternar={() => setLateralRecolhida((r) => !r)}>
             {/* Os blocos do resumo são faixas soltas no painel, separadas por uma linha fina: sem cartões dentro do painel. */}
-            <div className="flex flex-col [&>section:first-child]:pt-0 [&>section:last-child]:border-b-0 [&>section]:border-b [&>section]:border-borda [&>section]:py-6">{lateral}</div>
+            <div className="flex flex-col [&>section:first-child]:pt-0 [&>section:last-child]:border-b-0 [&>section]:border-b [&>section]:border-borda [&>section]:py-6">{lateral}{registro?.blocos}</div>
           </PainelLateral>
         )}
       </div>
 
       <div data-rodape-do-formulario="" className="superficie-de-trabalho sticky bottom-0 z-10 border-t border-borda bg-cartao">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-3 px-6 py-3">
+          {registro?.operacoes}
           {aoCancelar && (
             <Button type="button" variante="fantasma" className="h-11 gap-2 rounded-full px-5 [&_svg]:size-4" onClick={aoCancelar}>
               <IconeFechar />

@@ -127,7 +127,7 @@ describe("Encomendas no menu", () => {
   const encomendas = MODULOS.find((m) => m.id === "encomendas")!;
 
   it("tem a nova encomenda nas operações e a lista nos registros", () => {
-    expect(encomendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["encomendas/encomendas/nova", "encomendas/entregar-encomenda"]);
+    expect(encomendas.frentes?.operacoes?.map((i) => i.id)).toEqual(["encomendas/encomendas/nova", "encomendas/entregar-encomenda", "encomendas/producao"]);
     expect(encomendas.frentes?.registros?.map((i) => i.id)).toEqual(["encomendas/encomendas"]);
   });
 

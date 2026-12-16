@@ -77,14 +77,18 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
     lista.current?.children[ativa]?.scrollIntoView?.({ block: "nearest" });
   }, [ativa, aberta]);
 
-  // Dentro de uma tabela a lista é posicionada pela janela, e acompanha o campo quando algo rola.
+  // Dentro de uma tabela ou de um diálogo, a lista é posicionada pela janela: presa a eles, criaria rolagem em tudo. Ela acompanha o
+  // campo quando algo rola.
   const [onde, setOnde] = useState<React.CSSProperties>();
+  const [emDialogo, setEmDialogo] = useState(false);
+  useLayoutEffect(() => setEmDialogo(!!caixa.current?.closest("dialog:not(.tela)")), [aberta]);
+  const flutua = emTabela || emDialogo;
   useLayoutEffect(() => {
-    if (!emTabela || !aberta) return setOnde(undefined);
+    if (!flutua || !aberta) return setOnde(undefined);
     function medir() {
       const r = caixa.current!.getBoundingClientRect();
       const semEspaco = window.innerHeight - r.bottom < 250 && r.top > window.innerHeight - r.bottom;
-      setOnde({ position: "fixed", left: r.left, minWidth: r.width, ...(semEspaco ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+      setOnde({ position: "fixed", left: r.left, minWidth: r.width, ...(emTabela || compacto ? {} : { width: r.width }), ...(semEspaco ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
     }
     medir();
     window.addEventListener("scroll", medir, true);
@@ -93,7 +97,7 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
       window.removeEventListener("scroll", medir, true);
       window.removeEventListener("resize", medir);
     };
-  }, [emTabela, aberta]);
+  }, [flutua, emTabela, compacto, aberta]);
 
   function abrir() {
     if (desabilitado || aberta) return;
@@ -174,12 +178,12 @@ export function Combobox({ id, valor, aoMudar, opcoes, digitavel = false, soment
           ref={lista}
           id={idLista}
           role="listbox"
-          style={emTabela ? (onde ?? { position: "fixed", top: 0, left: 0, visibility: "hidden" }) : undefined}
+          style={flutua ? (onde ?? { position: "fixed", top: 0, left: 0, visibility: "hidden" }) : undefined}
           className={cn(
             "absolute left-0 z-30 max-h-60 overflow-auto rounded-2xl border border-borda bg-cartao p-1.5 shadow-lg",
             // Compacta: a lista pode ser mais larga que o campo (nomes longos), sem passar de 20rem.
-            emTabela ? "w-max max-w-80" : compacto ? "w-max min-w-full max-w-80" : "right-0",
-            !emTabela && (abrirParaCima ? "bottom-full mb-1" : "top-full mt-1"),
+            emTabela ? "w-max max-w-80" : compacto ? cn("w-max max-w-80", !flutua && "min-w-full") : !flutua && "right-0",
+            !flutua && (abrirParaCima ? "bottom-full mb-1" : "top-full mt-1"),
           )}
         >
           {visiveis.map((o, i) => (
