@@ -34,10 +34,10 @@ public sealed class WhatsappInternoController(
 
     private async Task<IActionResult> ReceberAsync(Guid empresaId, Func<Task<ResultadoDoEvento>> receber)
     {
-        // Sem segredo configurado, a rota nem existe.
+        // Sem configuração não há o que fazer agora. Não pode ser 404: o worker entenderia "número apagado" e descartaria a sessão.
         if (!opcoes.Value.Configurado)
         {
-            return NotFound();
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
         if (!SegredoConfere())

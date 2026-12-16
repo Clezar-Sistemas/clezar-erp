@@ -64,7 +64,7 @@ As fotos dos produtos de exemplo são endereços diretos do picsum.photos (preci
 | **API (hot reload)** | `dotnet watch`: salvou um `.cs`, a API se atualiza sozinha. |
 | **API (debugger)** | Debugger do .NET com breakpoints (sem hot reload). |
 | **Desktop (Electron, hot reload)** | O app com recarga automática; breakpoints no processo principal. O DevTools (⌥⌘I) e o menu "Padrões (exemplo)" só existem em desenvolvimento. Para ver o aviso de nova versão: `CLEZAR_ATUALIZACAO=manual npm run dev` (ou `baixando`, `pronta`). |
-| **Worker do WhatsApp** | O worker do WhatsApp automático (porta 3110), com breakpoints. |
+| **Worker do WhatsApp** | O worker do WhatsApp automático (porta 3110). |
 | **Tudo: API (hot reload) + Desktop** | API, app e worker juntos, com hot reload. |
 | **Tudo: API (debugger) + Desktop** | API, app e worker juntos, com debugger na API. |
 
@@ -78,13 +78,19 @@ As fotos dos produtos de exemplo são endereços diretos do picsum.photos (preci
 - Tinha o container antigo `clezar-dev-db` (porta 5433, de versões anteriores deste passo a passo)? Pode remover: `docker rm -f clezar-dev-db && docker volume rm clezar-dev-pgdata`.
 
 ## WhatsApp automático
-O F5 sobe também o worker Node ([whatsapp-worker/README.md](whatsapp-worker/README.md)): as duas opções **Tudo** incluem a configuração **Worker do WhatsApp**, que roda `scripts/worker-dev.sh` (na primeira vez ele instala as dependências). Para rodar sem o VS Code:
+O worker mora em [outro repositório](https://github.com/CharlesClezar/whatsapp-worker) ([ADR 0031](docs/adr/0031-worker-do-whatsapp-central.md)). Ele é um serviço central, com a versão 2.0.0 ou mais nova. Clone uma vez ao lado deste:
+
+```bash
+gh repo clone CharlesClezar/whatsapp-worker ../whatsapp-worker
+```
+
+O F5 sobe também o worker: as duas opções **Tudo** incluem a configuração **Worker do WhatsApp**, que roda `scripts/worker-dev.sh` (na primeira vez ele instala as dependências). Para rodar sem o VS Code:
 
 ```bash
 scripts/worker-dev.sh
 ```
 
-O script usa o Chrome, Brave ou Chromium instalado (ou o caminho em `CHROMIUM_PATH`). Use **só um número secundário**: as sessões salvas em `whatsapp-worker/dados/` são reabertas a cada F5.
+O script usa o Chrome, Brave ou Chromium instalado (ou o caminho em `CHROMIUM_PATH`). Use **só um número secundário**: as sessões salvas em `../whatsapp-worker/dados/` são reabertas a cada F5. O ERP já vem cadastrado, e o painel de consumo fica em <http://localhost:3110> (chave `admin-de-desenvolvimento`). Sessões da 1.x não valem: desconecte o número e conecte de novo.
 
 ## Fluxo de trabalho
 

@@ -1,11 +1,14 @@
 namespace ClezarERP.Application.Whatsapp.Gateway;
 
 /// <summary>Resultado de falar com o worker: a falha esperada volta como valor, não como exceção.</summary>
-public sealed record ResultadoDoGateway(bool Ok, string? Erro = null)
+public sealed record ResultadoDoGateway(bool Ok, string? Erro = null, bool LimiteAtingido = false)
 {
     public static ResultadoDoGateway Sucesso { get; } = new(true);
 
     public static ResultadoDoGateway Falha(string erro) => new(false, erro);
+
+    /// <summary>O worker recusou pelo limite diário do sistema (429): insistir agora não adianta.</summary>
+    public static ResultadoDoGateway LimiteDiario(string erro) => new(false, erro, LimiteAtingido: true);
 }
 
 /// <summary>O worker que roda o whatsapp-web.js (ADR 0018). Trocável por um fake nos testes.</summary>

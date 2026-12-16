@@ -136,8 +136,13 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Número sem WhatsApp", primeira.GetProperty("erro").GetString());
         Assert.Single(_gateway.Enviadas); // a espera impede reenviar na hora
 
-        await EventoAsync(numero, "falhou", mensagem, "Número sem WhatsApp");
-        await EventoAsync(numero, "falhou", mensagem, "Número sem WhatsApp");
+        for (var i = 0; i < 2; i++)
+        {
+            _relogio.Avancar(TimeSpan.FromMinutes(5));
+            await VarrerAsync();
+            await EventoAsync(numero, "falhou", mensagem, "Número sem WhatsApp");
+        }
+
         var ultima = await MensagemAsync(mensagem);
         Assert.Equal("Falhou", ultima.GetProperty("status").GetString());
         Assert.Equal(3, ultima.GetProperty("tentativas").GetInt32());
@@ -176,6 +181,55 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
         _relogio.Avancar(TimeSpan.FromMinutes(1));
         await VarrerAsync();
         Assert.Equal(mensagem, Assert.Single(_gateway.Enviadas).MensagemId);
+    }
+
+    [Fact]
+    public async Task Limite_diario_adia_a_fila_inteira_sem_gastar_tentativas()
+    {
+        var numero = await NumeroAsync(conectado: false);
+        var mensagens = new List<Guid>();
+        for (var i = 0; i < 12; i++)
+        {
+            mensagens.Add(await EnfileirarAsync(numero, $"m{i}"));
+        }
+
+        _gateway.Cota = 1;
+        await EventoAsync(numero, "pronto", dados: "5511988887777");
+        _relogio.Avancar(TimeSpan.FromMinutes(1));
+        await VarrerAsync();
+
+        Assert.Equal(1, _gateway.Recusadas); // um pedido recusado basta: o resto nem é tentado
+        foreach (var id in mensagens.Skip(1))
+        {
+            var m = await MensagemAsync(id);
+            Assert.Equal("Pendente", m.GetProperty("status").GetString());
+            Assert.Equal(0, m.GetProperty("tentativas").GetInt32());
+        }
+
+        _gateway.Cota = null;
+        _relogio.Avancar(TimeSpan.FromMinutes(15));
+        await VarrerAsync();
+        Assert.Equal(mensagens[1], _gateway.Enviadas[1].MensagemId);
+    }
+
+    [Fact]
+    public async Task Aviso_de_falha_repetido_nao_gasta_outra_tentativa()
+    {
+        var numero = await NumeroAsync();
+        var mensagem = await EnfileirarAsync(numero);
+
+        await EventoAsync(numero, "falhou", mensagem, "Número sem WhatsApp");
+        Assert.Equal(HttpStatusCode.NoContent, (await EventoAsync(numero, "falhou", mensagem, "Número sem WhatsApp")).StatusCode);
+
+        Assert.Equal(1, (await MensagemAsync(mensagem)).GetProperty("tentativas").GetInt32());
+    }
+
+    [Fact]
+    public async Task Aviso_de_mensagem_desconhecida_e_aceito_para_o_worker_nao_apagar_a_sessao()
+    {
+        var numero = await NumeroAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await EventoAsync(numero, "enviada", Guid.NewGuid())).StatusCode);
     }
 
     [Fact]

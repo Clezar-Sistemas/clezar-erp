@@ -3,7 +3,7 @@
 #
 # Uso:
 #   scripts/restaurar-backup.sh db      <arquivo.dump[.enc]>        # recria o banco `clezar` a partir do dump
-#   scripts/restaurar-backup.sh volume  <dados|whatsapp_sessoes> <arquivo.tar.gz[.enc]>
+#   scripts/restaurar-backup.sh volume  dados <arquivo.tar.gz[.enc]>
 # Para arquivos .enc, defina BACKUP_SENHA. Pare a API e o worker antes (no Portainer) e suba depois.
 set -euo pipefail
 
@@ -27,13 +27,13 @@ case "${1:-}" in
     ler "$arquivo" | docker exec -i "$db" pg_restore -U clezar_owner -d clezar --clean --if-exists --no-owner --role=clezar_owner
     ;;
   volume)
-    volume="${2:?informe o volume (dados ou whatsapp_sessoes)}"
+    volume="${2:?informe o volume (dados)}"
     arquivo="${3:?informe o arquivo}"
     confirmar "Isto SUBSTITUI o conteúdo do volume '$volume'."
     ler "$arquivo" | docker run --rm -i -v "${projeto}_${volume}:/destino" alpine sh -c 'rm -rf /destino/* /destino/.[!.]* 2>/dev/null; tar -C /destino -xzf -'
     ;;
   *)
-    echo "Uso: $0 db <dump> | volume <dados|whatsapp_sessoes> <tar.gz>" >&2
+    echo "Uso: $0 db <dump> | volume dados <tar.gz>" >&2
     exit 1
     ;;
 esac

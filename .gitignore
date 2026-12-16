@@ -22,7 +22,6 @@ out/
 
 
 # Worker do WhatsApp: sessões salvas (equivalem a estar logado na conta) e saída do build
-/whatsapp-worker/dados/
 
 # Backup: configuração com a senha e os próprios arquivos
 backup.env

@@ -37,8 +37,7 @@ jobs:
           dotnet list package --vulnerable --include-transitive 2>&1 | tee vuln.txt
           ! grep -q "has the following vulnerable packages" vuln.txt
 
-  # Pacotes de produção do npm. O desktop não tem nada hoje, então qualquer "alto" quebra o job. O worker herda alertas "altos" sem correção
-  # da cadeia whatsapp-web.js > puppeteer (ver o README do worker): só "crítico" bloqueia, e o relatório completo aparece no log.
+  # Pacotes de produção do npm. O desktop não tem nada hoje, então qualquer "alto" quebra o job.
   npm-audit:
     if: github.base_ref != 'develop'
     runs-on: ubuntu-latest
@@ -50,12 +49,6 @@ jobs:
       - name: desktop (bloqueia em alto)
         working-directory: desktop
         run: npm audit --omit=dev --audit-level=high
-      - name: whatsapp-worker (relatório completo)
-        working-directory: whatsapp-worker
-        run: npm audit --omit=dev || true
-      - name: whatsapp-worker (bloqueia em crítico)
-        working-directory: whatsapp-worker
-        run: npm audit --omit=dev --audit-level=critical
 
   # Constrói as imagens de produção e olha o sistema operacional e os pacotes delas. Só falhas CRÍTICAS com correção publicada bloqueiam:
   # o resto aparece no log sem travar o merge (a imagem base é atualizada pelo Dependabot).
@@ -66,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        imagem: [backend, whatsapp-worker]
+        imagem: [backend]
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t clezar-${{ matrix.imagem }}:ci ${{ matrix.imagem }}

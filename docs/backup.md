@@ -6,7 +6,7 @@ O que precisa de cópia (tudo no mini PC de produção, `infra/compose.yaml`):
 |---|---|---|
 | Banco `clezar` | volume `pgdata` | perde todos os dados do negócio |
 | Chaves de proteção e lista de bancos | volume `dados` | os segredos das integrações (inclusive o R2) viram "não preenchidos" |
-| Sessões do WhatsApp | volume `whatsapp_sessoes` | é preciso ler o QR de novo em cada número (equivalem a estar logado: trate como segredo) |
+| Cadastro e sessões do WhatsApp | stack do worker (não é do ERP) | ver o [whatsapp-worker](https://github.com/CharlesClezar/whatsapp-worker) |
 | Variáveis da stack | Portainer | senhas do banco e `JWT_KEY` (guarde num cofre de senhas, não junto do backup) |
 
 ## Backup automático antes de cada atualização
