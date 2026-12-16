@@ -36,31 +36,31 @@ function recusa(status: number, corpo: CorpoDeErro): Extract<ResultadoDoSalvar, 
 
 const chaveDeIdempotencia = () => ({ "Idempotency-Key": crypto.randomUUID() });
 
-export const carregarContasAReceber = carregarDoServidor<ContaAReceber>((query) => clienteApi().GET("/api/contas-a-receber", { params: { query } }));
-export const carregarContasAPagar = carregarDoServidor<ContaAPagar>((query) => clienteApi().GET("/api/contas-a-pagar", { params: { query } }));
+export const carregarContasAReceber = carregarDoServidor<ContaAReceber>((query) => clienteApi().GET("/api/financeiro/contas-a-receber", { params: { query } }));
+export const carregarContasAPagar = carregarDoServidor<ContaAPagar>((query) => clienteApi().GET("/api/financeiro/contas-a-pagar", { params: { query } }));
 
 /** Lança o título; se for parcelado, devolve um por parcela. */
 export async function lancarContaAReceber(pedido: PedidoDeContaAReceber): Promise<ResultadoDoTitulo<ContaAReceber[]>> {
-  const { data, error, response } = await clienteApi().POST("/api/contas-a-receber", { body: pedido, headers: chaveDeIdempotencia() });
+  const { data, error, response } = await clienteApi().POST("/api/financeiro/contas-a-receber", { body: pedido, headers: chaveDeIdempotencia() });
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
 export async function lancarContaAPagar(pedido: PedidoDeContaAPagar): Promise<ResultadoDoTitulo<ContaAPagar[]>> {
-  const { data, error, response } = await clienteApi().POST("/api/contas-a-pagar", { body: pedido, headers: chaveDeIdempotencia() });
+  const { data, error, response } = await clienteApi().POST("/api/financeiro/contas-a-pagar", { body: pedido, headers: chaveDeIdempotencia() });
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
 /** As baixas já feitas no título, da mais antiga para a mais nova. Nulo se não foi possível carregar. */
 export async function carregarBaixas(lado: LadoDoTitulo, id: string): Promise<Baixa[] | null> {
   const caminho = { params: { path: { id } } };
-  const { data } = lado === "receber" ? await clienteApi().GET("/api/contas-a-receber/{id}/baixas", caminho) : await clienteApi().GET("/api/contas-a-pagar/{id}/baixas", caminho);
+  const { data } = lado === "receber" ? await clienteApi().GET("/api/financeiro/contas-a-receber/{id}/baixas", caminho) : await clienteApi().GET("/api/financeiro/contas-a-pagar/{id}/baixas", caminho);
   return data ?? null;
 }
 
 /** Recebe ou paga (total ou parcial) e lança no extrato da conta. Devolve o título com o saldo novo. */
 export async function baixarTitulo(lado: LadoDoTitulo, id: string, pedido: PedidoDeBaixa): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {
   const opcoes = { params: { path: { id } }, body: pedido, headers: chaveDeIdempotencia() };
-  const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/baixas", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/baixas", opcoes);
+  const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/financeiro/contas-a-receber/{id}/baixas", opcoes) : await clienteApi().POST("/api/financeiro/contas-a-pagar/{id}/baixas", opcoes);
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
@@ -68,7 +68,7 @@ export async function baixarTitulo(lado: LadoDoTitulo, id: string, pedido: Pedid
 export async function estornarBaixa(lado: LadoDoTitulo, id: string, baixaId: string, motivo: string): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {
   const opcoes = { params: { path: { id, baixaId } }, body: { motivo, data: null }, headers: chaveDeIdempotencia() };
   const { data, error, response } =
-    lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/baixas/{baixaId}/estornar", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/baixas/{baixaId}/estornar", opcoes);
+    lado === "receber" ? await clienteApi().POST("/api/financeiro/contas-a-receber/{id}/baixas/{baixaId}/estornar", opcoes) : await clienteApi().POST("/api/financeiro/contas-a-pagar/{id}/baixas/{baixaId}/estornar", opcoes);
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
@@ -76,13 +76,13 @@ export async function estornarBaixa(lado: LadoDoTitulo, id: string, baixaId: str
 export async function carregarTotais(lado: LadoDoTitulo, params: ParamsGrid, sinal?: AbortSignal): Promise<TotaisDeTitulos | null> {
   const { pagina: _pagina, tamanho: _tamanho, ordenar: _ordenar, ...consulta } = paraConsulta(params);
   const opcoes = { params: { query: consulta }, signal: sinal };
-  const { data } = lado === "receber" ? await clienteApi().GET("/api/contas-a-receber/totais", opcoes) : await clienteApi().GET("/api/contas-a-pagar/totais", opcoes);
+  const { data } = lado === "receber" ? await clienteApi().GET("/api/financeiro/contas-a-receber/totais", opcoes) : await clienteApi().GET("/api/financeiro/contas-a-pagar/totais", opcoes);
   return data ?? null;
 }
 
 export async function cancelarTitulo(lado: LadoDoTitulo, id: string): Promise<ResultadoDoTitulo<ContaAReceber | ContaAPagar>> {
   const opcoes = { params: { path: { id } } };
-  const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/contas-a-receber/{id}/cancelar", opcoes) : await clienteApi().POST("/api/contas-a-pagar/{id}/cancelar", opcoes);
+  const { data, error, response } = lado === "receber" ? await clienteApi().POST("/api/financeiro/contas-a-receber/{id}/cancelar", opcoes) : await clienteApi().POST("/api/financeiro/contas-a-pagar/{id}/cancelar", opcoes);
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }
 
@@ -94,13 +94,13 @@ export interface OpcaoDePessoa {
 }
 
 // Os seletores do formulário de título leem as listas direto da API: o financeiro não importa de outras features (Pessoas, Compras).
-export const carregarClientesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/clientes", { params: { query } }));
-export const carregarRevendedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/revendedores", { params: { query } }));
-export const carregarFornecedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/fornecedores", { params: { query } }));
-export const carregarCondicoesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/condicoes-de-pagamento", { params: { query } }));
+export const carregarClientesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/financeiro/clientes", { params: { query } }));
+export const carregarRevendedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/financeiro/revendedores", { params: { query } }));
+export const carregarFornecedoresParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/financeiro/fornecedores", { params: { query } }));
+export const carregarCondicoesParaTitulo = carregarDoServidor<OpcaoDePessoa>((query) => clienteApi().GET("/api/financeiro/condicoes-de-pagamento", { params: { query } }));
 
 /** Troca títulos a receber por outros (ver a substituição financeira no ADR 0010). */
 export async function substituirTitulos(pedido: PedidoDeSubstituicao): Promise<ResultadoDoTitulo<Substituicao>> {
-  const { data, error, response } = await clienteApi().POST("/api/contas-a-receber/substituicoes", { body: pedido, headers: chaveDeIdempotencia() });
+  const { data, error, response } = await clienteApi().POST("/api/financeiro/contas-a-receber/substituicoes", { body: pedido, headers: chaveDeIdempotencia() });
   return data ? { ok: true, registro: data } : recusa(response.status, error as CorpoDeErro);
 }

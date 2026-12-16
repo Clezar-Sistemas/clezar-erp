@@ -165,6 +165,7 @@ function registrarCanais(restauracao: Promise<unknown>): void {
   canal("sessao:selecionar-empresa", (id: unknown) => sessao.selecionarEmpresa(String(id)));
   canal("sessao:trocar-senha", (atual: unknown, nova: unknown) => sessao.trocarSenha(String(atual), String(nova)));
   canal("sessao:sair", () => sessao.sair());
+  canal("sessao:recarregar", () => sessao.recarregar());
   canal("api:requisitar", (req: unknown) => sessao.requisitar(req as RequisicaoApi));
   canal("impressao:salvar-pdf", (nome: unknown) =>
     salvarPdf(String(nome), {

@@ -41,17 +41,17 @@ public sealed class EspelhosDeImpressaoTests(PostgresFixture postgres) : IAsyncL
     [Fact]
     public async Task O_padrao_e_um_so_por_tipo_e_cada_empresa_ve_os_seus()
     {
-        await _ana.PostAsJsonAsync(U("/api/espelhos-de-impressao"), Espelho("A4"));
-        await _ana.PostAsJsonAsync(U("/api/espelhos-de-impressao"), Espelho("Romaneio", "ficha"));
-        var criado = await _ana.PostAsJsonAsync(U("/api/espelhos-de-impressao"), Espelho("Bobina"));
+        await _ana.PostAsJsonAsync(U("/api/impressao/espelhos-de-impressao"), Espelho("A4"));
+        await _ana.PostAsJsonAsync(U("/api/impressao/espelhos-de-impressao"), Espelho("Romaneio", "ficha"));
+        var criado = await _ana.PostAsJsonAsync(U("/api/impressao/espelhos-de-impressao"), Espelho("Bobina"));
 
         Assert.Equal(HttpStatusCode.Created, criado.StatusCode);
-        var vendas = (await CorpoAsync(await _ana.GetAsync(U("/api/espelhos-de-impressao?filtro=tipo:venda")))).GetProperty("itens").EnumerateArray()
+        var vendas = (await CorpoAsync(await _ana.GetAsync(U("/api/impressao/espelhos-de-impressao?filtro=tipo:venda")))).GetProperty("itens").EnumerateArray()
             .Select(e => (e.GetProperty("nome").GetString(), e.GetProperty("padrao").GetBoolean())).ToList();
         Assert.Equal([("A4", false), ("Bobina", true)], vendas);
-        var fichas = (await CorpoAsync(await _ana.GetAsync(U("/api/espelhos-de-impressao?filtro=tipo:ficha")))).GetProperty("itens");
+        var fichas = (await CorpoAsync(await _ana.GetAsync(U("/api/impressao/espelhos-de-impressao?filtro=tipo:ficha")))).GetProperty("itens");
         Assert.True(fichas[0].GetProperty("padrao").GetBoolean());
-        Assert.Equal(0, (await CorpoAsync(await _bia.GetAsync(U("/api/espelhos-de-impressao")))).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await CorpoAsync(await _bia.GetAsync(U("/api/impressao/espelhos-de-impressao")))).GetProperty("total").GetInt32());
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public sealed class EspelhosDeImpressaoTests(PostgresFixture postgres) : IAsyncL
     [InlineData("venda", "[1]")]
     public async Task Recusa_tipo_desconhecido_e_configuracao_que_nao_e_objeto(string tipo, string configuracao)
     {
-        var r = await _ana.PostAsJsonAsync(U("/api/espelhos-de-impressao"), Espelho("X", tipo, false, configuracao));
+        var r = await _ana.PostAsJsonAsync(U("/api/impressao/espelhos-de-impressao"), Espelho("X", tipo, false, configuracao));
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }

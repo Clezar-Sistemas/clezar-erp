@@ -52,7 +52,8 @@ export function modeloDoMenu(nome: string, desenvolvimento: boolean): MenuItemCo
       submenu: [
         { role: "minimize", label: "Minimizar" },
         { role: "zoom", label: "Ampliar" },
-        { role: "close", label: "Fechar" },
+        // Sem o Cmd+W da janela: no app ele fecha a aba (atalho que a pessoa pode trocar); a janela fecha no botão vermelho.
+        { role: "close", label: "Fechar", registerAccelerator: false },
         separador,
         { role: "front", label: "Trazer Tudo para a Frente" },
       ],

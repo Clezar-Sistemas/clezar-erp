@@ -75,8 +75,8 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
-    [InlineData("fornecedores")]
+    [InlineData("fichas/revendedores")]
+    [InlineData("compras/fornecedores")]
     public async Task Cria_normaliza_valida_e_atualiza_com_a_versao_certa(string rota)
     {
         var r = await _ana.PostAsJsonAsync(U($"/api/{rota}"), Dados("Cadastro Um", documento: "529.982.247-25", telefone: "(41) 99999-8888"));
@@ -105,8 +105,8 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
-    [InlineData("fornecedores")]
+    [InlineData("fichas/revendedores")]
+    [InlineData("compras/fornecedores")]
     public async Task Documento_e_unico_por_empresa_e_a_outra_empresa_aceita(string rota)
     {
         await CriarAsync(_ana, rota, Dados("Primeiro", documento: "52998224725"));
@@ -121,8 +121,8 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
-    [InlineData("fornecedores")]
+    [InlineData("fichas/revendedores")]
+    [InlineData("compras/fornecedores")]
     public async Task Desativar_reativar_busca_e_ordem_padrao_da_lista(string rota)
     {
         var marca = $"Zeta{Guid.NewGuid():N}"[..10];
@@ -142,8 +142,8 @@ public sealed class CadastrosDePessoaTests(PostgresFixture postgres) : IAsyncLif
     }
 
     [Theory]
-    [InlineData("revendedores")]
-    [InlineData("fornecedores")]
+    [InlineData("fichas/revendedores")]
+    [InlineData("compras/fornecedores")]
     public async Task Uma_empresa_nao_ve_nem_altera_o_cadastro_da_outra_e_sem_empresa_o_acesso_e_negado(string rota)
     {
         var marca = $"Sigilo{Guid.NewGuid():N}"[..10];

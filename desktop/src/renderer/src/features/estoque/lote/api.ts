@@ -20,17 +20,17 @@ function responder<T>(data: T | undefined, error: unknown, padrao: string): Resp
 
 /** Lê o arquivo no servidor: devolve as linhas como estão, sem julgar os valores. O 400 (arquivo ilegível, cabeçalho) traz o motivo. */
 export async function lerPlanilha(nomeDoArquivo: string, dadosBase64: string): Promise<Resposta<LinhaDaImportacao[]>> {
-  const { data, error } = await clienteApi().POST("/api/produtos/importacao/leitura", { body: { nomeDoArquivo, dadosBase64 } });
+  const { data, error } = await clienteApi().POST("/api/estoque/produtos/importacao/leitura", { body: { nomeDoArquivo, dadosBase64 } });
   return responder(data?.linhas, error, "Não foi possível ler a planilha.");
 }
 
 /** Com `apenasValidar`, o servidor confere tudo e não grava nada; sem ele, grava se não houver nenhum erro. */
 export async function enviarLinhas(linhas: LinhaDaImportacao[], apenasValidar: boolean, criarCadastros: boolean): Promise<Resposta<ResultadoDaImportacao>> {
-  const { data, error } = await clienteApi().POST("/api/produtos/importacao", { body: { linhas, apenasValidar, criarCadastros } });
+  const { data, error } = await clienteApi().POST("/api/estoque/produtos/importacao", { body: { linhas, apenasValidar, criarCadastros } });
   return responder(data, error, "Não foi possível conferir os produtos.");
 }
 
 export async function carregarOpcoes(): Promise<Resposta<OpcoesDaImportacao>> {
-  const { data, error } = await clienteApi().GET("/api/produtos/importacao/opcoes");
+  const { data, error } = await clienteApi().GET("/api/estoque/produtos/importacao/opcoes");
   return responder(data, error, "Não foi possível carregar os cadastros.");
 }

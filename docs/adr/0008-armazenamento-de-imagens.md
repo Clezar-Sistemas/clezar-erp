@@ -17,6 +17,7 @@ Fotos de produto ficam no **Cloudflare R2**, não no mini PC (pouco armazenament
 - Credenciais do R2 só por configuração/segredo, nunca no repositório. Também podem ser cadastradas na Administração (integração Cloudflare R2, ADR 0011), cifradas no banco; fora do desenvolvimento, a integração ativa tem prioridade sobre `Armazenamento:Provedor`.
 - Cada Produto tem **uma foto principal e até 9 extras (10 no total)**.
 - Cada Empresa pode ter **uma logo** (PNG, JPEG ou WebP, até 512 KB), enviada pela Administração no próprio pedido de cadastro. Chave `empresa_id/logo-….`; o endereço vai na sessão (`EmpresaResumo.LogoUrl`) e aparece no Início da barra lateral. Troca de logo vale para o usuário na próxima renovação da sessão. A empresa também guarda uma cor (`#rrggbb`, opcional), que vai pelo mesmo caminho.
+- **Foto de pessoa**: o **usuário** (a própria, em "Minha conta") e o **cliente** podem ter uma foto (JPEG, PNG ou WebP, até 1 MB; o desktop a reduz a 512 px). Chave `empresa_id/foto-….` no cliente e `usuarios/{id}/foto-….` no usuário, que não é de empresa nenhuma. A do cliente vai no próprio pedido do cadastro, como a logo; a do usuário tem rota própria (`/api/conta/foto`) e chega na sessão.
 - O desktop redimensiona e comprime a foto antes do envio (máx. ~1600 px), para reduzir custo e tempo de upload.
 
 ## Consequências

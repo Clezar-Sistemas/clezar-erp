@@ -25,7 +25,7 @@ public sealed class EdicaoDeEncomendaService(
 
         var hoje = RelogioDoBrasil.Hoje(relogio);
         var pedido = new EncomendaRequest(dados.ClienteId, dados.DataDoPedido, dados.PrevisaoDeEntrega, dados.Itens, [], null, dados.Observacao);
-        if (EncomendaService.ValidarPedido(pedido, hoje) is { } invalido)
+        if (ValidacaoDaEncomenda.Pedido(pedido, hoje) is { } invalido)
         {
             return ResultadoDeEncomenda.Invalido<EncomendaDto>(invalido.Campo, invalido.Mensagem);
         }

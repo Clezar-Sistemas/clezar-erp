@@ -101,7 +101,8 @@ export function BlocoLateral({ titulo, icone, children, iniciaAberto = true, fix
       </h2>
       {/* Abre e fecha deslizando: a altura anima de 0 a 1fr; fechado, o conteúdo fica fora do foco e da leitura (inert). */}
       <div inert={!aberto} aria-hidden={!aberto} className={cn("grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-out motion-reduce:transition-none", aberto ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0")}>
-        <div className={cn("min-h-0", aberto && assentado ? "overflow-visible" : "overflow-hidden")}>{children}</div>
+        {/* `min-w-0`: sem isto um texto longo alarga a coluna da grade e o conteúdo vaza do painel. */}
+        <div className={cn("min-h-0 min-w-0", aberto && assentado ? "overflow-visible" : "overflow-hidden")}>{children}</div>
       </div>
     </section>
   );

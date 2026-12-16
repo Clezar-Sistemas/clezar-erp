@@ -1,6 +1,4 @@
-using System.Linq.Expressions;
 using ClezarERP.Application.Comum.Abstractions;
-using ClezarERP.Application.Comum.Listagem;
 using ClezarERP.Application.Encomendas.Registros;
 using ClezarERP.Application.Estoque.Imagens;
 using ClezarERP.Application.Estoque.Movimentacoes;
@@ -13,7 +11,6 @@ using ClezarERP.Domain.Entities.Financeiro;
 using ClezarERP.Domain.Entities.Vendas;
 using ClezarERP.Domain.Numeracao;
 using ClezarERP.Infra.Data;
-using ClezarERP.Infra.Listagem;
 using ClezarERP.Infra.Services.Comum;
 using ClezarERP.Infra.Services.Estoque;
 using ClezarERP.Infra.Services.Financeiro;
@@ -39,91 +36,6 @@ public sealed class EncomendaService(
     TimeProvider relogio) : IEncomendaService
 {
     private DateOnly Hoje => RelogioDoBrasil.Hoje(relogio);
-
-    private static MapaDeListagem<Encomenda> CriarMapa(DateOnly hoje, DateOnly limiteDoAlerta) => new MapaDeListagem<Encomenda>(e => e.Id)
-        .Busca(e => e.Cliente.Nome)
-        .Ordenavel("previsao", e => e.PrevisaoDeEntrega, padrao: true)
-        .Ordenavel("numero", e => e.Numero)
-        .Ordenavel("pedido", e => e.DataDoPedido)
-        .Ordenavel("cliente", e => e.Cliente.Nome)
-        .Ordenavel("status", e => e.Status)
-        .FiltroIgual("status", e => e.Status, texto => (Enum.TryParse<StatusDaEncomenda>(texto, true, out var status), status))
-        .FiltroIgual("clienteId", e => e.ClienteId, texto => (Guid.TryParse(texto, out var id), id))
-        .Filtro("prazo", texto => texto.Trim().ToLowerInvariant() switch
-        {
-            "atrasada" => e => (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega < hoje,
-            "proxima" => e => (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega >= hoje && e.PrevisaoDeEntrega <= limiteDoAlerta,
-            _ => throw new ListagemInvalidaException("filtro.prazo", "O prazo é 'atrasada' ou 'proxima'."),
-        })
-        .Filtro("previsao", texto =>
-        {
-            var (de, ate) = PeriodoDeDatas.Ler("previsao", texto);
-            return e => (de == null || e.PrevisaoDeEntrega >= de) && (ate == null || e.PrevisaoDeEntrega <= ate);
-        });
-
-    public async Task<PaginaDeResultado<EncomendaResumoDto>> ListarAsync(ParametrosDeListagem parametros, CancellationToken ct)
-    {
-        var hoje = Hoje;
-        var limite = hoje.AddDays((await configuracao.ObterAsync(ct)).DiasDeAlertaDeEncomenda);
-        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Encomendas.AsNoTracking(), parametros, TipoDeNumeracao.Encomenda, ct);
-        var pagina = await origem.ListarAsync(
-            CriarMapa(hoje, limite),
-            ajustados,
-            Resumo(hoje, limite),
-            ct);
-
-        return new PaginaDeResultado<EncomendaResumoDto>([.. pagina.Itens.Select(e => e with { Referencia = Referenciar(e.Numero) })], pagina.Total);
-    }
-
-    public async Task<IReadOnlyList<EncomendaResumoDto>> EmAndamentoDoClienteAsync(Guid clienteId, CancellationToken ct)
-    {
-        var hoje = Hoje;
-        var limite = hoje.AddDays((await configuracao.ObterAsync(ct)).DiasDeAlertaDeEncomenda);
-        var encomendas = await db.Encomendas.AsNoTracking()
-            .Where(e => e.ClienteId == clienteId
-                && (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta))
-            .OrderBy(e => e.PrevisaoDeEntrega)
-            .Take(20)
-            .Select(Resumo(hoje, limite))
-            .ToListAsync(ct);
-
-        return [.. encomendas.Select(e => e with { Referencia = Referenciar(e.Numero) })];
-    }
-
-    private static Expression<Func<Encomenda, EncomendaResumoDto>> Resumo(DateOnly hoje, DateOnly limite) =>
-        e => new EncomendaResumoDto(
-            e.Id,
-            e.Numero,
-            "",
-            e.DataDoPedido,
-            e.PrevisaoDeEntrega,
-            e.ClienteId,
-            e.Cliente.Nome,
-            e.Status,
-            (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega < hoje ? SituacaoDoPrazo.Atrasada
-                : (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega <= limite ? SituacaoDoPrazo.Proxima
-                : SituacaoDoPrazo.NoPrazo,
-            e.Itens.Sum(i => i.Solicitada),
-            e.Itens.Sum(i => i.Fabricada),
-            e.Itens.Sum(i => i.Entregue),
-            e.Itens.Sum(i => i.Solicitada * i.PrecoUnitario),
-            e.ProducaoIniciadaEm,
-            e.HoraDeEntrega);
-
-    public async Task<TotaisDeEncomendasDto> TotaisAsync(ParametrosDeListagem parametros, CancellationToken ct)
-    {
-        var hoje = Hoje;
-        var limite = hoje.AddDays((await configuracao.ObterAsync(ct)).DiasDeAlertaDeEncomenda);
-        var (origem, ajustados) = await BuscaPorNumero.AplicarAsync(db.Encomendas.AsNoTracking(), parametros, TipoDeNumeracao.Encomenda, ct);
-        var emAndamento = origem.Filtrar(CriarMapa(hoje, limite), ajustados).Where(e => e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta);
-
-        return new TotaisDeEncomendasDto(
-            await emAndamento.CountAsync(ct),
-            await emAndamento.CountAsync(e => e.PrevisaoDeEntrega < hoje, ct),
-            await emAndamento.CountAsync(e => e.PrevisaoDeEntrega >= hoje && e.PrevisaoDeEntrega <= limite, ct),
-            await emAndamento.SumAsync(e => (int?)e.Itens.Sum(i => i.Solicitada - i.Entregue), ct) ?? 0,
-            await emAndamento.SumAsync(e => (decimal?)e.Itens.Sum(i => (i.Solicitada - i.Entregue) * i.PrecoUnitario), ct) ?? 0m);
-    }
 
     public async Task<ResultadoDeEncomenda<EncomendaDto>> ObterAsync(Guid id, CancellationToken ct)
     {
@@ -154,7 +66,7 @@ public sealed class EncomendaService(
         var config = await configuracao.ObterAsync(ct);
         var hoje = Hoje;
         var limite = hoje.AddDays(config.DiasDeAlertaDeEncomenda);
-        var referencia = Referenciar(encomenda.Numero);
+        var referencia = ApresentacaoDaEncomenda.Referenciar(encomenda.Numero);
         var modelo = encomenda.Status == StatusDaEncomenda.Pronta ? config.MensagemDeEncomendaConcluida : config.MensagemDeEncomendaParcial;
 
         return ResultadoDeEncomenda.Ok(new EncomendaDto(
@@ -167,7 +79,7 @@ public sealed class EncomendaService(
             encomenda.Cliente.Nome,
             encomenda.Cliente.Telefone,
             encomenda.Status,
-            Prazo(encomenda.Status, encomenda.PrevisaoDeEntrega, hoje, limite),
+            ApresentacaoDaEncomenda.Prazo(encomenda.Status, encomenda.PrevisaoDeEntrega, hoje, limite),
             encomenda.Observacao,
             encomenda.ProducaoIniciadaEm,
             encomenda.CanceladaEm,
@@ -186,7 +98,7 @@ public sealed class EncomendaService(
     {
         ArgumentNullException.ThrowIfNull(dados);
 
-        if (ValidarPedido(dados, Hoje) is { } invalido)
+        if (ValidacaoDaEncomenda.Pedido(dados, Hoje) is { } invalido)
         {
             return ResultadoDeEncomenda.Invalido<EncomendaDto>(invalido.Campo, invalido.Mensagem);
         }
@@ -259,7 +171,7 @@ public sealed class EncomendaService(
         }
 
         encomenda.Numero = await numeracao.ProximoNumeroAsync(TipoDeNumeracao.Encomenda, ct);
-        var descricao = $"Encomenda {Referenciar(encomenda.Numero)}";
+        var descricao = $"Encomenda {ApresentacaoDaEncomenda.Referenciar(encomenda.Numero)}";
 
         for (var i = 0; i < dados.Pagamentos.Count; i++)
         {
@@ -397,7 +309,7 @@ public sealed class EncomendaService(
     {
         ArgumentNullException.ThrowIfNull(dados);
 
-        if (ValidarEntrega(dados, Hoje) is { } invalida)
+        if (ValidacaoDaEncomenda.Entrega(dados, Hoje) is { } invalida)
         {
             return ResultadoDeEncomenda.Invalido<ResultadoDaEntregaDto>(invalida.Campo, invalida.Mensagem);
         }
@@ -417,7 +329,7 @@ public sealed class EncomendaService(
             // (ClienteId) e o que cada um já pagou de sinal passa junto, sem ser cobrado de novo.
             if (item.Encomenda.Status is StatusDaEncomenda.Cancelada or StatusDaEncomenda.Entregue)
             {
-                return ResultadoDeEncomenda.NaoPermitido<ResultadoDaEntregaDto>($"A encomenda {Referenciar(item.Encomenda.Numero)} está {(item.Encomenda.Status == StatusDaEncomenda.Cancelada ? "cancelada" : "toda entregue")}.");
+                return ResultadoDeEncomenda.NaoPermitido<ResultadoDaEntregaDto>($"A encomenda {ApresentacaoDaEncomenda.Referenciar(item.Encomenda.Numero)} está {(item.Encomenda.Status == StatusDaEncomenda.Cancelada ? "cancelada" : "toda entregue")}.");
             }
 
             if (pedido.Quantidade > item.Disponivel)
@@ -570,7 +482,7 @@ public sealed class EncomendaService(
                 [.. produzidos.Select(i => new MovimentoDeSku(i.SkuId!.Value, TipoDeMovimentacao.Entrada, i.Fabricada))],
                 Encomenda.OrigemDosTitulos,
                 id,
-                $"Cancelamento da encomenda {Referenciar(existente.Numero)}: peças fabricadas viram estoque",
+                $"Cancelamento da encomenda {ApresentacaoDaEncomenda.Referenciar(existente.Numero)}: peças fabricadas viram estoque",
                 ExigenciaDeSaldo.Nenhuma,
                 ct);
             if (!entrada.Sucesso)
@@ -652,149 +564,4 @@ public sealed class EncomendaService(
 
     private static ResultadoDeEncomenda<T> Recusar<T>(RecusaDoRecebimento recusa) =>
         recusa.Falha == FalhaDeTitulo.Invalido ? ResultadoDeEncomenda.Invalido<T>(recusa.Campo!, recusa.Mensagem) : ResultadoDeEncomenda.NaoPermitido<T>(recusa.Mensagem);
-
-    private static SituacaoDoPrazo Prazo(StatusDaEncomenda status, DateOnly previsao, DateOnly hoje, DateOnly limite) =>
-        status is not (StatusDaEncomenda.Aberta or StatusDaEncomenda.EmProducao or StatusDaEncomenda.Pronta) ? SituacaoDoPrazo.NoPrazo
-        : previsao < hoje ? SituacaoDoPrazo.Atrasada
-        : previsao <= limite ? SituacaoDoPrazo.Proxima
-        : SituacaoDoPrazo.NoPrazo;
-
-    internal static (string Campo, string Mensagem)? ValidarPedido(EncomendaRequest dados, DateOnly hoje)
-    {
-        if (dados.ClienteId == Guid.Empty)
-        {
-            return ("clienteId", "Escolha o cliente.");
-        }
-
-        if (dados.DataDoPedido > hoje)
-        {
-            return ("dataDoPedido", "A data do pedido não pode ser no futuro.");
-        }
-
-        if (dados.PrevisaoDeEntrega < dados.DataDoPedido)
-        {
-            return ("previsaoDeEntrega", "A previsão de entrega não pode ser antes do pedido.");
-        }
-
-        if (dados.Observacao is { Length: > 1000 })
-        {
-            return ("observacao", "A observação tem no máximo 1000 letras.");
-        }
-
-        if (dados.Itens is not { Count: > 0 })
-        {
-            return ("itens", "Informe ao menos um item.");
-        }
-
-        if (dados.Itens.Count > 200)
-        {
-            return ("itens", "A encomenda aceita no máximo 200 itens.");
-        }
-
-        for (var i = 0; i < dados.Itens.Count; i++)
-        {
-            var item = dados.Itens[i];
-            if (ValidacaoDoItem.Conferir(item, i) is { } recusado)
-            {
-                return recusado;
-            }
-
-            if (item.Quantidade is < 1 or > 99_999)
-            {
-                return ($"itens[{i}].quantidade", "A quantidade vai de 1 a 99999.");
-            }
-
-            if (item.PrecoUnitario is { } preco && (preco < 0 || preco > 999_999m || preco != decimal.Round(preco, 2)))
-            {
-                return ($"itens[{i}].precoUnitario", "O preço não pode ser negativo e tem no máximo 2 casas.");
-            }
-        }
-
-        return ValidarPagamentos(dados.Pagamentos);
-    }
-
-    private static (string Campo, string Mensagem)? ValidarEntrega(EntregaRequest dados, DateOnly hoje)
-    {
-        if (dados.ClienteId == Guid.Empty)
-        {
-            return ("clienteId", "Escolha o cliente.");
-        }
-
-        if (dados.Data > hoje)
-        {
-            return ("data", "A data da entrega não pode ser no futuro.");
-        }
-
-        if (dados.Itens is null || dados.ItensDeEstoque is null)
-        {
-            return ("itens", "Informe o que está sendo entregue.");
-        }
-
-        if (dados.Itens.Count + dados.ItensDeEstoque.Count == 0)
-        {
-            return ("itens", "Informe ao menos um item.");
-        }
-
-        if (dados.Itens.Select(i => i.ItemDeEncomendaId).Distinct().Count() != dados.Itens.Count || dados.Itens.Any(i => i.ItemDeEncomendaId == Guid.Empty || i.Quantidade is < 1 or > 99_999))
-        {
-            return ("itens", "Há item repetido, sem encomenda ou com quantidade fora de 1 a 99999.");
-        }
-
-        for (var i = 0; i < dados.ItensDeEstoque.Count; i++)
-        {
-            var item = dados.ItensDeEstoque[i];
-            if (item.SkuId == Guid.Empty || item.Quantidade is < 1 or > 99_999 || item.Desconto < 0 || item.PrecoUnitario is < 0)
-            {
-                return ($"itensDeEstoque[{i}]", "Escolha o produto e o tamanho, com quantidade de 1 a 99999 e sem valores negativos.");
-            }
-        }
-
-        if (dados.Desconto < 0 || dados.Desconto != decimal.Round(dados.Desconto, 2))
-        {
-            return ("desconto", "O desconto não pode ser negativo e tem no máximo 2 casas.");
-        }
-
-        if (dados.Observacao is { Length: > 1000 })
-        {
-            return ("observacao", "A observação tem no máximo 1000 letras.");
-        }
-
-        return ValidarPagamentos(dados.Pagamentos);
-    }
-
-    private static (string Campo, string Mensagem)? ValidarPagamentos(IReadOnlyList<PagamentoDaVendaRequest>? pagamentos)
-    {
-        if (pagamentos is null)
-        {
-            return ("pagamentos", "Informe os pagamentos (pode ser nenhum).");
-        }
-
-        if (pagamentos.Count > 10)
-        {
-            return ("pagamentos", "No máximo 10 pagamentos.");
-        }
-
-        for (var i = 0; i < pagamentos.Count; i++)
-        {
-            var p = pagamentos[i];
-            if (p.MeioDePagamentoId == Guid.Empty)
-            {
-                return ($"pagamentos[{i}].meioDePagamentoId", "Escolha o meio de pagamento.");
-            }
-
-            if (p.Valor <= 0 || p.Valor > 999_999_999m || p.Valor != decimal.Round(p.Valor, 2))
-            {
-                return ($"pagamentos[{i}].valor", "O valor do pagamento deve ser maior que zero, com até 2 casas.");
-            }
-
-            if (p.Parcelas is < 1 or > 24)
-            {
-                return ($"pagamentos[{i}].parcelas", "As parcelas vão de 1 a 24.");
-            }
-        }
-
-        return null;
-    }
-
-    private static string Referenciar(long numero) => Referencia.Formatar(TipoDeNumeracao.Encomenda.PrefixoPadrao(), numero);
 }

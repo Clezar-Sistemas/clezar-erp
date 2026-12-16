@@ -49,9 +49,9 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     private sealed record Referencias(Guid Fornecedor, Guid Condicao, Guid Categoria);
 
     private static async Task<Referencias> ReferenciasAsync(HttpClient c) => new(
-        await CriarAsync(c, "/api/fornecedores", new { nome = Nome("Tecidos") }),
-        await CriarAsync(c, "/api/condicoes-de-pagamento", new { nome = Nome("30/60/90"), numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 }),
-        await CriarAsync(c, "/api/categorias-financeiras", new { nome = Nome("Insumos"), natureza = "Despesa" }));
+        await CriarAsync(c, "/api/compras/fornecedores", new { nome = Nome("Tecidos") }),
+        await CriarAsync(c, "/api/compras/condicoes-de-pagamento", new { nome = Nome("30/60/90"), numeroDeParcelas = 3, primeiroVencimentoEmDias = 30, intervaloEmDias = 30 }),
+        await CriarAsync(c, "/api/financeiro/categorias-financeiras", new { nome = Nome("Insumos"), natureza = "Despesa" }));
 
     /// <summary>125 + 10 de itens, menos 15 de desconto, mais 10 de frete: R$ 130,00.</summary>
     private static object Compra(Referencias r, string data = "2026-11-16", decimal desconto = 15m, decimal frete = 10m, object[]? itens = null, Guid? categoria = null, object? pagarAgora = null) => new
@@ -75,7 +75,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     private static async Task<Guid> ContaAsync(HttpClient c) =>
-        await CriarAsync(c, "/api/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 1000m });
+        await CriarAsync(c, "/api/financeiro/contas-bancarias", new { nome = Nome("Caixa"), tipo = "Caixa", saldoInicial = 1000m });
 
     [Fact]
     public async Task Registrar_calcula_o_total_e_gera_as_parcelas_com_a_origem()
@@ -96,7 +96,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal([43.33m, 43.33m, 43.34m], parcelas.Select(p => p.GetProperty("valor").GetDecimal()));
         Assert.Equal(130m, parcelas.Sum(p => p.GetProperty("valor").GetDecimal()));
 
-        var titulo = await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-pagar/{parcelas[0].GetProperty("id").GetGuid()}")));
+        var titulo = await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-pagar/{parcelas[0].GetProperty("id").GetGuid()}")));
         Assert.Equal("Compra", titulo.GetProperty("origemTipo").GetString());
         Assert.Equal(compra.GetProperty("id").GetGuid(), titulo.GetProperty("origemId").GetGuid());
         Assert.Equal(r.Fornecedor, titulo.GetProperty("fornecedorId").GetGuid());
@@ -145,14 +145,14 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Se_o_financeiro_recusa_nada_e_gravado_e_o_numero_nao_pula()
     {
         var r = await ReferenciasAsync(_ana);
-        var categoriaDeReceita = await CriarAsync(_ana, "/api/categorias-financeiras", new { nome = Nome("Vendas"), natureza = "Receita" });
+        var categoriaDeReceita = await CriarAsync(_ana, "/api/financeiro/categorias-financeiras", new { nome = Nome("Vendas"), natureza = "Receita" });
 
         var recusada = await _ana.PostAsJsonAsync(U("/api/compras"), Compra(r, categoria: categoriaDeReceita));
 
         Assert.Equal(HttpStatusCode.BadRequest, recusada.StatusCode);
         Assert.Contains("categoriaFinanceiraId", await recusada.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/compras")))).GetProperty("total").GetInt32());
-        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/contas-a-pagar")))).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/financeiro/contas-a-pagar")))).GetProperty("total").GetInt32());
 
         var valida = await RegistrarAsync(_ana, Compra(r));
         Assert.Equal("CMP-000001", valida.GetProperty("referencia").GetString());
@@ -209,7 +209,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
         var id = compra.GetProperty("id").GetGuid();
         var primeira = compra.GetProperty("parcelas")[0].GetProperty("id").GetGuid();
 
-        var baixa = await _ana.PostAsJsonAsync(U($"/api/contas-a-pagar/{primeira}/baixas"), new { data = "2026-11-16", valor = 43.33m, juros = 0m, multa = 0m, desconto = 0m, contaBancariaId = conta });
+        var baixa = await _ana.PostAsJsonAsync(U($"/api/financeiro/contas-a-pagar/{primeira}/baixas"), new { data = "2026-11-16", valor = 43.33m, juros = 0m, multa = 0m, desconto = 0m, contaBancariaId = conta });
         Assert.Equal(HttpStatusCode.OK, baixa.StatusCode);
 
         var recusada = await _ana.PostAsJsonAsync(U($"/api/compras/{id}/cancelar"), new { motivo = "Erro de digitação" });
@@ -220,8 +220,8 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("Registrada", atual.GetProperty("status").GetString());
         Assert.DoesNotContain(atual.GetProperty("parcelas").EnumerateArray(), p => p.GetProperty("status").GetString() == "Cancelado");
 
-        var baixaId = (await CorpoAsync(await _ana.GetAsync(U($"/api/contas-a-pagar/{primeira}/baixas"))))[0].GetProperty("id").GetGuid();
-        var estorno = await _ana.PostAsJsonAsync(U($"/api/contas-a-pagar/{primeira}/baixas/{baixaId}/estornar"), new { motivo = "Baixa errada" });
+        var baixaId = (await CorpoAsync(await _ana.GetAsync(U($"/api/financeiro/contas-a-pagar/{primeira}/baixas"))))[0].GetProperty("id").GetGuid();
+        var estorno = await _ana.PostAsJsonAsync(U($"/api/financeiro/contas-a-pagar/{primeira}/baixas/{baixaId}/estornar"), new { motivo = "Baixa errada" });
         Assert.Equal(HttpStatusCode.OK, estorno.StatusCode);
 
         var cancelada = await _ana.PostAsJsonAsync(U($"/api/compras/{id}/cancelar"), new { motivo = "Erro de digitação" });
@@ -232,7 +232,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Lista_filtra_por_status_e_por_fornecedor_e_busca_pelo_documento()
     {
         var r = await ReferenciasAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Aviamentos") });
+        var outro = await CriarAsync(_ana, "/api/compras/fornecedores", new { nome = Nome("Aviamentos") });
         var primeira = (await RegistrarAsync(_ana, Compra(r))).GetProperty("id").GetGuid();
         await RegistrarAsync(_ana, Compra(r with { Fornecedor = outro }));
         await _ana.PostAsJsonAsync(U($"/api/compras/{primeira}/cancelar"), new { motivo = "Duplicada" });
@@ -266,11 +266,11 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     private static async Task<Guid> AVistaAsync(HttpClient c) =>
-        await CriarAsync(c, "/api/condicoes-de-pagamento", new { nome = Nome("À vista"), numeroDeParcelas = 1, primeiroVencimentoEmDias = 0, intervaloEmDias = 0 });
+        await CriarAsync(c, "/api/compras/condicoes-de-pagamento", new { nome = Nome("À vista"), numeroDeParcelas = 1, primeiroVencimentoEmDias = 0, intervaloEmDias = 0 });
 
     private static async Task<decimal> SaldoAsync(HttpClient c, Guid conta)
     {
-        var saldos = await CorpoAsync(await c.GetAsync(U("/api/extrato/saldos")));
+        var saldos = await CorpoAsync(await c.GetAsync(U("/api/financeiro/extrato/saldos")));
         return saldos.EnumerateArray().Single(s => s.GetProperty("contaBancariaId").GetGuid() == conta).GetProperty("saldo").GetDecimal();
     }
 
@@ -315,7 +315,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, contaInexistente.StatusCode);
 
         Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/compras")))).GetProperty("total").GetInt32());
-        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/contas-a-pagar")))).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await CorpoAsync(await _ana.GetAsync(U("/api/financeiro/contas-a-pagar")))).GetProperty("total").GetInt32());
         Assert.Equal(1000m, await SaldoAsync(_ana, conta));
     }
 
@@ -323,7 +323,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Por_fornecedor_soma_so_as_compras_registradas_do_periodo()
     {
         var r = await ReferenciasAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Aviamentos") });
+        var outro = await CriarAsync(_ana, "/api/compras/fornecedores", new { nome = Nome("Aviamentos") });
         await RegistrarAsync(_ana, Compra(r));
         await RegistrarAsync(_ana, Compra(r, data: "2026-11-20"));
         var cancelada = (await RegistrarAsync(_ana, Compra(r with { Fornecedor = outro }, data: "2026-11-18"))).GetProperty("id").GetGuid();
@@ -403,7 +403,7 @@ public sealed class ComprasTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task Totais_seguem_a_busca_e_os_filtros_da_lista()
     {
         var r = await ReferenciasAsync(_ana);
-        var outro = await CriarAsync(_ana, "/api/fornecedores", new { nome = Nome("Aviamentos") });
+        var outro = await CriarAsync(_ana, "/api/compras/fornecedores", new { nome = Nome("Aviamentos") });
         await RegistrarAsync(_ana, Compra(r));
         var cancelada = (await RegistrarAsync(_ana, Compra(r))).GetProperty("id").GetGuid();
         await RegistrarAsync(_ana, Compra(r with { Fornecedor = outro }, itens: [new { descricao = "Linha", unidade = "un", quantidade = 1m, valorUnitario = 50m }], desconto: 0m, frete: 0m));

@@ -23,8 +23,6 @@ namespace ClezarERP.Infra.Services.Financeiro;
 public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio) : IConciliacaoService
 {
     private const int TamanhoMaximoDoArquivo = 5 * 1024 * 1024;
-    private const decimal Tolerancia = 0.05m;
-    private const decimal ProximidadeParaSugerir = 0.05m;
     private const int MaximoDeCandidatos = 300;
 
     private static readonly MapaDeListagem<ExtratoImportado> MapaDeExtratos = new MapaDeListagem<ExtratoImportado>(e => e.Id)
@@ -160,7 +158,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
 
         // Os que vencem até o dia do lançamento (e nos 45 dias antes dele): o que o banco paga já venceu ou vence nesse dia.
         var candidatos = await CarregarCandidatosAsync(transacao, transacao.Data.AddDays(-45), transacao.Data, ct);
-        return ResultadoDeTitulo.Ok<IReadOnlyList<SugestaoDeConciliacaoDto>>(Sugerir(Math.Abs(transacao.Valor), candidatos));
+        return ResultadoDeTitulo.Ok<IReadOnlyList<SugestaoDeConciliacaoDto>>(CalculosDaConciliacao.Sugerir(Math.Abs(transacao.Valor), candidatos));
     }
 
     public async Task<ResultadoDeTitulo<IReadOnlyList<CandidatoDeConciliacaoDto>>> CandidatosAsync(Guid transacaoId, CancellationToken ct)
@@ -485,7 +483,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
         }
 
         // A parte do banco para cada título: proporcional ao esperado, com o resto de centavos no último.
-        var partes = Repartir(alvo, itens.Select(i => i.Esperado).ToList());
+        var partes = CalculosDaConciliacao.Repartir(alvo, itens.Select(i => i.Esperado).ToList());
         if (partes.Any(p => p <= 0))
         {
             return ResultadoDeTitulo.Invalido<ResultadoDaConciliacaoDto>("tituloIds", "O valor do banco é pequeno demais para este número de títulos.");
@@ -521,7 +519,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
         return [.. titulos.Select(t => new ItemDeConciliacao(
             Referencia.DaParcela(TipoDeNumeracao.ContaReceber.PrefixoPadrao(), t.Numero, t.Parcela, t.TotalDeParcelas),
             t.Descricao,
-            EsperadoDoReceber(t),
+            CalculosDaConciliacao.EsperadoDoReceber(t),
             (transacao, parte) =>
             {
                 var saldo = t.Saldo;
@@ -588,7 +586,7 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
                 t.Cliente ?? t.Revendedor,
                 t.Vencimento,
                 t.Valor - t.ValorBaixado,
-                Proporcional(t.ValorLiquidoPrevisto, t.Valor, t.ValorBaixado),
+                CalculosDaConciliacao.Proporcional(t.ValorLiquidoPrevisto, t.Valor, t.ValorBaixado),
                 t.Meio))];
         }
 
@@ -611,75 +609,6 @@ public sealed class ConciliacaoService(ClezarDbContext db, TimeProvider relogio)
             t.Valor - t.ValorBaixado,
             t.Valor - t.ValorBaixado,
             null))];
-    }
-
-    private static decimal EsperadoDoReceber(ContaReceber t) => Proporcional(t.ValorLiquidoPrevisto, t.Valor, t.ValorBaixado);
-
-    /// <summary>O líquido previsto é do título inteiro; a parte que ainda está aberta leva a mesma proporção. Sem líquido previsto, vale o saldo.</summary>
-    private static decimal Proporcional(decimal? liquidoPrevisto, decimal valor, decimal baixado)
-    {
-        var saldo = valor - baixado;
-        return liquidoPrevisto is { } liquido && valor > 0 ? Math.Round(liquido * saldo / valor, 2, MidpointRounding.AwayFromZero) : saldo;
-    }
-
-    /// <summary>Reparte o total entre os pesos, proporcionalmente, em centavos; o resto da divisão fica no último.</summary>
-    internal static List<decimal> Repartir(decimal total, IReadOnlyList<decimal> pesos)
-    {
-        var somaDosPesos = pesos.Sum();
-        var partes = new List<decimal>(pesos.Count);
-        var usado = 0m;
-        for (var i = 0; i < pesos.Count; i++)
-        {
-            var parte = i == pesos.Count - 1 ? total - usado : Math.Floor(total * pesos[i] / somaDosPesos * 100m) / 100m;
-            partes.Add(parte);
-            usado += parte;
-        }
-
-        return partes;
-    }
-
-    /// <summary>
-    /// Procura os grupos de títulos cuja soma bate com o valor do banco: um título sozinho; os do mesmo meio e vencimento; e os do mesmo meio
-    /// somados do mais antigo para o mais novo (a operadora costuma pagar o que venceu até aquele dia). Vale a soma exata (com tolerância de
-    /// centavos) ou, depois, a que chega a 5% do valor; as mais próximas vêm primeiro.
-    /// </summary>
-    internal static List<SugestaoDeConciliacaoDto> Sugerir(decimal alvo, IReadOnlyList<CandidatoDeConciliacaoDto> candidatos)
-    {
-        var grupos = new List<(string Descricao, List<CandidatoDeConciliacaoDto> Titulos)>();
-
-        foreach (var c in candidatos)
-        {
-            grupos.Add(($"{c.Referencia} · {c.Descricao}", [c]));
-        }
-
-        foreach (var porMeio in candidatos.GroupBy(c => c.MeioDePagamento ?? ""))
-        {
-            var nomeDoMeio = porMeio.Key.Length == 0 ? "Sem meio" : porMeio.Key;
-            foreach (var dia in porMeio.GroupBy(c => c.Vencimento).Where(g => g.Count() > 1))
-            {
-                grupos.Add(($"{nomeDoMeio} · vencimento {dia.Key:dd/MM/yyyy} ({dia.Count()} títulos)", [.. dia]));
-            }
-
-            var acumulado = new List<CandidatoDeConciliacaoDto>();
-            foreach (var c in porMeio.OrderBy(x => x.Vencimento))
-            {
-                acumulado.Add(c);
-                if (acumulado.Count > 1)
-                {
-                    grupos.Add(($"{nomeDoMeio} · tudo até {c.Vencimento:dd/MM/yyyy} ({acumulado.Count} títulos)", [.. acumulado]));
-                }
-            }
-        }
-
-        return [.. grupos
-            .Select(g => (g.Descricao, g.Titulos, Esperado: g.Titulos.Sum(t => t.Esperado)))
-            .Select(g => (g.Descricao, g.Titulos, g.Esperado, Diferenca: g.Esperado - alvo))
-            .Where(g => Math.Abs(g.Diferenca) <= Tolerancia || Math.Abs(g.Diferenca) <= alvo * ProximidadeParaSugerir)
-            .GroupBy(g => string.Join('|', g.Titulos.Select(t => t.Id).Order()))
-            .Select(g => g.First())
-            .OrderBy(g => Math.Abs(g.Diferenca)).ThenBy(g => g.Titulos.Count)
-            .Take(5)
-            .Select(g => new SugestaoDeConciliacaoDto(g.Descricao, [.. g.Titulos.Select(t => t.Id)], g.Titulos.Count, g.Esperado, g.Diferenca))];
     }
 
     private sealed record BaixaLancada(Baixa Baixa);

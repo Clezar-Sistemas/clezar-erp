@@ -32,17 +32,18 @@ export function CarrinhoDaVenda({ linhas, aoMudar, destacarSemSaldo }: Props) {
             tamanho={l.tamanho}
             rotuloAcessivel={nome}
             quantidade={l.quantidade}
-            aoMudarQuantidade={(quantidade) => alterar(l.chave, { quantidade })}
+            aoMudarQuantidade={(quantidade) => alterar(l.chave, { quantidade: l.daEncomenda ? Math.min(quantidade, l.daEncomenda.prontas) : quantidade })}
             semSaldo={semSaldo && destacarSemSaldo}
             total={formatarCentavos(Math.max(totalDaLinha(l), 0))}
             totalNegativo={totalDaLinha(l) < 0}
             aoRemover={() => aoMudar(linhas.filter((x) => x.chave !== l.chave))}
+            rodape={l.daEncomenda && <span className="text-xs text-suave">Da {l.daEncomenda.referencia}: {l.daEncomenda.prontas} pronta(s)</span>}
           >
             <CampoDoItem rotulo="Preço">
-              <CampoMoeda aria-label={`Preço de ${nome}`} valor={l.preco} aoMudar={(preco) => alterar(l.chave, { preco, precoManual: true })} />
+              <CampoMoeda aria-label={`Preço de ${nome}`} disabled={Boolean(l.daEncomenda)} valor={l.preco} aoMudar={(preco) => alterar(l.chave, { preco, precoManual: true })} />
             </CampoDoItem>
             <CampoDoItem rotulo="Desconto">
-              <CampoMoeda aria-label={`Desconto de ${nome}`} valor={l.desconto} aoMudar={(desconto) => alterar(l.chave, { desconto })} />
+              <CampoMoeda aria-label={`Desconto de ${nome}`} disabled={Boolean(l.daEncomenda)} valor={l.desconto} aoMudar={(desconto) => alterar(l.chave, { desconto })} />
             </CampoDoItem>
           </ItemDoCarrinho>
         );

@@ -183,6 +183,13 @@ export const IconeSalvar = (p: Props) => (
     <path d="M8 4v5h7V4M8 20v-6h8v6" />
   </Icone>
 );
+export const IconeTeclado = (p: Props) => (
+  <Icone {...p}>
+    <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+    <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+  </Icone>
+);
+
 export const IconeGrade = (p: Props) => (
   <Icone {...p}>
     <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -479,5 +486,12 @@ export const IconePainelLateral = (p: Props) => (
   <Icone {...p}>
     <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
     <path d="M15 4.5v15" />
+  </Icone>
+);
+
+export const IconeChave = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="7.5" cy="15.5" r="4.5" />
+    <path d="m10.7 12.3 9.8-9.8M16 7l3 3" />
   </Icone>
 );

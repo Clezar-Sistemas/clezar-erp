@@ -126,32 +126,35 @@ export function Inicio({ abas = [] }: { abas?: AbaDoInicio[] }) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">Início</h1>
-      <div className="cascata grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
-        {ATALHOS_DO_INICIO.map((a) => (
-          <button
-            key={a.rota}
-            type="button"
-            data-modulo={a.modulo}
-            className="elevar flex min-h-16 items-center gap-3 rounded-3xl bg-primaria p-4 text-left font-medium text-primaria-texto shadow-md hover:shadow-xl"
-            onClick={() => void abrir(a.rota)}
-          >
-            <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-2xl bg-primaria-texto/20 [&_svg]:size-5">
-              <IconeDoModulo id={a.modulo} />
-            </span>
-            {a.rotulo}
-          </button>
-        ))}
+      {/* Uma linha só: as abas à esquerda e os atalhos de lançamento à direita. Em janela estreita, os atalhos descem. */}
+      <div className="flex flex-wrap items-center gap-3">
+        {abas.length > 1 && (
+          <AbasEmPilula
+            rotulo="Painéis do Início"
+            abas={abas}
+            ativaId={abaAtiva}
+            aoAtivar={setAbaAtiva}
+            idDaAba={(id) => `inicio-aba-${id}`}
+            idDoPainel={(id) => `inicio-painel-${id}`}
+          />
+        )}
+        <div className="cascata ml-auto flex flex-wrap justify-end gap-2">
+          {ATALHOS_DO_INICIO.map((a) => (
+            <button
+              key={a.rota}
+              type="button"
+              data-modulo={a.modulo}
+              className="elevar flex h-12 items-center gap-2 rounded-full bg-primaria px-5 text-sm font-medium text-primaria-texto shadow-md hover:shadow-xl [&_svg]:size-4"
+              onClick={() => void abrir(a.rota)}
+            >
+              <span aria-hidden="true" className="inline-flex">
+                <IconeDoModulo id={a.modulo} />
+              </span>
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
       </div>
-      {abas.length > 1 && (
-        <AbasEmPilula
-          rotulo="Painéis do Início"
-          abas={abas}
-          ativaId={abaAtiva}
-          aoAtivar={setAbaAtiva}
-          idDaAba={(id) => `inicio-aba-${id}`}
-          idDoPainel={(id) => `inicio-painel-${id}`}
-        />
-      )}
       {abas.map((a) => (
         <div
           key={a.id}

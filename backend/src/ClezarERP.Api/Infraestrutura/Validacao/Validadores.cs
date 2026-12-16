@@ -1,4 +1,5 @@
 using ClezarERP.Api.Controllers;
+using ClezarERP.Api.Controllers.Administracao;
 using ClezarERP.Application.Comum.Cadastros;
 using ClezarERP.Application.Comum.Categorias;
 using ClezarERP.Application.Estoque.Categorias;

@@ -40,6 +40,8 @@ public class ClezarDbContext : DbContext
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<PreferenciasDoUsuario> PreferenciasDoUsuario => Set<PreferenciasDoUsuario>();
+
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
@@ -245,7 +247,7 @@ public class ClezarDbContext : DbContext
         GerarAuditoria(agora);
     }
 
-    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(IdempotencyRecord), typeof(Integracao), typeof(ExecucaoDeJob),
+    private static readonly HashSet<Type> TiposNaoAuditados = [typeof(AuditLog), typeof(RefreshToken), typeof(PreferenciasDoUsuario), typeof(IdempotencyRecord), typeof(Integracao), typeof(ExecucaoDeJob),
         // O que se conversa no WhatsApp não vai para a auditoria: é volume alto e conteúdo pessoal do contato.
         typeof(ConversaDeWhatsapp), typeof(MensagemDaConversa)];
 
