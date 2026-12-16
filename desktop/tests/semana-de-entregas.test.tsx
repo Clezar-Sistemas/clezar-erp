@@ -20,6 +20,16 @@ describe("semana de entregas", () => {
     expect(screen.getAllByRole("row").at(-1)).toHaveTextContent(/^Pós-expediente.*22:00 ENC-2/);
   });
 
+  it("o + fica em cada horário e leva a hora da linha", async () => {
+    const aoCriar = vi.fn();
+    render(<SemanaDeEntregas inicio="2026-12-06" hoje="2026-12-09" selecionado="2026-12-09" doDia={new Map([["2026-12-10", [item("ENC-1", null)]]])} aoSelecionar={vi.fn()} aoAbrir={vi.fn()} aoCriar={aoCriar} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Criar em 10/12/2026 às 09:00" }));
+    expect(aoCriar).toHaveBeenLastCalledWith("2026-12-10", expect.anything(), "09:00");
+    await userEvent.click(screen.getByRole("button", { name: "Criar em 10/12/2026 sem hora" }));
+    expect(aoCriar).toHaveBeenLastCalledWith("2026-12-10", expect.anything(), undefined);
+  });
+
   it("põe cada encomenda na hora dela e deixa as sem hora à parte", async () => {
     const aoAbrir = vi.fn();
     render(<SemanaDeEntregas inicio="2026-12-06" hoje="2026-12-09" selecionado="2026-12-09" doDia={new Map([["2026-12-10", [item("ENC-1", "15:30:00"), item("ENC-2", null)]]])} aoSelecionar={vi.fn()} aoAbrir={aoAbrir} aoCriar={vi.fn()} />);

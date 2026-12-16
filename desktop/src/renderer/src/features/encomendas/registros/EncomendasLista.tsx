@@ -54,7 +54,7 @@ const COLUNAS: ColunaGrid<EncomendaResumo>[] = [
       e.prazo === "Atrasada" ? <Selo tom="perigo">Atrasada</Selo> : e.prazo === "Proxima" ? <Selo tom="alerta">{rotuloDoStatus(e.status)} · perto do prazo</Selo> : <Selo tom={TOM_DO_STATUS[e.status]}>{rotuloDoStatus(e.status)}</Selo>,
     larguraPadrao: 200,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_ENCOMENDA, emPilulas: true, todos: "Todas" },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_ENCOMENDA, emPilulas: true },
   },
   // Só filtra: o prazo já aparece na coluna acima. O servidor calcula pela previsão e pelos dias de alerta, antes de paginar.
   { id: "prazo", titulo: "Prazo", celula: (e) => (e.prazo === "Atrasada" ? "Vencido" : e.prazo === "Proxima" ? "Perto" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: PRAZOS } },
@@ -101,11 +101,13 @@ export function EncomendasLista() {
         chave="encomendas"
         titulo="Encomendas"
         colunas={COLUNAS}
+        // O que ainda pede trabalho; entregues e canceladas aparecem quando marcadas no filtro.
+        filtrosIniciais={{ status: "Aberta,EmProducao,Pronta" }}
         carregar={carregar}
         idDaLinha={(e) => e.id}
         aoAbrir={(e) => setAberta({ id: e.id })}
         acoes={acoes}
-        selecao={{ rotulo: (e) => `Marcar ${e.referencia}`, acoes: [{ id: "iniciar", rotulo: "Colocar em produção", aoClicar: (marcadas, limpar) => void colocarEmProducao(marcadas, limpar) }] }}
+        selecao={{ rotulo: (e) => `Marcar ${e.referencia}`, acoes: [{ id: "iniciar", rotulo: "Marcar como iniciada", aoClicar: (marcadas, limpar) => void colocarEmProducao(marcadas, limpar) }] }}
         novo={{ rotulo: "Nova encomenda", aoClicar: () => void abrir("encomendas/encomendas/nova") }}
         estatisticas={<TotaisDasEncomendas totais={totais} />}
         recarregarRef={recarregar}

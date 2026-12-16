@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   carregarEncomendas: vi.fn(),
   obterEncomenda: vi.fn(),
   registrarEncomenda: vi.fn(),
+  editarEncomenda: vi.fn(),
+  carregarClientesParaEdicao: vi.fn(),
   registrarProducao: vi.fn(),
   entregarEncomendas: vi.fn(),
   cancelarEncomenda: vi.fn(),
@@ -28,7 +30,7 @@ vi.mock("@/features/whatsapp/api", () => whatsapp);
 
 const { NovaEncomenda } = await import("@/features/encomendas/registros/NovaEncomenda");
 const { DetalheDaEncomenda } = await import("@/features/encomendas/registros/DetalheDaEncomenda");
-const { ProducaoDaEncomenda } = await import("@/features/encomendas/registros/ProducaoDaEncomenda");
+const { TelaDeProducao } = await import("@/features/encomendas/producao/TelaDeProducao");
 const { TotaisDasEncomendas } = await import("@/features/encomendas/registros/TotaisDasEncomendas");
 
 function Tela({ children }: { children: React.ReactNode }) {
@@ -64,6 +66,7 @@ beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
   api.obterConfiguracaoParaEncomenda.mockResolvedValue({ permitirVendaSemEstoque: false, avisarVendaSemEstoque: true, destacarTamanhosSemEstoque: true, identificacaoNoAviso: "Referencia" as const, diasDeAlertaDeEncomenda: 3, mensagemDeEncomendaParcial: "", mensagemDeEncomendaConcluida: "" });
   api.carregarMeiosParaEncomenda.mockResolvedValue({ itens: [{ id: "m1", nome: "Dinheiro", tipo: "Dinheiro", contaBancaria: "Caixa", aceitaParcelas: false, ativo: true }], total: 1 });
+  api.carregarClientesParaEdicao.mockResolvedValue({ itens: [{ id: "c1", nome: "Ana Cliente", ativo: true }], total: 1 });
   api.obterTamanhosDasGrades.mockResolvedValue(["P", "M", "G"]);
   api.buscarProdutosParaEncomenda.mockResolvedValue([
     { produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 0 }, { skuId: "s-m", tamanho: "M", saldo: 0 }] },
@@ -142,8 +145,41 @@ describe("nova encomenda", () => {
     expect(within(saida).getByRole("radio", { name: "Estoque" })).toBeChecked();
     await userEvent.click(within(saida).getByRole("radio", { name: "Produção" }));
     await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
+    // Sem sinal lançado, a janela pergunta pelo pagamento, que é opcional.
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Meio de pagamento" })).getByRole("button", { name: "Registrar sem pagamento" }));
 
     await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ skuId: "s-p", quantidade: 2, precoUnitario: "50.00", doEstoque: false }] })));
+  });
+
+  it("registrando sem sinal lançado, a janela aceita pagar só uma parte", async () => {
+    api.buscarProdutosParaEncomenda.mockResolvedValue([{ produtoId: "p1", referencia: "R1", nome: "Pijama", imagemUrl: null, precoVarejo: 50, precoAtacado: 40, tamanhos: [{ skuId: "s-p", tamanho: "P", saldo: 5 }] }]);
+    api.registrarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda() });
+    render(
+      <Tela>
+        <NovaEncomenda aoRegistrada={vi.fn()} seletorDeCliente={(escolher) => <button type="button" onClick={() => escolher("c1")}>Escolher cliente</button>} />
+      </Tela>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Escolher cliente" }));
+    fireEvent.change(screen.getByLabelText("Previsão de entrega"), { target: { value: "2099-12-31" } });
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "R1");
+    await screen.findByRole("button", { name: /^R1 · Pijama/ });
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+    await userEvent.clear(screen.getByLabelText("Qtd."));
+    await userEvent.type(screen.getByLabelText("Qtd."), "2{Enter}");
+
+    const saida = screen.getByRole("radiogroup", { name: "De onde sai R1 P" });
+    expect(within(saida).getByRole("radio", { name: "Estoque" })).toBeChecked();
+    await userEvent.click(within(saida).getByRole("radio", { name: "Produção" }));
+    await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
+    const janela = await screen.findByRole("dialog", { name: "Meio de pagamento" });
+    await userEvent.click(within(janela).getByRole("radio", { name: "Dinheiro" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Avançar para valor" }));
+    const etapa = screen.getByRole("dialog", { name: "Valor recebido" });
+    await userEvent.clear(within(etapa).getByLabelText("Valor recebido"));
+    await userEvent.type(within(etapa).getByLabelText("Valor recebido"), "30");
+    await userEvent.click(within(etapa).getByRole("button", { name: "Registrar encomenda" }));
+
+    await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledWith(expect.objectContaining({ pagamentos: [expect.objectContaining({ meioDePagamentoId: expect.any(String) })] })));
   });
 
   it("lança peça fora do cadastro só com tamanho e quantidade, e pede o preço antes de registrar", async () => {
@@ -165,6 +201,8 @@ describe("nova encomenda", () => {
     await userEvent.type(screen.getByLabelText("Preço de Sob medida 52"), "90");
     // O botão liberado é outro elemento (sem a dica do motivo): procurar de novo.
     await userEvent.click(screen.getByRole("button", { name: "Registrar encomenda" }));
+    // Sem sinal lançado, a janela pergunta pelo pagamento, que é opcional.
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Meio de pagamento" })).getByRole("button", { name: "Registrar sem pagamento" }));
 
     await waitFor(() => expect(api.registrarEncomenda).toHaveBeenCalledWith(expect.objectContaining({ itens: [{ skuId: null, quantidade: 2, precoUnitario: "90.00", doEstoque: false, descricao: "Peça fora do cadastro", tamanho: "52" }] })));
   });
@@ -184,24 +222,26 @@ describe("nova encomenda", () => {
 });
 
 describe("produção", () => {
-  it("registra só o que foi fabricado agora e recusa passar do pedido", async () => {
-    const encomenda = umaEncomenda({ status: "EmProducao", itens: umaEncomenda().itens.map((i) => ({ ...i, fabricada: 1, disponivel: 1 })) });
+  it("lança o que ficou pronto, recusa passar do pedido e salva de uma vez", async () => {
+    const encomenda = umaEncomenda({ status: "Aberta", itens: umaEncomenda().itens.map((i) => ({ ...i, fabricada: 1, disponivel: 1 })) });
+    api.carregarEncomendas.mockImplementation(async ({ filtros }: { filtros: { status: string } }) => ({ itens: filtros.status === "Aberta" ? [{ id: "e1" }] : [], total: 1 }));
+    api.obterEncomenda.mockResolvedValue({ registro: encomenda, status: 200 });
     api.registrarProducao.mockResolvedValue({ ok: true, registro: encomenda });
-    const aoRegistrada = vi.fn();
     render(
       <Tela>
-        <ProducaoDaEncomenda encomenda={encomenda} aoFechar={vi.fn()} aoRegistrada={aoRegistrada} />
+        <TelaDeProducao />
       </Tela>,
     );
 
-    await userEvent.type(screen.getByLabelText("Fabricou agora de R1 P"), "5");
-    expect(screen.getByRole("button", { name: "Registrar produção" })).toHaveAttribute("aria-disabled", "true");
-    await userEvent.clear(screen.getByLabelText("Fabricou agora de R1 P"));
-    await userEvent.type(screen.getByLabelText("Fabricou agora de R1 P"), "2");
-    await userEvent.click(screen.getByRole("button", { name: "Registrar produção" }));
+    const campo = await screen.findByLabelText(/^Ficou pronto de .* P na ENC-000001/);
+    expect(screen.getByRole("button", { name: "Marcar como iniciada" })).toBeInTheDocument();
+    await userEvent.type(campo, "50");
+    expect(screen.getByRole("button", { name: "Salvar produção" })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "2");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar produção" }));
 
     await waitFor(() => expect(api.registrarProducao).toHaveBeenCalledWith("e1", [{ itemDeEncomendaId: "i1", quantidade: 2 }]));
-    expect(aoRegistrada).toHaveBeenCalledOnce();
   });
 });
 
@@ -241,23 +281,16 @@ describe("detalhe da encomenda", () => {
     expect(await screen.findByText(/Cancelada em 17\/11\/2026: Desistiu/)).toBeInTheDocument();
   });
 
-  it("volta pelo botão à esquerda e registra a produção no cartão da peça", async () => {
-    const emProducao = umaEncomenda({ status: "EmProducao", itens: umaEncomenda().itens.map((i) => ({ ...i, fabricada: 1, disponivel: 1 })) });
-    api.obterEncomenda.mockResolvedValue({ registro: emProducao, status: 200 });
-    api.registrarProducao.mockResolvedValue({ ok: true, registro: umaEncomenda({ status: "EmProducao" }) });
+  it("volta pelo botão à esquerda, e a produção é lançada na tela própria", async () => {
+    api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda({ status: "EmProducao" }), status: 200 });
     const aoFechar = vi.fn();
-    const aoMudar = vi.fn();
     render(
       <Tela>
-        <DetalheDaEncomenda encomendaId="e1" aoFechar={aoFechar} aoMudar={aoMudar} />
+        <DetalheDaEncomenda encomendaId="e1" aoFechar={aoFechar} aoMudar={vi.fn()} />
       </Tela>,
     );
 
-    await userEvent.type(await screen.findByLabelText("Fabricou agora de R1 P"), "1");
-    await userEvent.click(screen.getByRole("button", { name: "Registrar produção" }));
-    await waitFor(() => expect(api.registrarProducao).toHaveBeenCalledWith("e1", [{ itemDeEncomendaId: "i1", quantidade: 1 }]));
-    expect(aoMudar).toHaveBeenCalledOnce();
-
+    expect(await screen.findByRole("button", { name: "Registrar o que ficou pronto" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(aoFechar).toHaveBeenCalledOnce();
   });
@@ -283,7 +316,32 @@ describe("detalhe da encomenda", () => {
     );
     await screen.findByText("ENC-000001 · Ana Cliente");
     expect(screen.queryByRole("button", { name: "Fazer a venda" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Registrar produção" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Registrar o que ficou pronto" })).not.toBeInTheDocument();
+  });
+
+  it("abre já em edição: as operações esperam o salvar e sair pergunta antes", async () => {
+    api.obterEncomenda.mockResolvedValue({ registro: umaEncomenda(), status: 200 });
+    api.editarEncomenda.mockResolvedValue({ ok: true, registro: umaEncomenda({ versao: 2, observacao: "Embrulhar" }) });
+    const aoFechar = vi.fn();
+    render(
+      <Tela>
+        <DetalheDaEncomenda encomendaId="e1" aoFechar={aoFechar} aoMudar={vi.fn()} />
+      </Tela>,
+    );
+
+    const salvar = await screen.findByRole("button", { name: "Salvar alterações" });
+    expect(salvar).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Observação (opcional)"), "Embrulhar");
+    expect(screen.getByRole("button", { name: "Cancelar encomenda" })).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Continuar editando" }));
+    expect(aoFechar).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(api.editarEncomenda).toHaveBeenCalledWith("e1", expect.objectContaining({ observacao: "Embrulhar", versao: 1 })));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancelar encomenda" })).not.toHaveAttribute("aria-disabled", "true"));
   });
 
   it("sem telefone, o aviso por WhatsApp explica por que não dá", async () => {

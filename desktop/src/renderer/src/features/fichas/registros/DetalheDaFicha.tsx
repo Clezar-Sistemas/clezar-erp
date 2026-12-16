@@ -18,6 +18,7 @@ import { cancelarFicha, obterFicha, type Ficha, type StatusDaFicha } from "./api
 import { rotuloDoStatus } from "./valores";
 import { romaneioDaFicha } from "./romaneio";
 import { useImprimirDocumento } from "@/shared/impressao/documento";
+import { useFecharComDescarte } from "@/shared/ui/useFecharComDescarte";
 
 const TOM_DO_STATUS: Record<StatusDaFicha, TomDoSelo> = { Aberta: "neutro", Parcial: "alerta", Finalizada: "sucesso", Cancelada: "neutro" };
 
@@ -33,20 +34,21 @@ interface Props {
 
 /** A ficha por inteiro (itens e acertos), o acerto e o cancelamento (que pede o motivo). */
 export function DetalheDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: Props) {
+  const [alterado, setAlterado] = useState(false);
+  const fechar = useFecharComDescarte(alterado, aoFechar);
   return (
-    <Dialogo aberto={fichaId !== null} aoFechar={aoFechar} titulo="Ficha" telaCheia semCabecalho>
-      {fichaId && <ConteudoDaFicha key={fichaId} fichaId={fichaId} aoFechar={aoFechar} aoMudar={aoMudar} acaoInicial={acaoInicial} />}
+    <Dialogo aberto={fichaId !== null} aoFechar={fechar} titulo="Ficha" telaCheia semCabecalho>
+      {fichaId && <ConteudoDaFicha key={fichaId} fichaId={fichaId} aoFechar={fechar} aoMudar={aoMudar} acaoInicial={acaoInicial} alterado={alterado} aoMudarAlterado={setAlterado} />}
     </Dialogo>
   );
 }
 
-function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: "acertar" | "cancelar" | "editar" }) {
+function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial, alterado, aoMudarAlterado }: { fichaId: string; aoFechar: () => void; aoMudar: () => void; acaoInicial?: "acertar" | "cancelar" | "editar"; alterado: boolean; aoMudarAlterado: (alterado: boolean) => void }) {
   const notificar = useNotificar();
   const imprimir = useImprimirDocumento();
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [acertando, setAcertando] = useState(acaoInicial === "acertar");
   const [cancelando, setCancelando] = useState(acaoInicial === "cancelar");
-  const [editando, setEditando] = useState(acaoInicial === "editar");
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -87,8 +89,16 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
 
   if (!ficha) return <CarregandoConsulta rotulo="Carregando a ficha" aoVoltar={aoFechar} />;
 
-  const motivoParaNaoEditar = ficha.status === "Aberta" && ficha.acertos.length === 0 ? undefined : "Só se edita a ficha aberta, sem acerto.";
+  // Abrir é editar: só a ficha que já não muda (com acerto, finalizada ou cancelada) abre como consulta.
+  const editavel = ficha.status === "Aberta" && ficha.acertos.length === 0;
+  const salveAntes = alterado ? "Salve as alterações antes." : undefined;
   const aceitaAcerto = ficha.status === "Aberta" || ficha.status === "Parcial";
+  const selos = (
+    <>
+      {ficha.atrasada && <Selo tom="perigo">Atrasada</Selo>}
+      <Selo tom={TOM_DO_STATUS[ficha.status]}>{rotuloDoStatus(ficha.status)}</Selo>
+    </>
+  );
   const lateral = (
     <>
       <BlocoLateral fixo titulo="Ficha" icone={<IconeUsuario />}>
@@ -109,23 +119,7 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
     </>
   );
 
-  return (
-    <>
-      <TelaDeConsulta
-        titulo={`${ficha.referencia} · ${ficha.revendedor}`}
-        subtitulo={<>
-          Enviada em {formatarData(ficha.dataDeEnvio)}
-            {ficha.prazoDeAcerto ? ` · acerto até ${formatarData(ficha.prazoDeAcerto)}` : ""}
-            {Number(ficha.comissaoPercentual) > 0 && ` · comissão de ${String(Number(ficha.comissaoPercentual)).replace(".", ",")}%`}
-        </>}
-        selos={<>
-          {ficha.atrasada && <Selo tom="perigo">Atrasada</Selo>}
-          <Selo tom={TOM_DO_STATUS[ficha.status]}>{rotuloDoStatus(ficha.status)}</Selo>
-        </>}
-        aoVoltar={aoFechar}
-        imprimir={{ aoClicar: () => void imprimir(romaneioDaFicha(ficha)) }}
-        lateral={lateral}
-        rodape={cancelando ? (
+  const formularioDeCancelamento = (
         <form
           className="flex flex-col gap-3 rounded-padrao border border-perigo px-3 py-3"
           noValidate
@@ -145,24 +139,78 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
             </Button>
           </div>
         </form>
-      ) : (
-        <div className="flex flex-wrap justify-end gap-3">
-          <VerHistorico entidade="Ficha" id={ficha.id} />
-          <Button type="button" variante="contorno" motivoDesabilitado={motivoParaNaoEditar} onClick={() => setEditando(true)}>
-            Editar
-          </Button>
-          {ficha.status === "Aberta" && (
-            <Button type="button" variante="contorno" onClick={() => setCancelando(true)}>
-              Cancelar ficha
-            </Button>
-          )}
-          {aceitaAcerto && (
-            <Button type="button" onClick={() => setAcertando(true)}>
-              Acertar
-            </Button>
-          )}
-        </div>
+  );
+
+  const operacoes = (
+    <>
+      <VerHistorico entidade="Ficha" id={ficha.id} />
+      {ficha.status === "Aberta" && (
+        <Button type="button" variante="contorno" motivoDesabilitado={salveAntes} onClick={() => setCancelando(true)}>
+          Cancelar ficha
+        </Button>
       )}
+      {aceitaAcerto && (
+        <Button type="button" variante={editavel ? "contorno" : "primaria"} motivoDesabilitado={salveAntes} onClick={() => setAcertando(true)}>
+          Acertar
+        </Button>
+      )}
+    </>
+  );
+
+  const acerto = (
+    <AcertarFicha
+      ficha={acertando ? ficha : null}
+      aoFechar={() => setAcertando(false)}
+      aoAcertada={() => {
+        aoMudar();
+        void obterFicha(ficha.id).then(({ registro }) => registro && setFicha(registro));
+      }}
+    />
+  );
+
+  if (editavel) {
+    return (
+      <>
+        <div className="h-full overflow-auto">
+          <NovaFicha
+            key={ficha.versao}
+            editando={ficha}
+            aoRegistrada={(atualizada) => {
+              setFicha(atualizada);
+              aoMudar();
+            }}
+            registro={{
+              titulo: `${ficha.referencia} · ${ficha.revendedor}`,
+              selos: selos,
+              operacoes,
+              aoVoltar: aoFechar,
+              imprimir: () => void imprimir(romaneioDaFicha(ficha)),
+              aoMudarAlterado,
+            }}
+          />
+        </div>
+        <Dialogo aberto={cancelando} aoFechar={() => setCancelando(false)} titulo={`Cancelar ${ficha.referencia}`}>
+          {formularioDeCancelamento}
+        </Dialogo>
+        {acerto}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <TelaDeConsulta
+        titulo={`${ficha.referencia} · ${ficha.revendedor}`}
+        subtitulo={<>
+          Enviada em {formatarData(ficha.dataDeEnvio)}
+            {ficha.prazoDeAcerto ? ` · acerto até ${formatarData(ficha.prazoDeAcerto)}` : ""}
+            {Number(ficha.comissaoPercentual) > 0 && ` · comissão de ${String(Number(ficha.comissaoPercentual)).replace(".", ",")}%`}
+        </>}
+        selos={selos}
+        aoVoltar={aoFechar}
+        imprimir={{ aoClicar: () => void imprimir(romaneioDaFicha(ficha)) }}
+        lateral={lateral}
+        rodape={cancelando ? formularioDeCancelamento : <div className="flex flex-wrap justify-end gap-3">{operacoes}</div>}
       >
       {ficha.status === "Cancelada" && (
         <p className="rounded-padrao bg-fundo-suave px-3 py-2 text-sm">
@@ -209,30 +257,7 @@ function ConteudoDaFicha({ fichaId, aoFechar, aoMudar, acaoInicial }: { fichaId:
       )}
       </TelaDeConsulta>
 
-      <Dialogo aberto={editando && !motivoParaNaoEditar} aoFechar={() => setEditando(false)} titulo={`Editar ${ficha.referencia}`} telaCheia>
-        {editando && !motivoParaNaoEditar && (
-          <div className="h-full overflow-auto">
-            <NovaFicha
-              editando={ficha}
-              aoCancelar={() => setEditando(false)}
-              aoRegistrada={(atualizada) => {
-                setFicha(atualizada);
-                setEditando(false);
-                aoMudar();
-              }}
-            />
-          </div>
-        )}
-      </Dialogo>
-
-      <AcertarFicha
-        ficha={acertando ? ficha : null}
-        aoFechar={() => setAcertando(false)}
-        aoAcertada={() => {
-          aoMudar();
-          void obterFicha(ficha.id).then(({ registro }) => registro && setFicha(registro));
-        }}
-      />
+      {acerto}
     </>
   );
 }

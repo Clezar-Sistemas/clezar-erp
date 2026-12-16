@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { Input } from "@/shared/ui/campos";
 import { IconeCalendario, IconeDireita, IconeEsquerda } from "@/shared/ui/icones";
 import { cn } from "@/shared/lib/utils";
+import { posicaoDoCalendario } from "./posicaoDoCalendario";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -58,6 +59,9 @@ const DE_LAYOUT = /^(w-|flex-|min-w-|max-w-|shrink|grow)/;
 export function CampoDeData({ value, onChange, hora, className, min, max, disabled, ...props }: Props) {
   const [texto, setTexto] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
+  // Onde o calendário fica quando, para baixo, passaria do que está à vista (vazio: logo abaixo do campo).
+  const [topo, setTopo] = useState<number>();
+  const calendario = useRef<HTMLDivElement>(null);
   const [mes, setMes] = useState(() => mesDe(value));
   const raiz = useRef<HTMLDivElement>(null);
   const emitir = (iso: string) => onChange({ target: { value: iso } });
@@ -75,6 +79,15 @@ export function CampoDeData({ value, onChange, hora, className, min, max, disabl
     setMes(mesDe(iso));
     if (!hora) setAberto(false);
   }
+
+  useLayoutEffect(() => {
+    const campo = raiz.current?.getBoundingClientRect();
+    const altura = calendario.current?.offsetHeight;
+    if (!aberto || !campo || !altura) return setTopo(undefined);
+    // O rodapé preso da tela cobre o que passa dele.
+    const limite = raiz.current?.closest("form")?.querySelector("[data-rodape-do-formulario]")?.getBoundingClientRect().top ?? window.innerHeight;
+    setTopo(posicaoDoCalendario(campo, altura, limite));
+  }, [aberto]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -157,7 +170,7 @@ export function CampoDeData({ value, onChange, hora, className, min, max, disabl
       </button>
 
       {aberto && (
-        <div role="dialog" aria-label="Calendário" className="menu-descendo absolute left-0 top-full z-50 mt-1.5 w-72 rounded-2xl border border-borda bg-cartao p-3 shadow-lg">
+        <div ref={calendario} role="dialog" aria-label="Calendário" style={topo === undefined ? undefined : { top: topo, marginTop: 0 }} className="menu-descendo absolute left-0 top-full z-50 mt-1.5 w-72 rounded-2xl border border-borda bg-cartao p-3 shadow-lg">
           <div className="mb-2 flex items-center justify-between">
             <span className="px-1 text-sm font-semibold capitalize">
               {MESES[mes.mes]} de {mes.ano}

@@ -60,6 +60,7 @@ export const MODULOS: Modulo[] = [
       { id: "encomendas/encomendas/nova", rotulo: "Nova encomenda", disponivel: true, icone: "mais" },
       // A mesma tela de Vendas, aberta por aqui.
       { id: "encomendas/entregar-encomenda", rotulo: "Fazer a venda da encomenda", disponivel: true, icone: "documento" },
+      { id: "encomendas/producao", rotulo: "Produção", disponivel: true, icone: "documento" },
     ],
     registros: [{ id: "encomendas/encomendas", rotulo: "Encomendas", disponivel: true, icone: "documento" }],
   }),

@@ -37,7 +37,7 @@ const COLUNAS: ColunaGrid<FichaResumo>[] = [
     celula: (f) => (f.atrasada ? <Selo tom="perigo">Atrasada</Selo> : <Selo tom={TOM_DO_STATUS[f.status]}>{rotuloDoStatus(f.status)}</Selo>),
     larguraPadrao: 130,
     ordenavel: true,
-    filtro: { tipo: "selecao", opcoes: STATUS_DA_FICHA, emPilulas: true, todos: "Todas" },
+    filtro: { tipo: "selecao", opcoes: STATUS_DA_FICHA, emPilulas: true },
   },
   // Só filtra: "atrasada" já aparece na coluna acima. O servidor calcula pelo prazo.
   { id: "situacao", titulo: "Prazo", celula: (f) => (f.atrasada ? "Vencido" : "No prazo"), larguraPadrao: 110, visivelPadrao: false, filtro: { tipo: "alternancia", opcoes: SITUACOES } },

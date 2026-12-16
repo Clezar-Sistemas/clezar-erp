@@ -3,6 +3,7 @@ import { useConfirmar } from "@/shared/ui/Confirmacao";
 import { useNotificar } from "@/shared/ui/Toasts";
 import { IconeAbrir, IconeAgenda, IconeConfirmar, IconeInativar, IconeRestaurar, IconeWhatsapp, IconeCaixa, IconeDocumento, IconeImprimir, IconeLapis, IconeVendas } from "@/shared/ui/icones";
 import { useEntregarEncomenda } from "@/app/entrega/useEntregarEncomenda";
+import { useAbrirProducao } from "@/features/encomendas/producao/useAbrirProducao";
 import { useVerHistorico } from "@/app/VerHistorico";
 import { desfazerProducao, iniciarProducao, obterEncomenda, registrarProducao, type Encomenda, type EncomendaResumo, type ResultadoDaEncomenda } from "./api";
 import { pedidoDaEncomenda } from "./pedido";
@@ -10,7 +11,7 @@ import { useImprimirDocumento } from "@/shared/impressao/documento";
 import { faltaFabricar, situacaoDaEncomenda } from "./valores";
 
 /** O que o detalhe já abre fazendo, quando a ação vem do menu da lista ou da fila. */
-export type AcaoNoDetalhe = "produzir" | "avisar" | "cancelar" | "editar";
+export type AcaoNoDetalhe = "avisar" | "cancelar" | "editar";
 
 interface Opcoes {
   abrir: (id: string, acao?: AcaoNoDetalhe) => void;
@@ -24,6 +25,7 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
   const verHistorico = useVerHistorico();
   const imprimir = useImprimirDocumento();
   const entregar = useEntregarEncomenda();
+  const abrirProducao = useAbrirProducao();
 
   async function imprimirPedido(id: string) {
     const { registro } = await obterEncomenda(id);
@@ -66,8 +68,8 @@ export function useAcoesDaEncomenda({ abrir, aoMudar }: Opcoes) {
         filhos: [
           s.podeVoltarParaAberta
             ? { id: "desfazer", rotulo: "Voltar para aberta", icone: <IconeRestaurar />, aoClicar: () => void executar(() => desfazerProducao(e.id), `${e.referencia} voltou para aberta.`) }
-            : { id: "iniciar", rotulo: "Colocar em produção", icone: <IconeAgenda />, tom: "alerta" as const, indisponivelPorque: s.motivoParaNaoIniciar, aoClicar: () => void executar(() => iniciarProducao(e.id), `${e.referencia} em produção.`) },
-          { id: "produzir", rotulo: "Registrar produção", icone: <IconeCaixa />, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => abrir(e.id, "produzir") },
+            : { id: "iniciar", rotulo: "Marcar como iniciada", icone: <IconeAgenda />, tom: "alerta" as const, indisponivelPorque: s.motivoParaNaoIniciar, aoClicar: () => void executar(() => iniciarProducao(e.id), `${e.referencia} em produção.`) },
+          { id: "produzir", rotulo: "Registrar o que ficou pronto", icone: <IconeCaixa />, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => abrirProducao(e.id) },
           { id: "pronta", rotulo: "Marcar tudo como pronto", icone: <IconeConfirmar />, tom: "sucesso" as const, indisponivelPorque: s.motivoParaNaoProduzir, aoClicar: () => void marcarTudoComoPronto(e) },
         ],
       }),
