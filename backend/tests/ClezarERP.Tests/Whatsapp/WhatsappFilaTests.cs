@@ -199,6 +199,7 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
         await VarrerAsync();
 
         Assert.Equal(1, _gateway.Recusadas); // um pedido recusado basta: o resto nem é tentado
+        await EventoAsync(numero, "enviada", mensagens[0]);
         foreach (var id in mensagens.Skip(1))
         {
             var m = await MensagemAsync(id);
@@ -210,6 +211,26 @@ public sealed class WhatsappFilaTests(PostgresFixture postgres) : IAsyncLifetime
         _relogio.Avancar(TimeSpan.FromMinutes(15));
         await VarrerAsync();
         Assert.Equal(mensagens[1], _gateway.Enviadas[1].MensagemId);
+    }
+
+    [Fact]
+    public async Task Falha_segura_as_seguintes_do_mesmo_contato_na_ordem_e_sem_gastar_tentativa_delas()
+    {
+        var numero = await NumeroAsync();
+        var oi = await EnfileirarAsync(numero, "oi");
+        var tudoBem = await EnfileirarAsync(numero, "tudo bem");
+
+        // O worker avisa a que falhou e depois as que ele segurou por causa dela.
+        await EventoAsync(numero, "falhou", oi, "Falha ao enviar.");
+        await EventoAsync(numero, "falhou", tudoBem, "A mensagem anterior para este contato não saiu.");
+        var depois = await EnfileirarAsync(numero, "ainda ai?");
+
+        Assert.Equal(2, _gateway.Enviadas.Count); // a nova não passa na frente
+        Assert.Equal(0, (await MensagemAsync(tudoBem)).GetProperty("tentativas").GetInt32());
+
+        _relogio.Avancar(TimeSpan.FromMinutes(2));
+        await VarrerAsync();
+        Assert.Equal([oi, tudoBem, depois], _gateway.Enviadas.Skip(2).Select(e => e.MensagemId));
     }
 
     [Fact]

@@ -108,8 +108,11 @@ public sealed class DespachanteDeWhatsapp(
             return;
         }
 
+        // A ordem vale mais que a pressa: enquanto uma espera nova tentativa, as seguintes para o mesmo contato esperam com ela.
         var lote = await db.MensagensDeWhatsapp
-            .Where(m => m.NumeroId == numeroId && m.Status == StatusDaMensagem.Pendente && m.EnviarApos <= agora)
+            .Where(m => m.NumeroId == numeroId && m.Status == StatusDaMensagem.Pendente && m.EnviarApos <= agora
+                && !db.MensagensDeWhatsapp.Any(a => a.NumeroId == numeroId && a.Destino == m.Destino && a.CriadoEm < m.CriadoEm
+                    && a.Status == StatusDaMensagem.Pendente && a.EnviarApos > agora))
             .OrderBy(m => m.CriadoEm)
             .Take(vagas)
             .ToListAsync(ct);
@@ -128,9 +131,16 @@ public sealed class DespachanteDeWhatsapp(
             return; // Outro processo pegou as mesmas mensagens; ele cuida delas.
         }
 
+        var contatosSegurados = new HashSet<string>();
         for (var i = 0; i < lote.Count; i++)
         {
             var mensagem = lote[i];
+            if (contatosSegurados.Contains(mensagem.Destino))
+            {
+                Devolver(mensagem, null, agora + EsperaSemWorker);
+                continue;
+            }
+
             var resposta = await EntregarAsync(numero.Id, mensagem, ct);
             if (resposta.Ok)
             {
@@ -145,6 +155,7 @@ public sealed class DespachanteDeWhatsapp(
 
             // O worker está fora do ar ou recusou o pedido: a mensagem não chegou a ser tentada, então não gasta uma tentativa.
             Devolver(mensagem, resposta.Erro, agora + EsperaSemWorker);
+            contatosSegurados.Add(mensagem.Destino);
         }
 
         await SalvarAsync(ct);
