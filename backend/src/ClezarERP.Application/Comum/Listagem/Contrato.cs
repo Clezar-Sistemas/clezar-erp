@@ -50,7 +50,7 @@ public sealed record ParametrosDeListagem
         var itens = Ordenar.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (itens.Length > MaximoDeOrdenacoes)
         {
-            throw new ListagemInvalidaException("ordenar", $"No máximo {MaximoDeOrdenacoes} colunas de ordenação por pedido.");
+            throw new ListagemInvalidaException("ordenar", $"Ordene por no máximo {MaximoDeOrdenacoes} campos por vez.");
         }
 
         var ordens = new List<OrdemSolicitada>(itens.Length);
@@ -61,7 +61,7 @@ public sealed record ParametrosDeListagem
             var coluna = partes[0].Trim();
             if (ordens.Any(o => o.Coluna.Equals(coluna, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ListagemInvalidaException("ordenar", $"A coluna '{coluna}' aparece mais de uma vez na ordenação.");
+                throw new ListagemInvalidaException("ordenar", "A lista já está ordenada por esse campo.");
             }
 
             ordens.Add(new OrdemSolicitada(coluna, direcao));

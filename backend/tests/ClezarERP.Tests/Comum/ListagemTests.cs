@@ -94,8 +94,8 @@ public sealed class ListagemTests(PostgresFixture postgres)
         var semOrdem = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Ordenar = "empresa_id" }));
         var valorRuim = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Filtro = ["prioridade:abc"] }));
 
-        Assert.Contains("texto", semFiltro.Message, StringComparison.Ordinal);
-        Assert.Contains("Colunas disponíveis: prioridade, texto", semOrdem.Message, StringComparison.Ordinal);
+        Assert.Equal("Não é possível filtrar a lista por esse campo.", semFiltro.Message);
+        Assert.Equal("Não é possível ordenar a lista por esse campo.", semOrdem.Message);
         Assert.Equal("filtro.prioridade", valorRuim.Campo);
     }
 
@@ -133,8 +133,8 @@ public sealed class ListagemTests(PostgresFixture postgres)
         var demais = await Assert.ThrowsAsync<ListagemInvalidaException>(() => ListarAsync(e, new() { Ordenar = "a,b,c,d,e" }));
 
         Assert.Equal("ordenar", repetida.Campo);
-        Assert.Contains("empresa_id", desconhecida.Message, StringComparison.Ordinal);
-        Assert.Contains("No máximo 4", demais.Message, StringComparison.Ordinal);
+        Assert.Equal("Não é possível ordenar a lista por esse campo.", desconhecida.Message);
+        Assert.Contains("no máximo 4", demais.Message, StringComparison.Ordinal);
     }
 
     [Fact]

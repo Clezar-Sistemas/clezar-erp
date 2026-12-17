@@ -4,8 +4,7 @@ import { BuscaGlobal } from "@/app/BuscaGlobal";
 import { BarraDeModulos } from "@/app/BarraDeModulos";
 import { BotaoDoWhatsapp } from "@/app/BotaoDoWhatsapp";
 import { Cenario } from "@/shared/ui/Cenario";
-import { Mascote } from "@/shared/ui/Mascote";
-import { SobreOApp } from "@/app/SobreOApp";
+import { IconePainelLateral } from "@/shared/ui/icones";
 import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { useBarraExpandida } from "@/app/useBarraExpandida";
 import { ehMac, useAtalho, useAtalhosDoUsuario } from "@/app/atalhos";
@@ -86,25 +85,22 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
             trafficLightPosition em main/index.ts. */}
         <header className="topo arrastavel vidro-faixa relative z-20 grid h-[60px] shrink-0 items-center gap-3 longe-dos-botoes">
           <div className={cn("flex min-w-0 items-center gap-2", mac ? "pl-[84px]" : "pl-4")}>
-            {/* A coruja expande e recolhe a barra lateral. */}
+            {/* O ícone de painel expande e recolhe a barra lateral; ao lado, as telas em andamento. */}
             <button
               type="button"
-              className="logo-pulo vidro flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border"
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-suave hover:bg-realce hover:text-texto"
               aria-label={barra.expandida ? "Recolher barra lateral" : "Expandir barra lateral"}
               title={barra.expandida ? "Recolher barra lateral" : "Expandir barra lateral"}
               aria-expanded={barra.expandida}
               onClick={barra.alternar}
             >
-              <Mascote estado="acordada" className="size-8" />
+              <IconePainelLateral className="-scale-x-100" />
             </button>
-            <div className="flex min-w-0 flex-col items-start leading-tight">
-              <SobreOApp />
-              {estado.administrador ? (
-                <span className="truncate text-xs text-suave">Administração da plataforma</span>
-              ) : (
-                <SeletorDeEmpresa empresas={estado.empresas} ativaId={estado.empresaAtivaId} aoTrocar={aoTrocarEmpresa} />
-              )}
-            </div>
+            {estado.administrador ? (
+              <span className="truncate text-sm text-suave">Administração da plataforma</span>
+            ) : (
+              <SeletorDeEmpresa empresas={estado.empresas} ativaId={estado.empresaAtivaId} aoTrocar={aoTrocarEmpresa} />
+            )}
           </div>
 
           {modulos.slice(0, ATALHOS_DE_MODULO.length).map((m, i) => (
@@ -127,7 +123,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         </header>
 
         <div className="flex min-h-0 flex-1 border-t border-borda">
-          <BarraDeModulos modulos={modulos} logoDaEmpresa={empresa?.logoUrl} rota={rota} aoEscolher={irParaModulo} expandida={barra.expandida} aoConfigurar={estado.administrador ? undefined : () => void abrir("empresa")} rodape={<AvisoDeAtualizacao recolhido={!barra.expandida} />} />
+          <BarraDeModulos modulos={modulos} rota={rota} aoEscolher={irParaModulo} expandida={barra.expandida} aoConfigurar={estado.administrador ? undefined : () => void abrir("empresa")} rodape={<AvisoDeAtualizacao recolhido={!barra.expandida} />} />
           <main id="conteudo" ref={principal} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none">
             {children}
           </main>

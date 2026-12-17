@@ -47,7 +47,7 @@ public sealed class ContaReceberService(ClezarDbContext db, INumeracao numeracao
     {
         if (!Guid.TryParse(texto, out var id))
         {
-            throw new ListagemInvalidaException("filtro.vendaId", $"Valor inválido para o filtro 'vendaId': {texto}.");
+            throw new ListagemInvalidaException("filtro.vendaId", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo.");
         }
 
         var daVenda = Contexto.ContasAReceber.Where(o => o.OrigemTipo == Venda.OrigemDosTitulos && o.OrigemId == id);

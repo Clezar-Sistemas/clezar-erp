@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/app/Avatar";
+import { SobreOApp } from "@/app/SobreOApp";
 import { MinhaContaDialogo } from "@/app/MinhaContaDialogo";
 import { OrdemDasColunasDialogo } from "@/app/OrdemDasColunasDialogo";
 import { useSaida } from "@/shared/lib/useSaida";
@@ -117,6 +118,9 @@ export function MenuDoUsuario({ nome, login, fotoUrl, aoSair, aoAbrirAtalhos }: 
             <IconeSair className="size-4 text-suave" />
             Sair
           </button>
+          <div className="mt-1 border-t border-borda px-3 pb-1 pt-2.5">
+            <SobreOApp />
+          </div>
         </div>
       )}
       {contaAberta && <MinhaContaDialogo nome={nome} login={login} fotoUrl={fotoUrl} aoFechar={() => setContaAberta(false)} />}

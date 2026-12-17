@@ -40,7 +40,7 @@ public sealed class CategoriaFinanceiraService(ClezarDbContext db)
 
         if (!Enum.TryParse<NaturezaFinanceira>(valor, ignoreCase: true, out var natureza) || !Enum.IsDefined(natureza) || int.TryParse(valor, out _))
         {
-            throw new ListagemInvalidaException("filtro", "O filtro 'natureza' aceita Receita ou Despesa.");
+            throw new ListagemInvalidaException("filtro", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo.");
         }
 
         return c => c.Natureza == natureza;

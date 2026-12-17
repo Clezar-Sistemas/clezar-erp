@@ -88,7 +88,7 @@ public sealed class AdministracaoController(IEmpresasAdminService empresas, IUsu
 
     private ActionResult<T> VersaoObrigatoria<T>()
     {
-        ModelState.AddModelError("versao", "Informe a versão do cadastro que está sendo editada.");
+        ModelState.AddModelError("versao", "Não foi possível salvar. Abra o cadastro de novo e repita a alteração.");
         return ValidationProblem(ModelState);
     }
 

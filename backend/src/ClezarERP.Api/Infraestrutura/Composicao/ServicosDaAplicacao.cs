@@ -246,7 +246,15 @@ internal static class ServicosDaAplicacao
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddControllers(options => options.Filters.Add<FiltroDeValidacao>())
             // Enums trafegam como texto ("Atacado"), legíveis e estáveis no contrato.
-            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()))
+            // Corpo ou parâmetro ilegível: o texto do framework vem em inglês e cita tipos, e nunca vai para a tela.
+            .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = contexto =>
+                new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(
+                    contexto.ModelState.Keys.ToDictionary(campo => campo, _ => (string[])["Valor não reconhecido. Confira e tente de novo."]))
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Não foi possível entender os dados enviados. Confira e tente de novo.",
+                }));
         services.AddOpenApi(opcoes => opcoes.AddSchemaTransformer((esquema, _, _) =>
         {
             // Um enum que aparece como propriedade anulável ganhava "null" entre os valores, conforme a ordem em que o gerador o encontrava

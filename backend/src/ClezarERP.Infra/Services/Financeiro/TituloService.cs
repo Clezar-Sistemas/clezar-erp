@@ -354,7 +354,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
         {
             "atrasado" => t => (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial) && t.Vencimento < hoje,
             "a-vencer" => t => (t.Status == StatusDoTitulo.Aberto || t.Status == StatusDoTitulo.Parcial) && t.Vencimento >= hoje,
-            _ => throw new ListagemInvalidaException("filtro.situacao", "A situação é 'atrasado' ou 'a-vencer'."),
+            _ => throw new ListagemInvalidaException("filtro.situacao", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo."),
         })
         .Filtro("de", texto => { var data = Data("de", texto); return t => t.Vencimento >= data; })
         .Filtro("ate", texto => { var data = Data("ate", texto); return t => t.Vencimento <= data; })
@@ -364,7 +364,7 @@ public abstract class TituloService<TTitulo, TBaixa, TDto, TRequest>(ClezarDbCon
     protected static DateOnly Data(string filtro, string texto) =>
         DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
             ? data
-            : throw new ListagemInvalidaException($"filtro.{filtro}", $"Use a data no formato aaaa-mm-dd no filtro '{filtro}'.");
+            : throw new ListagemInvalidaException($"filtro.{filtro}", "Uma das datas do filtro não vale. Escolha a data de novo.");
 }
 
 /// <summary>O período que a grade do desktop envia: "aaaa-mm-dd..aaaa-mm-dd", com qualquer das pontas vazia.</summary>
@@ -379,7 +379,7 @@ internal static class PeriodoDeDatas
     private static DateOnly? Ponta(string filtro, string texto) =>
         string.IsNullOrWhiteSpace(texto) ? null
         : DateOnly.TryParseExact(texto.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data) ? data
-        : throw new ListagemInvalidaException($"filtro.{filtro}", $"Use o período no formato aaaa-mm-dd..aaaa-mm-dd no filtro '{filtro}'.");
+        : throw new ListagemInvalidaException($"filtro.{filtro}", "Uma das datas do filtro não vale. Escolha a data de novo.");
 }
 
 internal static class Texto

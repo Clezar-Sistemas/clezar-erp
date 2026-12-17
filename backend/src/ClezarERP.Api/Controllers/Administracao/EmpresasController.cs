@@ -31,7 +31,7 @@ public sealed class EmpresasController(IMinhasEmpresasService empresas, ITenantC
 
         return request.Versao is { } versao
             ? Responder(await empresas.AtualizarMinhaAsync(usuario, id, request.ParaDados(), versao, ct))
-            : Problem(title: "Informe a versão do registro (concorrência otimista).", statusCode: StatusCodes.Status400BadRequest);
+            : Problem(title: "Não foi possível salvar. Abra o cadastro de novo e repita a alteração.", statusCode: StatusCodes.Status400BadRequest);
     }
 
     private ActionResult<EmpresaDto> Responder(ResultadoAdmin<EmpresaDto> resultado) => resultado.Falha switch

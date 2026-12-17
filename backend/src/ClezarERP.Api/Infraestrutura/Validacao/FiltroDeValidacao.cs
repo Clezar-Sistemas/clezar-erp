@@ -32,7 +32,7 @@ public sealed class FiltroDeValidacao(IServiceProvider services) : IAsyncActionF
             context.Result = new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState)
             {
                 Status = StatusCodes.Status400BadRequest,
-                Title = "Há campos inválidos.",
+                Title = "Confira os dados informados.",
             });
             return;
         }
