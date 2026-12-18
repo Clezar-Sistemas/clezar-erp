@@ -73,9 +73,10 @@ if [ "$app" -eq 1 ]; then
   rm -rf "$saida"
   export CSC_IDENTITY_AUTO_DISCOVERY=false
   gerar() { npx electron-builder "$@" -c.directories.output="$saida" --publish never; }
-  gerar --mac dmg zip --arm64
+  gerar --mac dmg zip --arm64 --x64
   gerar --win nsis --x64
-  cp "$saida"/*.dmg "$saida/ClezarERP.dmg"
+  cp "$saida"/*-arm64.dmg "$saida/ClezarERP.dmg" # Apple Silicon
+  cp "$saida"/ClezarERP-*[0-9].dmg "$saida/ClezarERP-Intel.dmg"
   cp "$saida"/*.exe "$saida/ClezarERP-Setup.exe"
   cd "$raiz"
 fi

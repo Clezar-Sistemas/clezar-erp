@@ -30,7 +30,7 @@ Os apps consultam o último GitHub Release do repositório ao abrir e a cada 6 h
 
 - **Windows:** baixa sozinho e oferece "Reiniciar e atualizar". Sem certificado de código o SmartScreen avisa na primeira instalação.
 - **macOS:** o mesmo comportamento, com o atualizador do próprio app. Precisa estar em Aplicativos; aberto direto do `.dmg`, só avisa. O macOS pode pedir a senha do Keychain depois de atualizar.
-- **Primeira instalação:** [ClezarERP.dmg](https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download/ClezarERP.dmg) (Apple Silicon) ou [ClezarERP-Setup.exe](https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download/ClezarERP-Setup.exe) (Windows). São os links dos botões de baixar do app; `APP_LINK_DOWNLOAD` na stack troca o da tela de atualização obrigatória.
+- **Primeira instalação:** [ClezarERP.dmg](https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download/ClezarERP.dmg) (Apple Silicon), [ClezarERP-Intel.dmg](https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download/ClezarERP-Intel.dmg) (Mac Intel) ou [ClezarERP-Setup.exe](https://github.com/Clezar-Sistemas/clezar-erp/releases/latest/download/ClezarERP-Setup.exe) (Windows). São os links dos botões de baixar do app; `APP_LINK_DOWNLOAD` na stack troca o da tela de atualização obrigatória.
 
 ## Obrigar a atualizar
 
