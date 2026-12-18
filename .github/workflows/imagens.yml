@@ -99,7 +99,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           gerar() { npx electron-builder "$@" -c.extraMetadata.version="$VERSAO" --publish never; }
-          gerar --mac dmg zip --arm64
+          gerar --mac dmg zip --arm64 --x64
           gerar --win nsis --x64
       - uses: actions/upload-artifact@v7
         with:
@@ -131,7 +131,8 @@ jobs:
           VERSAO: ${{ needs.app.outputs.versao }}
         run: |
           # Nome fixo para os botões de baixar; os com versão são os que o índice do atualizador aponta.
-          cp arquivos/*.dmg arquivos/ClezarERP.dmg
+          cp arquivos/*-arm64.dmg arquivos/ClezarERP.dmg # Apple Silicon
+          cp "arquivos/ClezarERP-$VERSAO.dmg" arquivos/ClezarERP-Intel.dmg
           cp arquivos/*.exe arquivos/ClezarERP-Setup.exe
           gh release create "app-v$VERSAO" arquivos/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ClezarERP $VERSAO" --generate-notes --latest
 
