@@ -29,7 +29,7 @@ public sealed partial class TratadorDeExcecoes(IProblemDetailsService problemas,
                 ProblemDetails = new ValidationProblemDetails(new Dictionary<string, string[]> { [listagem.Campo] = [listagem.Message] })
                 {
                     Status = StatusCodes.Status400BadRequest,
-                    Title = "Pedido de listagem inválido.",
+                    Title = "Não foi possível montar a lista.",
                 },
             });
         }
@@ -39,8 +39,8 @@ public sealed partial class TratadorDeExcecoes(IProblemDetailsService problemas,
             RegraDeNegocioException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict,
                 "O registro foi alterado por outra pessoa. Recarregue e tente novamente."),
-            BadHttpRequestException e => (e.StatusCode, "Requisição inválida."),
-            _ => (StatusCodes.Status500InternalServerError, "Erro interno. Informe o código de rastreio ao suporte."),
+            BadHttpRequestException e => (e.StatusCode, "Não foi possível entender os dados enviados. Confira e tente de novo."),
+            _ => (StatusCodes.Status500InternalServerError, "Algo deu errado. Tente de novo em instantes; se continuar, avise o suporte."),
         };
 
         if (status >= 500)

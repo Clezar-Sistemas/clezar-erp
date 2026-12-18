@@ -24,7 +24,7 @@ internal static class FiltroPorCategoria
 
         if (!Guid.TryParse(porCategoria.Valor, out var raiz))
         {
-            throw new ListagemInvalidaException($"filtro.{Coluna}", $"Valor inválido para o filtro '{Coluna}': {porCategoria.Valor}.");
+            throw new ListagemInvalidaException($"filtro.{Coluna}", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo.");
         }
 
         var categorias = arvore.EmOrdemDeArvore().Where(c => arvore.EhDaSubarvore(raiz, c.Id)).Select(c => c.Id).ToList();

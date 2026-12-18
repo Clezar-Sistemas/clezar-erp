@@ -36,7 +36,7 @@ public sealed class FiltroDeIdempotencia(IRegistroDeIdempotencia registros, ITen
 
         if (chave.Length > 100)
         {
-            context.Result = Problema(StatusCodes.Status400BadRequest, "Idempotency-Key deve ter até 100 caracteres.");
+            context.Result = Problema(StatusCodes.Status400BadRequest, "Não foi possível enviar. Feche a tela e tente de novo.");
             return;
         }
 
@@ -53,7 +53,7 @@ public sealed class FiltroDeIdempotencia(IRegistroDeIdempotencia registros, ITen
         if (registro is null)
         {
             // Outra requisição com a mesma chave ganhou a corrida.
-            context.Result = Problema(StatusCodes.Status409Conflict, "Requisição com esta chave ainda está em andamento.");
+            context.Result = Problema(StatusCodes.Status409Conflict, "Ainda estamos gravando. Aguarde alguns segundos e confira na lista antes de tentar de novo.");
             return;
         }
 
@@ -82,12 +82,12 @@ public sealed class FiltroDeIdempotencia(IRegistroDeIdempotencia registros, ITen
     {
         if (existente.HashRequisicao != hash)
         {
-            return Problema(StatusCodes.Status422UnprocessableEntity, "Esta Idempotency-Key já foi usada em outra requisição.");
+            return Problema(StatusCodes.Status422UnprocessableEntity, "Este envio já foi feito com outros dados. Confira na lista o que foi gravado antes de tentar de novo.");
         }
 
         if (existente.StatusCode is not { } status)
         {
-            return Problema(StatusCodes.Status409Conflict, "Requisição com esta chave ainda está em andamento.");
+            return Problema(StatusCodes.Status409Conflict, "Ainda estamos gravando. Aguarde alguns segundos e confira na lista antes de tentar de novo.");
         }
 
         http.Response.Headers["Idempotency-Replayed"] = "true";

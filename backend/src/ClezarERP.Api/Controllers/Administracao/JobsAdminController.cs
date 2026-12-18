@@ -27,6 +27,6 @@ public sealed class JobsAdminController(IJobsAdminService jobs, ITenantContext u
             ? Ok(resultado.Valor)
             : resultado.Falha == FalhaJob.NaoEncontrado
                 ? NotFound()
-                : Problem(title: "Este job já está em execução.", statusCode: StatusCodes.Status409Conflict);
+                : Problem(title: "Essa tarefa já está rodando. Aguarde terminar.", statusCode: StatusCodes.Status409Conflict);
     }
 }

@@ -61,7 +61,7 @@ internal sealed class EmpresaRequestValidator : AbstractValidator<EmpresaRequest
     public EmpresaRequestValidator()
     {
         RuleFor(x => x.Nome).NotEmpty().Length(2, 200);
-        RuleFor(x => x.Cor).Matches("^#[0-9a-fA-F]{6}$").When(x => !string.IsNullOrEmpty(x.Cor)).WithMessage("Cor inválida: use o formato #rrggbb.");
+        RuleFor(x => x.Cor).Matches("^#[0-9a-fA-F]{6}$").When(x => !string.IsNullOrEmpty(x.Cor)).WithMessage("Cor inválida. Escolha uma cor da paleta.");
         RuleFor(x => x.Whatsapp).Must(w => w!.Count(char.IsAsciiDigit) is >= 10 and <= 13 && w!.All(c => char.IsAsciiDigit(c) || " ()+-".Contains(c)))
             .When(x => !string.IsNullOrWhiteSpace(x.Whatsapp)).WithMessage("Informe o WhatsApp com DDD.");
         RuleFor(x => x.Instagram).Matches("^\\s*@?[A-Za-z0-9._]{1,30}\\s*$").When(x => !string.IsNullOrWhiteSpace(x.Instagram)).WithMessage("Informe só o usuário do Instagram.");
@@ -105,11 +105,11 @@ internal sealed class ListagemQueryValidator : AbstractValidator<ListagemQuery>
             .WithMessage($"O tamanho da página deve ficar entre 1 e {ParametrosDeListagem.TamanhoMaximo}.");
         RuleFor(x => x.Ordenar).Matches("^[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?(,[A-Za-z][A-Za-z0-9_]*(:(asc|desc))?){0,3}$")
             .When(x => !string.IsNullOrEmpty(x.Ordenar))
-            .WithMessage("Use o formato coluna ou coluna:asc|desc, com até 4 colunas separadas por vírgula.");
+            .WithMessage("Não foi possível ordenar a lista assim. Ordene por até 4 campos.");
         RuleFor(x => x.Filtro).Must(f => f is null || f.Length <= ParametrosDeListagem.MaximoDeFiltros)
-            .WithMessage($"No máximo {ParametrosDeListagem.MaximoDeFiltros} filtros por pedido.");
+            .WithMessage($"Use no máximo {ParametrosDeListagem.MaximoDeFiltros} filtros por vez.");
         RuleForEach(x => x.Filtro).Matches("^[A-Za-z][A-Za-z0-9_]*:.{1,100}$")
-            .WithMessage("Cada filtro deve ter o formato coluna:valor (valor de até 100 caracteres).");
+            .WithMessage("Um dos filtros não vale. Limpe os filtros e tente de novo (até 100 letras em cada).");
     }
 }
 

@@ -71,7 +71,7 @@ public abstract class CategoriaEmArvoreService<TEntidade, TDto, TResumo, TReques
                 case "ativo":
                     if (!bool.TryParse(filtro.Valor, out var ativo))
                     {
-                        throw new ListagemInvalidaException("filtro", "O filtro 'ativo' aceita true ou false.");
+                        throw new ListagemInvalidaException("filtro", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo.");
                     }
 
                     situacaoPedida = ativo;
@@ -85,7 +85,7 @@ public abstract class CategoriaEmArvoreService<TEntidade, TDto, TResumo, TReques
                     break;
                 default:
                     var condicao = FiltroProprio(filtro.Coluna, filtro.Valor)
-                        ?? throw new ListagemInvalidaException("filtro", $"Não é possível filtrar por '{filtro.Coluna}'.");
+                        ?? throw new ListagemInvalidaException("filtro", "Não é possível filtrar a lista por esse campo.");
                     itens = itens.Where(l => condicao(l.Categoria));
                     break;
             }
@@ -273,7 +273,7 @@ public abstract class CategoriaEmArvoreService<TEntidade, TDto, TResumo, TReques
             var coluna = ordem.Coluna.ToLowerInvariant();
             if (!ColunasDeOrdem.Contains(coluna))
             {
-                throw new ListagemInvalidaException("ordenar", $"Não é possível ordenar por '{ordem.Coluna}'.");
+                throw new ListagemInvalidaException("ordenar", "Não é possível ordenar a lista por esse campo.");
             }
 
             var decrescente = ordem.Direcao == DirecaoDeOrdem.Desc;

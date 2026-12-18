@@ -25,6 +25,11 @@ npm run typecheck      # 3 tsconfigs: node, web, tests
 npm run gerar:api      # regenera src/comum/api/schema.d.ts a partir de docs/openapi/openapi.json
 ```
 
+iOS (Xcode, a partir de `ios/`; ver `ios/README.md` e ADR 0032):
+```bash
+cd Nucleo && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+```
+
 Ambiente completo: F5 no VS Code com **Tudo: API (hot reload) + Desktop** (sobe Postgres de dev via `infra/compose.dev.yaml`, migra, semeia). Logins de dev e detalhes no README.dev.md. Recomeçar o banco de dev: `docker compose -f infra/compose.dev.yaml down -v`.
 
 Uma vez por clone: `sh scripts/setup-hooks.sh` — hook que bloqueia push na `main`. Tudo entra por branch + PR com CI verde.

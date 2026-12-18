@@ -130,5 +130,5 @@ public sealed class ExtratoService(ClezarDbContext db) : IExtratoService
     private static DateOnly Data(string filtro, string texto) =>
         DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
             ? data
-            : throw new ListagemInvalidaException($"filtro.{filtro}", $"Use a data no formato aaaa-mm-dd no filtro '{filtro}'.");
+            : throw new ListagemInvalidaException($"filtro.{filtro}", "Uma das datas do filtro não vale. Escolha a data de novo.");
 }

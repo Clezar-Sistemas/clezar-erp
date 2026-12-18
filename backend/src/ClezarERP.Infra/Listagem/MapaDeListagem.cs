@@ -89,7 +89,7 @@ public sealed class MapaDeListagem<T>
                 var (ok, valor) = converter(pedido);
                 return ok
                     ? (Expression)Expression.Equal(campo.Body, Expression.Constant(valor, typeof(TValor)))
-                    : throw new ListagemInvalidaException($"filtro.{nome}", $"Valor inválido para o filtro '{nome}': {pedido}.");
+                    : throw new ListagemInvalidaException($"filtro.{nome}", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo.");
             });
             return Expression.Lambda<Func<T, bool>>(iguais.Aggregate(Expression.OrElse), campo.Parameters);
         };
@@ -108,7 +108,7 @@ public sealed class MapaDeListagem<T>
     {
         if (!_filtros.TryGetValue(filtro.Coluna, out var criar))
         {
-            throw new ListagemInvalidaException("filtro", $"Não é possível filtrar por '{filtro.Coluna}'. Filtros disponíveis: {Lista(_filtros.Keys)}.");
+            throw new ListagemInvalidaException("filtro", "Não é possível filtrar a lista por esse campo.");
         }
 
         return consulta.Where(criar(filtro.Valor));
@@ -125,7 +125,7 @@ public sealed class MapaDeListagem<T>
         {
             if (!_ordenacoes.TryGetValue(coluna, out var ordenar))
             {
-                throw new ListagemInvalidaException("ordenar", $"Não é possível ordenar por '{coluna}'. Colunas disponíveis: {Lista(_ordenacoes.Keys)}.");
+                throw new ListagemInvalidaException("ordenar", "Não é possível ordenar a lista por esse campo.");
             }
 
             // A primeira coluna abre a ordenação; as seguintes só desempatam a anterior (ThenBy).

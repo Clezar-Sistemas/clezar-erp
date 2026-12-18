@@ -65,6 +65,6 @@ public sealed class AuthController(IAuthService auth, ITenantContext tenant) : C
                     title: $"A nova senha deve ter ao menos {PoliticaDeSenha.TamanhoMinimo} caracteres, com letras e números, e não conter o login.",
                     statusCode: StatusCodes.Status400BadRequest),
                 FalhaAuth.EmpresaNaoPermitida => Forbid(),
-                _ => Problem(title: "Credenciais inválidas.", statusCode: StatusCodes.Status401Unauthorized),
+                _ => Problem(title: "Usuário ou senha não conferem.", statusCode: StatusCodes.Status401Unauthorized),
             };
 }

@@ -24,7 +24,7 @@ public sealed class BancoService(IListaDeBancos lista) : IBancoService
             {
                 "codigo" => itens.Where(b => b.Codigo.Contains(valor, StringComparison.Ordinal)),
                 "nome" => itens.Where(b => TextoParaComparar.Normalizar(b.Nome).Contains(valor, StringComparison.Ordinal)),
-                _ => throw new ListagemInvalidaException("filtro", $"Filtro desconhecido: {filtro.Coluna}."),
+                _ => throw new ListagemInvalidaException("filtro", "Não é possível filtrar a lista por esse campo."),
             };
         }
 
@@ -38,7 +38,7 @@ public sealed class BancoService(IListaDeBancos lista) : IBancoService
             {
                 "codigo" => b => b.Codigo,
                 "nome" => b => TextoParaComparar.Normalizar(b.Nome),
-                _ => throw new ListagemInvalidaException("ordenar", $"Ordenação desconhecida: {ordem.Coluna}."),
+                _ => throw new ListagemInvalidaException("ordenar", "Não é possível ordenar a lista por esse campo."),
             };
             ordenado = ordenado is null
                 ? (desc ? itens.OrderByDescending(chave, StringComparer.Ordinal) : itens.OrderBy(chave, StringComparer.Ordinal))
