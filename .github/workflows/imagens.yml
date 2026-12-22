@@ -79,18 +79,11 @@ jobs:
           printf 'gerar=%s\nversao=%s\n' "$gerar" "$versao" >> "$GITHUB_OUTPUT"
 
   instaladores:
-    name: instaladores do app (${{ matrix.sistema }})
+    name: instaladores do app
     needs: app
     if: needs.app.outputs.gerar == 'true'
     runs-on: macos-latest # a assinatura do app de Mac só sai no macOS; o do Windows sai junto
     timeout-minutes: 30
-    strategy:
-      matrix:
-        include:
-          - sistema: mac
-            alvo: --mac dmg zip --arm64 --x64
-          - sistema: windows
-            alvo: --win nsis --x64
     defaults:
       run:
         working-directory: desktop
@@ -107,11 +100,13 @@ jobs:
         env:
           VERSAO: ${{ needs.app.outputs.versao }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-          ALVO: ${{ matrix.alvo }}
-        run: npx electron-builder $ALVO -c.extraMetadata.version="$VERSAO" --publish never
+        run: |
+          gerar() { npx electron-builder "$@" -c.extraMetadata.version="$VERSAO" --publish never; }
+          gerar --mac dmg zip --arm64 --x64
+          gerar --win nsis --x64
       - uses: actions/upload-artifact@v7
         with:
-          name: instaladores-${{ matrix.sistema }}
+          name: instaladores
           if-no-files-found: error
           retention-days: 3
           path: |
@@ -132,8 +127,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: instaladores-*
-          merge-multiple: true
+          name: instaladores
           path: arquivos
       - name: Publicar o Release
         env:

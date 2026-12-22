@@ -122,13 +122,19 @@ jobs:
       # PR que mexe no CI roda a verificação completa, mesmo indo para a develop.
       tudo: ${{ needs.mudou.outputs.seguranca != 'false' }}
 
-  # O único check exigido. Job pulado conta como verde; falha ou cancelamento, não.
+  # O único check exigido. Cada parte precisa terminar em "success", ou ser pulada porque nada mudou nela. Procurar só por
+  # "failure" e "cancelled" não basta: um job que não conseguiu runner não aparece como nenhum dos dois.
   ci-ok:
     if: always()
     needs: [mudou, backend, desktop, ios, seguranca]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      FALHOU: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
-      - run: test "$FALHOU" = false
+      - env:
+          RESULTADOS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTADOS" | jq -e '
+            . as $n
+            | $n.mudou.result == "success" and $n.seguranca.result == "success"
+              and all("backend", "desktop", "ios";
+                $n[.].result == "success" or ($n[.].result == "skipped" and $n.mudou.outputs[.] == "false"))'
