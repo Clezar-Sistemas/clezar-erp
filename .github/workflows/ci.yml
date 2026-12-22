@@ -100,7 +100,8 @@ jobs:
   ios:
     needs: mudou
     if: "!cancelled() && needs.mudou.outputs.ios != 'false'"
-    runs-on: macos-26
+    # Intel: a fila dos Macs arm64 do GitHub passa de 15 minutos e a tarefa morre sem rodar.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
