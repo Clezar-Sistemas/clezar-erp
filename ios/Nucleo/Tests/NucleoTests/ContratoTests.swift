@@ -40,6 +40,11 @@ private func campos(_ esquema: String) throws -> Set<String> {
     #expect(try chaves(pagamento).isSubset(of: campos("PagamentoDaVendaRequest")))
 }
 
+@Test func cadastroDeProdutoSegueOContrato() throws {
+    let produto = ProdutoNovo(nome: "Pijama", referencia: "", marcaId: UUID(), gradeId: UUID(), varejo: 100, atacado: 90)
+    #expect(try chaves(produto).isSubset(of: campos("ProdutoRequest")))
+}
+
 private func chaves(_ valor: some Encodable) throws -> Set<String> {
     let objeto = try JSONSerialization.jsonObject(with: JSONEncoder().encode(valor)) as? [String: Any]
     return Set(objeto?.keys.map { $0 } ?? [])

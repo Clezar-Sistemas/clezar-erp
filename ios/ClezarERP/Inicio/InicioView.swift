@@ -18,13 +18,15 @@ struct InicioView: View {
                             VStack(alignment: .leading, spacing: 12) { consultas.fixedSize(); botoes.fixedSize() }
                         }
                     } else {
+                        // No iPhone as listas já estão na aba Pedidos da barra de baixo.
                         botoes
-                        consultas
                     }
                     CalendarioView(verTodas: { consultar(.encomendas) })
                 }
                 .padding(16)
             }
+            // O que rola para cima some antes do relógio, sem faixa cortando o degradê.
+            .clipped()
             .background(FundoDoModulo(modulo: .inicio))
             .navigationTitle("Início")
             .navigationBarTitleDisplayMode(.inline)

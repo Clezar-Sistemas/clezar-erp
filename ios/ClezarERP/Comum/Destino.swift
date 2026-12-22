@@ -21,7 +21,7 @@ private struct Destinos: ViewModifier {
                 DetalheDoProdutoView(id: id, nome: nome, referencia: referencia, varejo: varejo, atacado: atacado)
             case .produtos: ListaDeProdutos()
             case .pedidos(let tipo): ListaDePedidos(tipo: .constant(tipo), comEscolha: false)
-            case .clientes: PessoasView(titulo: "Clientes", caminho: "api/vendas/clientes").tint(Modulo.cadastros.tinta)
+            case .clientes: PessoasView(titulo: "Clientes", caminho: "api/vendas/clientes", permiteCriar: true).tint(Modulo.cadastros.tinta)
             case .revendedores: PessoasView(titulo: "Revendedores", caminho: "api/fichas/revendedores").tint(Modulo.fichas.tinta)
             case .contas: ContasView().tint(Modulo.financeiro.tinta)
             case .emConstrucao(let titulo, let icone): EmConstrucaoView(titulo: titulo, icone: icone)
@@ -32,6 +32,10 @@ private struct Destinos: ViewModifier {
 
 /// A pilha de uma aba: título grande que recolhe ao rolar e volta ao começo quando a aba é tocada de novo.
 struct PilhaDaAba<Raiz: View>: View {
+    /// No iPhone, a barra com a empresa e o usuário (só na aba Mais).
+    var comTopo = false
+    /// Tocar na aba já aberta, sem nada empilhado. Sem isto, a tela volta ao alto.
+    var aoTocarDeNovo: (() -> Void)?
     @ViewBuilder let raiz: Raiz
     @Environment(\.voltarAoTopo) private var voltar
     @Environment(\.telaAmpla) private var ampla
@@ -43,13 +47,12 @@ struct PilhaDaAba<Raiz: View>: View {
             raiz
                 .id(topo)
                 .transition(.opacity)
-                // Nas telas principais do iPhone o alto é o do desktop: empresa e usuário.
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if !ampla {
+                    if !ampla, comTopo {
                         HStack {
                             EmpresaDoTopo()
                             Spacer()
-                            MenuDoUsuario(comNome: false)
+                            MenuDoUsuario(comNome: true)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -61,7 +64,9 @@ struct PilhaDaAba<Raiz: View>: View {
                 .modifier(Destinos())
         }
         .onChange(of: voltar) {
-            if caminho.isEmpty { withAnimation(.easeOut(duration: 0.2)) { topo += 1 } } else { caminho = [] }
+            if !caminho.isEmpty { caminho = [] }
+            else if let aoTocarDeNovo { aoTocarDeNovo() }
+            else { withAnimation(.rapida) { topo += 1 } }
         }
     }
 }

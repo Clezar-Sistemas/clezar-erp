@@ -62,6 +62,55 @@ public actor GerenteDeSessao {
         _ = try? await enviar("api/auth/logout", ["refreshToken": token], bearer: nil)
     }
 
+    public func servidorDisponivel() async -> Bool {
+        var requisicao = URLRequest(url: servidor.appending(path: "health/live"))
+        requisicao.timeoutInterval = 2
+        return (try? await transporte.enviar(requisicao))?.1 == 200
+    }
+
+    /// Chamada pedida pela interface web (iPad), com as regras de `requisitar` do desktop: só `/api/`, fora a
+    /// autenticação, e o token anexado aqui.
+    public func requisitar(metodo: String, caminho: String, cabecalhos: [String: String],
+                           corpo: Data?) async -> RespostaHTTP {
+        guard Self.caminhoPermitido(caminho), let url = URL(string: servidor.absoluteString + caminho) else {
+            return Self.problema(403, "Caminho não permitido.")
+        }
+        var requisicao = URLRequest(url: url)
+        requisicao.httpMethod = metodo
+        if metodo != "GET", metodo != "HEAD" { requisicao.httpBody = corpo }
+        for (nome, valor) in cabecalhos where !["authorization", "host", "cookie"].contains(nome.lowercased()) {
+            requisicao.setValue(valor, forHTTPHeaderField: nome)
+        }
+        do {
+            var resposta = try await transporte.responder(comToken(requisicao))
+            if resposta.status == 401 {
+                try await renovar()
+                resposta = try await transporte.responder(comToken(requisicao))
+            }
+            return resposta
+        } catch {
+            return Self.problema(503, "Não foi possível conectar ao servidor.")
+        }
+    }
+
+    static func caminhoPermitido(_ caminho: String) -> Bool {
+        guard !caminho.unicodeScalars.contains(where: { $0.value < 32 }),
+              let rota = caminho.prefix(while: { $0 != "?" && $0 != "#" }).description.removingPercentEncoding
+        else { return false }
+        return rota.hasPrefix("/api/") && !rota.hasPrefix("/api/auth/") && !rota.contains("..") && !rota.contains("\\")
+    }
+
+    private func comToken(_ requisicao: URLRequest) -> URLRequest {
+        var requisicao = requisicao
+        if let token = sessao?.accessToken { requisicao.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        return requisicao
+    }
+
+    private static func problema(_ status: Int, _ titulo: String) -> RespostaHTTP {
+        let corpo = (try? JSONSerialization.data(withJSONObject: ["status": status, "title": titulo])) ?? Data()
+        return RespostaHTTP(status: status, cabecalhos: ["content-type": "application/json"], dados: corpo)
+    }
+
     /// Leitura em nome do usuário.
     public func consultar<Resposta: Decodable & Sendable>(_ caminho: String,
                                                           _ parametros: [URLQueryItem] = []) async throws -> Resposta {

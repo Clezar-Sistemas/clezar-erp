@@ -1,18 +1,13 @@
 import Nucleo
 import SwiftUI
 
+/// As peças no iPad. No celular o lançamento é em passos (`PassoDePecas` e `ItensDoCarrinho`).
 struct SecaoDeItens: View {
-    let passo: Int
     @Binding var carrinho: Carrinho
     let desfazer: Desfazer
     /// Encomenda: cada peça diz se sai do estoque ou vai para a produção.
     var escolheOrigem = false
-    @State private var escolhendo = false
-    @Environment(\.telaAmpla) private var ampla
-
-    var body: some View {
-        if ampla { itensDoDesktop } else { secao }
-    }
+    var body: some View { itensDoDesktop }
 
     /// No iPad, como no desktop: a linha de lançar em cima e o carrinho embaixo.
     private var itensDoDesktop: some View {
@@ -36,26 +31,7 @@ struct SecaoDeItens: View {
             }
         }
         .foregroundStyle(Color.texto)
-        .animation(.easeOut(duration: 0.2), value: carrinho.linhas.count)
-    }
-
-    private var secao: some View {
-        Secao(passo: passo, titulo: "Peças", icone: "icone-produto", pronto: !carrinho.vazio) {
-            ForEach(carrinho.linhas) { linha in
-                cartao(linha).transition(.opacity)
-            }
-            Button { escolhendo = true } label: {
-                Label { Text("Adicionar produto") } icon: { Icone("icone-mais", tamanho: 18) }
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [6])))
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
-        }
-        .animation(.easeOut(duration: 0.2), value: carrinho.linhas.count)
-        .sheet(isPresented: $escolhendo) { SeletorDeProdutos(carrinho: $carrinho) }
+        .animation(.rapida, value: carrinho.linhas.count)
     }
 
     /// O item do carrinho do desktop, tudo numa linha.

@@ -13,10 +13,6 @@ struct SeletorDePessoa: View {
     @Environment(ModeloDaSessao.self) private var modelo
     @State private var busca = ""
     @State private var criando = false
-    @State private var nome = ""
-    @State private var telefone = ""
-    @State private var chave = ChaveDeEnvio()
-
     var body: some View {
         NavigationStack {
             ListaPaginada(caminho: caminho, ordenar: "nome:asc", vazio: "Ninguém encontrado", busca: busca) { (p: Pessoa) in
@@ -35,26 +31,57 @@ struct SeletorDePessoa: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { fechar() } }
                 if permiteCriar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Novo cliente", systemImage: "person.badge.plus") { nome = busca; criando = true }
+                        Button("Novo cliente", systemImage: "person.badge.plus") { criando = true }
                     }
                 }
             }
-            .alert("Novo cliente", isPresented: $criando) {
-                TextField("Nome", text: $nome)
-                TextField("Telefone com DDD", text: $telefone).keyboardType(.phonePad)
-                Button("Cadastrar") { Task { await cadastrar() } }
-                Button("Cancelar", role: .cancel) {}
+            .sheet(isPresented: $criando) {
+                NovoClienteView(caminho: caminho, nomeInicial: busca) { id in Task { await usar(id) } }
             }
         }
     }
 
-    private func cadastrar() async {
-        let novo = ClienteNovo(nome: nome, telefone: telefone)
+    private func usar(_ id: UUID) async {
         await modelo.executar {
-            let gravado = try await repositorio.criar(caminho, novo, chave: chave.para(novo))
-            let pessoa: Pessoa = try await repositorio.obter("\(caminho)/\(gravado.id)")
+            let pessoa: Pessoa = try await repositorio.obter("\(caminho)/\(id)")
             escolher(pessoa)
             fechar()
+        }
+    }
+}
+
+/// A pessoa como primeiro passo do lançamento: um toque escolhe e segue.
+struct PassoDePessoa: View {
+    let caminho: String
+    var permiteCriar = false
+    let escolher: (Pessoa) -> Void
+
+    @Environment(\.repositorio) private var repositorio
+    @Environment(ModeloDaSessao.self) private var modelo
+    @State private var busca = ""
+    @State private var criando = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                CampoDeBusca(dica: "Nome ou telefone", texto: $busca)
+                if permiteCriar { BotaoDeNovo(rotulo: "Novo cliente", modulo: .cadastros) { criando = true } }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            ListaPaginada(caminho: caminho, ordenar: "nome:asc", vazio: "Ninguém encontrado", busca: busca) { (p: Pessoa) in
+                Button { escolher(p) } label: {
+                    LinhaDeRegistro(titulo: p.nome, subtitulo: [p.telefone, p.cidade].compactMap { $0 }.joined(separator: " · "))
+                }
+            }
+            .contentMargins(.top, 0, for: .scrollContent)
+        }
+        .sheet(isPresented: $criando) {
+            NovoClienteView(caminho: caminho, nomeInicial: busca) { id in
+                Task {
+                    await modelo.executar { escolher(try await repositorio.obter("\(caminho)/\(id)")) }
+                }
+            }
         }
     }
 }

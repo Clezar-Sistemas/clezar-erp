@@ -4,11 +4,12 @@ import SwiftUI
 enum Aba: Hashable { case inicio, pedidos, produtos, mais }
 
 enum TipoDePedido: String, CaseIterable, Identifiable {
-    case encomendas = "Encomendas"
     case vendas = "Vendas"
+    case encomendas = "Encomendas"
     case fichas = "Fichas"
 
     var id: Self { self }
+    var posicao: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 
     var modulo: Modulo {
         switch self {
@@ -77,7 +78,7 @@ struct AreaLogadaView: View {
     @State private var aba = Aba.inicio
     @State private var modulo = ModuloDaBarra.inicio
     @Environment(\.horizontalSizeClass) private var largura
-    @State private var tipo = TipoDePedido.encomendas
+    @State private var tipo = TipoDePedido.vendas
     @State private var criando = false
     @State private var formulario: TipoDePedido?
     /// Muda a cada gravação para as telas buscarem de novo.
@@ -140,10 +141,10 @@ struct AreaLogadaView: View {
             }
             tela(.pedidos) { PedidosView(tipo: $tipo) }
             tela(.produtos) { ProdutosView() }
-            tela(.mais) { MaisView(sessao: sessao, empresa: empresa) }
+            tela(.mais) { MaisView() }
         }
         .overlay { menuDeCriar }
-        .animation(semMovimento ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.2), value: criando)
+        .animation(.rapida, value: criando)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 BarraDeDesfazer(desfazer: desfazer)

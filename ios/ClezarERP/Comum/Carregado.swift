@@ -15,14 +15,13 @@ struct Carregado<Dado: Decodable & Sendable, Conteudo: View>: View {
     var body: some View {
         Group {
             if let dado {
-                conteudo(dado).transition(.opacity)
+                conteudo(dado)
             } else if falhou {
                 ContentUnavailableView("Não foi possível carregar", systemImage: "exclamationmark.triangle")
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: dado != nil)
         .task {
             falhou = !(await modelo.executar { dado = try await repositorio.obter(caminho, parametros) })
         }

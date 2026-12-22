@@ -55,7 +55,7 @@ struct EntradaView: View {
             .padding(.horizontal, 24)
             .clipped()
             .padding(.horizontal, -24)
-            .animation(.easeInOut(duration: 0.28), value: modelo.sessao == nil)
+            .animation(.rapida, value: modelo.sessao == nil)
         }
         .cartaoDeEntrada()
     }

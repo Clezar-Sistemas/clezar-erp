@@ -8,6 +8,7 @@ import { IconePainelLateral } from "@/shared/ui/icones";
 import { AvisoDeAtualizacao } from "@/app/AvisoDeAtualizacao";
 import { useBarraExpandida } from "@/app/useBarraExpandida";
 import { ehMac, useAtalho, useAtalhosDoUsuario } from "@/app/atalhos";
+import { ehIpad } from "@/shared/lib/plataforma";
 import { AtalhosDoUsuarioDialogo } from "@/app/AtalhosDoUsuarioDialogo";
 import { ATALHOS_DE_MODULO, type IdDeAtalho } from "@/app/atalhos-catalogo";
 import { moduloAtivo, modulosVisiveis, rotaDoModulo, rotaInicial, type Modulo } from "@/app/modulos";
@@ -84,7 +85,7 @@ export function Layout({ estado, aoTrocarEmpresa, aoSair, desenvolvimento, child
         {/* No macOS os botões da janela ficam aqui dentro, no começo do topo. A altura (60px) e o recuo casam com
             trafficLightPosition em main/index.ts. */}
         <header className="topo arrastavel vidro-faixa relative z-20 grid h-[60px] shrink-0 items-center gap-3 longe-dos-botoes">
-          <div className={cn("flex min-w-0 items-center gap-2", mac ? "pl-[84px]" : "pl-4")}>
+          <div className={cn("flex min-w-0 items-center gap-2", mac && !ehIpad() ? "pl-[84px]" : "pl-4")}>
             {/* O ícone de painel expande e recolhe a barra lateral; ao lado, as telas em andamento. */}
             <button
               type="button"

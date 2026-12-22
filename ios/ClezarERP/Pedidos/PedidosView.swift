@@ -6,8 +6,14 @@ struct PedidosView: View {
     @Binding var tipo: TipoDePedido
 
     var body: some View {
-        PilhaDaAba { ListaDePedidos(tipo: $tipo, comEscolha: true) }
+        PilhaDaAba(aoTocarDeNovo: proximo) { ListaDePedidos(tipo: $tipo, comEscolha: true) }
             .tint(tipo.modulo.tinta)
+    }
+
+    /// Vendas, encomendas, fichas e de volta ao começo.
+    private func proximo() {
+        let todos = TipoDePedido.allCases
+        withAnimation(.rapida) { tipo = todos[(tipo.posicao + 1) % todos.count] }
     }
 }
 
@@ -23,6 +29,8 @@ struct ListaDePedidos: View {
     @State private var busca = ""
     @State private var marcadas: [TipoDePedido: Set<String>] = [:]
     @State private var recarga = 0
+    /// Para que lado a lista nova entra: 1 da direita, -1 da esquerda.
+    @State private var sentido: CGFloat = 1
 
     private var situacoes: Binding<Set<String>> {
         Binding(get: { marcadas[tipo] ?? tipo.situacoesIniciais }, set: { marcadas[tipo] = $0 })
@@ -36,13 +44,35 @@ struct ListaDePedidos: View {
 
     var body: some View {
         Group {
-            if ampla { tabela } else { lista.id(tipo) }
+            if ampla { tabela } else { telefone }
         }
+        // O que rola para cima some antes do relógio, sem faixa cortando o degradê.
+        .clipped()
         .background(FundoDoModulo(modulo: tipo.modulo))
         .navigationTitle(tipo.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(ampla ? .hidden : .automatic, for: .navigationBar)
         .onChange(of: tipo) { busca = "" }
+    }
+
+    /// iPhone: o seletor fica preso no alto (para a troca animar) e a lista nova entra do lado escolhido.
+    private var telefone: some View {
+        VStack(spacing: 0) {
+            if comEscolha {
+                SeletorDePedido(tipo: $tipo)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            ZStack {
+                lista
+                    .contentMargins(.top, 0, for: .scrollContent)
+                    .id(tipo)
+                    .transition(.asymmetric(insertion: .offset(x: sentido * 24).combined(with: .opacity),
+                                            removal: .opacity))
+            }
+        }
+        .onChange(of: tipo) { antes, depois in sentido = depois.posicao > antes.posicao ? 1 : -1 }
+        .sensoryFeedback(.selection, trigger: tipo)
     }
 
     /// iPad: os totais em cima e um quadro com a barra de ações, o cabeçalho e as linhas.
@@ -97,17 +127,13 @@ struct ListaDePedidos: View {
     /// No iPhone tudo isto vai no alto da lista e rola com ela.
     private var cabecalho: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if comEscolha {
-                TituloDoModulo(modulo: tipo.modulo, icone: tipo.icone, texto: tipo.rawValue)
-                Picker("Tipo de pedido", selection: $tipo) {
-                    ForEach(TipoDePedido.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-            }
             FaixaDeTotais(tipo: tipo, busca: busca, filtros: filtros)
             CampoDeBusca(dica: "Nome ou número", texto: $busca)
             BarraDeSituacoes(situacoes: tipo.situacoes, marcadas: situacoes)
         }
+        // O canto arredondado da lista cortava a primeira letra dos totais.
+        .padding(.top, 10)
+        .padding(.horizontal, 6)
         .textCase(nil)
     }
 

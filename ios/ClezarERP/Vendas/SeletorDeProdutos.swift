@@ -38,10 +38,9 @@ struct ProdutoComTamanhos: View {
 }
 
 /// Busca o produto e toca no tamanho para somar uma peça.
-struct SeletorDeProdutos: View {
+struct PassoDePecas: View {
     @Binding var carrinho: Carrinho
 
-    @Environment(\.dismiss) private var fechar
     @Environment(\.repositorio) private var repositorio
     @Environment(ModeloDaSessao.self) private var modelo
     @State private var busca = ""
@@ -49,13 +48,16 @@ struct SeletorDeProdutos: View {
     @State private var buscando = true
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            CampoDeBusca(dica: "Nome ou referência", texto: $busca)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
             List(produtos) { produto in
                 ProdutoComTamanhos(produto: produto, carrinho: $carrinho)
                     .listRowBackground(Color.cartao)
             }
             .scrollContentBackground(.hidden)
-            .background(Color.fundo.ignoresSafeArea())
+            .contentMargins(.top, 0, for: .scrollContent)
             .overlay {
                 if buscando && produtos.isEmpty {
                     ProgressView()
@@ -63,22 +65,14 @@ struct SeletorDeProdutos: View {
                     ContentUnavailableView("Nenhum produto", systemImage: "hanger")
                 }
             }
-            .navigationTitle("Adicionar produto")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $busca, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nome ou referência")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(carrinho.vazio ? "Fechar" : "Pronto (\(carrinho.pecas))") { fechar() }
-                }
-            }
-            .task(id: busca) {
-                if !busca.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
-                guard !Task.isCancelled else { return }
-                buscando = true
-                defer { buscando = false }
-                await modelo.executar {
-                    produtos = try await repositorio.obter("api/vendas/produtos", [URLQueryItem(name: "busca", value: busca)])
-                }
+        }
+        .task(id: busca) {
+            if !busca.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
+            guard !Task.isCancelled else { return }
+            buscando = true
+            defer { buscando = false }
+            await modelo.executar {
+                produtos = try await repositorio.obter("api/vendas/produtos", [URLQueryItem(name: "busca", value: busca)])
             }
         }
     }

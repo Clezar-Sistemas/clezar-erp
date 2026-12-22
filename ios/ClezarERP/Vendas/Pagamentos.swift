@@ -23,7 +23,7 @@ extension MeioDePagamento {
 
 /// Os pagamentos, um por linha, e quanto falta. Lançar acontece na janela de pagamento (meio, depois valor).
 struct SecaoDePagamento: View {
-    let passo: Int
+    var passo: Int?
     let titulo: String
     let caminhoDosMeios: String
     let total: Int
@@ -31,7 +31,6 @@ struct SecaoDePagamento: View {
     var restanteFicaAReceber = false
     @Binding var pagamentos: [PagamentoLancado]
     let desfazer: Desfazer
-
     @State private var lancando = false
 
     private var restante: Int { total - pagamentos.pago }
@@ -73,7 +72,7 @@ struct SecaoDePagamento: View {
                 }
             }
         }
-        .animation(.easeOut(duration: 0.2), value: pagamentos.count)
+        .animation(.rapida, value: pagamentos.count)
         .sheet(isPresented: $lancando) {
             JanelaDePagamento(caminhoDosMeios: caminhoDosMeios, restante: restante) { pagamentos.append($0) }
         }

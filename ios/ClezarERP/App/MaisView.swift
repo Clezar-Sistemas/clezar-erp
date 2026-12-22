@@ -1,13 +1,9 @@
-import Nucleo
 import SwiftUI
 
 struct MaisView: View {
-    let sessao: SessaoAutenticada
-    let empresa: Empresa
-    @Environment(ModeloDaSessao.self) private var modelo
 
     var body: some View {
-        PilhaDaAba {
+        PilhaDaAba(comTopo: true) {
             List {
                 Section {
                     TituloDoModulo(modulo: .cadastros, icone: "icone-cadastros", texto: "Mais")
@@ -23,20 +19,10 @@ struct MaisView: View {
                     atalho(.emConstrucao("Ajustar estoque", icone: "icone-estoque"), "Ajustar estoque", icone: "icone-estoque", modulo: .estoque)
                 }
                 .listRowBackground(Color.cartao)
-                Section("\(sessao.usuarioNome) · \(empresa.nome)") {
-                    ForEach(sessao.empresas.filter { $0.id != empresa.id }) { outra in
-                        Button("Trocar para \(outra.nome)", systemImage: "building.2") {
-                            Task { await modelo.selecionarEmpresa(outra.id) }
-                        }
-                        .disabled(modelo.ocupado)
-                    }
-                    Button("Sair", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                        Task { await modelo.sair() }
-                    }
-                }
-                .listRowBackground(Color.cartao)
             }
             .scrollContentBackground(.hidden)
+            // O que rola para cima some antes do relógio, sem faixa cortando o degradê.
+            .clipped()
             .background(FundoDoModulo(modulo: .cadastros))
             .navigationTitle("Mais")
             .navigationBarTitleDisplayMode(.inline)

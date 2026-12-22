@@ -48,7 +48,6 @@ struct ListaPaginada<Item: Decodable & Sendable & Identifiable, Cabecalho: View,
                 ContentUnavailableView(vazio, systemImage: "tray")
             }
         }
-        .animation(.easeOut(duration: 0.2), value: itens.count)
         .refreshable { await recarregar() }
         .task(id: "\(caminho)|\(busca)|\(filtros)|\(revisao)") {
             // Espera a digitação parar antes de buscar.

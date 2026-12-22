@@ -9,6 +9,8 @@ struct CalendarioView: View {
     @Environment(ModeloDaSessao.self) private var modelo
     @Environment(\.revisao) private var revisao
     @Environment(\.telaAmpla) private var ampla
+    /// Para que lado o mês novo entra: 1 vem da direita, -1 da esquerda.
+    @State private var sentido: CGFloat = 1
 
     private let colunas = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
@@ -18,11 +20,11 @@ struct CalendarioView: View {
             // Onde cabe (iPad deitado) as entregas do dia ficam ao lado do mês; senão, embaixo.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 16) {
-                    grade.frame(minWidth: 620)
+                    mesArrastavel.frame(minWidth: 620)
                     lista.frame(width: 260)
                 }
                 VStack(alignment: .leading, spacing: 16) {
-                    grade
+                    mesArrastavel
                     lista
                 }
             }
@@ -33,7 +35,7 @@ struct CalendarioView: View {
         .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
         .foregroundStyle(Color.texto)
         .tint(Modulo.inicio.tinta)
-        .animation(.easeOut(duration: 0.2), value: agenda.diaEscolhido)
+        .animation(.rapida, value: agenda.diaEscolhido)
         .task(id: "\(agenda.mes.titulo)|\(revisao)") {
             if let falha = await agenda.carregar() {
                 modelo.aviso = falha
@@ -48,7 +50,7 @@ struct CalendarioView: View {
             HStack(spacing: 8) {
                 Button("Hoje") {
                     let meses = mesesAteHoje
-                    if meses != 0 { agenda.mudarMes(meses) }
+                    if meses != 0 { mudar(meses) }
                     agenda.diaEscolhido = MesDoCalendario.hoje()
                 }
                 .font(.subheadline)
@@ -63,6 +65,26 @@ struct CalendarioView: View {
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    private func mudar(_ meses: Int) {
+        sentido = meses > 0 ? 1 : -1
+        withAnimation(.rapida) { agenda.mudarMes(meses) }
+    }
+
+    /// O mês também troca arrastando para o lado; arrastar para cima ou para baixo continua rolando a tela.
+    private var mesArrastavel: some View {
+        ZStack {
+            grade
+                .id(agenda.mes.titulo)
+                .transition(.asymmetric(insertion: .offset(x: sentido * 24).combined(with: .opacity), removal: .opacity))
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { arrasto in
+            let lado = arrasto.translation.width
+            guard abs(lado) > 50, abs(lado) > abs(arrasto.translation.height) * 1.5 else { return }
+            mudar(lado < 0 ? 1 : -1)
+        })
+        .sensoryFeedback(.selection, trigger: agenda.mes.titulo)
     }
 
     private var mesesAteHoje: Int {
@@ -215,7 +237,7 @@ struct CalendarioView: View {
     }
 
     private func seta(_ rotulo: String, icone: String, meses: Int) -> some View {
-        Button(rotulo, systemImage: icone) { agenda.mudarMes(meses) }
+        Button(rotulo, systemImage: icone) { mudar(meses) }
             .labelStyle(.iconOnly)
             .foregroundStyle(Color.texto)
             .frame(width: 40, height: 40)

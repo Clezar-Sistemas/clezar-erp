@@ -13,7 +13,7 @@ struct TopoView: View {
     var body: some View {
         HStack(spacing: 16) {
             HStack(spacing: 12) {
-                AlternarBarra(expandida: expandida) { withAnimation(.easeOut(duration: 0.2)) { expandida.toggle() } }
+                AlternarBarra(expandida: expandida) { withAnimation(.rapida) { expandida.toggle() } }
                 EmpresaDoTopo()
             }
             .frame(maxWidth: .infinity, alignment: .leading)

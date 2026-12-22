@@ -5,7 +5,10 @@ import SwiftUI
 struct PessoasView: View {
     let titulo: String
     let caminho: String
+    var permiteCriar = false
     @State private var busca = ""
+    @State private var criando = false
+    @State private var recarga = 0
 
     var body: some View {
         ListaPaginada(caminho: caminho, ordenar: "nome:asc", vazio: "Ninguém encontrado", busca: busca) { (p: Pessoa) in
@@ -22,7 +25,16 @@ struct PessoasView: View {
                 }
             }
         }
+        .id(recarga)
         .background(Color.fundo.ignoresSafeArea())
+        .toolbar {
+            if permiteCriar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Novo cliente", systemImage: "plus") { criando = true }
+                }
+            }
+        }
+        .sheet(isPresented: $criando) { NovoClienteView { _ in recarga += 1 } }
         .navigationTitle(titulo)
         .searchable(text: $busca, prompt: "Nome ou telefone")
     }

@@ -156,7 +156,7 @@ struct FormularioPadrao<Antes: View, Principal: View, Depois: View>: View {
                     .foregroundStyle(Color.texto)
                     .contentTransition(.numericText())
             }
-            .animation(.easeOut(duration: 0.2), value: total)
+            .animation(.rapida, value: total)
             if let motivo {
                 Label(motivo, systemImage: "info.circle")
                     .font(.footnote)
@@ -205,7 +205,7 @@ struct Secao<Conteudo: View>: View {
     private var bloco: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                withAnimation(.easeOut(duration: 0.2)) { aberta.toggle() }
+                withAnimation(.rapida) { aberta.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     if let icone {

@@ -11,12 +11,21 @@ struct ProdutosView: View {
 struct ListaDeProdutos: View {
     @State private var busca = ""
     @Environment(\.telaAmpla) private var ampla
+    @State private var criando = false
+    @State private var recarga = 0
 
     var body: some View {
         ListaPaginada(caminho: "api/estoque/produtos", ordenar: "nome:asc", vazio: "Nenhum produto", busca: busca,
                       cabecalho: {
                           VStack(spacing: 12) {
-                              if !ampla { TituloDoModulo(modulo: .estoque, icone: "icone-produto", texto: "Produtos") }
+                              if !ampla {
+                                  HStack {
+                                      TituloDoModulo(modulo: .estoque, icone: "icone-produto", texto: "Produtos")
+                                      BotaoDeNovo(rotulo: "Novo produto", modulo: .estoque) { criando = true }
+                                  }
+                                  .padding(.top, 10)
+                                  .padding(.horizontal, 6)
+                              }
                               CampoDeBusca(dica: "Nome ou referência", texto: $busca)
                           }
                           .textCase(nil)
@@ -26,6 +35,11 @@ struct ListaDeProdutos: View {
                                 valor: Dinheiro.formatar(p.precoVarejo))
             }
         }
+        .contentMargins(.top, 0, for: .scrollContent)
+        .id(recarga)
+        .sheet(isPresented: $criando) { NovoProdutoView { recarga += 1 } }
+        // O que rola para cima some antes do relógio, sem faixa cortando o degradê.
+        .clipped()
         .background(FundoDoModulo(modulo: .estoque))
         .navigationTitle("Produtos")
         .navigationBarTitleDisplayMode(.inline)

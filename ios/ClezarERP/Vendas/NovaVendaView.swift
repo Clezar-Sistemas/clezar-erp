@@ -14,6 +14,12 @@ struct NovaVendaView: View {
     @State private var desconto = 0
     @State private var pagamentos: [PagamentoLancado] = []
     @State private var observacao = ""
+    @State private var passo = 0
+    @State private var data = Date.now
+    @State private var meio: MeioDePagamento?
+    @State private var parcelas = 1
+    /// Pagamento em mais de um meio: aí cada parte é lançada com o seu valor.
+    @State private var dividido = false
     @State private var desfazer = Desfazer()
     @State private var gravando = false
     @State private var chave = ChaveDeEnvio()
@@ -21,25 +27,8 @@ struct NovaVendaView: View {
     private var total: Int { max(carrinho.total - desconto, 0) }
 
     var body: some View {
-        FormularioPadrao(titulo: "Nova venda", modulo: .vendas, pecas: carrinho.pecas, total: total,
-                         acao: "Registrar venda",
-                         motivo: Lancamento.motivoDaVenda(carrinho, total: total, pago: pagamentos.pago),
-                         gravando: gravando, temDados: !carrinho.vazio || cliente != nil, desfazer: desfazer,
-                         gravar: { Task { await gravar() } }) {
-            EmptyView()
-        } principal: {
-            SecaoDeItens(passo: 1, carrinho: $carrinho, desfazer: desfazer)
-        } depois: {
-            if ampla {
-                dadosDaVenda
-                ResumoDoLancamento(pecas: carrinho.pecas, total: total) {
-                    CampoDeValor(titulo: "Desconto", centavos: $desconto)
-                }
-                pagamento
-            } else {
-                pagamento
-                dadosDaVenda
-            }
+        Group {
+            if ampla { formularioAmplo } else { fluxo }
         }
         .sheet(isPresented: $escolhendoCliente) {
             SeletorDePessoa(titulo: "Cliente", caminho: "api/vendas/clientes", permiteCriar: true) { cliente = $0 }
@@ -47,9 +36,22 @@ struct NovaVendaView: View {
         .avisos(Bindable(modelo).aviso)
     }
 
-    private var pagamento: some View {
-        SecaoDePagamento(passo: 2, titulo: "Pagamento", caminhoDosMeios: "api/vendas/meios-de-pagamento", total: total,
-                         pagamentos: $pagamentos, desfazer: desfazer)
+    private var temDados: Bool { !carrinho.vazio || cliente != nil }
+
+    private var formularioAmplo: some View {
+        FormularioPadrao(titulo: "Nova venda", modulo: .vendas, pecas: carrinho.pecas, total: total,
+                         acao: "Registrar venda", motivo: motivo, gravando: gravando, temDados: temDados,
+                         desfazer: desfazer, gravar: { Task { await gravar() } }) {
+            EmptyView()
+        } principal: {
+            SecaoDeItens(carrinho: $carrinho, desfazer: desfazer)
+        } depois: {
+            dadosDaVenda
+            ResumoDoLancamento(pecas: carrinho.pecas, total: total) {
+                CampoDeValor(titulo: "Desconto", centavos: $desconto)
+            }
+            pagamentoDividido
+        }
     }
 
     private var dadosDaVenda: some View {
@@ -57,26 +59,105 @@ struct NovaVendaView: View {
             LinhaDeEscolha(texto: cliente?.nome ?? "Consumidor", detalhe: cliente == nil ? "Cliente (opcional)" : "Cliente") {
                 escolhendoCliente = true
             }
-            if let atual = cliente {
-                Button("Tirar cliente", systemImage: "xmark") {
-                    cliente = nil
-                    desfazer.oferecer("\(atual.nome) removido da venda.") { cliente = atual }
-                }
-                .frame(minHeight: 44)
-            }
-            if !ampla { CampoDeValor(titulo: "Desconto", centavos: $desconto) }
             TextField("Observação (opcional)", text: $observacao, axis: .vertical)
-                .lineLimit(ampla ? 3... : 1...)
+                .lineLimit(3...)
                 .padding(12)
                 .background(Color.campo, in: .rect(cornerRadius: 12))
+        }
+    }
+
+    private var pagamentoDividido: some View {
+        SecaoDePagamento(titulo: "Pagamento", caminhoDosMeios: "api/vendas/meios-de-pagamento", total: total,
+                         pagamentos: $pagamentos, desfazer: desfazer)
+    }
+
+    /// No iPad a venda sempre soma os pagamentos lançados; no celular, um meio só paga o total.
+    private var emPartes: Bool { ampla || dividido }
+
+    private var pago: Int { emPartes ? pagamentos.pago : (meio == nil ? 0 : total) }
+
+    private var motivo: String? {
+        if !emPartes && meio == nil && !carrinho.vazio && total > 0 { return "Escolha como vai pagar." }
+        return Lancamento.motivoDaVenda(carrinho, total: total, pago: pago)
+    }
+
+    private var botao: BotaoDoPasso {
+        if passo == 0 {
+            let pecas = carrinho.pecas == 1 ? "1 peça" : "\(carrinho.pecas) peças"
+            return BotaoDoPasso(titulo: "\(pecas) · \(Dinheiro.formatar(centavos: carrinho.total))",
+                                motivo: carrinho.vazio ? "Toque no tamanho para somar a peça." : nil) {
+                withAnimation(.rapida) { passo = 1 }
+            }
+        }
+        let onde = emPartes ? "" : meio.map { " · \($0.nome)" } ?? ""
+        return BotaoDoPasso(titulo: "Registrar venda\(onde)", icone: "checkmark", motivo: motivo) {
+            Task { await gravar() }
+        }
+    }
+
+    private var fluxo: some View {
+        FluxoDeLancamento(titulo: passo == 0 ? "Nova venda" : "Finalizar", modulo: .vendas, passo: $passo,
+                          temDados: temDados, gravando: gravando, desfazer: desfazer, botao: botao) {
+            if passo == 0 { PassoDePecas(carrinho: $carrinho) } else { finalizar }
+        }
+    }
+
+    private var finalizar: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ItensDoCarrinho(carrinho: $carrinho, desfazer: desfazer)
+                GrupoDeCampos {
+                    HStack {
+                        Label("Cliente", systemImage: "person")
+                        Spacer()
+                        Button(cliente?.nome ?? "Consumidor") { escolhendoCliente = true }.lineLimit(1)
+                        if cliente != nil {
+                            Button("Tirar cliente", systemImage: "xmark.circle.fill") { cliente = nil }
+                                .labelStyle(.iconOnly).foregroundStyle(Color.suave)
+                        }
+                    }
+                    .frame(minHeight: 52)
+                    Divider()
+                    CampoDeData(titulo: "Data", data: $data, ate: .now)
+                    Divider()
+                    CampoDeValor(titulo: "Desconto", centavos: $desconto).frame(minHeight: 52)
+                    Divider()
+                    CampoDeObservacao(texto: $observacao)
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Total").foregroundStyle(Color.suave)
+                    Spacer()
+                    Text(Dinheiro.formatar(centavos: total))
+                        .font(.largeTitle.weight(.bold))
+                        .foregroundStyle(Color.texto)
+                        .contentTransition(.numericText())
+                }
+                .padding(.horizontal, 4)
+                if dividido {
+                    pagamentoDividido
+                } else {
+                    EscolhaDeMeio(caminho: "api/vendas/meios-de-pagamento", meio: $meio, parcelas: $parcelas)
+                        .padding(12)
+                        .background(Color.cartao, in: .rect(cornerRadius: 16))
+                }
+                Button(dividido ? "Pagar com um meio só" : "Dividir o pagamento") {
+                    dividido.toggle()
+                    pagamentos = []
+                }
+                .font(.subheadline)
+                .frame(minHeight: 44)
+            }
+            .padding(16)
         }
     }
 
     private func gravar() async {
         gravando = true
         defer { gravando = false }
-        let venda = VendaNova(clienteId: cliente?.id, data: MesDoCalendario.hoje(), carrinho: carrinho,
-                              desconto: desconto, pagamentos: pagamentos.map(\.novo), observacao: observacao)
+        let lancados = emPartes ? pagamentos.map(\.novo)
+            : meio.map { [PagamentoNovo(meio: $0, centavos: total, parcelas: parcelas)] } ?? []
+        let venda = VendaNova(clienteId: cliente?.id, data: MesDoCalendario.hoje(data), carrinho: carrinho,
+                              desconto: desconto, pagamentos: lancados, observacao: observacao)
         if await modelo.executar({
             gravada(try await repositorio.criar("api/vendas", venda, chave: chave.para(venda)))
         }) {

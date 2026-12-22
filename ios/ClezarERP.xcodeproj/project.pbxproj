@@ -60,6 +60,7 @@
 				A10000000000000000000008 /* Sources */,
 				A10000000000000000000005 /* Frameworks */,
 				A10000000000000000000012 /* Resources */,
+				A10000000000000000000013 /* Interface do desktop */,
 			);
 			buildRules = (
 			);
@@ -113,6 +114,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A10000000000000000000013 /* Interface do desktop */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "Interface do desktop";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "origem=\"$SRCROOT/../desktop/out/ipad\"\ndestino=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web\"\nrm -rf \"$destino\"\nif [ -d \"$origem\" ]; then cp -R \"$origem\" \"$destino\"; else echo \"warning: rode scripts/ios-web.sh para o iPad usar a interface do desktop\"; fi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000008 /* Sources */ = {

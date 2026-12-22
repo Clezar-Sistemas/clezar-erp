@@ -54,6 +54,6 @@ struct BarraDeDesfazer: View {
                 }
             }
         }
-        .animation(.easeOut(duration: 0.2), value: desfazer.oferta?.id)
+        .animation(.rapida, value: desfazer.oferta?.id)
     }
 }
