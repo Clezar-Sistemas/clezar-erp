@@ -24,6 +24,7 @@ jobs:
       group: imagem-${{ matrix.nome }}-${{ github.ref }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -59,6 +60,7 @@ jobs:
     name: o app mudou?
     if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       gerar: ${{ steps.ver.outputs.gerar }}
       versao: ${{ steps.ver.outputs.versao }}
@@ -81,6 +83,7 @@ jobs:
     needs: app
     if: needs.app.outputs.gerar == 'true'
     runs-on: macos-latest # a assinatura do app de Mac só sai no macOS; o do Windows sai junto
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop
@@ -118,6 +121,7 @@ jobs:
     needs: [app, instaladores]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -144,6 +148,7 @@ jobs:
       group: atualizar-servidor
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       # O Portainer só existe no Tailscale: o runner entra na rede durante este job.
       WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}

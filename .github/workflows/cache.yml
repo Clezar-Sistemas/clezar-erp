@@ -1,0 +1,23 @@
+name: cache
+
+# Uma PR só lê o cache da própria branch e o da branch de destino. Salvar o do npm na main e na develop evita uma cópia por PR.
+on:
+  push:
+    branches: [main, develop]
+    paths: [desktop/package-lock.json, .github/workflows/cache.yml]
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
