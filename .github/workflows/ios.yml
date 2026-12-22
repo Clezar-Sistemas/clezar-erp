@@ -23,7 +23,8 @@ jobs:
   build-test:
     needs: mudou
     if: "!cancelled() && needs.mudou.outputs.rodar != 'false'"
-    runs-on: macos-26
+    # Intel: a fila dos Macs arm64 do GitHub passa de 15 minutos e a tarefa morre sem rodar.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - name: Testes do núcleo
