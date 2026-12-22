@@ -24,10 +24,10 @@ public sealed class VendasController(IVendaService vendas, IConsultasDeVendasSer
     public async Task<TotaisDeVendasDto> Totais([FromQuery] ListagemQuery consulta, CancellationToken ct) =>
         await vendas.TotaisAsync(consulta.ParaParametros(), ct);
 
-    /// <summary>Produtos ativos com preços e saldo por tamanho, para o PDV (busca por referência ou nome; no máximo 30).</summary>
+    /// <summary>Produtos ativos com preços e saldo por tamanho, para o PDV (busca por referência ou nome, e por coleção; no máximo 30).</summary>
     [HttpGet("produtos")]
-    public async Task<IReadOnlyList<ProdutoParaVendaDto>> Produtos([FromQuery] string? busca, CancellationToken ct) =>
-        await vendas.ProdutosParaVendaAsync(busca, ct);
+    public async Task<IReadOnlyList<ProdutoParaVendaDto>> Produtos([FromQuery] string? busca, [FromQuery] Guid? colecaoId, CancellationToken ct) =>
+        await vendas.ProdutosParaVendaAsync(busca, colecaoId, ct);
 
     /// <summary>O que se vendeu de cada produto no período (padrão: do começo do mês até hoje).</summary>
     [HttpGet("por-produto")]

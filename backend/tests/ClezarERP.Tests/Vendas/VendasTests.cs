@@ -165,6 +165,19 @@ public sealed class VendasTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Produtos_para_venda_filtram_pela_colecao()
+    {
+        await LojaAsync(_ana);
+
+        var todos = await CorpoAsync(await _ana.GetAsync(U("/api/vendas/produtos")));
+        Assert.NotEmpty(todos.EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, todos[0].GetProperty("colecaoId").ValueKind);
+
+        var deOutraColecao = await CorpoAsync(await _ana.GetAsync(U($"/api/vendas/produtos?colecaoId={Guid.NewGuid()}")));
+        Assert.Empty(deOutraColecao.EnumerateArray());
+    }
+
+    [Fact]
     public async Task Preco_de_atacado_vem_do_produto_quando_o_item_nao_traz_preco()
     {
         var l = await LojaAsync(_ana);

@@ -1728,6 +1728,7 @@ export interface paths {
             parameters: {
                 query?: {
                     busca?: string;
+                    colecaoId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -14546,6 +14547,8 @@ export interface components {
             /** Format: double */
             precoAtacado: number | string;
             tamanhos: components["schemas"]["TamanhoParaVendaDto"][];
+            /** Format: uuid */
+            colecaoId?: null | string;
         };
         ProdutoRequest: {
             referencia: string;
