@@ -35,7 +35,8 @@ public sealed class EstoqueService(ClezarDbContext db, IProdutoService produtos,
             return p => p.Skus.Any(s => s.Tamanho.Nome.ToLower() == tamanho);
 #pragma warning restore CA1862
         })
-        .FiltroIgual("marcaId", p => p.MarcaId, Identificador);
+        .FiltroIgual("marcaId", p => p.MarcaId, Identificador)
+        .FiltroIgual("colecaoId", p => p.ColecaoId, texto => (Guid.TryParse(texto, out var id), (Guid?)id));
 
     private static readonly MapaDeListagem<MovimentacaoEstoque> MapaDeMovimentacoes = new MapaDeListagem<MovimentacaoEstoque>(m => m.Id)
         .Busca(m => m.Sku.Produto.Referencia, m => m.Sku.Produto.Nome, m => m.Observacao)

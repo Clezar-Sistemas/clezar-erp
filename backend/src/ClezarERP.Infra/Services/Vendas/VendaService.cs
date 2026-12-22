@@ -388,12 +388,12 @@ public sealed class VendaService(
         return await ObterAsync(id, ct);
     }
 
-    public async Task<IReadOnlyList<ProdutoParaVendaDto>> ProdutosParaVendaAsync(string? busca, CancellationToken ct)
+    public async Task<IReadOnlyList<ProdutoParaVendaDto>> ProdutosParaVendaAsync(string? busca, Guid? colecaoId, CancellationToken ct)
     {
-        var pagina = await saldos.ListarSaldosAsync(new ParametrosDeListagem { Busca = busca, Tamanho = MaximoDeProdutosNaBusca }, ct);
+        var pagina = await saldos.ListarSaldosAsync(new ParametrosDeListagem { Busca = busca, Tamanho = MaximoDeProdutosNaBusca, Filtro = colecaoId is null ? [] : [$"colecaoId:{colecaoId}"] }, ct);
         var ativos = pagina.Itens.Where(s => s.Ativo).ToList();
         var ids = ativos.Select(s => s.ProdutoId).ToList();
-        var precos = await db.Produtos.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => new { p.Id, p.PrecoVarejo, p.PrecoAtacado }).ToDictionaryAsync(p => p.Id, ct);
+        var precos = await db.Produtos.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => new { p.Id, p.PrecoVarejo, p.PrecoAtacado, p.ColecaoId }).ToDictionaryAsync(p => p.Id, ct);
         var skuIds = ativos.SelectMany(s => s.Tamanhos).Select(t => t.SkuId).ToList();
         var precosDosSkus = await db.Skus.AsNoTracking().Where(k => skuIds.Contains(k.Id))
             .Select(k => new { k.Id, Varejo = k.Produto.PrecoPorTamanho && k.PrecoVarejo != null ? k.PrecoVarejo.Value : k.Produto.PrecoVarejo, Atacado = k.Produto.PrecoPorTamanho && k.PrecoAtacado != null ? k.PrecoAtacado.Value : k.Produto.PrecoAtacado })
@@ -406,7 +406,8 @@ public sealed class VendaService(
             s.ImagemUrl,
             precos[s.ProdutoId].PrecoVarejo,
             precos[s.ProdutoId].PrecoAtacado,
-            [.. s.Tamanhos.Select(t => new TamanhoParaVendaDto(t.SkuId, t.Tamanho, t.Quantidade, t.Reservado, precosDosSkus[t.SkuId].Varejo, precosDosSkus[t.SkuId].Atacado))]))];
+            [.. s.Tamanhos.Select(t => new TamanhoParaVendaDto(t.SkuId, t.Tamanho, t.Quantidade, t.Reservado, precosDosSkus[t.SkuId].Varejo, precosDosSkus[t.SkuId].Atacado))],
+            precos[s.ProdutoId].ColecaoId))];
     }
 
     /// <summary>Os pagamentos fecham com o total, sem crediário.</summary>

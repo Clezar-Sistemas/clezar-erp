@@ -33,7 +33,7 @@ public sealed class ConsultasDeEncomendasService(ClezarDbContext db, IConfigurac
         {
             "atrasada" => e => (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega < hoje,
             "proxima" => e => (e.Status == StatusDaEncomenda.Aberta || e.Status == StatusDaEncomenda.EmProducao || e.Status == StatusDaEncomenda.Pronta) && e.PrevisaoDeEntrega >= hoje && e.PrevisaoDeEntrega <= limiteDoAlerta,
-            _ => throw new ListagemInvalidaException("filtro.prazo", "O prazo é 'atrasada' ou 'proxima'."),
+            _ => throw new ListagemInvalidaException("filtro.prazo", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo."),
         })
         .Filtro("previsao", texto =>
         {

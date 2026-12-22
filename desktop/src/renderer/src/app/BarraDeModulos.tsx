@@ -11,8 +11,6 @@ interface Props {
   aoEscolher: (modulo: Modulo) => void;
   /** Mostra o nome ao lado de cada ícone. */
   expandida: boolean;
-  /** No lugar do ícone do Início; sem ela, vale a casa. */
-  logoDaEmpresa?: string | null;
   /** Sem ele, a engrenagem não aparece (o administrador não tem configurações de empresa). */
   aoConfigurar?: () => void;
   /** Preso no pé, embaixo da engrenagem. */
@@ -26,18 +24,11 @@ interface PropsDoBotao {
   ativo: boolean;
   expandida: boolean;
   motivoDesabilitado?: string;
-  /** Sem a cor do módulo: o marcado e o passar do mouse são só um cinza (a logo da empresa já tem as cores dela). */
-  neutro?: boolean;
   aoClicar: () => void;
   children: ReactNode;
 }
 
-/** A logo como veio, sem moldura (como as de banco). */
-function LogoDaEmpresa({ url }: { url: string }) {
-  return <img src={url} alt="" draggable={false} className="size-7 shrink-0 rounded-md object-contain" />;
-}
-
-function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabilitado, neutro, aoClicar, children }: PropsDoBotao) {
+function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabilitado, aoClicar, children }: PropsDoBotao) {
   return (
     <Button
       variante="fantasma"
@@ -46,11 +37,9 @@ function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabili
         // Recolhida, o botão tem 40px (64 da barra, menos 1 de borda e 11,5 de cada lado) e o ícone, 17,5px (a letra base é 14px):
         // daí os 11,25px que o centralizam.
         "h-[40px] w-full justify-start gap-3 overflow-hidden rounded-full p-0 px-[11.25px] transition-[background-color,color,scale] duration-200 [&_svg]:size-5 [&_svg]:shrink-0",
-        neutro
-          ? cn("text-suave hover:bg-realce hover:text-texto", ativo && "bg-realce text-texto")
-          : ativo
-            ? "bg-primaria text-primaria-texto shadow-md hover:bg-primaria"
-            : "text-suave hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_18%,transparent)] hover:text-[var(--modulo-icone,var(--primaria))]",
+        ativo
+          ? "bg-primaria text-primaria-texto shadow-md hover:bg-primaria"
+          : "text-suave hover:bg-[color-mix(in_oklab,var(--modulo,var(--primaria))_18%,transparent)] hover:text-[var(--modulo-icone,var(--primaria))]",
       )}
       aria-label={rotulo}
       title={expandida ? undefined : rotulo}
@@ -67,9 +56,9 @@ function BotaoDaBarra({ rotulo, texto = rotulo, ativo, expandida, motivoDesabili
 
 /**
  * Os módulos numa coluna à esquerda, dentro da janela: recolhida, só ícones (o nome vai na dica e no rótulo); expandida, ícone e
- * nome. O Início leva a logo da empresa, e a engrenagem das configurações fica presa no pé. O que está aberto ganha a cor dele.
+ * nome. A engrenagem das configurações fica presa no pé. O que está aberto ganha a cor dele.
  */
-export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmpresa, aoConfigurar, rodape }: Props) {
+export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, aoConfigurar, rodape }: Props) {
   return (
     <nav aria-label="Módulos" className="vidro-faixa flex w-(--barra) shrink-0 flex-col items-center gap-1 border-r border-borda py-3 transition-[width] duration-200">
       <ul className="cascata flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto px-[11.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -78,12 +67,11 @@ export function BarraDeModulos({ modulos, rota, aoEscolher, expandida, logoDaEmp
               <BotaoDaBarra
                 rotulo={modulo.rotulo}
                 expandida={expandida}
-                neutro={modulo.id === "inicio" && Boolean(logoDaEmpresa)}
                 ativo={moduloAtivo(modulo, rota)}
                 motivoDesabilitado={modulo.disponivel ? undefined : "Este módulo ainda não foi desenvolvido."}
                 aoClicar={() => aoEscolher(modulo)}
               >
-                {modulo.id === "inicio" && logoDaEmpresa ? <LogoDaEmpresa url={logoDaEmpresa} /> : <IconeDoModulo id={modulo.id} />}
+                <IconeDoModulo id={modulo.id} />
               </BotaoDaBarra>
             </li>
         ))}

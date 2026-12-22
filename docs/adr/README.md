@@ -31,5 +31,6 @@
 - [0029 Executor do GitHub Actions no Mac](0029-executor-do-actions-no-mac.md) (substituída)
 - [0030 API organizada por módulo](0030-api-organizada-por-modulo.md)
 - [0031 Worker do WhatsApp central](0031-worker-do-whatsapp-central.md)
+- [0032 App de iPhone e iPad em Swift](0032-app-ios-em-swift.md)
 
 Contexto funcional: [../domain-brief.md](../domain-brief.md).

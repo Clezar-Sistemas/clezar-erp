@@ -2233,6 +2233,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "colecaoId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -26051,6 +26059,13 @@
             "items": {
               "$ref": "#/components/schemas/TamanhoParaVendaDto"
             }
+          },
+          "colecaoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

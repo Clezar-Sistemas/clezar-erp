@@ -155,7 +155,7 @@ public sealed record TotaisDeVendasDto(decimal Vendido, int Vendas, int Pecas, d
 public sealed record TamanhoParaVendaDto(Guid SkuId, string Tamanho, int Saldo, int Reservado, decimal PrecoVarejo, decimal PrecoAtacado);
 
 /// <summary>O produto como o PDV precisa: preços, foto e o saldo de cada tamanho.</summary>
-public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos);
+public sealed record ProdutoParaVendaDto(Guid ProdutoId, string Referencia, string Nome, string? ImagemUrl, decimal PrecoVarejo, decimal PrecoAtacado, IReadOnlyList<TamanhoParaVendaDto> Tamanhos, Guid? ColecaoId = null);
 
 /// <summary>Uma linha de uma venda que nasce de outro documento (acerto de ficha, entrega de encomenda). Sem <c>PrecoUnitario</c>, vale o do produto.</summary>
 public sealed record ItemDeVendaDeDocumento(Guid? SkuId, int Quantidade, decimal? PrecoUnitario, decimal Desconto, OrigemDoItem Origem, Guid? OrigemItemId, string? Descricao = null, string? Tamanho = null);
@@ -256,5 +256,5 @@ public interface IVendaService
     Task<ResultadoDeVenda<VendaDto>> CancelarAsync(Guid id, CancelamentoDeVendaRequest dados, CancellationToken ct);
 
     /// <summary>Produtos ativos com preços e saldo por tamanho, para o PDV buscar por referência ou nome (no máximo 30).</summary>
-    Task<IReadOnlyList<ProdutoParaVendaDto>> ProdutosParaVendaAsync(string? busca, CancellationToken ct);
+    Task<IReadOnlyList<ProdutoParaVendaDto>> ProdutosParaVendaAsync(string? busca, Guid? colecaoId, CancellationToken ct);
 }

@@ -30,7 +30,7 @@ public sealed class ConsultasDeFichasService(ClezarDbContext db, TimeProvider re
         .Filtro("situacao", texto => texto.Trim().ToLowerInvariant() switch
         {
             "atrasada" => f => (f.Status == StatusDaFicha.Aberta || f.Status == StatusDaFicha.Parcial) && f.PrazoDeAcerto != null && f.PrazoDeAcerto < hoje,
-            _ => throw new ListagemInvalidaException("filtro.situacao", "A situação é 'atrasada'."),
+            _ => throw new ListagemInvalidaException("filtro.situacao", "Um dos filtros tem um valor que não vale. Limpe os filtros e tente de novo."),
         })
         .Filtro("envio", texto =>
         {
