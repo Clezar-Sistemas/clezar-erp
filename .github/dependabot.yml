@@ -35,3 +35,19 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "dotnet/aspnet"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /infra/db
+    target-branch: "develop"
+    schedule: { interval: weekly }
+    # A major do Postgres só muda com migração dos dados.
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: /desktop
+    target-branch: "develop"
+    schedule: { interval: weekly }
+    # Patch e minor vêm juntos numa PR só.
+    groups:
+      desktop:
+        update-types: ["minor", "patch"]

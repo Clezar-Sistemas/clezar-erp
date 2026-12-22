@@ -24,6 +24,7 @@ jobs:
       group: imagem-${{ matrix.nome }}-${{ github.ref }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -59,6 +60,7 @@ jobs:
     name: o app mudou?
     if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       gerar: ${{ steps.ver.outputs.gerar }}
       versao: ${{ steps.ver.outputs.versao }}
@@ -77,10 +79,18 @@ jobs:
           printf 'gerar=%s\nversao=%s\n' "$gerar" "$versao" >> "$GITHUB_OUTPUT"
 
   instaladores:
-    name: instaladores do app
+    name: instaladores do app (${{ matrix.sistema }})
     needs: app
     if: needs.app.outputs.gerar == 'true'
     runs-on: macos-latest # a assinatura do app de Mac só sai no macOS; o do Windows sai junto
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - sistema: mac
+            alvo: --mac dmg zip --arm64 --x64
+          - sistema: windows
+            alvo: --win nsis --x64
     defaults:
       run:
         working-directory: desktop
@@ -97,13 +107,11 @@ jobs:
         env:
           VERSAO: ${{ needs.app.outputs.versao }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: |
-          gerar() { npx electron-builder "$@" -c.extraMetadata.version="$VERSAO" --publish never; }
-          gerar --mac dmg zip --arm64 --x64
-          gerar --win nsis --x64
+          ALVO: ${{ matrix.alvo }}
+        run: npx electron-builder $ALVO -c.extraMetadata.version="$VERSAO" --publish never
       - uses: actions/upload-artifact@v7
         with:
-          name: instaladores
+          name: instaladores-${{ matrix.sistema }}
           if-no-files-found: error
           retention-days: 3
           path: |
@@ -118,12 +126,14 @@ jobs:
     needs: [app, instaladores]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: instaladores
+          pattern: instaladores-*
+          merge-multiple: true
           path: arquivos
       - name: Publicar o Release
         env:
@@ -144,6 +154,7 @@ jobs:
       group: atualizar-servidor
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       # O Portainer só existe no Tailscale: o runner entra na rede durante este job.
       WEBHOOK: ${{ secrets.PORTAINER_WEBHOOK }}

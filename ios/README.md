@@ -11,7 +11,7 @@ SwiftUI, iOS 18 ou mais novo. Decisões e limites no [ADR 0032](../docs/adr/0032
 cd ios/Nucleo && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
-O CI (`.github/workflows/ios.yml`) roda esses testes e compila o app para o simulador em toda PR que mexe no iOS ou no
+O CI (job `ios` de `.github/workflows/ci.yml`) roda esses testes e compila o app para o simulador em toda PR que mexe no iOS ou no
 contrato da API.
 
 ## Instalar num aparelho (repetir a cada 7 dias)

@@ -38,7 +38,7 @@ Uma vez por clone: `sh scripts/setup-hooks.sh` — hook que bloqueia push na `ma
 
 ## Arquitetura
 
-**Contrato OpenAPI é fonte de verdade entre as pontas.** `docs/openapi/openapi.json` é versionado e verificado por `ContratoOpenApiTests`. Mudou endpoint/DTO: rode `ATUALIZAR_CONTRATO=1 dotnet test --filter Contrato_versionado`, depois `npm run gerar:api` no desktop e commite os dois (o CI `contrato.yml` falha se `schema.d.ts` divergir).
+**Contrato OpenAPI é fonte de verdade entre as pontas.** `docs/openapi/openapi.json` é versionado e verificado por `ContratoOpenApiTests`. Mudou endpoint/DTO: rode `ATUALIZAR_CONTRATO=1 dotnet test --filter Contrato_versionado`, depois `npm run gerar:api` no desktop e commite os dois (o job `desktop` do CI falha se `schema.d.ts` divergir).
 
 **Multiempresa em duas camadas (ADR 0002).** Toda tabela de negócio tem `empresa_id` (herda `EntidadeTenant`):
 1. EF Core: filtro global + validação no `SaveChanges`.

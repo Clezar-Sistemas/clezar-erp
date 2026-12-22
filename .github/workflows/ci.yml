@@ -1,0 +1,134 @@
+name: ci
+
+# Todo o CI de PR. A proteção da main e da develop exige só o check "ci-ok", que depende de todos os jobs: o merge exige PR
+# verde, então nada é repetido na main. Na PR para a develop, cada parte só roda se o que ela cobre mudou.
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mudou:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.ver.outputs.backend }}
+      desktop: ${{ steps.ver.outputs.desktop }}
+      ios: ${{ steps.ver.outputs.ios }}
+      seguranca: ${{ steps.ver.outputs.seguranca }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: ver
+        run: |
+          ver() { sh scripts/mudou.sh "$@" scripts/mudou.sh .github/workflows/ci.yml; }
+          ver backend backend infra/db docs/openapi
+          ver desktop desktop docs/openapi
+          ver ios ios docs/openapi
+          sh scripts/mudou.sh seguranca .github/workflows/seguranca.yml .github/workflows/ci.yml
+
+  # Os testes usam Postgres em container e rodam em fila dentro de cada processo;
+  # dividir por assunto em jobs separados paraleliza sem mexer nos testes.
+  backend:
+    name: backend (${{ matrix.fatia }})
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.backend != 'false'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fatia: estoque-encomendas
+            filtro: FullyQualifiedName~ClezarERP.Tests.Estoque|FullyQualifiedName~ClezarERP.Tests.Encomendas
+          - fatia: comum-compras-identidade
+            filtro: FullyQualifiedName~ClezarERP.Tests.Comum|FullyQualifiedName~ClezarERP.Tests.Compras|FullyQualifiedName~ClezarERP.Tests.Identidade
+          - fatia: financeiro
+            filtro: FullyQualifiedName~ClezarERP.Tests.Financeiro
+          - fatia: vendas-fichas
+            filtro: FullyQualifiedName~ClezarERP.Tests.Vendas|FullyQualifiedName~ClezarERP.Tests.Fichas
+          # Todo o resto (inclusive assuntos novos) cai aqui, para nenhum teste ficar sem rodar.
+          - fatia: demais
+            filtro: FullyQualifiedName!~ClezarERP.Tests.Estoque&FullyQualifiedName!~ClezarERP.Tests.Comum&FullyQualifiedName!~ClezarERP.Tests.Compras&FullyQualifiedName!~ClezarERP.Tests.Identidade&FullyQualifiedName!~ClezarERP.Tests.Financeiro&FullyQualifiedName!~ClezarERP.Tests.Vendas&FullyQualifiedName!~ClezarERP.Tests.Encomendas&FullyQualifiedName!~ClezarERP.Tests.Fichas
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release --filter "${{ matrix.filtro }}"
+
+  desktop:
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.desktop != 'false'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Versão nova para o app que mudou
+        if: github.base_ref == 'main'
+        working-directory: .
+        run: sh scripts/conferir-versao.sh
+      - run: npm ci
+      - name: Cliente gerado precisa bater com o contrato versionado
+        run: |
+          npm run gerar:api
+          git diff --exit-code -- src/comum/api/schema.d.ts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Interface do iPad compila
+        run: npx vite build --config vite.ipad.config.ts
+
+  ios:
+    needs: mudou
+    if: "!cancelled() && needs.mudou.outputs.ios != 'false'"
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Testes do núcleo
+        working-directory: ios/Nucleo
+        run: swift test
+      # Compila as telas, que não têm teste: sem assinatura, para o simulador genérico.
+      - name: App compila
+        working-directory: ios
+        run: >
+          xcodebuild -quiet -project ClezarERP.xcodeproj -scheme ClezarERP
+          -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
+
+  seguranca:
+    needs: mudou
+    if: "!cancelled()"
+    uses: ./.github/workflows/seguranca.yml
+    with:
+      # PR que mexe no CI roda a verificação completa, mesmo indo para a develop.
+      tudo: ${{ needs.mudou.outputs.seguranca != 'false' }}
+
+  # O único check exigido. Job pulado conta como verde; falha ou cancelamento, não.
+  ci-ok:
+    if: always()
+    needs: [mudou, backend, desktop, ios, seguranca]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FALHOU: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+    steps:
+      - run: test "$FALHOU" = false
