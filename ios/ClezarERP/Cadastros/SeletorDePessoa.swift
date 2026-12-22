@@ -23,12 +23,13 @@ struct SeletorDePessoa: View {
                     LinhaDeRegistro(titulo: p.nome, subtitulo: [p.telefone, p.cidade].compactMap { $0 }.joined(separator: " · "))
                 }
             }
+            .arrastarPelaBorda(voltar: { fechar() })
             .background(Color.fundo.ignoresSafeArea())
             .navigationTitle(titulo)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $busca, placement: .navigationBarDrawer(displayMode: .always), prompt: "Nome ou telefone")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { fechar() } }
+                ToolbarItem(placement: .cancellationAction) { SetaDeVoltar { fechar() } }
                 if permiteCriar {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Novo cliente", systemImage: "person.badge.plus") { criando = true }

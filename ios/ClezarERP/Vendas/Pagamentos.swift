@@ -155,7 +155,7 @@ struct JanelaDePagamento: View {
             .navigationTitle("Pagamento")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Voltar") { fechar() } }
+                ToolbarItem(placement: .cancellationAction) { SetaDeVoltar { fechar() } }
             }
         }
         .presentationDetents([.medium, .large])

@@ -17,6 +17,8 @@ public struct ProdutoParaVenda: Decodable, Sendable, Identifiable {
     public let referencia: String
     public let nome: String
     public let precoVarejo: Decimal
+    public var imagemUrl: String?
+    public var colecaoId: UUID?
     public let tamanhos: [Tamanho]
 
     public var id: UUID { produtoId }
@@ -42,6 +44,7 @@ public struct LinhaDoCarrinho: Sendable, Identifiable, Equatable {
     public let disponivel: Int
     /// Só na encomenda: a peça sai do estoque ou vai para a produção.
     public var doEstoque: Bool
+    public var imagemUrl: String?
 
     public var total: Int { quantidade * preco }
 }
@@ -74,7 +77,7 @@ public struct Carrinho: Sendable {
             linhas.append(LinhaDoCarrinho(skuId: tamanho.skuId, referencia: produto.referencia, nome: produto.nome,
                                           tamanho: tamanho.tamanho, quantidade: 1,
                                           preco: Dinheiro.centavos(preco(tamanho)),
-                                          disponivel: tamanho.disponivel, doEstoque: doEstoque))
+                                          disponivel: tamanho.disponivel, doEstoque: doEstoque, imagemUrl: produto.imagemUrl))
         }
     }
 
@@ -83,6 +86,12 @@ public struct Carrinho: Sendable {
         if let quantidade { linhas[i].quantidade = max(quantidade, 1) }
         if let preco { linhas[i].preco = preco }
         if let doEstoque { linhas[i].doEstoque = doEstoque }
+    }
+
+    /// Desfaz um toque no tamanho: tira uma peça, primeiro a que ia para a produção.
+    public mutating func tirar(do sku: UUID) {
+        guard let i = linhas.lastIndex(where: { $0.skuId == sku }) else { return }
+        if linhas[i].quantidade > 1 { linhas[i].quantidade -= 1 } else { linhas.remove(at: i) }
     }
 
     /// Devolve a linha e a posição, para poder desfazer.

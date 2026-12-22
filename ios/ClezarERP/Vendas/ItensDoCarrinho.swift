@@ -44,6 +44,7 @@ struct ItensDoCarrinho: View {
 
     private func topo(_ linha: LinhaDoCarrinho) -> some View {
         HStack(spacing: 6) {
+            FotoDoProduto(endereco: linha.imagemUrl, lado: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(linha.nome).font(.subheadline.weight(.medium)).lineLimit(2)
                 Text("Tamanho \(linha.tamanho)").font(.caption).foregroundStyle(Color.suave)

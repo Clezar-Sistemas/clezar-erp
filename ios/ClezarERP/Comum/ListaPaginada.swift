@@ -10,6 +10,8 @@ struct ListaPaginada<Item: Decodable & Sendable & Identifiable, Cabecalho: View,
     var filtros: [String] = []
     /// Lista dentro do quadro de uma tabela do iPad: sem cabeçalho próprio e de ponta a ponta.
     var emQuadro = false
+    /// Arrastar uma linha para o lado, onde a lista tem abas irmãs.
+    var aoArrastar: ((Int) -> Void)?
     /// Vai junto com a lista: some ao rolar para baixo.
     @ViewBuilder var cabecalho: Cabecalho
     @ViewBuilder let linha: (Item) -> Linha
@@ -33,6 +35,7 @@ struct ListaPaginada<Item: Decodable & Sendable & Identifiable, Cabecalho: View,
             }
             ForEach(itens) { item in
                 linha(item)
+                    .arrastarParaOLado { aoArrastar?($0) }
                     .listRowBackground(Color.cartao)
                     .onAppear { if item.id == itens.last?.id { Task { await carregarMais() } } }
             }
@@ -46,6 +49,8 @@ struct ListaPaginada<Item: Decodable & Sendable & Identifiable, Cabecalho: View,
                 ProgressView()
             } else if itens.isEmpty {
                 ContentUnavailableView(vazio, systemImage: "tray")
+                    .contentShape(.rect)
+                    .arrastarParaOLado { aoArrastar?($0) }
             }
         }
         .refreshable { await recarregar() }

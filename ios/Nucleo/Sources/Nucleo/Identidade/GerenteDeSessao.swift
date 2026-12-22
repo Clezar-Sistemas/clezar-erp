@@ -120,9 +120,10 @@ public actor GerenteDeSessao {
     /// Gravação em nome do usuário. A `chave` faz o servidor não repetir o que já fez se o envio for refeito.
     public func gravar<Corpo: Encodable & Sendable, Resposta: Decodable & Sendable>(_ caminho: String,
                                                                                     _ corpo: Corpo,
-                                                                                    chave: UUID) async throws -> Resposta {
+                                                                                    chave: UUID,
+                                                                                    metodo: String = "POST") async throws -> Resposta {
         var requisicao = URLRequest(url: servidor.appending(path: caminho))
-        requisicao.httpMethod = "POST"
+        requisicao.httpMethod = metodo
         requisicao.setValue("application/json", forHTTPHeaderField: "Content-Type")
         requisicao.setValue(chave.uuidString, forHTTPHeaderField: "Idempotency-Key")
         requisicao.httpBody = try ChaveDeEnvio.codificar(corpo)

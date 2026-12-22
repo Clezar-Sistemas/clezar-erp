@@ -20,11 +20,12 @@ struct FormularioDeCadastro<Campos: View>: View {
                 VStack(spacing: 14) { campos }.padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
+            .arrastarPelaBorda(voltar: gravando ? nil : { fechar() })
             .background(Color.fundo.ignoresSafeArea())
             .navigationTitle(titulo)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { fechar() }.disabled(gravando) }
+                ToolbarItem(placement: .cancellationAction) { SetaDeVoltar { fechar() }.disabled(gravando) }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { rodape }
         }

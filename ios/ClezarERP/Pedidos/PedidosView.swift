@@ -29,6 +29,7 @@ struct ListaDePedidos: View {
     @State private var busca = ""
     @State private var marcadas: [TipoDePedido: Set<String>] = [:]
     @State private var recarga = 0
+    @State private var periodo = Periodo.tudo
     /// Para que lado a lista nova entra: 1 da direita, -1 da esquerda.
     @State private var sentido: CGFloat = 1
 
@@ -38,8 +39,8 @@ struct ListaDePedidos: View {
 
     private var filtros: [String] {
         let escolhidas = situacoes.wrappedValue
-        if escolhidas.isEmpty { return [] }
-        return ["status:\(tipo.situacoes.map(\.valor).filter(escolhidas.contains).joined(separator: ","))"]
+        let status = escolhidas.isEmpty ? [] : ["status:\(tipo.situacoes.map(\.valor).filter(escolhidas.contains).joined(separator: ","))"]
+        return status + (tipo == .vendas ? periodo.filtros() : [])
     }
 
     var body: some View {
@@ -127,6 +128,9 @@ struct ListaDePedidos: View {
     /// No iPhone tudo isto vai no alto da lista e rola com ela.
     private var cabecalho: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if tipo == .vendas {
+                Abas(opcoes: Periodo.allCases.map { (valor: $0, nome: $0.nome) }, escolhida: $periodo)
+            }
             FaixaDeTotais(tipo: tipo, busca: busca, filtros: filtros)
             CampoDeBusca(dica: "Nome ou número", texto: $busca)
             BarraDeSituacoes(situacoes: tipo.situacoes, marcadas: situacoes)
@@ -142,12 +146,22 @@ struct ListaDePedidos: View {
         if !ampla { cabecalho }
     }
 
+    /// Só no iPhone, onde os três ficam na mesma tela; nas pontas não dá a volta.
+    private var aoArrastar: ((Int) -> Void)? {
+        guard comEscolha, !ampla else { return nil }
+        return { lado in
+            let todos = TipoDePedido.allCases
+            let destino = tipo.posicao + lado
+            if todos.indices.contains(destino) { withAnimation(.rapida) { tipo = todos[destino] } }
+        }
+    }
+
     @ViewBuilder
     private var lista: some View {
         switch tipo {
         case .encomendas:
             ListaPaginada(caminho: "api/encomendas", ordenar: "previsao:desc", vazio: "Nenhuma encomenda", busca: busca,
-                          filtros: filtros, emQuadro: ampla, cabecalho: { cabecalhoDoTelefone }) { (e: EncomendaResumo) in
+                          filtros: filtros, emQuadro: ampla, aoArrastar: aoArrastar, cabecalho: { cabecalhoDoTelefone }) { (e: EncomendaResumo) in
                 NavigationLink(value: Destino.encomenda(e.id)) {
                     LinhaDePedido(numero: e.referencia, data: Datas.formatar(e.previsaoDeEntrega), pessoa: e.cliente,
                                   pecas: e.pedidas, total: Dinheiro.formatar(e.total), selo: e.situacao?.rotulo ?? e.status,
@@ -156,7 +170,7 @@ struct ListaDePedidos: View {
             }
         case .vendas:
             ListaPaginada(caminho: "api/vendas", vazio: "Nenhuma venda", busca: busca, filtros: filtros,
-                          emQuadro: ampla, cabecalho: { cabecalhoDoTelefone }) { (v: VendaResumo) in
+                          emQuadro: ampla, aoArrastar: aoArrastar, cabecalho: { cabecalhoDoTelefone }) { (v: VendaResumo) in
                 NavigationLink(value: Destino.venda(v.id)) {
                     LinhaDePedido(numero: v.referencia, data: Datas.formatar(v.data), pessoa: v.pessoa, pecas: v.pecas,
                                   total: Dinheiro.formatar(v.total), selo: v.status,
@@ -165,7 +179,7 @@ struct ListaDePedidos: View {
             }
         case .fichas:
             ListaPaginada(caminho: "api/fichas", vazio: "Nenhuma ficha", busca: busca, filtros: filtros,
-                          emQuadro: ampla, cabecalho: { cabecalhoDoTelefone }) { (f: FichaResumo) in
+                          emQuadro: ampla, aoArrastar: aoArrastar, cabecalho: { cabecalhoDoTelefone }) { (f: FichaResumo) in
                 NavigationLink(value: Destino.ficha(f.id)) {
                     LinhaDePedido(numero: f.referencia, data: Datas.formatar(f.dataDeEnvio), pessoa: f.revendedor,
                                   pecas: f.emPoder, total: Dinheiro.formatar(f.valorEmPoder),

@@ -9,7 +9,7 @@ struct BotaoDoPasso {
     let acao: () -> Void
 }
 
-/// Lançamento no celular, um passo por tela: cabeçalho com voltar, o passo no meio e o botão ao alcance do polegar.
+/// Lançamento no celular, um passo por tela: a seta volta, o botão ao alcance do polegar avança, e as bordas fazem o mesmo.
 struct FluxoDeLancamento<Conteudo: View>: View {
     let titulo: String
     let modulo: Modulo
@@ -27,6 +27,7 @@ struct FluxoDeLancamento<Conteudo: View>: View {
 
     var body: some View {
         conteudo
+            .arrastarPelaBorda(voltar: voltarArrastando, avancar: avancar)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .scrollDismissesKeyboard(.immediately)
             .clipped()
@@ -49,13 +50,8 @@ struct FluxoDeLancamento<Conteudo: View>: View {
         ZStack {
             Text(titulo).font(.headline).foregroundStyle(Color.texto)
             HStack {
-                if passo > 0 {
-                    Button("Voltar", systemImage: "chevron.left") { withAnimation(.rapida) { passo -= 1 } }
-                        .frame(minHeight: 44)
-                }
+                SetaDeVoltar(acao: voltar)
                 Spacer()
-                Button("Cancelar") { if temDados { confirmandoSaida = true } else { fechar() } }
-                    .frame(minHeight: 44)
             }
             .disabled(gravando)
         }
@@ -63,6 +59,24 @@ struct FluxoDeLancamento<Conteudo: View>: View {
         .padding(.vertical, 4)
         .background(Color.cartao)
         .overlay(alignment: .bottom) { modulo.cor.frame(height: 2) }
+    }
+
+    /// Um passo atrás; no primeiro, sai do lançamento (perguntando antes, se há o que perder).
+    private func voltar() {
+        if passo > 0 { withAnimation(.rapida) { passo -= 1 } }
+        else if temDados { confirmandoSaida = true }
+        else { fechar() }
+    }
+
+    private var voltarArrastando: (() -> Void)? {
+        if gravando { return nil }
+        return { voltar() }
+    }
+
+    /// Arrastar só avança de passo; nunca grava.
+    private var avancar: (() -> Void)? {
+        guard let botao, botao.motivo == nil, botao.icone == "arrow.right" else { return nil }
+        return botao.acao
     }
 
     private func rodape(_ botao: BotaoDoPasso) -> some View {

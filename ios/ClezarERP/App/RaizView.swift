@@ -6,6 +6,7 @@ struct RaizView: View {
     let repositorio: Repositorio
 
     @Environment(ModeloDaSessao.self) private var modelo
+    @AppStorage(Aparencia.chave) private var aparencia = Aparencia.automatica
 
     var body: some View {
         Group {
@@ -24,5 +25,6 @@ struct RaizView: View {
             }
         }
         .task { await modelo.abrir() }
+        .onChange(of: aparencia, initial: true) { aparencia.aplicar() }
     }
 }

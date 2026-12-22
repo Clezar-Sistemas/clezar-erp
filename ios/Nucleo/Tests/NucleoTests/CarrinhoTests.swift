@@ -49,3 +49,12 @@ private func carrinho(vezes: Int, saldo: Int, reservado: Int = 0, _ base: Carrin
     #expect(chave.para(["peca": "1", "revendedor": "a"]) == primeira)
     #expect(chave.para(["revendedor": "b", "peca": "1"]) != primeira)
 }
+
+@Test func tirarDesfazUmToqueNoTamanho() {
+    var c = carrinho(vezes: 2, saldo: 10)
+
+    c.tirar(do: sku)
+    #expect(c.quantidade(do: sku) == 1)
+    c.tirar(do: sku)
+    #expect(c.vazio)
+}

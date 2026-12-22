@@ -80,6 +80,9 @@ struct AreaLogadaView: View {
     @Environment(\.horizontalSizeClass) private var largura
     @State private var tipo = TipoDePedido.vendas
     @State private var criando = false
+    /// Onde está cada opção do "+" na tela, e qual está sob o dedo de quem arrasta.
+    @State private var quadros: [TipoDePedido: CGRect] = [:]
+    @State private var sobODedo: TipoDePedido?
     @State private var formulario: TipoDePedido?
     /// Muda a cada gravação para as telas buscarem de novo.
     @State private var revisao = 0
@@ -132,24 +135,26 @@ struct AreaLogadaView: View {
 
     /// iPhone (e iPad estreito): abas embaixo e o "+" no meio.
     private var estreita: some View {
-        TabView(selection: $aba) {
-            tela(.inicio) {
-                InicioView { escolhido in
-                    tipo = escolhido
-                    aba = .pedidos
+        // O menu vem abaixo das abas, e não por cima: os botões presos no rodapé das telas ficam à vista.
+        VStack(spacing: 0) {
+            TabView(selection: $aba) {
+                tela(.inicio) {
+                    InicioView { escolhido in
+                        tipo = escolhido
+                        aba = .pedidos
+                    }
                 }
+                tela(.pedidos) { PedidosView(tipo: $tipo) }
+                tela(.produtos) { ProdutosView() }
+                tela(.mais) { MaisView() }
             }
-            tela(.pedidos) { PedidosView(tipo: $tipo) }
-            tela(.produtos) { ProdutosView() }
-            tela(.mais) { MaisView() }
-        }
-        .overlay { menuDeCriar }
-        .animation(.rapida, value: criando)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                BarraDeDesfazer(desfazer: desfazer)
-                BarraInferior(aba: $aba, criando: $criando) { toques[aba, default: 0] += 1 }
-            }
+            .overlay { menuDeCriar }
+            .animation(.rapida, value: criando)
+            BarraDeDesfazer(desfazer: desfazer)
+            BarraInferior(aba: $aba, criando: $criando,
+                          tocouDeNovo: { toques[aba, default: 0] += 1 },
+                          arrastou: { sobODedo = opcaoEm($0) },
+                          soltou: soltarEm)
         }
     }
 
@@ -176,6 +181,18 @@ struct AreaLogadaView: View {
         }
     }
 
+    private func opcaoEm(_ ponto: CGPoint) -> TipoDePedido? {
+        quadros.first { $0.value.contains(ponto) }?.key
+    }
+
+    /// Soltar em cima de uma opção a escolhe; fora delas o menu fica aberto.
+    private func soltarEm(_ ponto: CGPoint) {
+        sobODedo = nil
+        guard let escolhida = opcaoEm(ponto) else { return }
+        criando = false
+        formulario = escolhida
+    }
+
     private var menuDeCriar: some View {
         ZStack(alignment: .bottom) {
             if criando {
@@ -186,12 +203,14 @@ struct AreaLogadaView: View {
                     .accessibilityAddTraits(.isButton)
                     .transition(.opacity)
                 VStack(spacing: 8) {
-                    opcao(.vendas)
+                    // Vendas por último: é a mais usada e fica junto do dedo.
                     opcao(.fichas)
                     opcao(.encomendas)
+                    opcao(.vendas)
                 }
                 .frame(maxWidth: 420)
                 .padding(16)
+                .sensoryFeedback(.selection, trigger: sobODedo)
                 .transition(semMovimento ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -207,7 +226,11 @@ struct AreaLogadaView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(opcao.modulo.cor, in: .rect(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white, lineWidth: sobODedo == opcao ? 3 : 0))
         }
         .buttonStyle(.plain)
+        .scaleEffect(sobODedo == opcao ? 1.04 : 1)
+        .animation(.rapida, value: sobODedo)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { quadros[opcao] = $0 }
     }
 }

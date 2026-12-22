@@ -6,6 +6,9 @@ enum Destino: Hashable {
     case encomenda(UUID), venda(UUID), ficha(UUID)
     case produto(id: UUID, nome: String, referencia: String, varejo: Decimal, atacado: Decimal)
     case clientes, revendedores, contas, produtos
+    case pessoa(caminho: String, id: UUID)
+    case ajustarEstoque, producao, whatsapp
+    case conversa(Conversa)
     case pedidos(TipoDePedido)
     case emConstrucao(String, icone: String)
 }
@@ -17,36 +20,38 @@ private struct Destinos: ViewModifier {
             case .encomenda(let id): DetalheDaEncomendaView(id: id)
             case .venda(let id): DetalheDaVendaView(id: id)
             case .ficha(let id): DetalheDaFichaView(id: id)
-            case .produto(let id, let nome, let referencia, let varejo, let atacado):
-                DetalheDoProdutoView(id: id, nome: nome, referencia: referencia, varejo: varejo, atacado: atacado)
-            case .produtos: ListaDeProdutos()
+            case .produto(let id, let nome, _, _, _):
+                DetalheDoProdutoView(id: id, nome: nome)
+            case .produtos: ProdutosSoltos()
             case .pedidos(let tipo): ListaDePedidos(tipo: .constant(tipo), comEscolha: false)
             case .clientes: PessoasView(titulo: "Clientes", caminho: "api/vendas/clientes", permiteCriar: true).tint(Modulo.cadastros.tinta)
-            case .revendedores: PessoasView(titulo: "Revendedores", caminho: "api/fichas/revendedores").tint(Modulo.fichas.tinta)
+            case .revendedores: PessoasView(titulo: "Revendedores", caminho: "api/fichas/revendedores", permiteCriar: true).tint(Modulo.fichas.tinta)
             case .contas: ContasView().tint(Modulo.financeiro.tinta)
+            case .pessoa(let caminho, let id): DetalheDaPessoaView(caminho: caminho, id: id)
+            case .ajustarEstoque: AjustarEstoqueView().tint(Modulo.estoque.tinta)
+            case .producao: ProducaoView().tint(Modulo.encomendas.tinta)
+            case .whatsapp: ConversasView().tint(Modulo.whatsapp.tinta)
+            case .conversa(let conversa): ConversaView(conversa: conversa).tint(Modulo.whatsapp.tinta)
             case .emConstrucao(let titulo, let icone): EmConstrucaoView(titulo: titulo, icone: icone)
             }
         }
     }
 }
 
-/// A pilha de uma aba: título grande que recolhe ao rolar e volta ao começo quando a aba é tocada de novo.
+/// A pilha de uma aba: tocar nela de novo volta à raiz; já na raiz, a tela fica como está (salvo `aoTocarDeNovo`).
 struct PilhaDaAba<Raiz: View>: View {
     /// No iPhone, a barra com a empresa e o usuário (só na aba Mais).
     var comTopo = false
-    /// Tocar na aba já aberta, sem nada empilhado. Sem isto, a tela volta ao alto.
+    /// Tocar na aba já aberta, sem nada empilhado.
     var aoTocarDeNovo: (() -> Void)?
     @ViewBuilder let raiz: Raiz
     @Environment(\.voltarAoTopo) private var voltar
     @Environment(\.telaAmpla) private var ampla
     @State private var caminho: [Destino] = []
-    @State private var topo = 0
 
     var body: some View {
         NavigationStack(path: $caminho) {
             raiz
-                .id(topo)
-                .transition(.opacity)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if !ampla, comTopo {
                         HStack {
@@ -65,8 +70,7 @@ struct PilhaDaAba<Raiz: View>: View {
         }
         .onChange(of: voltar) {
             if !caminho.isEmpty { caminho = [] }
-            else if let aoTocarDeNovo { aoTocarDeNovo() }
-            else { withAnimation(.rapida) { topo += 1 } }
+            else { aoTocarDeNovo?() }
         }
     }
 }
@@ -84,4 +88,11 @@ struct EmConstrucaoView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.fundo.ignoresSafeArea())
     }
+}
+
+/// A lista de produtos aberta fora da aba dela.
+private struct ProdutosSoltos: View {
+    @State private var porTamanho = false
+
+    var body: some View { ListaDeProdutos(porTamanho: $porTamanho) }
 }

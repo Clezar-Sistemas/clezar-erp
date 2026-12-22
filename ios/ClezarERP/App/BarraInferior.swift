@@ -1,10 +1,19 @@
 import SwiftUI
 
 /// Barra plana, como nos apps de rede social: a aba aberta tem o ícone cheio; o "+" fica na mesma linha.
+/// O "+" abre com um toque, segurando ou arrastando; sem soltar, o dedo escolhe a opção.
 struct BarraInferior: View {
     @Binding var aba: Aba
     @Binding var criando: Bool
     let tocouDeNovo: () -> Void
+    /// Onde o dedo está (na tela) enquanto arrasta a partir do "+", e onde soltou.
+    let arrastou: (CGPoint) -> Void
+    let soltou: (CGPoint) -> Void
+
+    @GestureState private var tocando = false
+    @State private var espera: Task<Void, Never>?
+    /// Este toque já abriu o menu: ao soltar, não fecha.
+    @State private var abriuSegurando = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -25,20 +34,50 @@ struct BarraInferior: View {
     }
 
     private var botaoDeCriar: some View {
-        Button {
-            criando.toggle()
-        } label: {
-            Image(systemName: "plus")
-                .font(.title3.weight(.semibold))
-                .rotationEffect(.degrees(criando ? 45 : 0))
-                .foregroundStyle(Color.cartao)
-                .frame(width: 48, height: 34)
-                .background(Color.texto, in: .rect(cornerRadius: 11))
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(criando ? "Fechar" : "Criar")
+        Image(systemName: "plus")
+            .font(.title3.weight(.semibold))
+            .rotationEffect(.degrees(criando ? 45 : 0))
+            .foregroundStyle(Color.cartao)
+            .frame(width: 48, height: 34)
+            .background(Color.texto, in: .rect(cornerRadius: 11))
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .contentShape(.rect)
+            .gesture(segurarEArrastar)
+            // Também quando o sistema interrompe o toque e o fim do gesto não chega.
+            .onChange(of: tocando) { if !tocando { espera?.cancel() } }
+            .sensoryFeedback(.impact, trigger: criando) { _, aberto in aberto }
+            .accessibilityLabel(criando ? "Fechar" : "Criar")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { criando.toggle() }
+    }
+
+    private var segurarEArrastar: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($tocando) { _, estado, _ in estado = true }
+            .onChanged { toque in
+                if hypot(toque.translation.width, toque.translation.height) > 10 {
+                    abrirSegurando()
+                    arrastou(toque.location)
+                } else if espera == nil || espera?.isCancelled == true {
+                    abriuSegurando = false
+                    espera = Task {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        if !Task.isCancelled { abrirSegurando() }
+                    }
+                }
+            }
+            .onEnded { toque in
+                espera?.cancel()
+                espera = nil
+                if abriuSegurando { soltou(toque.location) } else { criando.toggle() }
+                abriuSegurando = false
+            }
+    }
+
+    private func abrirSegurando() {
+        espera?.cancel()
+        abriuSegurando = true
+        criando = true
     }
 
     private func item(_ titulo: String, icone: String, destino: Aba) -> some View {

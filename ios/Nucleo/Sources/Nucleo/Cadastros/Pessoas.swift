@@ -16,13 +16,3 @@ public struct Pessoa: Decodable, Sendable, Identifiable, Hashable {
         return URL(string: "https://wa.me/\(digitos.count <= 11 ? "55" + digitos : digitos)")
     }
 }
-
-public struct ClienteNovo: Encodable, Sendable {
-    let nome: String
-    let telefone: String?
-
-    public init(nome: String, telefone: String) {
-        self.nome = nome.trimmingCharacters(in: .whitespaces)
-        self.telefone = telefone.isEmpty ? nil : telefone
-    }
-}

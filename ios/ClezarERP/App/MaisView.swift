@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MaisView: View {
+    @AppStorage(Aparencia.chave) private var aparencia = Aparencia.automatica
 
     var body: some View {
         PilhaDaAba(comTopo: true) {
@@ -14,9 +15,16 @@ struct MaisView: View {
                     atalho(.clientes, "Clientes", icone: "icone-cadastros", modulo: .cadastros)
                     atalho(.revendedores, "Revendedores", icone: "icone-usuario", modulo: .fichas)
                     atalho(.contas, "A receber e pagar", icone: "icone-financeiro", modulo: .financeiro)
-                    atalho(.emConstrucao("WhatsApp", icone: "icone-whatsapp"), "WhatsApp", icone: "icone-whatsapp", modulo: .whatsapp)
-                    atalho(.emConstrucao("Produção", icone: "icone-encomendas"), "Produção", icone: "icone-encomendas", modulo: .encomendas)
-                    atalho(.emConstrucao("Ajustar estoque", icone: "icone-estoque"), "Ajustar estoque", icone: "icone-estoque", modulo: .estoque)
+                    atalho(.whatsapp, "WhatsApp", icone: "icone-whatsapp", modulo: .whatsapp)
+                    atalho(.producao, "Produção", icone: "icone-encomendas", modulo: .encomendas)
+                    atalho(.ajustarEstoque, "Ajustar estoque", icone: "icone-estoque", modulo: .estoque)
+                }
+                .listRowBackground(Color.cartao)
+                Section("Aparência") {
+                    Picker("Aparência", selection: $aparencia) {
+                        ForEach(Aparencia.allCases, id: \.self) { Text($0.nome).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
                 .listRowBackground(Color.cartao)
             }

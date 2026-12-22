@@ -30,26 +30,33 @@ struct MenuDoUsuario: View {
 
 /// A empresa ativa; com mais de uma, abre a lista para trocar.
 struct EmpresaDoTopo: View {
+    var comNome = true
+
     @Environment(ModeloDaSessao.self) private var modelo
 
     var body: some View {
         let ativa = modelo.sessao?.empresaAtiva
         let outras = (modelo.sessao?.empresas ?? []).filter { $0.id != ativa?.id }
         Menu {
-            ForEach(outras) { outra in
-                Button("Trocar para \(outra.nome)", systemImage: "building.2") {
-                    Task { await modelo.selecionarEmpresa(outra.id) }
+            Section(ativa?.nome ?? "") {
+                ForEach(outras) { outra in
+                    Button("Trocar para \(outra.nome)", systemImage: "building.2") {
+                        Task { await modelo.selecionarEmpresa(outra.id) }
+                    }
                 }
             }
         } label: {
             HStack(spacing: 8) {
-                LogoDaEmpresa(empresa: ativa, tamanho: 32)
-                Text(ativa?.nome ?? "").font(.subheadline).foregroundStyle(Color.suave).lineLimit(1)
-                if !outras.isEmpty { Image(systemName: "chevron.down").font(.caption2).foregroundStyle(Color.suave) }
+                LogoDaEmpresa(empresa: ativa, tamanho: comNome ? 32 : 38)
+                if comNome {
+                    Text(ativa?.nome ?? "").font(.subheadline).foregroundStyle(Color.suave).lineLimit(1)
+                    if !outras.isEmpty { Image(systemName: "chevron.down").font(.caption2).foregroundStyle(Color.suave) }
+                }
             }
             .frame(minHeight: 44)
         }
-        .disabled(outras.isEmpty || modelo.ocupado)
+        .disabled((outras.isEmpty && comNome) || modelo.ocupado)
+        .accessibilityLabel("Empresa \(ativa?.nome ?? "")")
     }
 }
 

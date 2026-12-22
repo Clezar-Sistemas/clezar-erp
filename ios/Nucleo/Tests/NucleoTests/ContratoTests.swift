@@ -40,9 +40,21 @@ private func campos(_ esquema: String) throws -> Set<String> {
     #expect(try chaves(pagamento).isSubset(of: campos("PagamentoDaVendaRequest")))
 }
 
-@Test func cadastroDeProdutoSegueOContrato() throws {
-    let produto = ProdutoNovo(nome: "Pijama", referencia: "", marcaId: UUID(), gradeId: UUID(), varejo: 100, atacado: 90)
+@Test func cadastrosSeguemOContrato() throws {
+    var produto = PedidoDeProduto()
+    produto.marcaId = UUID()
+    produto.gradeId = UUID()
+    produto.custo = 1
+    produto.versao = 1
+    produto.estoqueInicial = [EstoqueDoTamanho(tamanho: "P", quantidade: 1)]
+    var pessoa = CadastroDePessoa()
+    (pessoa.documento, pessoa.cep, pessoa.versao) = ("1", "2", 3)
+
     #expect(try chaves(produto).isSubset(of: campos("ProdutoRequest")))
+    #expect(try chaves(pessoa).isSubset(of: campos("ClienteRequest")))
+    #expect(try chaves(Movimentacao(produtoId: UUID(), tipo: "Ajuste", observacao: "x", itens: [])).isSubset(of: campos("MovimentarRequest")))
+    #expect(try chaves(Producao(itens: [])).isSubset(of: campos("ProducaoRequest")))
+    #expect(try chaves(Resposta(texto: "oi")).isSubset(of: campos("RespostaNaConversaRequest")))
 }
 
 private func chaves(_ valor: some Encodable) throws -> Set<String> {

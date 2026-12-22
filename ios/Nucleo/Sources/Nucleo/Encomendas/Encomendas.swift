@@ -9,6 +9,8 @@ public struct EncomendaDetalhe: Decodable, Sendable {
         public let fabricada: Int
         public let entregue: Int
         public let total: Decimal
+        public let referencia: String?
+        public let doEstoque: Bool?
     }
 
     public let referencia: String

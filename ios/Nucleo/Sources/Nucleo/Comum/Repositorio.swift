@@ -40,6 +40,17 @@ public struct Repositorio: Sendable {
         try await gerente.gravar(caminho, corpo, chave: chave)
     }
 
+    /// Regrava um registro. O `versao` no corpo impede passar por cima do que outra pessoa mudou.
+    public func alterar<Corpo: Encodable & Sendable>(_ caminho: String, _ corpo: Corpo) async throws -> RegistroGravado {
+        try await gerente.gravar(caminho, corpo, chave: UUID(), metodo: "PUT")
+    }
+
+    /// POST que responde com algo além do registro gravado (ou nada que importe).
+    public func enviar<Corpo: Encodable & Sendable, Resposta: Decodable & Sendable>(_ caminho: String, _ corpo: Corpo,
+                                                                                   chave: UUID = UUID()) async throws -> Resposta {
+        try await gerente.gravar(caminho, corpo, chave: chave)
+    }
+
     /// Todas as encomendas previstas no período (`AAAA-MM-DD`), mesmo que passem de uma página.
     public func encomendasPrevistas(de: String, ate: String) async throws -> [EncomendaResumo] {
         var itens: [EncomendaResumo] = []

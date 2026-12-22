@@ -1,7 +1,8 @@
 import Nucleo
 import SwiftUI
 
-/// O Início do desktop: as consultas numa pílula, os botões de criar na cor de cada módulo e o calendário.
+/// O Início: no iPhone, a empresa e o usuário sobre o calendário (criar é pelo "+" do menu);
+/// no iPad, as consultas numa pílula e os botões de criar, como no desktop.
 struct InicioView: View {
     let consultar: (TipoDePedido) -> Void
 
@@ -18,8 +19,11 @@ struct InicioView: View {
                             VStack(alignment: .leading, spacing: 12) { consultas.fixedSize(); botoes.fixedSize() }
                         }
                     } else {
-                        // No iPhone as listas já estão na aba Pedidos da barra de baixo.
-                        botoes
+                        HStack {
+                            EmpresaDoTopo(comNome: false)
+                            Spacer()
+                            MenuDoUsuario(comNome: false)
+                        }
                     }
                     CalendarioView(verTodas: { consultar(.encomendas) })
                 }
@@ -44,8 +48,8 @@ struct InicioView: View {
                         Text(tipo.rawValue).font(.subheadline.weight(.medium)).foregroundStyle(Color.texto)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .padding(.horizontal, ampla ? 16 : 4)
-                    .frame(maxWidth: ampla ? nil : .infinity, minHeight: 44)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
                     .contentShape(.capsule)
                 }
                 .buttonStyle(Afundar())
@@ -62,31 +66,18 @@ struct InicioView: View {
                 Button {
                     criar(tipo)
                 } label: {
-                    conteudoDoBotao(tipo)
-                        .foregroundStyle(.white)
-                        .background(tipo.modulo.cor, in: .rect(cornerRadius: ampla ? 30 : 18))
+                    HStack(spacing: 8) {
+                        Icone(tipo.icone, tamanho: 17)
+                        Text(tipo.novo).font(.subheadline.weight(.semibold))
+                    }
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 50)
+                    .foregroundStyle(.white)
+                    .background(tipo.modulo.cor, in: .rect(cornerRadius: 30))
                         .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
                 }
                 .buttonStyle(Afundar())
             }
-        }
-    }
-
-    @ViewBuilder
-    private func conteudoDoBotao(_ tipo: TipoDePedido) -> some View {
-        if ampla {
-            HStack(spacing: 8) {
-                Icone(tipo.icone, tamanho: 17)
-                Text(tipo.novo).font(.subheadline.weight(.semibold))
-            }
-            .padding(.horizontal, 22)
-            .frame(minHeight: 50)
-        } else {
-            VStack(spacing: 6) {
-                Icone(tipo.icone, tamanho: 22)
-                Text(tipo.novo).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 68)
         }
     }
 }
