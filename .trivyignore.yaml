@@ -1,0 +1,7 @@
+# Achados que o job de segurança não bloqueia. Cada um precisa de caminho, motivo e prazo para revisar.
+vulnerabilities:
+  - id: CVE-2025-68121
+    paths:
+      - usr/local/bin/gosu
+    statement: O gosu vem pronto na imagem oficial do Postgres e só troca de usuário; não abre conexão TLS.
+    expired_at: 2027-03-31
